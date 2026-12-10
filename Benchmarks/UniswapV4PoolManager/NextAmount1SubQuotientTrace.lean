@@ -37,14 +37,14 @@ theorem nextAmount1SubQuotientTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       have he : UInt256.gt amount solcAddrMask = ⟨1⟩ := ugt_one (by change 2^160-1 < amount.toNat; omega)
       rw [he]; decide
     have rd1 := poolManagerBlocks.poolManager_block_20749_taken (by change R.length+7 ≤ 1024; omega) hg
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     have rd2 := poolManagerBlocks.poolManager_block_20892 (by change R.length+11 ≤ 1024; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     simp only [poolManagerBlocks.poolManager_block_20892_stack, hclean] at rd2
     by_cases hf : fullMathFits amount fullMathQ96 liquidity
     · obtain ⟨k3, C3, hC3, rd3⟩ := RD_retainCost (fun _ _ hin => by
         have hr := fullMathTrace (b := fullMathQ96) v (by change R.length+16 ≤ 1024; exact hstack)
-          (by rw [deployedRuntime_jumps]; jump_dest) hin
+          (by exact poolManagerJumpdest _ rfl rfl) hin
         rw [if_pos hf] at hr
         exact hr) rd2
       have rd4 := poolManagerBlocks.poolManager_block_20935_fallthrough
@@ -55,7 +55,7 @@ theorem nextAmount1SubQuotientTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
         have rd5 := poolManagerBlocks.poolManager_block_20943_taken
           (by change R.length+9 ≤ 1024; omega)
           (by change UInt256.isZero (fullMathRemainder amount fullMathQ96 liquidity) ≠ ⟨0⟩; rw [hz]; decide)
-          (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd4
+          rd4
         exact ⟨_, _, by omega, rd5⟩
       · have rd5 := poolManagerBlocks.poolManager_block_20943_fallthrough
           (by change R.length+9 ≤ 1024; omega) (isZero_eq_zero_of_ne hz) rd4
@@ -73,14 +73,14 @@ theorem nextAmount1SubQuotientTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
             rw [u256_add_comm]; exact ho
           have rd6 := poolManagerBlocks.poolManager_block_20964_taken
             (by change R.length+8 ≤ 1024; omega) hnonzero
-            (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd5
+            rd5
           simp only [poolManagerBlocks.poolManager_block_20964_taken_stack] at rd6
           rw [u256_add_comm (UInt256.ofNat 1)] at rd6
           exact ⟨_, _, by omega, rd6⟩
     · have hfit : ¬fullMathRoundFits amount fullMathQ96 liquidity := fun hh => hf hh.1
       rw [if_neg hfit]
       have hr := fullMathTrace (b := fullMathQ96) v (by change R.length+16 ≤ 1024; exact hstack)
-        (by rw [deployedRuntime_jumps]; jump_dest) rd2
+        (by exact poolManagerJumpdest _ rfl rfl) rd2
       rw [if_neg hf] at hr
       exact hr
 

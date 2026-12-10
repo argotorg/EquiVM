@@ -29,7 +29,7 @@ theorem swapStepMaxX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   · simp only [hz] at rd
     have rr := uniswapV3Pool_block_12654_taken (immWords := wordsOf (immStore v))
       (by evm_ov) (by decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     have packed := RD.pack rr
     simpa only [swapStepRecalcEntry, swapStepCalcWords, swapStepRawWords,
       uniswapV3Pool_block_12654_taken_stack, amountDeltaMask160, hp, ht', swapStepMaxWord,

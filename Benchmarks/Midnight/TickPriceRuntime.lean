@@ -22,7 +22,7 @@ theorem midnightTickPriceCore {I : ExecutionEnv} {g : Sat256} {s0 : State}
         UInt256.ofNat 49999999999 :: UInt256.ofNat 100000000000 ::
         UInt256.ofNat 100000000000 :: R) mem aw rdata σ k' C' := by
   have hf := tickArithmeticFacts tick hbound
-  have rd1 := midnightBlocks.midnight_block_11430 (by omega) (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_11430 (by omega) rd
   simp only [midnightBlocks.midnight_block_11430_stack] at rd1
   have hexp : ∃ k2 C2, C + 43 ≤ C2 ∧ RD fork midnightBytecode I g s0 ⟨11467⟩
       (tickExpWord tick.toNat :: UInt256.ofNat 11514 :: UInt256.ofNat 49999999999 ::
@@ -42,7 +42,7 @@ theorem midnightTickPriceCore {I : ExecutionEnv} {g : Sat256} {s0 : State}
       exact ⟨k2, C2, hC2, by simpa only [tickExpWord, if_neg hn, u256_ofNat_toNat] using rd2⟩
   obtain ⟨k2, C2, hC2, rd2⟩ := hexp
   have rd3 := midnightBlocks.midnight_block_11467
-    (by simp only [List.length_cons]; omega) (by jump_dest) rd2
+    (by simp only [List.length_cons]; omega) rd2
   simp only [midnightBlocks.midnight_block_11467_stack] at rd3
   obtain ⟨k4, C4, hC4, rd4⟩ := midnightCheckedDiv_mono
     (by simp only [List.length_cons]; omega) hf.2.2.2.1 (by jump_dest) rd3

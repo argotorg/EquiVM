@@ -65,7 +65,7 @@ theorem safeSignatureP256Check (p : SignatureInput) (evm : EVM.State)
     rw [← hv]
     exact uInt256_eq_self _
   have h₁ := safeRuntime_block_8316_taken (by simp; omega)
-    (by rw [safeAddressMask, hh, heq]; decide) (by jump_dest) h
+    (by rw [safeAddressMask, hh, heq]; decide) h
   simp only [safeRuntime_block_8316_taken_stack, safeAddressMask, hh, heq, hr, hs, hx, hy] at h₁
   obtain ⟨evm', σ', z, out, aw', k', C', hcall, he, hac, hw, h₃⟩ :=
     safeP256Trace (p := signatureP256Input p off) evm h₁ hee hacc hworld hf hb
@@ -79,7 +79,7 @@ theorem safeSignatureP256Check (p : SignatureInput) (evm : EVM.State)
   | true =>
       rw [hzout] at h₃
       obtain ⟨aw'', k'', C'', h₆⟩ := safeRuntime_block_8364_taken_packed (by simp; omega)
-        (by decide) (by jump_dest) h₃
+        (by decide) h₃
       refine .inr ⟨evm', σ', _, aw'', out, k'', C'', ?_, he, hac, hw, h₆, ?_, ?_, ?_, ?_, ?_⟩
       · simpa only [hzout, if_true] using hsource
       · exact p256OutputMemory_bytes hm (by omega) ha (by omega)

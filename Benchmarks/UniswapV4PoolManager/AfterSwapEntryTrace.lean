@@ -42,7 +42,7 @@ theorem afterSwapEntryTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
         change UInt256.eq (accountWord I.source) (accountWord hook) ≠ UInt256.ofNat 0
         rw [heq.mp hself, u256_eq_refl]
         decide)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     have rd2 := poolManager_block_16152 (by omega) hret rd1
     exact ⟨_, _, _, by omega, rd2⟩
   · rw [afterSwapEntryResult, if_neg hself]
@@ -51,7 +51,7 @@ theorem afterSwapEntryTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     by_cases ha : afterSwapActive hook
     · rw [if_pos ha]
       have rd2 := poolManager_block_15782_taken hstack ha
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+        rd1
       refine ⟨aw, k+15+13, C+49+48, by omega, ?_⟩
       simpa only [balanceDeltaAmount0, balanceDeltaAmount1, wordOfInt_signed] using rd2
     · rw [if_neg ha]

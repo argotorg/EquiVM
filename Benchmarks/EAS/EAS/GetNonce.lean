@@ -49,7 +49,7 @@ theorem easGetNonceBody {σ σ₀ A I} {g : UInt256} (v : EASImmutables)
       · have rd2 := easBlocks.eas_block_3899_fallthrough (immWords := wordsOf (immStore v)) (by simp)
           (by rw [easCalldataSub4 hsz hsize]; exact solcDecodeLenCheckOk_4_32 h36 hbig hsize) rd1
         have rd3 := easBlocks.eas_block_3941 (immWords := wordsOf (immStore v)) (by simp)
-          (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd2
+          rd2
         by_cases hc : (calldataWord I.calldata 4).toNat < EVM.addressModulus
         · have hdec : config.externalABI.decodeCalldata?
               (getNonceTransition.params.map Param.name)
@@ -58,7 +58,7 @@ theorem easGetNonceBody {σ σ₀ A I} {g : UInt256} (v : EASImmutables)
                 (.address (AccountAddress.ofNat (calldataWord I.calldata 4).toNat))) :=
             easDecodeAddress_ok "account" h36 hbig hsize hc
           obtain ⟨k4, C4, rd4⟩ := easDecodeAddressEVM_ok v (by simp) hc
-            (by rw [easPatchedValidJumps v]; jump_dest) rd3
+            (by exact easJumpdest v rfl rfl) rd3
           have hout := getNonceEVM v (by simp) hc rd4
           let a := AccountAddress.ofNat (calldataWord I.calldata 4).toNat
           have hslot : nonceSlot a = solcMappingSlot ⟨0⟩ (calldataWord I.calldata 4) := by
@@ -89,19 +89,19 @@ theorem easGetNonceBody {σ σ₀ A I} {g : UInt256} (v : EASImmutables)
       · have rd2 := easBlocks.eas_block_3899_taken (immWords := wordsOf (immStore v)) (by simp)
           (by rw [easCalldataSub4 hsz hsize]
               exact ne_of_eq_of_ne (solcDecodeLenCheckHuge_4_32 (by omega) hsize) (by decide))
-          (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd1
+          rd1
         have hr := easBlocks.eas_block_402 (immWords := wordsOf (immStore v)) (by simp) rd2
         exact RDrev.reEquivDecodingFailed hcode hr hd
           (easDecodeScalar_none_huge "account" .address (by omega) hsize)
     · have rd2 := easBlocks.eas_block_3899_taken (immWords := wordsOf (immStore v)) (by simp)
         (by rw [easCalldataSub4 hsz hsize]
             exact ne_of_eq_of_ne (solcDecodeLenCheckShort_4_32 hsz (by omega) hsize) (by decide))
-        (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd1
+        rd1
       have hr := easBlocks.eas_block_402 (immWords := wordsOf (immStore v)) (by simp) rd2
       exact RDrev.reEquivDecodingFailed hcode hr hd
         (easDecodeScalar_none_short "account" .address hsz (by omega) hsize)
   · have rd1 := easBlocks.eas_block_3893_taken (immWords := wordsOf (immStore v)) (by simp) hv
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     have hr := easBlocks.eas_block_402 (immWords := wordsOf (immStore v)) (by simp) rd1
     cases hdec : config.externalABI.decodeCalldata?
         (getNonceTransition.params.map Param.name)

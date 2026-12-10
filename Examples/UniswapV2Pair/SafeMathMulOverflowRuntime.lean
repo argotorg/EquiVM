@@ -1,5 +1,6 @@
 import Reasoning.WordArithmetic
 import Examples.UniswapV2Pair.Bytecode
+import Examples.UniswapV2Pair.Selectors
 import Examples.UniswapV2Pair.ErrorDynamicRuntime
 
 variable {fork : Ethereum.Fork}

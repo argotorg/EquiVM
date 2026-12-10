@@ -43,7 +43,7 @@ theorem positionUpdateFinishX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   · rw [hf] at rd
     have r1 := uniswapV3Pool_block_21892_taken (immWords := wordsOf (immStore v))
       (by change R.length + 9 + 2 ≤ 1024; omega) (by decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     simp only [uniswapV3Pool_block_21892_taken_stack, positionUpdateWorkingWords,
       List.cons_append, List.nil_append] at r1
     have r2 := uniswapV3Pool_block_21954 (immWords := wordsOf (immStore v))

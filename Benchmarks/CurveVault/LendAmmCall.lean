@@ -42,7 +42,7 @@ theorem vaultLendRateCall {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
     hs (by simp only [List.length_cons]; omega) (by native_decide) hcd hbuffer
     (fun {mem' aw' out σ' k'' C''} h32 hwide rdCall => by
       have rdSize := vaultBlocks.vault_block_1220_taken
-        (by simp only [List.length_cons]; omega) (by decide +kernel) (by native_decide) rdCall
+        (by simp only [List.length_cons]; omega) (by decide +kernel) rdCall
       have rdNext := vaultBlocks.vault_block_1231_fallthrough
         (by simp only [vaultBlocks.vault_block_1220_taken_stack, List.length_cons]; omega)
         (ult_zero (by rw [ulit_toNat' _ hwide]; exact h32)) rdSize
@@ -54,11 +54,11 @@ theorem vaultLendRateCall {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
         (by simp only [vaultBlocks.vault_block_1220_fallthrough_stack, List.length_cons]; omega) rdFail)
     (fun {mem' aw' out σ' k'' C''} hshort rdCall => by
       have rdSize := vaultBlocks.vault_block_1220_taken
-        (by simp only [List.length_cons]; omega) (by decide +kernel) (by native_decide) rdCall
+        (by simp only [List.length_cons]; omega) (by decide +kernel) rdCall
       have rdFail := vaultBlocks.vault_block_1231_taken
         (by simp only [vaultBlocks.vault_block_1220_taken_stack, List.length_cons]; omega)
         (by rw [ult_one (by rw [ulit_toNat' _ (lt_trans hshort (by decide +kernel))]; exact hshort)]; decide +kernel)
-        (by native_decide) rdSize
+        rdSize
       exact vaultBlocks.vault_block_8284
         (by simp only [vaultBlocks.vault_block_1220_taken_stack, List.length_cons]; omega) rdFail) rd
   rcases hbridge with ⟨evm', σ', out, aw', k'', C'', h32, _, hcall, hs', rdNext⟩ |

@@ -99,24 +99,18 @@ theorem poolManagerTransferOwnershipBodyCore {σ σ₀ A I} {g : UInt256} (v : P
   change RD fork (deployedRuntime v) I (Sat256.ofUInt256 g)
     (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨2120⟩ [solcSelectorWord I]
     entryMemory ⟨3⟩ .empty σ k C at rdEntry
-  have hjump : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 816) = true := by
-    rw [deployedRuntime_jumps v]; jump_dest
   by_cases hwv : I.weiValue = ⟨0⟩
   · have rdSize := poolManagerBlocks.poolManager_block_2120_fallthrough (by simp) hwv rdEntry
     by_cases hlen : 36 ≤ I.calldata.size
     · by_cases hhi : I.calldata.size < calldataLimit
       · have rdDecode := poolManagerBlocks.poolManager_block_2126_fallthrough (by simp)
           (viaIRStaticLenCheckOk (words := 1) hlen hhi hsize) rdSize
-        have hjumpDec : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 11583) = true := by
-          rw [deployedRuntime_jumps v]; jump_dest
-        have rdAddr := poolManagerBlocks.poolManager_block_2168 (by simp) hjumpDec rdDecode
+        have rdAddr := poolManagerBlocks.poolManager_block_2168 (by simp) rdDecode
         by_cases hcanon : (calldataWord I.calldata 4).toNat < EVM.addressModulus
         · have hjumpReturn : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 2208) = true := by
-            rw [deployedRuntime_jumps v]; jump_dest
+            exact poolManagerJumpdest v rfl rfl
           obtain ⟨k', C', rdLoad⟩ := decodeAddress4 v (by simp) hcanon hjumpReturn rdAddr
-          have hjumpAuth : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 12295) = true := by
-            rw [deployedRuntime_jumps v]; jump_dest
-          obtain ⟨k'', C'', rdAuth⟩ := poolManagerBlocks.poolManager_block_2208 (by simp) hjumpAuth rdLoad
+          obtain ⟨k'', C'', rdAuth⟩ := poolManagerBlocks.poolManager_block_2208 (by simp) rdLoad
           let args := (∅ : Store).insert "newOwner" (.address (AccountAddress.ofNat (calldataWord I.calldata 4).toNat))
           have hdec : config.externalABI.decodeCalldata?
               (transferOwnershipTransition.params.map Param.name)
@@ -126,7 +120,7 @@ theorem poolManagerTransferOwnershipBodyCore {σ σ₀ A I} {g : UInt256} (v : P
             (store_get_ne _ _ (by decide : ("newOwner" == "owner") = false)).trans (store_get_empty _)
           by_cases hauth : accountWord I.source = UInt256.land (solcSlotWordAt ⟨0⟩ σ I) solcAddrMask
           · have hjumpStore : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 2245) = true := by
-              rw [deployedRuntime_jumps v]; jump_dest
+              exact poolManagerJumpdest v rfl rfl
             obtain ⟨ks, Cs, rdStore⟩ := requireAuthorizedPass v (by simp) hauth hjumpStore rdAuth
             cases hperm : I.perm with
             | false =>
@@ -148,15 +142,15 @@ theorem poolManagerTransferOwnershipBodyCore {σ σ₀ A I} {g : UInt256} (v : P
             (decodeCalldata_address_none_noncanon hlen hhi hcanon)
       · have hguard := viaIRStaticLenCheckHuge (words := 1) (Nat.le_of_not_gt hhi) hsize (by decide)
         have rdRevert := poolManagerBlocks.poolManager_block_2126_taken (by simp)
-          (fun hz => (by decide : (⟨1⟩ : UInt256) ≠ ⟨0⟩) (hguard.symm.trans hz)) hjump rdSize
+          (fun hz => (by decide : (⟨1⟩ : UInt256) ≠ ⟨0⟩) (hguard.symm.trans hz)) rdSize
         exact (emptyRevert v (by simp) rdRevert).reEquivDecodingFailed hcode hd
           (decodeCalldata_address_none_huge (Nat.le_of_not_gt hhi))
     · have hguard := viaIRStaticLenCheckShort (words := 1) hsz (Nat.lt_of_not_ge hlen) (by decide) hsize
       have rdRevert := poolManagerBlocks.poolManager_block_2126_taken (by simp)
-        (fun hz => (by decide : (⟨1⟩ : UInt256) ≠ ⟨0⟩) (hguard.symm.trans hz)) hjump rdSize
+        (fun hz => (by decide : (⟨1⟩ : UInt256) ≠ ⟨0⟩) (hguard.symm.trans hz)) rdSize
       exact (emptyRevert v (by simp) rdRevert).reEquivDecodingFailed hcode hd
         (decodeCalldata_address_none_short hsz (Nat.lt_of_not_ge hlen))
-  · have rdRevert := poolManagerBlocks.poolManager_block_2120_taken (by simp) hwv hjump rdEntry
+  · have rdRevert := poolManagerBlocks.poolManager_block_2120_taken (by simp) hwv rdEntry
     exact selectedRevert hcode (emptyRevert v (by simp) rdRevert) hd
       (fun _ => bodyReverts_nonPayable hwv)
 

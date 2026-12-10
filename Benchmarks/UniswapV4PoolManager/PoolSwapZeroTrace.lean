@@ -27,7 +27,7 @@ theorem poolSwapZeroTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
   · rw [if_pos hz]
     have rd1 := poolManagerBlocks.poolManager_block_18970_taken
       (by change R.length+9+7 ≤ 1024; omega) (by rw [hm, hz]; decide)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     have rd2 := poolManagerBlocks.poolManager_block_22148 (by change R.length+14 ≤ 1024; omega) hret rd1
     simp only [poolManagerBlocks.poolManager_block_22148_stack] at rd2
     exact ⟨_, _, by omega, rd2⟩

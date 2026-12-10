@@ -43,7 +43,7 @@ theorem swapAmountsX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       (by change R.length + 2 + 13 ≤ 1024; omega)
       (by rw [heq, show decide (a.zeroForOne = swapExactInput a) = true from decide_eq_true he]
           decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rd
+      rd
     have r2 := uniswapV3Pool_block_4513 (immWords := wordsOf (immStore v))
       (by change R.length + 3 + 13 ≤ 1024; omega) r1
     have hm1 := hm.expand32 (UInt256.ofNat 0 + p) (by rw [hzero]; omega)
@@ -61,7 +61,7 @@ theorem swapAmountsX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
           rfl) rd
     have r2 := uniswapV3Pool_block_4500 (immWords := wordsOf (immStore v))
       (by change R.length + 3 + 13 ≤ 1024; omega)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) r1
+      r1
     have hm1 := hm.expand32 (p + UInt256.ofNat 32) hb32
     have hm2 := hm1.expand32 p (by omega)
     refine ⟨_, k + 10 + 10, C + 35 +

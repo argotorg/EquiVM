@@ -43,7 +43,7 @@ theorem morphoSafeTransferPairAt {v : MorphoImmutables} {ee : ExecutionEnv} {g :
   have hf := morphoSafeTransferFunctionRefine (v := v)
     (ret := transferPairReturnPC mode) (R := transferPairReturnTail mode assets shares) isFrom token sender recipient imms
     (by fin_cases mode <;> simp [transferPairReturnTail]) hs hm (by omega) (by omega) hzero
-    (by fin_cases mode <;> rw [morphoPatchedValidJumps v] <;> jump_dest) h
+    (by fin_cases mode <;> exact morphoJumpdest v rfl rfl) h
   cases hf with
   | reverted hb hr =>
     exact .reverted (ExecBlock.consRevert (morphoSafeTransferInternalRevert isFrom token sender recipient

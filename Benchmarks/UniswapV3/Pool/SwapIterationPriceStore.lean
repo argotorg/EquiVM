@@ -75,7 +75,7 @@ theorem swapIterationPriceStoreX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat2
         swapLoopWords, swapWords, hz, List.cons_append, List.nil_append] using r1
     · have r1 := uniswapV3Pool_block_3202_taken (immWords := wordsOf (immStore v))
         (by change R.length + 2 + 16 ≤ 1024; omega) (by rw [hz]; decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       simpa only [uniswapV3Pool_block_3202_taken_stack,
         uniswapV3Pool_block_3202_taken_memory, amountDeltaMask160, hprice, hz,
         if_true, Reasoning.Theory.writeWord, hload,

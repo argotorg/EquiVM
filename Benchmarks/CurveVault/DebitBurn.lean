@@ -60,7 +60,7 @@ theorem vaultDebitBurn (isWithdraw : Bool) {I : ExecutionEnv} {g : Sat256} {s0 e
       (by cases isWithdraw <;> decide +kernel)).trans hv
     simp only [evalExprs?, evalExpr?, ho0, hv0, EvalResult.ofOption, EvalResult.bind, bind, pure]
   rcases vaultSupplyForward false (retVar := "__c3") hs hargsSize howner hshares hocanon hargs
-    hperm (by omega) (by cases isWithdraw <;> native_decide) rdBurn with
+    hperm (by omega) (by cases isWithdraw <;> exact vaultJumpdest rfl rfl) rdBurn with
       ⟨evm1, σ1, aw1, k1, C1, hburn, hs1, rdHook⟩ | ⟨hburn, hrev⟩
   swap
   · refine Or.inr ⟨?_, hrev⟩

@@ -49,7 +49,7 @@ theorem modifyPositionMiddleFinalX {σ : AccountMap} {ee : ExecutionEnv} {g : Sa
     a.delta (modifyPositionMiddleAssigned1Frame v a evm) (modifyPositionMiddleStoresState v a evm)
     modifyPositionMiddleDeltaExprs "__c12" rfl (evalModifyPositionMiddleDeltaExprs v a evm _)
     r1' (Int.ofNat_nonneg _) hx ha.2.2.1 ha.2.2.2
-    (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest) (by evm_ov) with
+    (by exact uniswapV3PoolJumpdest v rfl rfl) (by evm_ov) with
       ⟨hcall, rr⟩ | ⟨hcall, _, kr, Cr, rr⟩
   · exact Or.inl ⟨ExecBlock.consRevert hcall, rr⟩
   · obtain ⟨σ', ks, Cs, hs', rs⟩ := poolLiquidityStoreX (v := v)

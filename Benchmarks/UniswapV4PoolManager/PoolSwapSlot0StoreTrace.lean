@@ -20,7 +20,7 @@ theorem poolSwapLiquidityStoreTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : St
     ∃ k' C', RD fork (deployedRuntime v) I g s0 ⟨21698⟩ (⟨0⟩ :: step :: poolSlot id :: R)
       mem aw rdata (poolLiquidityStore evm id liquidity).accountMap k' C' := by
   obtain ⟨k1, C1, rd1⟩ := poolManagerBlocks.poolManager_block_21813 hstack hperm
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   have hread : (evm.accountMap.get? I.codeOwner |>.option (⟨0⟩ : UInt256)
       (fun ac => ac.storage.getD (poolSlot id+UInt256.ofNat 3) ⟨0⟩)) = poolLiquidityPacked evm id :=
     (storageLoad_codeOwner_eq_solcSlotWordAt evm I _ (by rw [hI])).symm
@@ -78,7 +78,7 @@ theorem poolSwapSlot0StoreTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
     exact ⟨r.liquidity, k1, C1, rd1⟩
   · obtain ⟨k1, C1, rd1⟩ := poolManagerBlocks.poolManager_block_21536_taken hstack hperm
       (by rw [hword, ← hacct, hread, hmliq, hclean]; exact fun hh => he (u256_sub_eq_zero_iff_eq.mp hh))
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     simp only [poolManagerBlocks.poolManager_block_21536_taken_stack, hmliq, hclean, hword, ← hacct] at rd1
     obtain ⟨k2, C2, rd2⟩ := poolSwapLiquidityStoreTrace v
       (by change R.length+8+6 ≤ 1024; omega) hIp hperm hl rd1

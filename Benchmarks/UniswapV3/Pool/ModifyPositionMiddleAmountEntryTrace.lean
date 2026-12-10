@@ -25,7 +25,7 @@ theorem modifyPositionMiddleAmount0EntryX {σ : AccountMap} {ee : ExecutionEnv} 
   have hq96 := uadd_word_ofNat_toNat q 96 (show q.toNat + 96 < UInt256.size by omega)
   have hm' := hm.expand32 (q + UInt256.ofNat 96) (by rw [hq96]; omega)
   have rr := uniswapV3Pool_block_16665 (immWords := wordsOf (immStore v)) hov
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   simp only [uniswapV3Pool_block_16665_stack, u256_add_comm (UInt256.ofNat 96) q,
     hq.load_delta hqw] at rr
   exact ⟨_, _, _, rr, hm'⟩
@@ -44,7 +44,7 @@ theorem modifyPositionMiddleLowerEntryX {σ : AccountMap} {ee : ExecutionEnv} {g
   have hq32 := uadd_word_ofNat_toNat q 32 (show q.toNat + 32 < UInt256.size by omega)
   have hm' := hm.expand32 (q + UInt256.ofNat 32) (by rw [hq32]; omega)
   have rr := uniswapV3Pool_block_16675 (immWords := wordsOf (immStore v)) hov
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   simp only [uniswapV3Pool_block_16675_stack, u256_add_comm (UInt256.ofNat 32) q,
     hq.load_lower hqw] at rr
   exact ⟨_, _, _, rr, hm'⟩
@@ -68,7 +68,7 @@ theorem modifyPositionMiddleAmount1EntryX {σ : AccountMap} {ee : ExecutionEnv} 
   have hq96 := uadd_word_ofNat_toNat q 96 (show q.toNat + 96 < UInt256.size by omega)
   have hm' := (hm.expand32 p (by omega)).expand32 (q + UInt256.ofNat 96) (by rw [hq96]; omega)
   have rr := uniswapV3Pool_block_16693 (immWords := wordsOf (immStore v)) hov
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   simp only [uniswapV3Pool_block_16693_stack, hp.load_sqrt hpw, hq.load_delta hqw] at rr
   exact ⟨_, _, _, rr, hm'⟩
 
@@ -86,7 +86,7 @@ theorem modifyPositionMiddleDeltaEntryX {σ : AccountMap} {ee : ExecutionEnv} {g
   have hq96 := uadd_word_ofNat_toNat q 96 (show q.toNat + 96 < UInt256.size by omega)
   have hm' := hm.expand32 (q + UInt256.ofNat 96) (by rw [hq96]; omega)
   have rr := uniswapV3Pool_block_16705 (immWords := wordsOf (immStore v)) hov
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   simp only [uniswapV3Pool_block_16705_stack, u256_add_comm (UInt256.ofNat 96) q,
     hq.load_delta hqw] at rr
   exact ⟨_, _, _, rr, hm'⟩

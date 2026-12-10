@@ -31,7 +31,7 @@ theorem oracleSurroundingCandidateX {σ : AccountMap} {ee : ExecutionEnv} {g : S
   have hne : card ≠ UInt256.ofNat 0 := by intro hz; apply hn; rw [hz]; rfl
   have r1 := uniswapV3Pool_block_18832_taken (immWords := wordsOf (immStore v))
     (by evm_ov) (by rw [hcard]; exact hne)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   simp only [uniswapV3Pool_block_18832_taken_stack, hcard,
     u256_add_comm (UInt256.ofNat 1), u256_land_comm (UInt256.ofNat 65535)] at r1
   have hbound := oracleSearchRemainder_lt
@@ -45,7 +45,7 @@ theorem oracleSurroundingCandidateX {σ : AccountMap} {ee : ExecutionEnv} {g : S
     (by change UInt256.lt (UInt256.land (UInt256.ofNat 65535)
           (oracleSearchLeft index card)) (UInt256.ofNat 65535) ≠ UInt256.ofNat 0
         rw [hleft, ult_one hbound]; decide)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+    r1
   simp only [uniswapV3Pool_block_18853_taken_stack] at r2
   change RD fork _ _ _ _ _ (UInt256.land (UInt256.ofNat 65535) (oracleSearchLeft index card) :: _) _ _ _ _ _ _ at r2
   rw [hleft] at r2
@@ -85,7 +85,7 @@ theorem oracleSurroundingCandidateX {σ : AccountMap} {ee : ExecutionEnv} {g : S
     | true =>
       have r4 := uniswapV3Pool_block_18955_taken (immWords := wordsOf (immStore v))
         (by evm_ov) (by simp only [hi, ↓reduceIte]; decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r3
+        r3
       rw [hmem] at r4
       simpa only [uniswapV3Pool_block_18955_taken_stack,
         oracleSurroundingStack, hi, ↓reduceIte] using r4

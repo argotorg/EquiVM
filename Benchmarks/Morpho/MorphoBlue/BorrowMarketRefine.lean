@@ -51,7 +51,7 @@ theorem morphoBorrowMarketRefine {v : MorphoImmutables} {ee : ExecutionEnv} {g :
       evm (borrowTransition.body.drop 16) { contract := contract, locals := l1, immutables := imms }
       evm (borrowTransition.body.drop 17) := StateBlock.start.step he1
   obtain ⟨a1, k1, C1, rd1⟩ := morphoToUint128Ok (v := v) (by simp only [borrowMarketTail, borrowSharesStoreTail, borrowStoreTail, borrowHealthTail, List.length_append, List.length_cons, List.length_nil, List.append]; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) (hm.alloc64Guard (by decide)) hc h
+    (morphoJumpdest v rfl rfl) (hm.alloc64Guard (by decide)) hc h
   have hm1 := hm.narrow (by decide : 64 ≤ 352)
   obtain ⟨a2, k2, C2, rd2⟩ := morphoBorrowMarketSharesReachAdd (v := v) (by omega) rd1
   have hm2 := hm1.hash p.id (UInt256.ofNat 3)
@@ -66,7 +66,7 @@ theorem morphoBorrowMarketRefine {v : MorphoImmutables} {ee : ExecutionEnv} {g :
   simp only [show evm.executionEnv.perm = true from
     (congrArg ExecutionEnv.perm hs.env).trans hperm, if_true] at hass
   obtain ⟨k3, C3, rd3⟩ := morphoCheckedAdd128Ok (v := v) (by simp only [borrowMarketTail, borrowSharesStoreTail, borrowStoreTail, borrowHealthTail, List.length_append, List.length_cons, List.length_nil, List.append]; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) (halfWord_bound _ _) hc hf rd2
+    (morphoJumpdest v rfl rfl) (halfWord_bound _ _) hc hf rd2
   obtain ⟨a4, k4, C4, rd4⟩ := morphoBorrowMarketSharesStore (v := v) (by omega) hperm (accrueAssetSumClean hf) rd3
   let e1 := storeMarketField evm p.id ⟨3, by decide⟩ (marketFieldWord evm.accountMap evm.executionEnv p.id 3 + shares)
   let σ1 := storeMarketFieldAccounts σ ee p.id ⟨3, by decide⟩ (marketFieldWord σ ee p.id 3 + shares)
@@ -93,7 +93,7 @@ theorem morphoBorrowMarketRefine {v : MorphoImmutables} {ee : ExecutionEnv} {g :
       evm (borrowTransition.body.drop 16) { contract := contract, locals := l2, immutables := imms }
       e1 (borrowTransition.body.drop 19) := ab2.step he2
   obtain ⟨a6, k6, C6, rd6⟩ := morphoToUint128Ok (v := v) (by simp only [borrowMarketTail, borrowSharesStoreTail, borrowStoreTail, borrowHealthTail, List.length_append, List.length_cons, List.length_nil, List.append]; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) (hm2.alloc64Guard (by decide)) hca rd5
+    (morphoJumpdest v rfl rfl) (hm2.alloc64Guard (by decide)) hca rd5
   have hm6 := hm2.narrow (by decide : 64 ≤ 352 - 64)
   obtain ⟨a7, k7, C7, rd7⟩ := morphoBorrowMarketAssetsReachAdd (v := v) (by omega) rd6
   by_cases hfa : (marketFieldWord σ1 ee p.id 2).toNat + assets.toNat < 2 ^ 128
@@ -103,7 +103,7 @@ theorem morphoBorrowMarketRefine {v : MorphoImmutables} {ee : ExecutionEnv} {g :
       (morphoCheckedAdd128Reverts (v := v) (by simp only [borrowMarketTail, borrowSharesStoreTail, borrowStoreTail, borrowHealthTail, List.length_append, List.length_cons, List.length_nil, List.append]; omega)
         (halfWord_bound _ _) hca (Nat.le_of_not_gt hfa) rd7)
   obtain ⟨k8, C8, rd8⟩ := morphoCheckedAdd128Ok (v := v) (by simp only [borrowMarketTail, borrowSharesStoreTail, borrowStoreTail, borrowHealthTail, List.length_append, List.length_cons, List.length_nil, List.append]; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) (halfWord_bound _ _) hca hfa rd7
+    (morphoJumpdest v rfl rfl) (halfWord_bound _ _) hca hfa rd7
   have hass2 := morphoAccrueAssetsAssign (fork := fork) p l2 imms e1 ⟨2, by decide⟩ "__c8" assets hl2.toMarketLocals ha2
     (by simpa only [heq.env, ← heq.accounts] using hfa)
   simp only [show e1.executionEnv.perm = true from

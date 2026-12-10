@@ -29,7 +29,7 @@ theorem safeModuleMembership {I g s0 σ k C aw mem rdata key ret} {R : List UInt
   · have heq : UInt256.eq key (UInt256.ofNat 1) = ⟨0⟩ :=
       uInt256_eq_zero_of_ne (fun he ↦ hs (uInt256_eq_one_eq he))
     have h8807 := safeRuntime_block_8783_taken (by simp; omega)
-      (by rw [safeAddressMask, solcAddrMask_clean_left hc, heq]; decide) (by jump_dest) h
+      (by rw [safeAddressMask, solcAddrMask_clean_left hc, heq]; decide) h
     simp only [safeRuntime_block_8783_taken_stack, safeAddressMask,
       solcAddrMask_clean_left hc] at h8807
     obtain ⟨aw', k', C', hdone⟩ := safeRuntime_block_8807_packed (by omega) hret h8807

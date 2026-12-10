@@ -21,7 +21,7 @@ theorem morphoWithdrawPositionReachSub {v : MorphoImmutables} {ee : ExecutionEnv
       (supplyPositionMem id account mem) aw' out σ k' C' := by
   obtain ⟨a1, k1, C1, rd1⟩ := morphoBlocks.morpho_block_7737_packed (immWords := wordsOf (immStore v))
     (by change R.length + 2 + 17 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   dsimp only [morphoBlocks.morpho_block_7737_stack, morphoBlocks.morpho_block_7737_memory] at rd1
   rw [solcAddrMask_clean hc] at rd1
   let m1 := twoWordHashMem id (UInt256.ofNat 2) mem
@@ -102,7 +102,7 @@ theorem morphoWithdrawPositionRefine {v : MorphoImmutables} {ee : ExecutionEnv} 
     exact .reverted (ExecBlock.consRevert (ExecStmt.assignExprRevert (evalCheckedSubUnderflow hp hsh hf')))
       (morphoCheckedSubReverts (v := v) (by change R.length + 15 + 6 ≤ 1024; omega) (Nat.lt_of_not_ge hf) rd1)
   obtain ⟨k2, C2, rd2⟩ := morphoCheckedSubOk (v := v) (by change R.length + 15 + 6 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) hf rd1
+    (morphoJumpdest v rfl rfl) hf rd1
   have hf' : shares.toNat ≤ (solcSlotWordAt (positionSlot p.id account) evm.accountMap evm.executionEnv).toNat := by
     simpa only [hs.env, ← hs.accounts] using hf
   have hass : ExecStmt fork config { contract := contract, locals := locals, immutables := imms }
@@ -115,7 +115,7 @@ theorem morphoWithdrawPositionRefine {v : MorphoImmutables} {ee : ExecutionEnv} 
   by_cases hperm : ee.perm = true
   · obtain ⟨k3, C3, rd3⟩ := morphoBlocks.morpho_block_7774 (immWords := wordsOf (immStore v))
       (by change R.length + 2 + 16 ≤ 1024; omega) hperm
-      (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd2
+      rd2
     have hs' := storePositionSupplyShares_bridge hs p.id account
       (UInt256.sub (solcSlotWordAt (positionSlot p.id account) evm.accountMap evm.executionEnv) shares)
     exact .ok (StateBlock.start.step (by simpa only [hs.env, hperm, if_true] using hass)) (by simpa only [hs.env, ← hs.accounts] using hs') hperm rd3

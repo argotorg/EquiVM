@@ -40,11 +40,11 @@ theorem oracleObserveAllocateX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256
     exact hn
   have r1 := uniswapV3Pool_block_16967_taken (immWords := wordsOf (immStore v))
     (by dsimp only [List.length]; omega) (by rw [hmask, hgt]; decide)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   have r2 := uniswapV3Pool_block_17031_taken (immWords := wordsOf (immStore v))
     (by dsimp only [uniswapV3Pool_block_16967_taken_stack, List.length]; omega)
     (by rw [hh, hlen]; decide)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+    r1
   simp only [uniswapV3Pool_block_17031_taken_stack, hh, hlen] at r2
   have hm2 := hm.expand32 agoPtr (by omega)
   obtain ⟨d1, k3, C3, hC3, r3⟩ := oracleObserveAllocateArrayX (v := v) false r2 hm2
@@ -68,7 +68,7 @@ theorem oracleObserveAllocateX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256
     omega
   have r4 := uniswapV3Pool_block_17097_taken (immWords := wordsOf (immStore v))
     (by dsimp only [List.length]; omega) (by rw [hh1, hlen]; decide)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r3
+    r3
   simp only [uniswapV3Pool_block_17097_taken_stack, hh1, hlen, hno,
     memExpansionCost, Nat.sub_self, Nat.add_zero] at r4
   obtain ⟨d2, k5, C5, hC5, r5⟩ := oracleObserveAllocateArrayX (v := v) true r4 hma1

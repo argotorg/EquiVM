@@ -51,7 +51,7 @@ theorem midnightTakeBuyerUpdateGuard {credit : Nat} {I : ExecutionEnv} {g : Sat2
           (low128 (solcSlotWordAt (positionSlot id buyer + ⟨2⟩) σ I)) units := Or.inr hd
       have rd3 := midnightBlocks.midnight_block_11961_taken
         (by change R.length + 3 + 2 ≤ 1024; omega)
-        (by rw [ugt_one hd]; decide) (by jump_dest) rd2
+        (by rw [ugt_one hd]; decide) rd2
       simp only [midnightBlocks.midnight_block_11961_taken_stack] at rd3
       simp only [takeBuyerUpdatePC, if_pos hp]
       exact ⟨_, _, by memory_fund ha2, rd3⟩
@@ -73,7 +73,7 @@ theorem midnightTakeBuyerUpdateGuard {credit : Nat} {I : ExecutionEnv} {g : Sat2
       (by change R.length + 4 + 2 ≤ 1024; omega) (by decide) rd
     simp only [midnightBlocks.midnight_block_11960_fallthrough_stack] at rd1
     have rd2 := midnightBlocks.midnight_block_11961_taken
-      (by change R.length + 3 + 2 ≤ 1024; omega) (by decide) (by jump_dest) rd1
+      (by change R.length + 3 + 2 ≤ 1024; omega) (by decide) rd1
     simp only [midnightBlocks.midnight_block_11961_taken_stack] at rd2
     simp only [takeBuyerUpdatePC, if_pos hp]
     exact ⟨_, _, by memory_fund ha, rd2⟩

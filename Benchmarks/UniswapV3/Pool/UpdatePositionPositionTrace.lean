@@ -41,7 +41,7 @@ theorem updatePositionPositionX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat25
     (updatePositionFee1Frame v a evm) (updatePositionChangedState v a evm)
     updatePositionPositionExprs "__c8" (updatePositionFee1Frame_eq v a evm)
     (evalUpdatePositionPositionExprs v a evm _) hs r1 ha.2.2.1 hm hb
-    (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest)
+    (by exact uniswapV3PoolJumpdest v rfl rfl)
     (by rw [updatePositionChangedWords_eq]; change R.length + 12 + 25 ≤ 1024; omega) with
     ⟨hs', hr⟩ | ⟨hs', hr⟩ | ⟨hsrc, σ', aw', k', C', hs', r', hm'⟩
   · exact Or.inl ⟨hs', hr⟩

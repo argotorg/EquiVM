@@ -64,12 +64,12 @@ theorem easRefUIDDispatch {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     | single s1 s2 s3 s4 s5 s6 s7 s8 =>
       obtain ⟨aw',k',C',hr⟩ := easBlocks.eas_block_9085_taken_packed (immWords := wordsOf (immStore v))
         (by simp only [List.length_cons]; omega) (fun h => hz (hload.symm.trans h))
-        (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       exact ⟨aw',k',C',by simpa only [easBlocks.eas_block_9085_taken_stack,← hload] using hr⟩
     | many s1 s2 s3 s4 s5 s6 =>
       obtain ⟨aw',k',C',hr⟩ := easBlocks.eas_block_11367_taken_packed (immWords := wordsOf (immStore v))
         (by simp only [List.length_cons]; omega) (fun h => hz (hload.symm.trans h))
-        (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       exact ⟨aw',k',C',by simpa only [easBlocks.eas_block_11367_taken_stack,← hload] using hr⟩
 
 end Benchmarks.EAS.EAS

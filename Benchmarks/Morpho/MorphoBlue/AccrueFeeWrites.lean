@@ -67,7 +67,7 @@ theorem morphoAccrueFeeWritesOk (hstack : R.length + 32 ≤ 1024) (hp : ee.perm 
   have hs1 := accrueFeePositionState_bridge hs id shares
   obtain ⟨aw3, k3, C3, rd3⟩ := morphoToUint128Ok (v := v)
     (by simp only [accrueMathTail, List.append, List.length_append, List.length_cons, List.length_nil]; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) (hm1.alloc64Guard hb) hfit.2.1 rd2
+    (morphoJumpdest v rfl rfl) (hm1.alloc64Guard hb) hfit.2.1 rd2
   let σ1 := sstoreAccountMap ee.codeOwner σ (accrueFeePositionSlot σ ee id)
     (solcSlotWordAt (accrueFeePositionSlot σ ee id) σ ee + shares)
   have hsum : (marketFieldWord σ1 ee id 1).toNat + shares.toNat < 2 ^ 128 := by
@@ -91,7 +91,7 @@ theorem morphoAccrueFeeWritesReverts (hstack : R.length + 32 ≤ 1024) (hp : ee.
     by_cases hc : shares.toNat < 2 ^ 128
     · obtain ⟨aw3, k3, C3, rd3⟩ := morphoToUint128Ok (v := v)
         (by simp only [accrueMathTail, List.append, List.length_append, List.length_cons, List.length_nil]; omega)
-        (by rw [morphoPatchedValidJumps v]; jump_dest) (hm1.alloc64Guard hb) hc rd2
+        (morphoJumpdest v rfl rfl) (hm1.alloc64Guard hb) hc rd2
       apply morphoAccrueSharesAddReverts (v := v) (by omega) hc _ rd3
       apply Nat.le_of_not_gt
       intro hsum

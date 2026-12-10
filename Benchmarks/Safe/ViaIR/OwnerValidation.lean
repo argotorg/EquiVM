@@ -65,20 +65,20 @@ theorem safeOwnerValidationReach {I g s0 σ k C aw mem rdata} {key : UInt256}
   have h₁ := safeRuntime_block_10862_taken hov
     (by
       rw [safeAddressMask, solcAddrMask_clean_left hcanon, isZero_eq_zero_of_ne hz]
-      decide) (by jump_dest) h
+      decide) h
   simp only [safeRuntime_block_10862_taken_stack, safeAddressMask,
     solcAddrMask_clean_left hcanon] at h₁
-  have h₂ := safeRuntime_block_10979 hov (by jump_dest) h₁
+  have h₂ := safeRuntime_block_10979 hov h₁
   have he : UInt256.eq key (UInt256.ofNat 1) = ⟨0⟩ :=
     uInt256_eq_zero_of_ne (fun he ↦ hs (uInt256_eq_one_eq he))
   simp only [safeRuntime_block_10979_stack, he] at h₂
-  exact ⟨_, _, safeRuntime_block_10881_taken hov (by decide) (by jump_dest) h₂⟩
+  exact ⟨_, _, safeRuntime_block_10881_taken hov (by decide) h₂⟩
 
 theorem safeOwnerValidationReject {I g s0 σ k C aw mem rdata} {key : UInt256}
     {R : List UInt256}
     (h : RD fork safeBytecode I g s0 ⟨10888⟩ (key :: ⟨1⟩ :: R) mem aw rdata σ k C)
     (hov : R.length + 6 ≤ 1024) : RDrev fork safeBytecode g s0 := by
-  have h₁ := safeRuntime_block_10888_taken (by omega) (by decide) (by jump_dest) h
+  have h₁ := safeRuntime_block_10888_taken (by omega) (by decide) h
   exact safeRuntime_block_10895 (by simp [safeRuntime_block_10888_taken_stack]; omega) h₁
 
 theorem safeOwnerValidationReturn {I g s0 σ k C aw mem rdata} {key ret : UInt256}
@@ -103,10 +103,10 @@ theorem safeValidOwnerHeapTrace {I g s0 σ k C aw mem rdata} {key ret : UInt256}
   by_cases ht : key = UInt256.ofNat I.codeOwner.val
   · have hd : delegatedAccount σ I := hv.2.2.resolve_left (fun hn ↦ hn ht)
     have h₂ := safeRuntime_block_10940_taken (by simp; omega)
-      (by rw [ht, uInt256_eq_self]; decide) (by jump_dest) h₁
+      (by rw [ht, uInt256_eq_self]; decide) h₁
     obtain ⟨aw₃, k₃, C₃, h₃⟩ := safeDelegatedAccountTrace h₂ (by simp; omega) (by omega)
     simp only [hd, decide_true] at h₃
-    have h₄ := safeRuntime_block_10950 (by simp; omega) (by jump_dest) h₃
+    have h₄ := safeRuntime_block_10950 (by simp; omega) h₃
     change RD fork safeBytecode I g s0 ⟨10888⟩ (⟨0⟩ :: ⟨0⟩ :: ret :: R)
       ((thisCode σ I).write 0 mem 0 3) aw₃ rdata σ _ _ at h₄
     obtain ⟨k', C', h'⟩ := safeOwnerValidationReturn h₄ (by omega) hret
@@ -117,7 +117,7 @@ theorem safeValidOwnerHeapTrace {I g s0 σ k C aw mem rdata} {key ret : UInt256}
       uInt256_eq_zero_of_ne (fun he ↦ ht (uInt256_eq_one_eq he).symm)
     have h₂ := safeRuntime_block_10940_fallthrough (by simp; omega) he h₁
     simp only [safeRuntime_block_10940_fallthrough_stack, he] at h₂
-    have h₃ := safeRuntime_block_10950 (by simp; omega) (by jump_dest) h₂
+    have h₃ := safeRuntime_block_10950 (by simp; omega) h₂
     obtain ⟨k', C', h'⟩ := safeOwnerValidationReturn h₃ (by omega) hret
     exact ⟨mem, aw, k', C', rfl, fun _ _ _ _ ↦ rfl, h'⟩
 
@@ -149,10 +149,10 @@ theorem safeInvalidOwnerTrace {I g s0 σ k C aw mem rdata} {key : UInt256}
     exact safeOwnerValidationReject h₂ (by omega)
   · by_cases hs : key = ⟨1⟩
     · have h₁ := safeRuntime_block_10862_taken (by omega)
-        (by rw [safeAddressMask, solcAddrMask_clean_left hcanon, hs]; decide) (by jump_dest) h
+        (by rw [safeAddressMask, solcAddrMask_clean_left hcanon, hs]; decide) h
       simp only [safeRuntime_block_10862_taken_stack, safeAddressMask,
         solcAddrMask_clean_left hcanon] at h₁
-      have h₂ := safeRuntime_block_10979 (by omega) (by jump_dest) h₁
+      have h₂ := safeRuntime_block_10979 (by omega) h₁
       simp only [safeRuntime_block_10979_stack, hs] at h₂
       have h₃ := safeRuntime_block_10881_fallthrough (by omega) (by decide) h₂
       exact safeOwnerValidationReject h₃ (by omega)
@@ -162,10 +162,10 @@ theorem safeInvalidOwnerTrace {I g s0 σ k C aw mem rdata} {key : UInt256}
       have hd : ¬delegatedAccount σ I := fun hd ↦ hv ⟨hz, hs, Or.inr hd⟩
       obtain ⟨_, _, h₁⟩ := safeOwnerValidationReach h (by omega) hcanon hz hs
       have h₂ := safeRuntime_block_10940_taken (by omega)
-        (by rw [ht, uInt256_eq_self]; decide) (by jump_dest) h₁
+        (by rw [ht, uInt256_eq_self]; decide) h₁
       obtain ⟨aw₃, k₃, C₃, h₃⟩ := safeDelegatedAccountTrace h₂ (by omega) hmem
       simp only [hd, decide_false] at h₃
-      have h₄ := safeRuntime_block_10950 (by simp; omega) (by jump_dest) h₃
+      have h₄ := safeRuntime_block_10950 (by simp; omega) h₃
       exact safeOwnerValidationReject h₄ (by omega)
 
 end Benchmarks.Safe.ViaIR

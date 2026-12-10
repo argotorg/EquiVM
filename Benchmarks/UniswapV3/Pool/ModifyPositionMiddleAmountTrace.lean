@@ -46,14 +46,14 @@ theorem modifyPositionMiddleAmountCallEntryX {σ : AccountMap} {ee : ExecutionEn
       List.nil_append] at rd
     obtain ⟨k1, C1, r1⟩ := tickSqrtCanonicalX (v := v) a.upper rd
       ha.2.1.1 ha.2.1.2 (modifyPositionTickValid a ht true)
-      (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest) (by evm_ov)
+      (by exact uniswapV3PoolJumpdest v rfl rfl) (by evm_ov)
     obtain ⟨aw2, k2, C2, r2, hm2⟩ := modifyPositionMiddleAmount0EntryX (v := v) a r1 hm hq hqb (by omega)
     exact ⟨aw2, k2, C2, r2, hm2⟩
   · simp only [modifyPositionMiddleSqrtWords, modifyPositionMiddleAmountReturn,
       modifyPositionMiddleOldAmount0, if_true, List.cons_append, List.nil_append] at rd
     obtain ⟨k1, C1, r1⟩ := tickSqrtCanonicalX (v := v) a.lower rd
       ha.1.1 ha.1.2 (modifyPositionTickValid a ht false)
-      (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest) (by evm_ov)
+      (by exact uniswapV3PoolJumpdest v rfl rfl) (by evm_ov)
     obtain ⟨aw2, k2, C2, r2, hm2⟩ := modifyPositionMiddleAmount1EntryX (v := v) a evm r1 hm hq hp
       hpb hqb (by omega)
     exact ⟨aw2, k2, C2, r2, hm2⟩
@@ -88,7 +88,7 @@ theorem modifyPositionMiddleAmountX {σ : AccountMap} {ee : ExecutionEnv} {g : S
     (modifyPositionMiddleAmountName second) (modifyPositionMiddleSqrtFrame_eq v a evm second)
     (evalModifyPositionMiddleAmountExprs v a evm evm' second) r1
     (modifyPositionMiddleAmountArgs_fits a evm second ha)
-    (by cases second <;> rw [uniswapV3PoolPatchedValidJumps v] <;> jump_dest) (by evm_ov) with
+    (by cases second <;> exact uniswapV3PoolJumpdest v rfl rfl) (by evm_ov) with
       ⟨hcall, rr⟩ | ⟨hcall, hv, kr, Cr, rr⟩
   · exact Or.inl ⟨ExecBlock.consNormal hsqrt (ExecBlock.consRevert hcall), rr⟩
   · have hframe : resumeAfterInternalCall (modifyPositionMiddleSqrtFrame v a evm second)

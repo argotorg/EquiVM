@@ -36,7 +36,7 @@ theorem vaultMaxMintRoutine {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
   · obtain ⟨_, _, rd2927⟩ := vaultBlocks.vault_block_2911_fallthrough (by omega)
       (by change UInt256.lnot (memLoad (UInt256.ofNat 608) mem1) = _
           rw [hread]; exact (u256_lnot_eq_zero_iff limit).mpr hmax) h
-    have rd3058 := vaultBlocks.vault_block_2927 (by omega) (by native_decide) rd2927
+    have rd3058 := vaultBlocks.vault_block_2927 (by omega) rd2927
     have hret := vaultBlocks.vault_block_3058 (by omega) rd3058
     change RDret fork vaultBytecode g s0 σ ((limit.toByteArray.write 0 mem 608 32).readWithPadding 608 32) at hret
     rw [toByteArray_write_read_back_of_gap _ _ _ hgap] at hret
@@ -59,9 +59,9 @@ theorem vaultMaxMintRoutine {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
       exact Int.ofNat.inj hn
     obtain ⟨_, _, rd2936⟩ := vaultBlocks.vault_block_2911_taken (by omega)
       (by change UInt256.lnot (memLoad (UInt256.ofNat 608) mem1) ≠ _
-          rw [hread]; exact fun hz => hmax ((u256_lnot_eq_zero_iff limit).mp hz)) (by native_decide) h
-    have rd6772 := vaultBlocks.vault_block_2936 (by omega) (by native_decide) rd2936
-    rcases vaultTotalAssetsRoutine hs (by omega) (by native_decide) rd6772 with
+          rw [hread]; exact fun hz => hmax ((u256_lnot_eq_zero_iff limit).mp hz)) h
+    have rd6772 := vaultBlocks.vault_block_2936 (by omega) rd2936
+    rcases vaultTotalAssetsRoutine hs (by omega) (by exact vaultJumpdest rfl rfl) rd6772 with
       ⟨evm', σ', calleeLocals, a, b, c, aw', out, k', C', hcallee, hs', rd2947⟩ | ⟨hcallee, hrev⟩
     · let assets := UInt256.sub (a + b) c
       let scratch := vaultTotalAssetsScratch mem1 a b c
@@ -76,7 +76,7 @@ theorem vaultMaxMintRoutine {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
         (lt_of_le_of_lt (Nat.sub_le _ _) (lt_usize 672 (by norm_num)))
       obtain ⟨aw1, k1, C1, rd2993⟩ := vaultMaxMintCapacity (toByteArray_write_size_ge_off_add32 _ _ 672
         (lt_of_le_of_lt (Nat.sub_le _ _) (lt_usize 672 (by norm_num)))) hlimit has (by omega) rd2947
-      have rd7108 := vaultBlocks.vault_block_2993 (by simp only [List.length_cons]; omega) (by native_decide) rd2993
+      have rd7108 := vaultBlocks.vault_block_2993 (by simp only [List.length_cons]; omega) rd2993
       let room := UInt256.sub (wordMax limit assets) assets
       have hm := vaultConversionArgsMemory_reads (assets.toByteArray.write 0 returned 640 32) room ⟨1⟩ vaultMaxWord
       let locals2 := locals1.insert "assets" (.int (Int.ofNat assets.toNat))
@@ -95,7 +95,7 @@ theorem vaultMaxMintRoutine {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
         simp only [args, evalExprs?, hsub, evalExpr?, bind, pure, EvalResult.bind]
         rfl
       rcases vaultConvertSharesRoutine (isFloor := true) hs' hm.1 hm.2.1 hm.2.2.1 hm.2.2.2
-        (by simp only [List.length_cons]; omega) (by native_decide) rd7108 with
+        (by simp only [List.length_cons]; omega) (by exact vaultJumpdest rfl rfl) rd7108 with
         ⟨evm'', σ'', calleeLocals2, scratch2, value, aw2, out2, k2, C2, hconvert, hs'', _, rd3054⟩ | ⟨hconvert, hrev⟩
       · have rd3058 := vaultBlocks.vault_block_3054 (by simp only [List.length_cons]; omega) rd3054
         have hret := vaultBlocks.vault_block_3058 (by omega) rd3058

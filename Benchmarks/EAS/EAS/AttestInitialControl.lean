@@ -46,10 +46,10 @@ theorem easAttestEntry {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     ∃ aw' k' C', RD fork (deployedRuntime v) ee g s0 ⟨7214⟩
       (kind.firstReturn::attestFirstSaved kind schema data attester available last ret R)
       (attestEntryMemory kind mem data attester) aw' rdata σ k' C' := by
-  have hd : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 7214) = true := by rw [easPatchedValidJumps v]; jump_dest
+  have hd : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 7214) = true := by exact easJumpdest v rfl rfl
   cases kind with
-  | single => exact easBlocks.eas_block_7650_packed (immWords := wordsOf (immStore v)) (by simp only [List.length_cons]; omega) hd rd
-  | many => exact easBlocks.eas_block_9856_packed (immWords := wordsOf (immStore v)) hstack hd rd
+  | single => exact easBlocks.eas_block_7650_packed (immWords := wordsOf (immStore v)) (by simp only [List.length_cons]; omega) rd
+  | many => exact easBlocks.eas_block_9856_packed (immWords := wordsOf (immStore v)) hstack rd
 
 theorem easAttestUIDPrepare {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : Nat}
@@ -60,10 +60,10 @@ theorem easAttestUIDPrepare {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     ∃ aw' k' C', RD fork (deployedRuntime v) ee g s0 ⟨7240⟩
       (len::kind.uidReturn::attestUIDSaved kind schema data attester available last ret len result R)
       (attestResultRegisterMemory kind mem result) aw' rdata σ k' C' := by
-  have hd : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 7240) = true := by rw [easPatchedValidJumps v]; jump_dest
+  have hd : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 7240) = true := by exact easJumpdest v rfl rfl
   cases kind with
-  | single => exact easBlocks.eas_block_7672_packed (immWords := wordsOf (immStore v)) (by simp only [List.length_cons]; omega) hd rd
-  | many => exact easBlocks.eas_block_9889_packed (immWords := wordsOf (immStore v)) (by omega) hd rd
+  | single => exact easBlocks.eas_block_7672_packed (immWords := wordsOf (immStore v)) (by simp only [List.length_cons]; omega) rd
+  | many => exact easBlocks.eas_block_9889_packed (immWords := wordsOf (immStore v)) (by omega) rd
 
 set_option maxHeartbeats 1000000 in
 theorem easAttestSchemaPrepare {ee : ExecutionEnv} {g : Sat256} {s0 : State}

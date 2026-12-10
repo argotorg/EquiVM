@@ -47,7 +47,7 @@ theorem easWordArrayDecode_revert_header {ee : ExecutionEnv} {g : Sat256} {s0 : 
     (rd : RD fork (deployedRuntime v) ee g s0 ⟨4225⟩ (start :: limit :: ret :: R) mem aw rdata σ k C) :
     RDrev fork (deployedRuntime v) g s0 := by
   have rd1 := easBlocks.eas_block_4225_taken (immWords := wordsOf (immStore v)) hstack hheader
-    (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   exact easBlocks.eas_block_402 (immWords := wordsOf (immStore v))
     (by simp only [easBlocks.eas_block_4225_taken_stack, List.length_cons]; omega) rd1
 
@@ -61,7 +61,7 @@ theorem easWordArrayDecode_revert_length {ee : ExecutionEnv} {g : Sat256} {s0 : 
     RDrev fork (deployedRuntime v) g s0 := by
   have rd1 := easBlocks.eas_block_4225_fallthrough (immWords := wordsOf (immStore v)) hstack hheader rd
   have rd2 := easBlocks.eas_block_4238_taken (immWords := wordsOf (immStore v)) hstack hlength
-    (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd1
+    rd1
   exact easBlocks.eas_block_402 (immWords := wordsOf (immStore v))
     (by simp only [easBlocks.eas_block_4238_taken_stack, List.length_cons]; omega) rd2
 
@@ -77,7 +77,7 @@ theorem easWordArrayDecode_revert_extent {ee : ExecutionEnv} {g : Sat256} {s0 : 
   have rd1 := easBlocks.eas_block_4225_fallthrough (immWords := wordsOf (immStore v)) (by omega) hheader rd
   have rd2 := easBlocks.eas_block_4238_fallthrough (immWords := wordsOf (immStore v)) (by omega) hlength rd1
   have rd3 := easBlocks.eas_block_4256_taken (immWords := wordsOf (immStore v)) hstack hextent
-    (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd2
+    rd2
   exact easBlocks.eas_block_402 (immWords := wordsOf (immStore v))
     (by simp only [easBlocks.eas_block_4256_taken_stack, List.length_cons]; omega) rd3
 

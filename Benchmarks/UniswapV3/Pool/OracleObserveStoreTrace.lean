@@ -58,15 +58,15 @@ theorem oracleObserveLoopStoreX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat25
     M aw (wordArrayElement secondsPtr i) ⟨32⟩ at hticks
   have r1 := uniswapV3Pool_block_17215_taken (immWords := wordsOf (immStore v))
     (by omega) (by rw [ht, hlt]; decide)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   have r2 := uniswapV3Pool_block_17227_taken (immWords := wordsOf (immStore v))
     (by dsimp only [uniswapV3Pool_block_17215_taken_stack, List.length]; omega)
     (by rw [hs, hlt]; decide)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+    r1
   simp only [uniswapV3Pool_block_17227_taken_stack, hrawT, hheaders] at r2
   have r3 := uniswapV3Pool_block_17246 (immWords := wordsOf (immStore v))
     (by dsimp only [List.length]; omega)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r2
+    r2
   have hmask : UInt256.sub (UInt256.shiftLeft (UInt256.ofNat 1) (UInt256.ofNat 160))
       (UInt256.ofNat 1) = UInt256.ofNat (2 ^ 160 - 1) := by decide
   have hmem : uniswapV3Pool_block_17246_memory (mem := mem) (x0 := UInt256.ofNat i)

@@ -68,7 +68,7 @@ theorem safeRemoveOwnerCountReach {I g s0 σ k C aw mem rdata} {threshold : UInt
     ∃ k' C', RD fork safeBytecode I g s0 ⟨8042⟩ R mem aw rdata
       (removeOwnerCountAccounts σ I) k' C' := by
   exact safeRuntime_block_7990_taken hov hperm
-    (by rw [ult_zero hle]; decide) (by jump_dest) h
+    (by rw [ult_zero hle]; decide) h
 
 theorem safeRemoveOwnerCountRevert {I g s0 σ k C aw mem rdata} {threshold : UInt256}
     {R : List UInt256}
@@ -81,7 +81,7 @@ theorem safeRemoveOwnerCountRevert {I g s0 σ k C aw mem rdata} {threshold : UIn
   obtain ⟨_, _, h6601⟩ := safeRuntime_block_7990_fallthrough (by omega) hperm
     (by rw [ult_one (by omega)]; decide) h
   have h6898 := safeRuntime_block_8002
-    (by simp only [safeRuntime_block_7990_fallthrough_stack]; omega) (by jump_dest) h6601
+    (by simp only [safeRuntime_block_7990_fallthrough_stack]; omega) h6601
   exact safeRuntime_block_8421
     (by simp only [safeRuntime_block_8002_stack, safeRuntime_block_7990_fallthrough_stack,
       List.length_cons]; omega) h6898
@@ -205,8 +205,8 @@ theorem safeRemoveOwnerThresholdUnchanged {I g s0 σ k C aw mem rdata}
   have hcond := evm_run hload with [eq, push2 ⟨8214⟩]
   have h6752 := hcond.jumpiT (by native_decide)
     (by change UInt256.eq (solcSlotWordAt ⟨4⟩ σ I) threshold ≠ ⟨0⟩
-        rw [ht, uInt256_eq_self]; decide) (by jump_dest) (by simp; omega)
-  have h664 := safeRuntime_block_8214 (by omega) (by jump_dest) h6752
+        rw [ht, uInt256_eq_self]; decide) (by exact safeJumpdest rfl rfl) (by simp; omega)
+  have h664 := safeRuntime_block_8214 (by omega) (by exact safeJumpdest rfl rfl) h6752
   exact safeRuntime_block_664 (by simp [safeRuntime_block_8214_stack]; omega) h664
 
 theorem safeRemoveOwnerThresholdChanged {I g s0 σ k C aw mem rdata}
@@ -228,6 +228,6 @@ theorem safeRemoveOwnerThresholdChanged {I g s0 σ k C aw mem rdata}
   have h6744 := hcond.jumpiNT (by native_decide)
     (by change UInt256.eq (solcSlotWordAt ⟨4⟩ σ I) threshold = ⟨0⟩
         exact uInt256_eq_zero_of_ne (fun he ↦ ht (uInt256_eq_one_eq he))) (by simp; omega)
-  exact ⟨_, _, _, safeRuntime_block_8206 (by simp; omega) (by jump_dest) h6744⟩
+  exact ⟨_, _, _, safeRuntime_block_8206 (by simp; omega) h6744⟩
 
 end Benchmarks.Safe.Runs1e6

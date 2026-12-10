@@ -54,7 +54,7 @@ theorem swapCrossCallX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   obtain ⟨hex, hsrc, k2, C2, hC2, r2, hm2⟩ :=
     tickCrossInternalMonoX (v := v) (swapCrossArgs a.zeroForOne c s d σ ee)
       frame evm swapCrossCallArgs "liquidityNet" hf he hsource r1 ht hperm hm1
-      (by rw [uniswapV3PoolPatchedValidJumps v]; native_decide)
+      (by exact uniswapV3PoolJumpdest v rfl rfl)
       (by change R.length + 15 + 13 ≤ 1024; omega)
   have hpre := twoWordHashMem_prefix mem (EVM.wordOfInt d.tickNext) ⟨5⟩ (q.toNat + 224)
   refine ⟨hex, hsrc, aw1, k2, C2, by omega, r2, hm2, ?_, ?_, ?_,

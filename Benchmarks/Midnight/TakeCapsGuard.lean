@@ -64,7 +64,7 @@ theorem midnightTakeCapsGuard {credit : Nat} {I : ExecutionEnv} {g : Sat256} {s0
     have rr := midnightBlocks.midnight_block_11009_taken hstack (by
       rw [hroot, hassets, hunits, uint128Mask_computed,
         uint128Mask_clean hc.maxAssets, uint128Mask_clean hc.maxUnits]
-      exact hc0) (by jump_dest) rd
+      exact hc0) rd
     exact Or.inl ⟨hv, midnightBlocks.midnight_block_14983 (by omega) rr⟩
 
 end Benchmarks.Midnight

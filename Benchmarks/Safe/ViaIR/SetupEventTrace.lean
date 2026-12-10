@@ -96,7 +96,7 @@ theorem safeSetupOwnersAllocateStart {I g s0 σ k C aw rdata n len} {R : List UI
   have hu : UInt256.size = 2 ^ 256 := rfl
   have hn := hb.ownersLength
   have hnword : (UInt256.ofNat n).toNat = n := ulit_toNat' _ (by omega)
-  obtain ⟨_, _, _, h₁⟩ := safeRuntime_block_3195_packed (by simp; omega) hp (by jump_dest) h
+  obtain ⟨_, _, _, h₁⟩ := safeRuntime_block_3195_packed (by simp; omega) hp h
   simp only [safeRuntime_block_3195_stack, safeRuntime_block_3195_memory, safeAddressMask] at h₁
   change RD fork safeBytecode I g s0 ⟨8927⟩
     (UInt256.ofNat n :: ⟨3273⟩ :: UInt256.ofNat (setupOwnersStart I.calldata) ::
@@ -116,14 +116,14 @@ theorem safeSetupOwnersAllocateStart {I g s0 σ k C aw rdata n len} {R : List UI
       setupEventArrayMemory]
   rw [hm] at h₁
   obtain ⟨_, _, h₂⟩ := safeGetOwnersCountCheck h₁ (by simp; omega)
-    (by rwa [hnword]) (by jump_dest)
+    (by rwa [hnword]) (by exact safeJumpdest rfl rfl)
   have hlen : UInt256.ofNat 32 + UInt256.shiftLeft (UInt256.ofNat n) (UInt256.ofNat 5) =
       UInt256.ofNat (32 + 32 * n) := by
     have hshift : UInt256.shiftLeft (UInt256.ofNat n) (UInt256.ofNat 5) =
         UInt256.ofNat (32 * n) := shiftLeft5_ofNat_eq (by omega)
     rw [hshift, wordOfNatAdd _ _ (by omega)]
   rw [hlen] at h₂
-  obtain ⟨aw', k', C', h₃⟩ := safeRuntime_block_3273_packed (by simp; omega) (by jump_dest) h₂
+  obtain ⟨aw', k', C', h₃⟩ := safeRuntime_block_3273_packed (by simp; omega) h₂
   simp only [safeRuntime_block_3273_stack,
     show memLoad (UInt256.ofNat 64) (setupEventInitialMemory I.calldata n) = ⟨128⟩ from
       setupEventInitialMemory_free _ _] at h₃
@@ -151,7 +151,7 @@ theorem safeSetupOwnersAllocate {I g s0 σ k C aw rdata n len} {R : List UInt256
     unfold ABI.paddedSize; omega
   obtain ⟨_, _, _, h₁⟩ := safeSetupOwnersAllocateStart h hb hp hov
   obtain ⟨_, _, _, h₂⟩ := safeIRAllocateValidTrace h₁ (by omega) (by rwa [he])
-    (by simp [setupOwnersSaved]; omega) (by jump_dest)
+    (by simp [setupOwnersSaved]; omega) (by exact safeJumpdest rfl rfl)
   rw [he] at h₂
   obtain ⟨_, _, _, h₃⟩ := safeRuntime_block_3287_packed (by simp; omega) h₂
   change RD fork safeBytecode I g s0 ⟨3294⟩
@@ -178,7 +178,7 @@ theorem safeSetupOwnersAllocateRevert {I g s0 σ k C aw rdata n len} {R : List U
     unfold ABI.paddedSize; omega
   obtain ⟨_, _, _, h₁⟩ := safeSetupOwnersAllocateStart h hb hp hov
   obtain hr | ⟨_, _, _, hfit, _⟩ := safeIRAllocateTrace h₁ (by omega)
-    (by rw [he]; omega) (by simp [setupOwnersSaved]; omega) (by jump_dest)
+    (by rw [he]; omega) (by simp [setupOwnersSaved]; omega) (by exact safeJumpdest rfl rfl)
   · exact hr
   · exact (ha (by rwa [he] at hfit)).elim
 

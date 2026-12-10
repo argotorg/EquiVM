@@ -69,8 +69,7 @@ theorem revokeStoreCopyRun {L : Store} {evm : EVM.State} {ee : ExecutionEnv} {g 
       simp only [revokeCopyArgs,evalExprs?,hu,
         evalExpr?,hh1,EvalResult.ofOption,EvalResult.bind,bind,pure]
     have hret : (D_J (deployedRuntime v) 0).contains site.kind.copyReturnPC = true := by
-      rw [easPatchedValidJumps v]
-      cases site.kind <;> simp only [RevokeKind.copyReturnPC] <;> jump_dest
+      cases site.kind <;> simp only [RevokeKind.copyReturnPC] <;> exact easJumpdest v rfl rfl
     have hc := copyStoredCallRun (retVar := "copied$allocation") v
       (by cases hk : site.kind <;> simp only [revokeCopySaved,hk,List.length_append,List.length_cons,List.length_nil] <;> omega)
       hs1 he hlo hfree hret rd1

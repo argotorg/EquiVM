@@ -33,7 +33,7 @@ theorem safeGetownersBodyCore
     by_cases hsmall : I.calldata.size < 2 ^ 255 + 4
     · have h4066 := safeRuntime_block_4055_fallthrough (by simp)
         (safeIRLengthCheckOk hlong hsmall hsize) h4055
-      obtain ⟨_, _, _, h₃⟩ := safeRuntime_block_4066_packed (by simp) (by jump_dest) h4066
+      obtain ⟨_, _, _, h₃⟩ := safeRuntime_block_4066_packed (by simp) h4066
       change RD fork safeBytecode I (.ofUInt256 g) _ ⟨8950⟩
         (solcSlotWordAt ⟨3⟩ σ I :: ⟨4076⟩ :: ⟨0⟩ :: []) solcFreePtrMem _ _ σ _ _ at h₃
       by_cases hn : (solcSlotWordAt ⟨3⟩ σ I).toNat ≤ 2 ^ 59 - 6
@@ -81,10 +81,10 @@ theorem safeGetownersBodyCore
         (by
           change UInt256.slt (UInt256.ofNat I.calldata.size + UInt256.lnot ⟨3⟩) ⟨0⟩ ≠ ⟨0⟩
           rw [safeIRLengthCheckHuge (by omega) hsize]
-          decide) (by jump_dest) h4055
+          decide) h4055
       exact reEquivSelectorDecodingFailed (cfg := config) hcode hdispatch
         (safeDecodeCalldata_empty_huge (by omega)) (safeRuntime_block_589 (by simp) h589)
-  · have h589 := safeRuntime_block_4048_taken (by simp) hvalue (by jump_dest) hentry
+  · have h589 := safeRuntime_block_4048_taken (by simp) hvalue hentry
     have hrev := safeRuntime_block_589 (by simp) h589
     exact reEquivSelectorRevert hcode hdispatch hrev fun _ ↦ bodyReverts_nonPayable hvalue
 

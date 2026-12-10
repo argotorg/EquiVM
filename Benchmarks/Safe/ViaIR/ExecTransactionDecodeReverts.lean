@@ -20,7 +20,7 @@ theorem safeExecDecodeHeadRevert {I g s0 σ k C aw mem rdata} {scratch : UInt256
     rw [safeIRArgumentSizeSub hlong hsize]
     change UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩)
       (UInt256.ofNat 320) ≠ ⟨0⟩
-    rw [hc]; decide) (by jump_dest) h
+    rw [hc]; decide) h
   exact safeRuntime_block_111 (by simp [safeRuntime_block_4354_taken_stack]; omega) h₁
 
 theorem safeExecDecodeDataOffsetRevert {I g s0 σ k C aw mem rdata} {R : List UInt256}
@@ -32,7 +32,7 @@ theorem safeExecDecodeDataOffsetRevert {I g s0 σ k C aw mem rdata} {R : List UI
       (UInt256.ofNat 1) = UInt256.ofNat (2 ^ 64 - 1) := by decide +kernel
   have h₁ := safeRuntime_block_4376_taken (by simp; omega) (by
     change UInt256.gt (calldataWord I.calldata 68) _ ≠ _
-    rw [hmax, ugt_one (by change 2 ^ 64 - 1 < _; omega)]; decide) (by jump_dest) h
+    rw [hmax, ugt_one (by change 2 ^ 64 - 1 < _; omega)]; decide) h
   exact safeRuntime_block_111 (by simp [safeRuntime_block_4376_taken_stack]; omega) h₁
 
 theorem safeExecDecodeOperationRevert {I g s0 σ k C aw mem rdata len} {R : List UInt256}
@@ -43,7 +43,7 @@ theorem safeExecDecodeOperationRevert {I g s0 σ k C aw mem rdata len} {R : List
   have h₁ := safeRuntime_block_4407_taken (by simp; omega) (by
     change UInt256.isZero (UInt256.lt (calldataWord I.calldata 100) ⟨2⟩) ≠ _
     rw [ult_zero (by change 2 ≤ (calldataWord I.calldata 100).toNat; omega)]
-    decide) (by jump_dest) h
+    decide) h
   exact safeRuntime_block_111 (by simp [safeRuntime_block_4407_taken_stack]; omega) h₁
 
 theorem safeExecDecodeTokenRevert {I g s0 σ k C aw mem rdata len} {R : List UInt256}
@@ -57,7 +57,7 @@ theorem safeExecDecodeTokenRevert {I g s0 σ k C aw mem rdata len} {R : List UIn
       (UInt256.land (calldataWord I.calldata 228) solcAddrMask) ≠ ⟨0⟩
     intro he
     exact hc ((u256_sub_eq_zero_iff_eq.mp he) ▸ solcAddrMask_result_canonical _))
-    (by jump_dest) h
+    h
   exact safeRuntime_block_111
     (by simp [safeRuntime_block_6974_taken_stack, execDecodeTokenSaved]; omega) h₁
 
@@ -72,7 +72,7 @@ theorem safeExecDecodeReceiverRevert {I g s0 σ k C aw mem rdata len} {R : List 
       (UInt256.land (calldataWord I.calldata 260) solcAddrMask) ≠ ⟨0⟩
     intro he
     exact hc ((u256_sub_eq_zero_iff_eq.mp he) ▸ solcAddrMask_result_canonical _))
-    (by jump_dest) h
+    h
   exact safeRuntime_block_111
     (by simp [safeRuntime_block_7018_taken_stack, execDecodeReceiverSaved]; omega) h₁
 
@@ -87,7 +87,7 @@ theorem safeExecDecodeSignaturesOffsetRevert {I g s0 σ k C aw mem rdata len}
   have h₁ := safeRuntime_block_4437_taken
     (by simp [execDecodeSignaturesSaved, execDecodeReceiverSaved]; omega) (by
       change UInt256.gt (calldataWord I.calldata 292) _ ≠ _
-      rw [hmax, ugt_one (by change 2 ^ 64 - 1 < _; omega)]; decide) (by jump_dest) h
+      rw [hmax, ugt_one (by change 2 ^ 64 - 1 < _; omega)]; decide) h
   exact safeRuntime_block_111
     (by simp [safeRuntime_block_4437_taken_stack,
       execDecodeSignaturesSaved, execDecodeReceiverSaved]; omega) h₁

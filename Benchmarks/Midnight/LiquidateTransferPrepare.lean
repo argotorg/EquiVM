@@ -32,8 +32,7 @@ theorem midnightLiquidateTransferPrepare {I : ExecutionEnv} {g : Sat256} {s0 : S
     hd (by jump_dest) rd
   have hf1 := hh.funding.mono hc1
   have rd2 := midnightBlocks.midnight_block_5734 (R := ⟨5755⟩ :: R)
-    (by simp only [List.length_cons]; omega)
-    (by jump_dest) rd1
+    (by simp only [List.length_cons]; omega) rd1
   have hf2 := memoryFundingAt (credit := transferHeapCredit root) rd2 (by memory_fund hf1)
   simp only [midnightBlocks.midnight_block_5734_stack, hseized] at rd2
   have hn : m.collaterals.length < 2^64 := by
@@ -50,7 +49,7 @@ theorem midnightLiquidateTransferPrepare {I : ExecutionEnv} {g : Sat256} {s0 : S
   have rd4 := midnightBlocks.midnight_block_5543
     (R := marketCollateralPointer I.calldata (calldataWord I.calldata 36) ::
       [⟨5750⟩, UInt256.ofNat receiver.val, seized, ⟨5755⟩] ++ R)
-    (by simp only [List.length_cons, List.length_append, List.length_nil]; omega) (by jump_dest) rd3
+    (by simp only [List.length_cons, List.length_append, List.length_nil]; omega) rd3
   obtain ⟨k5, C5, hc5, rd5⟩ := midnightCalldataAddressDirectRead
     (R := [UInt256.ofNat receiver.val, seized, ⟨5755⟩] ++ R)
     (by simp only [List.length_cons, List.length_append, List.length_nil]; omega)
@@ -61,7 +60,7 @@ theorem midnightLiquidateTransferPrepare {I : ExecutionEnv} {g : Sat256} {s0 : S
   have rd6 := midnightBlocks.midnight_block_5750
     (R := [UInt256.ofNat m.collaterals[index.toNat].token.val,
       UInt256.ofNat receiver.val, seized, ⟨5755⟩] ++ R)
-    (by simp only [List.length_cons, List.length_append, List.length_nil]; omega) (by jump_dest) rd5
+    (by simp only [List.length_cons, List.length_append, List.length_nil]; omega) rd5
   have hf6 := memoryFundingAt (credit := transferHeapCredit root) rd6
     (hf2.mono (by omega))
   refine ⟨_, _, _, ?_, rd6⟩

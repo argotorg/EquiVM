@@ -78,8 +78,7 @@ theorem claimSettlementBodyCore {σ σ₀ A I} {g : UInt256}
           (by rw [hbal]; omega))
   · obtain ⟨k1, C1, rd1⟩ := midnightBlocks.midnight_block_17674_taken
       (by simp only [List.length_cons]; omega)
-      (by rw [addressMask_computed]; exact fun h ↦ hauth (u256_sub_eq_zero_iff_eq.mp h))
-      (by jump_dest) rd
+      (by rw [addressMask_computed]; exact fun h ↦ hauth (u256_sub_eq_zero_iff_eq.mp h)) rd
     have hr := midnightBlocks.midnight_block_15788 (by simp only [List.length_cons]; omega) rd1
     exact hr.reEquivExecutionRevert hcode hd hdec
       (claimSettlementUnauthorized evm token amount receiver hwv hhi hauth)
@@ -103,11 +102,11 @@ theorem midnightClaimSettlementFeeBody {σ σ₀ A I} {g : UInt256}
     · by_cases h100 : 100 ≤ I.calldata.size
       · have rd2 := midnightBlocks.midnight_block_17644_fallthrough (by simp)
           (entrySizeCheck_ok (bytes := 96) h100 hhi hsize) rd1
-        have rd3 := midnightBlocks.midnight_block_17656 (by simp) (by jump_dest) rd2
+        have rd3 := midnightBlocks.midnight_block_17656 (by simp) rd2
         simp only [midnightBlocks.midnight_block_17656_stack] at rd3
         by_cases htoken : (calldataWord I.calldata 4).toNat < EVM.addressModulus
         · obtain ⟨k4, C4, rd4⟩ := midnightAddress4_ok (by simp) (by jump_dest) htoken rd3
-          have rd5 := midnightBlocks.midnight_block_17663 (by simp) (by jump_dest) rd4
+          have rd5 := midnightBlocks.midnight_block_17663 (by simp) rd4
           simp only [midnightBlocks.midnight_block_17663_stack] at rd5
           by_cases hreceiver : (calldataWord I.calldata 68).toNat < EVM.addressModulus
           · obtain ⟨k6, C6, rd6⟩ := midnightAddress68_ok (by simp) (by jump_dest) hreceiver rd5
@@ -139,8 +138,7 @@ theorem midnightClaimSettlementFeeBody {σ σ₀ A I} {g : UInt256}
             have hc : UInt256.slt (UInt256.lnot (UInt256.ofNat 3) + UInt256.ofNat I.calldata.size)
                 (UInt256.ofNat 96) = ⟨1⟩ :=
               entrySizeCheck_short hsz (Nat.lt_of_not_ge h100) (by decide) hsize
-            rw [hc]; decide)
-          (by jump_dest) rd1
+            rw [hc]; decide) rd1
         have hr := midnightBlocks.midnight_block_6350 (by simp) rd2
         exact hr.reEquivDecodingFailed hcode hd
           (midnightDecodeTriple_none_short "token" "amount" "receiver" .address
@@ -150,13 +148,12 @@ theorem midnightClaimSettlementFeeBody {σ σ₀ A I} {g : UInt256}
           have hc : UInt256.slt (UInt256.lnot (UInt256.ofNat 3) + UInt256.ofNat I.calldata.size)
               (UInt256.ofNat 96) = ⟨1⟩ :=
             entrySizeCheck_huge (Nat.le_of_not_lt hhi) hsize (by decide)
-          rw [hc]; decide)
-        (by jump_dest) rd1
+          rw [hc]; decide) rd1
       have hr := midnightBlocks.midnight_block_6350 (by simp) rd2
       exact hr.reEquivDecodingFailed hcode hd
         (midnightDecodeTriple_none_huge "token" "amount" "receiver" .address
           (.int (.uint ⟨256, by decide⟩)) .address (Nat.le_of_not_lt hhi) hsize)
-  · have rd1 := midnightBlocks.midnight_block_17638_taken (by simp) hwv (by jump_dest) rd
+  · have rd1 := midnightBlocks.midnight_block_17638_taken (by simp) hwv rd
     have hr := midnightBlocks.midnight_block_6350 (by simp) rd1
     cases hdec : config.externalABI.decodeCalldata? (claimSettlementFeeTransition.params.map Param.name)
         (transitionSignature claimSettlementFeeTransition).paramTypes I.calldata with

@@ -52,7 +52,7 @@ theorem morphoLiquidateWDivReachAdd (hstack : R.length + 14 ≤ 1024)
   have rd2 := morphoBlocks.morpho_block_1834_fallthrough (immWords := wordsOf (immStore v))
     (by omega) (by rw [hfactor, wordAddNegOne]; exact checkedSubGuard_ok _ _ (liquidationFactor_positive hl)) rd1
   have rd3 := morphoBlocks.morpho_block_1911 (immWords := wordsOf (immStore v)) (by omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd2
+    rd2
   dsimp only [morphoBlocks.morpho_block_1911_stack, morphoBlocks.morpho_block_1834_fallthrough_stack] at rd3
   rw [hfactor, wordAddNegOne, u256_mul_comm] at rd3
   exact ⟨_, _, rd3⟩
@@ -66,11 +66,11 @@ theorem morphoLiquidateWDivOk (hstack : R.length + 14 ≤ 1024) (hl : lltv.toNat
       mem aw out σ k' C' := by
   obtain ⟨k1, C1, rd1⟩ := morphoLiquidateWDivReachAdd (v := v) hstack hl hf.1 h
   obtain ⟨k2, C2, rd2⟩ := morphoCheckedAddOk (v := v) (by change R.length + 3 + 6 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) hf.2.2 rd1
+    (morphoJumpdest v rfl rfl) hf.2.2 rd1
   have rd3 := morphoBlocks.morpho_block_2004 (immWords := wordsOf (immStore v))
-    (by change R.length + 4 + 1 ≤ 1024; omega) (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd2
+    (by change R.length + 4 + 1 ≤ 1024; omega) rd2
   exact morphoCheckedDivOk (v := v) (by change R.length + 1 + 6 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest)
+    (morphoJumpdest v rfl rfl)
     (fun hz ↦ by have hn := hf.2.1; rw [hz] at hn; contradiction) rd3
 
 theorem morphoLiquidateWDivReverts (hstack : R.length + 14 ≤ 1024) (hl : lltv.toNat ≤ wad.toNat)
@@ -83,7 +83,7 @@ theorem morphoLiquidateWDivReverts (hstack : R.length + 14 ≤ 1024) (hl : lltv.
       (by change R.length + 1 + 4 ≤ 1024; omega)
       (by rw [checkedMulGuard_alt]; change checkedMulGuard (UInt256.div total oraclePriceScale) wad ≠ _
           rw [checkedMulGuard_overflow _ _ (Nat.le_of_not_gt hp)]; decide)
-      (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact morphoBlocks.morpho_block_3277 (immWords := wordsOf (immStore v))
       (by change R.length + 2 + 2 ≤ 1024; omega) rd1
   obtain ⟨k1, C1, rd1⟩ := morphoLiquidateWDivReachAdd (v := v) hstack hl hp h

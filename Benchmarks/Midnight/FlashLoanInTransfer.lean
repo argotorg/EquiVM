@@ -32,21 +32,21 @@ theorem midnightFlashLoanInTransferPrepare {I : ExecutionEnv} {g : Sat256} {s0 :
   unfold flashLoanInLoopStack at rd
   simp only [List.cons_append, List.nil_append] at rd
   have rd1 := midnightBlocks.midnight_block_16403_taken
-    (by omega) (by rw [ult_one ht]; decide) (by jump_dest) rd
+    (by omega) (by rw [ult_one ht]; decide) rd
   have rd2 := midnightBlocks.midnight_block_16412
-    (by omega) (by jump_dest) rd1
+    (by omega) rd1
   simp only [midnightBlocks.midnight_block_16412_stack] at rd2
   obtain ⟨k3, C3, hC3, rd3⟩ := midnightCalldataIndex
     (by simp only [List.length_cons]; omega) ht (by jump_dest) rd2
   obtain ⟨k4, C4, hC4, rd4⟩ := midnightCalldataAddressRead
     (by simp only [List.length_cons]; omega) hc (by jump_dest) rd3
   have rd5 := midnightBlocks.midnight_block_16432
-    (by simp only [List.length_cons]; omega) (by jump_dest) rd4
+    (by simp only [List.length_cons]; omega) rd4
   simp only [midnightBlocks.midnight_block_16432_stack] at rd5
   obtain ⟨k6, C6, hC6, rd6⟩ := midnightCalldataIndex
     (by simp only [List.length_cons]; omega) ha (by jump_dest) rd5
   have rd7 := midnightBlocks.midnight_block_16443
-    (by simp only [List.length_cons]; omega) (by jump_dest) rd6
+    (by simp only [List.length_cons]; omega) rd6
   exact ⟨_, _, by omega, rd7⟩
 
 theorem midnightFlashLoanInTransferReturn {I : ExecutionEnv} {g : Sat256} {s0 : State}
@@ -58,8 +58,7 @@ theorem midnightFlashLoanInTransferReturn {I : ExecutionEnv} {g : Sat256} {s0 : 
     ∃ k' C', C ≤ C' ∧ RD fork midnightBytecode I g s0 ⟨16403⟩
       (flashLoanInLoopStack (index + ⟨1⟩) tn tp callback an ap ++ R) mem aw rdata σ k' C' := by
   have rd1 := midnightBlocks.midnight_block_16453
-    (by change R.length + 1 + 1 + 1 + 1 + 1 + 2 ≤ 1024; omega)
-    (by jump_dest) rd
+    (by change R.length + 1 + 1 + 1 + 1 + 1 + 2 ≤ 1024; omega) rd
   exact ⟨_, _, by omega, rd1⟩
 
 end Benchmarks.Midnight

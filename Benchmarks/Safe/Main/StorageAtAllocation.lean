@@ -43,7 +43,7 @@ theorem safeStorageAtAllocate {I g s0 σ k C aw rdata bytes len offset}
       (storageAtAllocatedMemory bytes) aw' rdata σ k' C' := by
     by_cases hz : bytes = ⟨0⟩
     · obtain ⟨aw', k', C', h'⟩ := safeRuntime_block_3084_taken_packed (by simp; omega)
-        (by rw [hz]; decide) (by jump_dest) h
+        (by rw [hz]; decide) h
       simp only [safeRuntime_block_3084_taken_stack,
         show memLoad (UInt256.ofNat 64) solcFreePtrMem = ⟨128⟩ from solcFreePtrMem_mload64,
         hmem] at h'
@@ -79,7 +79,7 @@ theorem safeStorageAtLengthCheck {I g s0 σ k C aw mem rdata len} {R : List UInt
   have hg : UInt256.gt (UInt256.shiftLeft len (UInt256.ofNat 5))
       (UInt256.sub (UInt256.shiftLeft (UInt256.ofNat 1) (UInt256.ofNat 64))
         (UInt256.ofNat 1)) = ⟨0⟩ := ugt_zero hn
-  exact safeRuntime_block_3053_taken hov (by rw [hg]; decide) (by jump_dest) h
+  exact safeRuntime_block_3053_taken hov (by rw [hg]; decide) h
 
 theorem safeStorageAtLengthFail {I g s0 σ k C aw mem rdata len} {R : List UInt256}
     (h : RD fork safeBytecode I g s0 ⟨3053⟩ (len :: R) mem aw rdata σ k C)
@@ -92,7 +92,7 @@ theorem safeStorageAtLengthFail {I g s0 σ k C aw mem rdata len} {R : List UInt2
   have h₁ := safeRuntime_block_3053_fallthrough hov (by rw [hg]; decide) h
   have h₂ := safeRuntime_block_3077
     (by simp only [safeRuntime_block_3053_fallthrough_stack, List.length_cons]; omega)
-    (by jump_dest) h₁
+    h₁
   exact safeRuntime_block_9222
     (by simp only [safeRuntime_block_3053_fallthrough_stack,
       safeRuntime_block_3077_stack, List.length_cons]; omega) h₂

@@ -71,8 +71,7 @@ theorem midnightCalldataAddressRead {I : ExecutionEnv} {g : Sat256} {s0 : State}
     (rd : RD fork midnightBytecode I g s0 ⟨5543⟩ (head :: ret :: R) mem aw rdata σ k C) :
     ∃ k' C', C ≤ C' ∧ RD fork midnightBytecode I g s0 ret
       (calldataWord I.calldata head.toNat :: R) mem aw rdata σ k' C' := by
-  have rd1 := midnightBlocks.midnight_block_5543 (by simp only [List.length_cons]; omega)
-    (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_5543 (by simp only [List.length_cons]; omega) rd
   have rd2 := midnightBlocks.midnight_block_19691_fallthrough
     (by simp only [List.length_cons]; omega) (addressCheck_zero hc) rd1
   have rd3 := midnightBlocks.midnight_block_19709 (by omega) hret rd2

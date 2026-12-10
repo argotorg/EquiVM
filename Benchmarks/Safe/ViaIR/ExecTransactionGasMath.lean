@@ -38,7 +38,7 @@ theorem safeExecRequiredGasTrace (p : ExecTransactionInput)
         change UInt256.size ≤ p.tx.safeTxGas.toNat + 2500
         omega)
     have h₁ := safeRuntime_block_4584_taken (by simp; omega)
-      (by rw [hword, hgt]; decide) (by jump_dest) h
+      (by rw [hword, hgt]; decide) h
     have hr := safeRuntime_block_5344 (by
       simp; omega) h₁
     exact .inl ⟨hr, fun hf ↦ hfirst hf.1⟩
@@ -57,8 +57,8 @@ theorem safeExecRequiredGasTrace (p : ExecTransactionInput)
       mem aw rdata σ k' C' := by
     by_cases hlt : (execGasScaled p.tx.safeTxGas).toNat < (p.tx.safeTxGas + ⟨2500⟩).toNat
     · have h₂ := safeRuntime_block_4612_taken (by simp [execGasSaved]; omega)
-        (by rw [ult_one hlt]; decide) (by jump_dest) h₁
-      have h₃ := safeRuntime_block_5446 (by simp [execGasSaved]; omega) (by jump_dest) h₂
+        (by rw [ult_one hlt]; decide) h₁
+      have h₃ := safeRuntime_block_5446 (by simp [execGasSaved]; omega) h₂
       have he : execGasMaximum p.tx.safeTxGas = p.tx.safeTxGas + ⟨2500⟩ := by
         rw [execGasMaximum, maximumWord, max_eq_right (le_of_lt hlt), u256_ofNat_toNat]
       exact ⟨_, _, by simpa only [safeRuntime_block_5446_stack, he] using h₃⟩
@@ -77,7 +77,7 @@ theorem safeExecRequiredGasTrace (p : ExecTransactionInput)
       exact checkedAddOverflowGt _ _ (by
         change UInt256.size ≤ (execGasMaximum p.tx.safeTxGas).toNat + 500; omega)
     have h₃ := safeRuntime_block_4621_taken (by simp [execGasSaved]; omega)
-      (by rw [hgt]; decide) (by jump_dest) h₂
+      (by rw [hgt]; decide) h₂
     have hr := safeRuntime_block_5426 (by
       simp; omega) h₃
     exact .inl ⟨hr, fun hf ↦ hsecond hf.2⟩

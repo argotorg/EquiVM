@@ -48,16 +48,16 @@ theorem beforeLiquiditySelectTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       change EVM.signed p.delta ≤ 0 ∧ _ at hh
       omega
     have rd1 := poolManager_block_7902_taken (by simp only [List.length_cons]; omega)
-      (by rw [hgt]; decide) (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      (by rw [hgt]; decide) h
     simp only [poolManager_block_7902_taken_stack, hgt] at rd1
     have rd2 := poolManager_block_8150 (by simp only [List.length_cons]; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     by_cases hz : UInt256.land (accountWord hook) (UInt256.ofNat 2048) = ⟨0⟩
     · have ha : ¬beforeLiquidityEnabled hook p true := fun hh => hh.2 hz
       rw [beforeLiquiditySelection, if_neg ha, if_neg hn]
       simp only [poolManager_block_8150_stack, hz] at rd2
       have rd3 := poolManager_block_7917_taken (by simp only [List.length_cons]; omega)
-        (by decide) (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd2
+        (by decide) rd2
       have rd4 := poolManager_block_8043_fallthrough (by simp only [List.length_cons]; omega) (by decide) rd3
       have rd5 := poolManager_block_8051_fallthrough (by simp only [List.length_cons]; omega) (by decide) rd4
       exact beforeLiquiditySkipTrace v (by omega) (by omega) rd5
@@ -76,11 +76,11 @@ theorem beforeLiquiditySelectTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     have rd1 := poolManager_block_7902_fallthrough (by simp only [List.length_cons]; omega) hgt h
     simp only [poolManager_block_7902_fallthrough_stack, hgt] at rd1
     have rd2 := poolManager_block_7917_taken (by simp only [List.length_cons]; omega)
-      (by decide) (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+      (by decide) rd1
     have rd3 := poolManager_block_8043_taken (by simp only [List.length_cons]; omega)
-      (by decide) (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd2
+      (by decide) rd2
     have rd4 := poolManager_block_8136 (by omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd3
+      rd3
     by_cases hz : UInt256.land (accountWord hook) (UInt256.ofNat 512) = ⟨0⟩
     · have hn : ¬beforeLiquidityEnabled hook p false := fun hh => hh.2 hz
       rw [if_neg hn]
@@ -91,7 +91,7 @@ theorem beforeLiquiditySelectTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       rw [if_pos hn]
       simp only [poolManager_block_8136_stack, isZero_eq_zero_of_ne hz] at rd4
       have rd5 := poolManager_block_8051_taken (by simp only [List.length_cons]; omega)
-        (by decide) (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd4
+        (by decide) rd4
       exact ⟨⟨0⟩, ⟨0⟩, _, _, _, by omega, rd5⟩
 
 end Benchmarks.UniswapV4PoolManager

@@ -1,4 +1,3 @@
-import Benchmarks.UniswapV3.Pool.Bytecode
 import Benchmarks.UniswapV3.Pool.Immutables
 import Reasoning.Immutables
 

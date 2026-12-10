@@ -60,7 +60,7 @@ theorem clipperJumpFallbackRevert {code : ByteArray} {ee : ExecutionEnv} {g : Sa
     RDrev fork code g s0 := by
   have h463 := h.push2 ⟨463⟩ hpush (by omega)
     |>.jump hjump
-      (clipperJumpDestBeforeFirstPatch v hpatch (⟨463⟩ : UInt256) (by native_decide))
+      (clipperJumpDestBeforeFirstPatch v hpatch (⟨463⟩ : UInt256) (by jump_dest))
       (by omega)
   exact clipperFallbackRevertAt v hpatch h463 hov
 
@@ -158,7 +158,7 @@ theorem clipperX_short {σ σ₀ A I} {g : Sat256} (v : ClipperImmutables)
         change decode code (⟨17⟩ : UInt256) = some (.POP, .none)
         rw [clipperDecodeBeforeFirstPatch v hpatch (⟨17⟩ : UInt256) (by native_decide)]
         native_decide)
-    (clipperJumpDestBeforeFirstPatch v hpatch (⟨16⟩ : UInt256) (by native_decide))
+    (clipperJumpDestBeforeFirstPatch v hpatch (⟨16⟩ : UInt256) (by jump_dest))
   have h463 := h18
     |>.push1 ⟨4⟩
       (by
@@ -192,7 +192,7 @@ theorem clipperX_short {σ σ₀ A I} {g : Sat256} (v : ClipperImmutables)
           rw [clipperDecodeBeforeFirstPatch v hpatch (⟨25⟩ : UInt256) (by native_decide)]
           native_decide)
       (lt_four_ne_zero_of_lt hsz)
-      (clipperJumpDestBeforeFirstPatch v hpatch (⟨463⟩ : UInt256) (by native_decide))
+      (clipperJumpDestBeforeFirstPatch v hpatch (⟨463⟩ : UInt256) (by jump_dest))
       (by simp only [List.length]; omega)
   have h464 := h463.jumpdest
     (by
@@ -251,7 +251,7 @@ theorem clipperReachRoot {σ σ₀ A I} {g : Sat256} (v : ClipperImmutables)
       (by
           change decode code ((⟨16⟩ : UInt256) + ⟨1⟩) = some (.POP, .none)
           clipper_decode)
-      (clipperJumpDestBeforeFirstPatch v hpatch (⟨16⟩ : UInt256) (by native_decide))
+      (clipperJumpDestBeforeFirstPatch v hpatch (⟨16⟩ : UInt256) (by jump_dest))
       (by native_decide)
       (by
           change decode code (⟨18⟩ : UInt256) =
@@ -1169,7 +1169,7 @@ theorem clipperNoDispatch (v : ClipperImmutables) {code : ByteArray}
                   clipper_decode)
               h54pivot
               (clipperJumpDestBeforeFirstPatch v hpatch (⟨113⟩ : UInt256)
-                (by native_decide))
+                (by jump_dest))
               (by simp)
             have h114 := h113.jumpdest
               (by
@@ -1200,7 +1200,7 @@ theorem clipperNoDispatch (v : ClipperImmutables) {code : ByteArray}
                 clipper_decode)
             h43pivot
             (clipperJumpDestBeforeFirstPatch v hpatch (⟨162⟩ : UInt256)
-              (by native_decide))
+              (by jump_dest))
             (by simp)
           have h163 := h162.jumpdest
             (by
@@ -1258,7 +1258,7 @@ theorem clipperNoDispatch (v : ClipperImmutables) {code : ByteArray}
                   clipper_decode)
               h163pivot
               (clipperJumpDestBeforeFirstPatch v hpatch (⟨222⟩ : UInt256)
-                (by native_decide))
+                (by jump_dest))
               (by simp)
             have h223 := h222.jumpdest
               (by
@@ -1289,7 +1289,7 @@ theorem clipperNoDispatch (v : ClipperImmutables) {code : ByteArray}
               clipper_decode)
           hroot
           (clipperJumpDestBeforeFirstPatch v hpatch (⟨260⟩ : UInt256)
-            (by native_decide))
+            (by jump_dest))
           (by simp)
         have h261 := h260.jumpdest
           (by
@@ -1372,7 +1372,7 @@ theorem clipperNoDispatch (v : ClipperImmutables) {code : ByteArray}
                   clipper_decode)
               h272pivot
               (clipperJumpDestBeforeFirstPatch v hpatch (⟨331⟩ : UInt256)
-                (by native_decide))
+                (by jump_dest))
               (by simp)
             have h332 := h331.jumpdest
               (by
@@ -1403,7 +1403,7 @@ theorem clipperNoDispatch (v : ClipperImmutables) {code : ByteArray}
                 clipper_decode)
             h261pivot
             (clipperJumpDestBeforeFirstPatch v hpatch (⟨369⟩ : UInt256)
-              (by native_decide))
+              (by jump_dest))
             (by simp)
           have h370 := h369.jumpdest
             (by
@@ -1461,7 +1461,7 @@ theorem clipperNoDispatch (v : ClipperImmutables) {code : ByteArray}
                   clipper_decode)
               h370pivot
               (clipperJumpDestBeforeFirstPatch v hpatch (⟨429⟩ : UInt256)
-                (by native_decide))
+                (by jump_dest))
               (by simp)
             have h430 := h429.jumpdest
               (by

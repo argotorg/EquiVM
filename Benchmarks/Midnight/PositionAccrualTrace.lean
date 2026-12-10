@@ -34,18 +34,18 @@ theorem midnightPositionAccrual {I : ExecutionEnv} {g : Sat256} {s0 : State}
       simp only [List.length_cons]; omega) (by rw [hmaturity, ult_one hlast]; rfl) rd
     simp only [midnightBlocks.midnight_block_22992_fallthrough_stack, hmaturity] at rd1
     have rd2 := midnightBlocks.midnight_block_23008 (by
-      simp only [List.length_cons]; omega) (by jump_dest) rd1
+      simp only [List.length_cons]; omega) rd1
     simp only [midnightBlocks.midnight_block_23008_stack, wordMin_branchless] at rd2
     by_cases hsub : (UInt256.shiftRight word1 (UInt256.ofNat 128)).toNat ≤
         (wordMin (UInt256.ofNat I.header.timestamp) maturity).toNat
     · obtain ⟨k3, C3, rd3⟩ := midnightCheckedSub (by simp only [List.length_cons]; omega)
         hsub (by jump_dest) rd2
       have rd4 := midnightBlocks.midnight_block_23043 (by
-        simp only [List.length_cons]; omega) (by jump_dest) rd3
+        simp only [List.length_cons]; omega) rd3
       simp only [midnightBlocks.midnight_block_23043_stack, hmaturity] at rd4
       obtain ⟨k5, C5, rd5⟩ := midnightCheckedSub (by simp only [List.length_cons]; omega)
         (Nat.le_of_lt hlast) (by jump_dest) rd4
-      have rd6 := midnightBlocks.midnight_block_23050 (by omega) (by jump_dest) rd5
+      have rd6 := midnightBlocks.midnight_block_23050 (by omega) rd5
       simp only [midnightBlocks.midnight_block_23050_stack] at rd6
       by_cases hmul : postPending.toNat *
           (UInt256.sub (wordMin (UInt256.ofNat I.header.timestamp) maturity)
@@ -53,7 +53,7 @@ theorem midnightPositionAccrual {I : ExecutionEnv} {g : Sat256} {s0 : State}
       · obtain ⟨k7, C7, rd7⟩ := midnightCheckedMul (by simp only [List.length_cons]; omega)
           hmul (by jump_dest) rd6
         have rd8 := midnightBlocks.midnight_block_6721 (by
-          simp only [List.length_cons]; omega) (by jump_dest) rd7
+          simp only [List.length_cons]; omega) rd7
         have hnz : UInt256.sub maturity (UInt256.shiftRight word1 (UInt256.ofNat 128)) ≠ ⟨0⟩ := by
           intro hz
           have h := congrArg UInt256.toNat hz
@@ -76,10 +76,10 @@ theorem midnightPositionAccrual {I : ExecutionEnv} {g : Sat256} {s0 : State}
           (Nat.lt_of_not_ge hsub) rd2⟩
   · have rd1 := midnightBlocks.midnight_block_22992_taken (by
       simp only [List.length_cons]; omega) (by
-        rw [hmaturity, ult_zero (Nat.le_of_not_gt hlast)]; decide) (by jump_dest) rd
+        rw [hmaturity, ult_zero (Nat.le_of_not_gt hlast)]; decide) rd
     simp only [midnightBlocks.midnight_block_22992_taken_stack, hmaturity] at rd1
     have rd2 := midnightBlocks.midnight_block_23080 (by
-      simp only [List.length_cons]; omega) (by jump_dest) rd1
+      simp only [List.length_cons]; omega) rd1
     simp only [midnightBlocks.midnight_block_23080_stack] at rd2
     right
     refine ⟨fun h ↦ False.elim (hlast h), ?_⟩

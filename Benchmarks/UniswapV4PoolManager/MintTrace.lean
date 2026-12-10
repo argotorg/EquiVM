@@ -40,7 +40,7 @@ theorem mintAccountTrace {I : ExecutionEnv} {g : Sat256} {s0 : State} {evm : EVM
   have hlo : -(2^127 : Int) ≤ -(Int.ofNat amount.toNat) := by simp only [Int.ofNat_eq_natCast]; omega
   have hhi : -(Int.ofNat amount.toNat) < (2^127 : Int) := by simp only [Int.ofNat_eq_natCast]; omega
   have hj : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 10850) = true := by
-    rw [deployedRuntime_jumps]; jump_dest
+    exact poolManagerJumpdest _ rfl rfl
   have haccount := accountDeltaTrace v (by change R.length + 7 + 9 ≤ 1024; omega) hI hlo hhi hj h
   rw [accountDeltaTraceResult] at haccount
   rw [mintAccountTraceResult]
@@ -81,9 +81,7 @@ theorem mintPrepareAccountTrace {I : ExecutionEnv} {g : Sat256} {s0 : State} {ev
     ∃ k' C', RD fork (deployedRuntime v) I g s0 ⟨12528⟩
       (accountWord currency :: EVM.wordOfInt (-(Int.ofNat amount.toNat)) :: accountWord I.source :: ⟨10850⟩ ::
         balanceMintStack receiver (accountWord currency) amount R) mem aw rdata evm.accountMap k' C' := by
-  have hj : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 12528) = true := by
-    rw [deployedRuntime_jumps]; jump_dest
-  have haccount := poolManagerBlocks.poolManager_block_10837 hstack hj h
+  have haccount := poolManagerBlocks.poolManager_block_10837 hstack h
   change RD fork (deployedRuntime v) I g s0 ⟨12528⟩
     (accountWord currency :: UInt256.signextend ⟨15⟩ (UInt256.sub ⟨0⟩ amount) :: accountWord I.source :: ⟨10850⟩ ::
       balanceMintStack receiver (accountWord currency) amount R) mem aw rdata evm.accountMap _ _ at haccount
@@ -107,21 +105,17 @@ theorem mintTrace {I : ExecutionEnv} {g : Sat256} {s0 : State} {evm : EVM.State}
   rw [mintTraceResult]
   by_cases hl : transientWord evm lockSlot = ⟨0⟩
   · rw [if_pos hl]
-    have hj : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 1239) = true := by
-      rw [deployedRuntime_jumps]; jump_dest
     have hrev := poolManagerBlocks.poolManager_block_10723_taken
       (by simp only [List.length_cons]; omega)
       (by change UInt256.isZero (codeOwnerTransientWord I evm.accountMap lockSlot) ≠ ⟨0⟩
-          rw [← transientWord_accountMap hI, hl]; decide) hj h
+          rw [← transientWord_accountMap hI, hl]; decide) h
     exact poolManagerBlocks.poolManager_block_1239 (by change R.length + 3 + 2 ≤ 1024; omega) hrev
   · rw [if_neg hl]
     have hunlocked := poolManagerBlocks.poolManager_block_10723_fallthrough
       (by simp only [List.length_cons]; omega)
       (by change UInt256.isZero (codeOwnerTransientWord I evm.accountMap lockSlot) = ⟨0⟩
           rw [← transientWord_accountMap hI]; exact isZero_eq_zero_of_ne hl) h
-    have hjCast : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 12458) = true := by
-      rw [deployedRuntime_jumps]; jump_dest
-    have hcast := poolManagerBlocks.poolManager_block_10764 (by omega) hjCast hunlocked
+    have hcast := poolManagerBlocks.poolManager_block_10764 (by omega) hunlocked
     change RD fork (deployedRuntime v) I g s0 ⟨12458⟩
       (amount :: ⟨10837⟩ :: ⟨10850⟩ :: balanceMintStack receiver (UInt256.land id solcAddrMask) amount R)
       mem aw rdata evm.accountMap _ _ at hcast
@@ -129,7 +123,7 @@ theorem mintTrace {I : ExecutionEnv} {g : Sat256} {s0 : State} {evm : EVM.State}
     by_cases hfit : amount.toNat < 2^127
     · rw [if_pos hfit]
       have hjReturn : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 10837) = true := by
-        rw [deployedRuntime_jumps]; jump_dest
+        exact poolManagerJumpdest _ rfl rfl
       obtain ⟨k', C', hprepare⟩ := uintToInt128Trace v
         (by change R.length + 7 + 1 + 4 ≤ 1024; omega) hfit hjReturn hcast
       obtain ⟨k'', C'', haccount⟩ := mintPrepareAccountTrace v (by omega) hfit hprepare

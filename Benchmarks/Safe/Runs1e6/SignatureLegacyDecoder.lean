@@ -42,12 +42,12 @@ theorem safeDecodeSignatureLegacyValid (counted : Bool)
   obtain ⟨_, _, h₃⟩ := safeDecodeCalldataBytesValid h₂ hdw hdi hs hdn (by
     cases counted <;> simp [signatureLegacyDataSaved] <;> omega)
     (by cases counted <;> simp only [signatureLegacyDataPC, Bool.false_eq_true, if_false, if_true]
-        <;> jump_dest)
+        <;> exact safeJumpdest rfl rfl)
   obtain ⟨_, _, h₄⟩ := safeSignatureLegacyToBytes counted h₃ hso hov
   obtain ⟨_, _, _, h₅⟩ := safeDecodeMemoryBytesValid h₄ hsw hsi hs hsn (by
     cases counted <;> simp [signatureLegacyBytesSaved] <;> omega)
     (by cases counted <;> simp only [signatureLegacyBytesPC, Bool.false_eq_true, if_false, if_true]
-        <;> jump_dest)
+        <;> exact safeJumpdest rfl rfl)
   obtain ⟨_, _, h₆⟩ := safeSignatureLegacyDecodeFinish counted h₅ hov hret
   exact ⟨_, _, _, h₆⟩
 
@@ -96,7 +96,7 @@ theorem safeDecodeSignatureLegacyEvidence (counted : Bool)
     safeDecodeCalldataBytesEvidence h₂ (by omega) hsize (by
       cases counted <;> simp [signatureLegacyDataSaved] <;> omega)
       (by cases counted <;> simp only [signatureLegacyDataPC, Bool.false_eq_true, if_false, if_true]
-          <;> jump_dest)
+          <;> exact safeJumpdest rfl rfl)
   · exact Or.inl hr
   by_cases hso : (calldataWord I.calldata 68).toNat ≤ 2 ^ 64 - 1
   swap
@@ -107,7 +107,7 @@ theorem safeDecodeSignatureLegacyEvidence (counted : Bool)
       cases counted <;> simp [signatureLegacyBytesSaved] <;> omega)
       (by cases counted <;>
         simp only [signatureLegacyBytesPC, Bool.false_eq_true, if_false, if_true]
-          <;> jump_dest)
+          <;> exact safeJumpdest rfl rfl)
   · exact Or.inl hr
   obtain ⟨_, _, h₆⟩ := safeSignatureLegacyDecodeFinish counted h₅ hov hret
   exact Or.inr ⟨dataLen, sigLen, _, _, _, hh, hs, hdo, hdw, hdn, hdi,

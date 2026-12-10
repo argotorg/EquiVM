@@ -46,8 +46,8 @@ theorem vaultAdjustCall (increase : Bool) {I : ExecutionEnv} {g : Sat256} {s0 : 
       ((memLoad (UInt256.ofNat 256) ((memLoad (UInt256.ofNat 192) mem0).toByteArray.write 0 mem0 96 32)).toByteArray.write 0
         ((memLoad (UInt256.ofNat 192) mem0).toByteArray.write 0 mem0 96 32) 128 32) aw' rdata σ k' C' := by
     cases increase
-    · exact vaultBlocks.vault_block_6286_packed (by omega) (by native_decide) h
-    · exact vaultBlocks.vault_block_6145_packed (by omega) (by native_decide) h
+    · exact vaultBlocks.vault_block_6286_packed (by omega) h
+    · exact vaultBlocks.vault_block_6145_packed (by omega) h
   rw [hsp, hv] at rd
   exact rd
 
@@ -74,8 +74,8 @@ theorem vaultAdjustFinish (increase : Bool) {I : ExecutionEnv} {g : Sat256} {s0 
       rw [hmv, hmc, heq, u256_eq_refl]; decide +kernel
     have rdReturn : ∃ aw' k' C', RD fork vaultBytecode I g s0 (vaultAdjustReturnPc increase) R mem aw' rdata σ k' C' := by
       cases increase
-      · exact vaultBlocks.vault_block_6273_taken_packed (by omega) hcond (by native_decide) h
-      · exact vaultBlocks.vault_block_6132_taken_packed (by omega) hcond (by native_decide) h
+      · exact vaultBlocks.vault_block_6273_taken_packed (by omega) hcond h
+      · exact vaultBlocks.vault_block_6132_taken_packed (by omega) hcond h
     obtain ⟨aw', k', C', rd⟩ := rdReturn
     refine ⟨evm, σ, locals, ?_, hs, vaultAdjustReturn increase (by omega) hperm rd⟩
     exact ExecBlock.consNormal (ExecStmt.iteFalse
@@ -91,7 +91,7 @@ theorem vaultAdjustFinish (increase : Bool) {I : ExecutionEnv} {g : Sat256} {s0 
     obtain ⟨aw1, k1, C1, rdApprove⟩ := vaultAdjustCall increase hsize hms hmv hstack rdCall
     obtain ⟨hsizeArgs, hmo, hms', hmv'⟩ := vaultApproveArguments_reads mem (UInt256.ofNat I.source.val) spender value
     obtain ⟨evm', σ', aw2, k2, C2, hcallee, hs', rdReturn⟩ := vaultApproveRoutine hs hsizeArgs hmo hms' hmv'
-      (addressWord_canonical I.source) hcanon hperm hstack (by cases increase <;> native_decide) rdApprove
+      (addressWord_canonical I.source) hcanon hperm hstack (by cases increase <;> exact vaultJumpdest rfl rfl) rdApprove
     rw [addressWord_roundtrip] at hcallee
     have hargs : evalExprs? config {contract := contract, locals := locals} evm
         [.env .caller, .var "_spender", .var "allowance_"] =

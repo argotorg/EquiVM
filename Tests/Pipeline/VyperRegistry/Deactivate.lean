@@ -101,18 +101,18 @@ theorem registryDeactivateBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ 
       (selIs_exclusive (by native_decide) hsel) (selIs_exclusive (by native_decide) hsel)
       (selIs_exclusive (by native_decide) hsel) (selIs_exclusive (by native_decide) hsel) hsel
   by_cases hshort : I.calldata.size < 36
-  · have rd1 := registryBlocks.registry_block_1135_taken (by simp) (guard_short hsize hshort) (by jump_dest) rd
+  · have rd1 := registryBlocks.registry_block_1135_taken (by simp) (guard_short hsize hshort) rd
     have rd2 := registryBlocks.registry_block_1661 (by simp) rd1
     exact RDrev.reEquivDecodingFailed hcode rd2 hd (dDecode_short hsz hshort)
   have hsz36 : 36 ≤ I.calldata.size := by omega
   by_cases hwv : I.weiValue = ⟨0⟩
   swap
-  · have rd1 := registryBlocks.registry_block_1135_taken (by simp) (guard_wv hwv) (by jump_dest) rd
+  · have rd1 := registryBlocks.registry_block_1135_taken (by simp) (guard_wv hwv) rd
     have rd2 := registryBlocks.registry_block_1661 (by simp) rd1
     exact RDrev.reEquivOfDispatch hcode hd
       (fun _ => by rw [deactivateBody_eq]; exact bodyReverts_nonPayable (by simpa [initState] using hwv)) rd2
   have rd1 := registryBlocks.registry_block_1135_fallthrough (by simp) (guard_ok hwv hsz36 hsize) rd
-  have rd2 := registryBlocks.registry_block_1145 (by simp) (by jump_dest) rd1
+  have rd2 := registryBlocks.registry_block_1145 (by simp) rd1
   simp only [registryBlocks.registry_block_1145_stack] at rd2
   have hdec := dDecode_ok (I := I) hsz36
   have hcv : evalExpr? config (frame (dStore I)) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
@@ -136,8 +136,8 @@ theorem registryDeactivateBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ 
         (ExecFuncBody.execBlockRevert (ExecBlock.consRevert (ExecStmt.requireFalse
           (by rw [howner, decide_eq_false hown])))))))
   obtain ⟨_, _, rd3⟩ := registryBlocks.registry_block_1537_taken (by simp)
-    (by rw [slotWord_eq]; exact isZero_xor_ne_zero_of_eq hown) (by jump_dest) rd2
-  have rd4 := registryBlocks.registry_block_1659 (by simp) (by jump_dest) rd3
+    (by rw [slotWord_eq]; exact isZero_xor_ne_zero_of_eq hown) rd2
+  have rd4 := registryBlocks.registry_block_1659 (by simp) (by exact Bytecode.jumpdest_code rfl rfl) rd3
   simp only [registryBlocks.registry_block_1659_stack] at rd4
   have hcheck : ExecStmt fork config (frame (dStore I)) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
       (.internalCall "ownable__check_owner" [] "__c0")
@@ -179,7 +179,7 @@ theorem registryDeactivateBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ 
     (by
       simp only [ulit_toNat' 32 (by decide), ulit_toNat' 256 (by decide), ulit_toNat' 288 (by decide),
         ulit_toNat' 320 (by decide), show (⟨0⟩ : UInt256).toNat = 0 from rfl]
-      rw [hkec, slotWord_eq, slotWord_eq, slotWord_eq, memLoad320_dMem]; exact fun h => hact h) (by jump_dest) rd4
+      rw [hkec, slotWord_eq, slotWord_eq, slotWord_eq, memLoad320_dMem]; exact fun h => hact h) rd4
   simp only [registryBlocks.registry_block_1152_taken_memory, ulit_toNat' 32 (by decide), ulit_toNat' 256 (by decide),
     ulit_toNat' 288 (by decide), ulit_toNat' 320 (by decide), show (⟨0⟩ : UInt256).toNat = 0 from rfl] at rd5
   rw [hkec, slotWord_eq, slotWord_eq, slotWord_eq] at rd5
@@ -252,7 +252,7 @@ theorem registryDeactivateBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ 
           have hlt := (dWt σ I).val.isLt
           change (dWt σ I).toNat < UInt256.size at hlt
           omega)]
-        decide) (by jump_dest) rd5
+        decide) rd5
     have rd7 := registryBlocks.registry_block_1661 (by simp [registryBlocks.registry_block_1319_taken_stack]) rd6
     refine RDrev.reEquivExecutionRevert hcode rd7 hd hdec ?_
     rw [deactivateBody_eq]

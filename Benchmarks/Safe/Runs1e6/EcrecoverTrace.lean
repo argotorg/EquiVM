@@ -38,12 +38,12 @@ theorem safeEcrecoverFinish (plain z : Bool) {I g s0 σ k C aw mem out ptr}
   | true =>
       cases plain with
       | false =>
-          have h₁ := safeRuntime_block_2825_taken (by simp; omega) (by decide) (by jump_dest) h
-          obtain ⟨aw', k', C', h₂⟩ := safeRuntime_block_2839_packed (by omega) (by jump_dest) h₁
+          have h₁ := safeRuntime_block_2825_taken (by simp; omega) (by decide) h
+          obtain ⟨aw', k', C', h₂⟩ := safeRuntime_block_2839_packed (by omega) h₁
           simp only [safeRuntime_block_2839_stack, hfree, hsub, hword] at h₂
           exact ⟨aw', k', C', h₂⟩
       | true =>
-          have h₁ := safeRuntime_block_2922_taken (by simp; omega) (by decide) (by jump_dest) h
+          have h₁ := safeRuntime_block_2922_taken (by simp; omega) (by decide) h
           obtain ⟨aw', k', C', h₂⟩ := safeRuntime_block_2936_packed (by omega) h₁
           simp only [safeRuntime_block_2936_stack, hfree, hsub, hword] at h₂
           exact ⟨aw', k', C', h₂⟩

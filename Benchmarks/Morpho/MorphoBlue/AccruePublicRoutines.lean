@@ -23,9 +23,9 @@ theorem morphoMarketCreatedMessage {v : MorphoImmutables} {ee : ExecutionEnv} {g
     ∃ aw' k' C', RD fork (deployedRuntime v) ee g s0 dest (fp :: R)
       (marketCreatedErrorMem mem) aw' rdata σ k' C' := by
   have rd1 := morphoBlocks.morpho_block_12310 (immWords := wordsOf (immStore v)) (by omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   obtain ⟨aw2, k2, C2, rd2⟩ := morphoAlloc64 (v := v) (by simp only [List.length_cons]; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) (hm.alloc64Guard hb) rd1
+    (morphoJumpdest v rfl rfl) (hm.alloc64Guard hb) rd1
   obtain ⟨aw3, k3, C3, rd3⟩ := morphoBlocks.morpho_block_12323_packed
     (immWords := wordsOf (immStore v)) (by omega) hvalid rd2
   change RD fork _ _ _ _ _ (memLoad (UInt256.ofNat 64) mem :: R)
@@ -64,7 +64,7 @@ theorem morphoAccruePublicReachDecode {σ σ₀ A I} {g : Sat256} (v : MorphoImm
   have rd1 := morphoBlocks.morpho_block_11047_fallthrough (immWords := wordsOf (immStore v)) (by simp [morphoBlocks.morpho_block_11040_fallthrough_stack])
     (by simpa only [wordAddNegFour] using hcond) rd0
   have rd2 := morphoBlocks.morpho_block_11089 (immWords := wordsOf (immStore v)) (by simp [morphoBlocks.morpho_block_11040_fallthrough_stack])
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd1
+    rd1
   have hfp : memLoad (UInt256.ofNat 64) solcFreePtrMem = UInt256.ofNat 128 := solcFreePtrMem_mload64
   obtain ⟨aw, k', C', rd3⟩ := morphoDecodeMarketParamsPrefix (v := v) (by simp [morphoBlocks.morpho_block_11040_fallthrough_stack])
     hsize hlen hbound (by rw [hfp]; decide) rd2
@@ -83,7 +83,7 @@ theorem morphoAccruePublicReachGuard {v : MorphoImmutables} {ee : ExecutionEnv} 
   have hid : keccakWord (UInt256.ofNat 128) (UInt256.ofNat 160) (createMarketDecodedMem p) = p.id :=
     marketParamsMem_hash p _ _ (by decide) (by native_decide) (by native_decide)
   obtain ⟨aw1, k1, C1, rd1⟩ := morphoBlocks.morpho_block_11100_packed (immWords := wordsOf (immStore v))
-    (by simp) (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    (by simp) h
   simp only [morphoBlocks.morpho_block_11100_stack, morphoBlocks.morpho_block_11100_memory, hid] at rd1
   let mem := twoWordHashMem p.id (UInt256.ofNat 3) (createMarketDecodedMem p)
   have hh : keccakWord (UInt256.ofNat 0) (UInt256.ofNat 64) mem = solcMappingSlot ⟨3⟩ p.id :=
@@ -96,9 +96,9 @@ theorem morphoAccruePublicReachGuard {v : MorphoImmutables} {ee : ExecutionEnv} 
   have hm := createMarketHeap_morpho ((createMarketDecodedHeap p).hash (by decide) p.id (UInt256.ofNat 3))
     (by decide) 512 (by decide) (lt_usize _ (by decide))
   obtain ⟨aw2, k2, C2, rd2⟩ := morphoMarketCreatedMessage (v := v) (by simp) hm (by decide)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) rd1
+    (morphoJumpdest v rfl rfl) rd1
   have rd3 := morphoBlocks.morpho_block_585 (immWords := wordsOf (immStore v)) (by simp)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd2
+    rd2
   exact ⟨aw2, _, _, rd3⟩
 
 theorem morphoAccruePublicEnter {v : MorphoImmutables} {ee : ExecutionEnv} {g : Sat256}
@@ -111,9 +111,9 @@ theorem morphoAccruePublicEnter {v : MorphoImmutables} {ee : ExecutionEnv} {g : 
       (accruePublicMem p) aw' rdata σ k' C' := by
   obtain ⟨aw1, k1, C1, rd1⟩ := morphoAccruePublicReachGuard (v := v) p h
   obtain ⟨k2, C2, rd2⟩ := morphoRequireTrue (v := v) (by simp)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) (by rw [isZero_eq_zero_of_ne hcreated]; decide) rd1
+    (morphoJumpdest v rfl rfl) (by rw [isZero_eq_zero_of_ne hcreated]; decide) rd1
   have rd3 := morphoBlocks.morpho_block_9879 (immWords := wordsOf (immStore v)) (by simp)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd2
+    rd2
   exact ⟨aw1, _, _, rd3⟩
 
 theorem morphoAccruePublicGuardReverts {v : MorphoImmutables} {ee : ExecutionEnv} {g : Sat256}

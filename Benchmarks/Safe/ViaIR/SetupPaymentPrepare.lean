@@ -70,9 +70,9 @@ theorem safeSetupPaymentReceiverTrace (p : PaymentInput) {I g s0 σ k C aw mem r
       rw [accountAddress_roundtrip] at he'
       exact hz he'
     have h₁ := safeRuntime_block_10429_taken (by simp; omega)
-      (by rw [safeAddressMask, solcAddrMask_clean hc]; exact hw) (by jump_dest) h
+      (by rw [safeAddressMask, solcAddrMask_clean hc]; exact hw) h
     simp only [safeRuntime_block_10429_taken_stack] at h₁
-    have h₂ := safeRuntime_block_10669 (by simp; omega) (by jump_dest) h₁
+    have h₂ := safeRuntime_block_10669 (by simp; omega) h₁
     exact ⟨_, _, by simpa only [safeRuntime_block_10669_stack, PaymentInput.receiver,
       hz, ite_false] using h₂⟩
 
@@ -92,18 +92,18 @@ theorem safeSetupPaymentNativePriceTrace (p : PaymentInput) {I g s0 σ k C aw me
     have h₃ := safeRuntime_block_10483_fallthrough (by simp; omega)
       (by simp only [TransactionEnvField.word, hlt]; decide) h₂
     have h₄ := safeRuntime_block_10492
-      (by simp; omega) (by jump_dest) h₃
+      (by simp; omega) h₃
     have hnp : p.nativePrice I = p.gasPrice := if_pos hp
     exact ⟨_, _, by simpa only [safeRuntime_block_10492_stack,
       safeRuntime_block_10483_fallthrough_stack, hnp, hprice] using h₄⟩
   · have hlt : UInt256.lt (UInt256.ofNat 1) (UInt256.ofNat I.gasPrice) = ⟨0⟩ :=
       ult_zero (by rw [hprice] at hp; exact Nat.le_of_not_lt hp)
     have h₃ := safeRuntime_block_10483_taken (by simp; omega)
-      (by simp only [TransactionEnvField.word, hlt]; decide) (by jump_dest) h₂
+      (by simp only [TransactionEnvField.word, hlt]; decide) h₂
     simp only [safeRuntime_block_10483_taken_stack] at h₃
     have h₄ := safeRuntime_block_5111 (by simp; omega) h₃
     have h₅ := transactionEnvRead .gasPrice h₄ (by native_decide) (by simp; omega)
-    have h₆ := safeRuntime_block_5113 (by simp; omega) (by jump_dest) h₅
+    have h₆ := safeRuntime_block_5113 (by simp; omega) h₅
     exact ⟨_, _, by simpa only [safeRuntime_block_5113_stack, TransactionEnvField.word,
       PaymentInput.nativePrice, hp, ite_false] using h₆⟩
 
@@ -141,15 +141,15 @@ theorem safeSetupPaymentArithmetic (p : PaymentInput) {I g s0 σ k C aw mem rdat
         exact hz he'
       have h₂ := safeRuntime_block_10452_taken (by simp; omega)
         (by rw [safeAddressMask, solcAddrMask_clean (addressWord_canonical _)]; exact hw)
-        (by jump_dest) h₁
-      have h₃ := safeRuntime_block_10549 (by simp; omega) (by jump_dest) h₂
+        h₁
+      have h₃ := safeRuntime_block_10549 (by simp; omega) h₂
       exact ⟨_, _, by simpa only [safeRuntime_block_10549_stack, paymentPrice,
         setupPaymentAfterArithmeticPC, setupPaymentArithmeticSaved, hz, ite_false, ht,
         hprice, List.cons_append, List.nil_append] using h₃⟩
   obtain ⟨k₂, C₂, h₂⟩ := hmul
   have hret : (D_J safeBytecode 0).contains (setupPaymentAfterArithmeticPC p) = true := by
     unfold setupPaymentAfterArithmeticPC
-    split <;> jump_dest
+    split <;> exact safeJumpdest rfl rfl
   exact safeMulTrace h₂ hprod (by
     unfold setupPaymentArithmeticSaved
     split <;> simp <;> omega) hret

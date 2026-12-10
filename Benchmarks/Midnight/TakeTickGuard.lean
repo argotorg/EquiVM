@@ -29,7 +29,7 @@ theorem midnightTakeTickGuard {credit : Nat} {I : ExecutionEnv} {g : Sat256} {s0
   have ht : memLoad (UInt256.ofNat 160 + (⟨832⟩ : UInt256)) mem = offer.tick := by
     rw [u256_add_comm]
     exact ho.words.load_offset ⟨5, by change 5 < 15; decide⟩ rfl
-  have rd1 := midnightBlocks.midnight_block_11080 (by omega) (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_11080 (by omega) rd
   have ha1 := memoryFundingAt (credit := credit) rd1 (by memory_fund ha)
   simp only [midnightBlocks.midnight_block_11080_stack, hroot, ht,
     u256_land_comm (UInt256.ofNat 255)] at rd1 ha1
@@ -37,7 +37,7 @@ theorem midnightTakeTickGuard {credit : Nat} {I : ExecutionEnv} {g : Sat256} {s0
     (offer.tick :: marketTickSpacing feeWord :: ⟨11103⟩ :: R) mem _ rdata σ _ _ at rd1
   by_cases hz : marketTickSpacing feeWord = ⟨0⟩
   · have rr := midnightBlocks.midnight_block_20085_taken
-      (by simp only [List.length_cons]; omega) (by rw [hz]; decide) (by jump_dest) rd1
+      (by simp only [List.length_cons]; omega) (by rw [hz]; decide) rd1
     exact Or.inl ⟨Or.inl hz, midnightBlocks.midnight_block_19401 (by
       simp only [List.length_cons]; omega) rr⟩
   · have rd2 := midnightBlocks.midnight_block_20085_fallthrough
@@ -48,7 +48,7 @@ theorem midnightTakeTickGuard {credit : Nat} {I : ExecutionEnv} {g : Sat256} {s0
     · have rd4 := midnightBlocks.midnight_block_11103_fallthrough (by omega) hmod rd3
       exact Or.inr ⟨hz, (mod_eq_zero_iff _ _ hz).mp hmod,
         _, _, _, by memory_fund ha1, rd4⟩
-    · have rr := midnightBlocks.midnight_block_11103_taken (by omega) hmod (by jump_dest) rd3
+    · have rr := midnightBlocks.midnight_block_11103_taken (by omega) hmod rd3
       exact Or.inl ⟨Or.inr (fun h ↦ hmod ((mod_eq_zero_iff _ _ hz).mpr h)),
         midnightBlocks.midnight_block_14953 (by change R.length + 2 ≤ 1024; omega) rr⟩
 

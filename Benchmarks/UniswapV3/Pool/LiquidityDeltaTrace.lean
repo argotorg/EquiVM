@@ -36,10 +36,10 @@ theorem liquidityDeltaX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
         simpa only [liquidityDeltaValid, hn, if_true] using hv
       have rb := uniswapV3Pool_block_13821_taken (immWords := wordsOf (immStore v))
         (by evm_ov) (by rw [solcMask128, hsub, hg, if_pos hl]; decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rn
+        rn
       have rj := uniswapV3Pool_block_13903 (immWords := wordsOf (immStore v))
         (by change R.length + 4 + 1 ≤ 1024; omega)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rb
+        rb
       have rout := uniswapV3Pool_block_12989 (immWords := wordsOf (immStore v))
         (by evm_ov) hret rj
       simp only [uniswapV3Pool_block_12989_stack, hsub] at rout
@@ -52,7 +52,7 @@ theorem liquidityDeltaX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
         (by change R.length + 4 + 5 ≤ 1024; omega) rb, hv⟩
   · have rn := uniswapV3Pool_block_13807_taken (immWords := wordsOf (immStore v))
       (by evm_ov) (by rw [hs, if_neg hn]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rd
+      rd
     by_cases hv : liquidityDeltaValid x y
     · have hl : ¬ liquidityDeltaResult x y < x := by
         have hh : x ≤ liquidityDeltaResult x y := by
@@ -60,7 +60,7 @@ theorem liquidityDeltaX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
         omega
       have rb := uniswapV3Pool_block_13908_taken (immWords := wordsOf (immStore v))
         (by evm_ov) (by rw [solcMask128, hg, if_neg hl]; decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rn
+        rn
       have rout := uniswapV3Pool_block_12989 (immWords := wordsOf (immStore v))
         (by evm_ov) hret rb
       exact Or.inr ⟨hv, _, _, rout⟩

@@ -59,7 +59,7 @@ theorem setReservePriceBodyCore {σ σ₀ A I} {g : UInt256}
                 (.int (Int.ofNat (calldataWord I.calldata 4).toNat))) :=
           decodeCalldata_uint256_ok hlen hhi
         obtain ⟨_, _, rd854⟩ := decodeUint256Ok rd5357 hlen hhi hsize
-          (by native_decide) (by evm_ov)
+          (by jump_dest) (by evm_ov)
         obtain ⟨_, _, rd2478⟩ := setterFromDecoder 1 rd854 (by evm_ov)
         by_cases ho : solcSourceWord I = ownerWord σ I
         · obtain ⟨_, _, rd2520⟩ := ownerAllowed 5 rd2478 ho (by evm_ov)

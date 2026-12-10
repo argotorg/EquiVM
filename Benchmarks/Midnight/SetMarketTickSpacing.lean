@@ -337,7 +337,7 @@ theorem tickTraceMarketRevert {I : ExecutionEnv} {g : Sat256} {s0 : State}
       show (UInt256.ofNat 32).toNat = 32 from rfl, wordAt0_fold, twoWordHash_fold,
       hm'.zero, hm.hashValue id (UInt256.ofNat 1)]
     change UInt256.isZero (marketTickSpacing (solcSlotWordAt (solcMappingSlot ⟨1⟩ id + ⟨2⟩) σ I)) ≠ ⟨0⟩
-    rw [hspace]; decide) (by jump_dest) rd
+    rw [hspace]; decide) rd
   exact midnightBlocks.midnight_block_1275 (by simp; omega) rd'
 
 theorem tickTraceModulo {I : ExecutionEnv} {g : Sat256} {s0 : State}
@@ -350,16 +350,16 @@ theorem tickTraceModulo {I : ExecutionEnv} {g : Sat256} {s0 : State}
         (marketTickSpacing (solcSlotWordAt (solcMappingSlot ⟨1⟩ id + ⟨2⟩) σ I)) value) :: value :: id :: R)
       (twoWordHashMem id (UInt256.ofNat 1) mem) aw' rdata σ k' C' := by
   have hr1 := midnightBlocks.midnight_block_1502_taken (by simp; omega)
-    (by rw [isZero_eq_zero_of_ne hvalue]; decide) (by jump_dest) rd
+    (by rw [isZero_eq_zero_of_ne hvalue]; decide) rd
   simp only [midnightBlocks.midnight_block_1502_taken_stack] at hr1
-  obtain ⟨k2, C2, hr2⟩ := midnightBlocks.midnight_block_1631 (by simp; omega) (by jump_dest) hr1
+  obtain ⟨k2, C2, hr2⟩ := midnightBlocks.midnight_block_1631 (by simp; omega) hr1
   have hm' := hm.hash id (UInt256.ofNat 1)
   simp only [midnightBlocks.midnight_block_1631_stack, midnightBlocks.midnight_block_1631_memory,
     hm.zero, show (⟨0⟩ : UInt256).toNat = 0 from rfl,
     show (UInt256.ofNat 32).toNat = 32 from rfl, wordAt0_fold, twoWordHash_fold,
     hm'.zero, hm.hashValue id (UInt256.ofNat 1)] at hr2
   obtain ⟨k3, C3, hr3⟩ := midnightCheckedMod (by simp; omega) hvalue (by jump_dest) hr2
-  have hr4 := midnightBlocks.midnight_block_1669 (by simp; omega) (by jump_dest) hr3
+  have hr4 := midnightBlocks.midnight_block_1669 (by simp; omega) hr3
   exact ⟨_, _, _, hr4⟩
 
 theorem tickTraceZero {I : ExecutionEnv} {g : Sat256} {s0 : State}
@@ -369,7 +369,7 @@ theorem tickTraceZero {I : ExecutionEnv} {g : Sat256} {s0 : State}
     RDrev fork midnightBytecode g s0 := by
   have hr1 := midnightBlocks.midnight_block_1502_fallthrough (by simp; omega) (by decide) rd
   simp only [midnightBlocks.midnight_block_1502_fallthrough_stack] at hr1
-  have hr2 := midnightBlocks.midnight_block_1510_taken (by simp; omega) (by decide) (by jump_dest) hr1
+  have hr2 := midnightBlocks.midnight_block_1510_taken (by simp; omega) (by decide) hr1
   exact midnightBlocks.midnight_block_1610
     (by simp [midnightBlocks.midnight_block_1510_taken_stack]; omega) hr2
 
@@ -388,7 +388,7 @@ theorem midnightSetMarketTickSpacingBody {σ σ₀ A I} {g : UInt256}
     (σ := σ) (σ₀ := σ₀) (A := A) (g := Sat256.ofUInt256 g) hcode hsz hsize hsel
   by_cases hwv : I.weiValue = ⟨0⟩
   · have rd1 := midnightBlocks.midnight_block_1436_fallthrough (by simp) hwv rd
-    have rd2 := midnightBlocks.midnight_block_1442 (by simp) (by jump_dest) rd1
+    have rd2 := midnightBlocks.midnight_block_1442 (by simp) rd1
     simp only [midnightBlocks.midnight_block_1442_stack] at rd2
     by_cases hhi : I.calldata.size < calldataLimit
     · by_cases h68 : 68 ≤ I.calldata.size
@@ -468,7 +468,7 @@ theorem midnightSetMarketTickSpacingBody {σ σ₀ A I} {g : UInt256}
                       (calldataWord I.calldata 4) (calldataWord I.calldata 36)
                       hwv hhi hauth hspace hchange hp)
               · have rd8 := midnightBlocks.midnight_block_1510_taken (by simp)
-                  (by rw [isZero_eq_zero_of_ne hmod]; decide) (by jump_dest) rd7
+                  (by rw [isZero_eq_zero_of_ne hmod]; decide) rd7
                 have hr := midnightBlocks.midnight_block_1610
                   (by simp [midnightBlocks.midnight_block_1510_taken_stack]) rd8
                 have hchange : ¬ tickChangeAllowed (initState σ σ₀ (Sat256.ofUInt256 g) A I)
@@ -479,8 +479,7 @@ theorem midnightSetMarketTickSpacingBody {σ σ₀ A I} {g : UInt256}
                   (tickChangeReverts (initState σ σ₀ (Sat256.ofUInt256 g) A I)
                     (calldataWord I.calldata 4) (calldataWord I.calldata 36) hwv hhi hauth hspace hchange)
         · obtain ⟨k5, C5, rd5⟩ := midnightBlocks.midnight_block_1450_taken (by simp)
-            (by rw [addressMask_computed]; exact fun h ↦ hauth (u256_sub_eq_zero_iff_eq.mp h))
-            (by jump_dest) rd4
+            (by rw [addressMask_computed]; exact fun h ↦ hauth (u256_sub_eq_zero_iff_eq.mp h)) rd4
           have hr := midnightBlocks.midnight_block_1675 (by simp) rd5
           exact hr.reEquivExecutionRevert hcode hd hdec
             (tickAuthReverts (initState σ σ₀ (Sat256.ofUInt256 g) A I)
@@ -491,7 +490,7 @@ theorem midnightSetMarketTickSpacingBody {σ σ₀ A I} {g : UInt256}
                 (UInt256.lnot (UInt256.ofNat 3) + UInt256.ofNat I.calldata.size)
                 (UInt256.ofNat 64) = ⟨1⟩ :=
               entrySizeCheck_short hsz (Nat.lt_of_not_ge h68) (by decide) hsize
-            rw [hc]; decide) (by jump_dest) rd2
+            rw [hc]; decide) rd2
         have hr := midnightBlocks.midnight_block_6350 (by simp
           [midnightBlocks.midnight_block_18819_taken_stack]) rd3
         exact hr.reEquivDecodingFailed hcode hd
@@ -503,13 +502,13 @@ theorem midnightSetMarketTickSpacingBody {σ σ₀ A I} {g : UInt256}
               (UInt256.lnot (UInt256.ofNat 3) + UInt256.ofNat I.calldata.size)
               (UInt256.ofNat 64) = ⟨1⟩ :=
             entrySizeCheck_huge (Nat.le_of_not_lt hhi) hsize (by decide)
-          rw [hc]; decide) (by jump_dest) rd2
+          rw [hc]; decide) rd2
       have hr := midnightBlocks.midnight_block_6350 (by simp
         [midnightBlocks.midnight_block_18819_taken_stack]) rd3
       exact hr.reEquivDecodingFailed hcode hd
         (midnightDecodePair_none_huge "id" "newTickSpacing" (.bytes abiBytes32Width)
           (.int (.uint ⟨256, by decide⟩)) (Nat.le_of_not_lt hhi) hsize)
-  · have rd1 := midnightBlocks.midnight_block_1436_taken (by simp) hwv (by jump_dest) rd
+  · have rd1 := midnightBlocks.midnight_block_1436_taken (by simp) hwv rd
     have hr := midnightBlocks.midnight_block_712 (by simp) rd1
     cases hdec : config.externalABI.decodeCalldata? (setMarketTickSpacingTransition.params.map Param.name)
         (transitionSignature setMarketTickSpacingTransition).paramTypes I.calldata with

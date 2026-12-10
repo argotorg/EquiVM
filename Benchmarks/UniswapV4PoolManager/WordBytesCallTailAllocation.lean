@@ -36,7 +36,7 @@ theorem wordBytesCallTailAllocationTrace {I : ExecutionEnv} {g : Sat256} {s0 : S
     simp only [poolManager_block_14575_memory, hsub, hheader]
     rfl
   have rd := poolManager_block_14575 (by omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   simp only [poolManager_block_14575_stack, hsub, hm] at rd
   rcases allocateCheckedTrace v (by simp only [List.length_cons]; omega) hret rd with
     ⟨hbad, hr⟩ | ⟨hgood, hr⟩

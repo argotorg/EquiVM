@@ -44,7 +44,7 @@ theorem cometNow_revert {v : CometWithExtendedAssetListImmutables}
   have r1 := cometWithExtendedAssetList_block_7614_taken
     (immWords := wordsOf (immStore v)) (by omega)
     (by rw [show UInt256.ofNat ee.header.timestamp = timestampWord ee from rfl, hg]; decide)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   exact cometWithExtendedAssetList_block_7637
     (immWords := wordsOf (immStore v)) hstack r1
 
@@ -83,10 +83,10 @@ theorem cometCheckedSub40_revert {v : CometWithExtendedAssetListImmutables}
   have r1 := cometWithExtendedAssetList_block_7753_taken
     (immWords := wordsOf (immStore v)) hstack
     (by rw [mask40Clean x hx, mask40Clean y hy, ult_one hlt]; decide)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   have r2 := cometWithExtendedAssetList_block_7775
     (immWords := wordsOf (immStore v)) (by simpa [cometWithExtendedAssetList_block_7753_taken_stack] using hstack)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+    r1
   exact cometWithExtendedAssetList_block_7730
     (immWords := wordsOf (immStore v)) (by simpa [cometWithExtendedAssetList_block_7753_taken_stack] using hstack) r2
 

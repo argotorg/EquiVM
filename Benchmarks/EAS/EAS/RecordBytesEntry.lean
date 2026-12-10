@@ -29,11 +29,11 @@ theorem easRecordBytesHeader {ee : ExecutionEnv} {g : Sat256} {s0 : State}
   cases site with
   | single s1 s2 s3 s4 s5 s6 s7 s8 =>
     obtain ⟨aw',k',C',hr⟩ := easBlocks.eas_block_8976_packed (immWords := wordsOf (immStore v))
-      (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by simp only [List.length_cons]; omega) rd
     exact ⟨aw',k',C',hr⟩
   | many s1 s2 s3 s4 s5 s6 =>
     obtain ⟨aw',k',C',hr⟩ := easBlocks.eas_block_11265_packed (immWords := wordsOf (immStore v))
-      (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by simp only [List.length_cons]; omega) rd
     exact ⟨aw',k',C',hr⟩
 
 set_option maxRecDepth 10000 in
@@ -51,7 +51,7 @@ theorem easRecordBytesDecode {ee : ExecutionEnv} {g : Sat256} {s0 : State}
   obtain ⟨aw',k',C',hr⟩ := easRecordBytesHeader v site hstack rd
   have hd := easStoredLength v
     (by cases site <;> simp only [recordBytesSaved,List.length_cons] <;> omega)
-    (by cases site <;> simp only [recordBytesDecodedPC] <;> rw [easPatchedValidJumps v] <;> jump_dest) hr
+    (by cases site <;> simp only [recordBytesDecodedPC] <;> exact easJumpdest v rfl rfl) hr
   split at hd
   · rename_i hv
     rw [if_pos hv]

@@ -59,7 +59,7 @@ theorem updatePositionBitmapX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       (if upper then "__c6" else "__c5") (updatePositionBitmapInputFrame_eq v a evm upper)
       (evalUpdatePositionBitmapExprs v a evm _ upper) hs r2 ht hsp
       (positionTickWord_eq v.tickSpacing) hm
-      (by cases upper <;> rw [uniswapV3PoolPatchedValidJumps v] <;> jump_dest)
+      (by cases upper <;> exact uniswapV3PoolJumpdest v rfl rfl)
       (by change R.length + 13 + 11 ≤ 1024; omega) with
       ⟨hb, hr⟩ | ⟨hb, hr⟩ | ⟨hb, k3, C3, hs3, r3, hm3⟩
     · exact Or.inl ⟨updatePositionBitmapReverts v a evm upper hf hb, hr⟩

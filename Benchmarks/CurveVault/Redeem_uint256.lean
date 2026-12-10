@@ -19,7 +19,7 @@ theorem vaultRedeem_uint256BodyCore {σ σ₀ A I} {g : UInt256}
     all_goals first | exact hsel | exact selIs_exclusive (by decide +kernel) hsel
   apply vaultGuardedEntry (t := redeem_uint256Transition) (pc := UInt256.ofNat 5009)
     hcode hsize hd rfl (by decide +kernel) (by decide +kernel)
-    (by decide +kernel : 36 < UInt256.size) (by decide +kernel) (by native_decide)
+    (by decide +kernel : 36 < UInt256.size) (by decide +kernel) (by exact vaultJumpdest rfl rfl)
     decodeCalldataWithMode_vyper_uint256_none_short
     (vaultReachRedeem_uint256Body hcode hsz hsize hsel)
   intro hvalue hargs k C rdBody
@@ -35,7 +35,7 @@ theorem vaultRedeem_uint256BodyCore {σ σ₀ A I} {g : UInt256}
     ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hvalue))
       (ExecBlock.consNormal (ExecStmt.letDecl (by simp [evalExpr?, envValue, evm, initState, pure]))
         (ExecBlock.consNormal (ExecStmt.letDecl (by simp [evalExpr?, envValue, evm, initState, pure])) ExecBlock.nil))
-  obtain ⟨aw', k', C', rdLock⟩ := vaultBlocks.vault_block_5009_packed (by simp) (by native_decide) rdBody
+  obtain ⟨aw', k', C', rdLock⟩ := vaultBlocks.vault_block_5009_packed (by simp) rdBody
   obtain ⟨hms, hmr, hmo⟩ := vaultDebitArguments_reads (vaultDispatchMemory ⟨3674237557⟩) caller caller
   exact vaultDebitEntry false hcode hd hdec rfl rfl hprefix
     (by rw [store_get_ne _ _ (by decide +kernel), store_get_ne _ _ (by decide +kernel)]; exact store_get_self _ _ _)

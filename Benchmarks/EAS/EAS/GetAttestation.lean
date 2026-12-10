@@ -52,19 +52,19 @@ theorem easGetAttestationBody {σ σ₀ A I} {g : UInt256} (v : EASImmutables)
       · have rd2 := easBlocks.eas_block_2551_taken (immWords := wordsOf (immStore v)) (by simp)
           (by rw [easCalldataSub4 hsz hsize]
               exact ne_of_eq_of_ne (solcDecodeLenCheckHuge_4_32 (by omega) hsize) (by decide))
-          (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd1
+          rd1
         have hr := easBlocks.eas_block_402 (immWords := wordsOf (immStore v)) (by simp) rd2
         exact RDrev.reEquivDecodingFailed hcode hr hd
           (easDecodeScalar_none_huge "uid" (.bytes abiBytes32Width) (by omega) hsize)
     · have rd2 := easBlocks.eas_block_2551_taken (immWords := wordsOf (immStore v)) (by simp)
         (by rw [easCalldataSub4 hsz hsize]
             exact ne_of_eq_of_ne (solcDecodeLenCheckShort_4_32 hsz (by omega) hsize) (by decide))
-        (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd1
+        rd1
       have hr := easBlocks.eas_block_402 (immWords := wordsOf (immStore v)) (by simp) rd2
       exact RDrev.reEquivDecodingFailed hcode hr hd
         (easDecodeScalar_none_short "uid" (.bytes abiBytes32Width) hsz (by omega) hsize)
   · have rd1 := easBlocks.eas_block_2545_taken (immWords := wordsOf (immStore v)) (by simp) hv
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     have hr := easBlocks.eas_block_402 (immWords := wordsOf (immStore v)) (by simp) rd1
     cases hdec : config.externalABI.decodeCalldata?
         (getAttestationTransition.params.map Param.name)

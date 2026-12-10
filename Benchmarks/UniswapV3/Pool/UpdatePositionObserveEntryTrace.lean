@@ -24,11 +24,11 @@ theorem updatePositionObserveEntryX {σ : AccountMap} {ee : ExecutionEnv} {g : S
         UInt256.ofNat 19273 :: ⟨0⟩ :: ⟨0⟩ :: UInt256.ofNat ee.header.timestamp :: R)
       mem aw rdata σ k' C' := by
   have r1 := uniswapV3Pool_block_19190 (immWords := wordsOf (immStore v)) (by evm_ov)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   obtain ⟨_, _, r2⟩ := blockTimestampX (v := v) r1
-    (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest) (by evm_ov)
+    (by exact uniswapV3PoolJumpdest v rfl rfl) (by evm_ov)
   obtain ⟨_, _, r3⟩ := uniswapV3Pool_block_19199 (immWords := wordsOf (immStore v)) (by evm_ov)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r2
+    r2
   obtain ⟨hc, hl⟩ := observeStorageArgs σ ee
   have ht := slot0TickWord σ ee
   have hi := slot0FieldShift 23 2

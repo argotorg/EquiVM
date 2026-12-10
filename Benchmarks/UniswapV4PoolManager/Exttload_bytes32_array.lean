@@ -30,15 +30,11 @@ theorem poolManagerExttload_bytes32_arrayBodyCore {σ σ₀ A I} {g : UInt256} (
   change RD fork (deployedRuntime v) I (Sat256.ofUInt256 g)
     (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨2865⟩ [solcSelectorWord I]
     entryMemory ⟨3⟩ .empty σ k C at rdEntry
-  have hjump : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 816) = true := by
-    rw [deployedRuntime_jumps]; jump_dest
   by_cases hwv : I.weiValue = ⟨0⟩
   · have rdSize := poolManagerBlocks.poolManager_block_2865_fallthrough (by simp) hwv rdEntry
-    have hjDecode : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 12155) = true := by
-      rw [deployedRuntime_jumps]; jump_dest
-    have rdDecode := poolManagerBlocks.poolManager_block_2871 (by simp) hjDecode rdSize
+    have rdDecode := poolManagerBlocks.poolManager_block_2871 (by simp) rdSize
     have hjReturn : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 2879) = true := by
-      rw [deployedRuntime_jumps]; jump_dest
+      exact poolManagerJumpdest _ rfl rfl
     rcases decodeWordArray v (by simp) hsz hsize hjReturn rdDecode with hbad | hgood
     · exact hbad.2.reEquivDecodingFailed hcode hd (decodeCalldata_wordArray_none "slots" hbad.1)
     · obtain ⟨hb, k', C', rdBody⟩ := hgood
@@ -53,7 +49,7 @@ theorem poolManagerExttload_bytes32_arrayBodyCore {σ σ₀ A I} {g : UInt256} (
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) slots (immStore v) hwv hdecoded
       exact htrace.reEquivExecution hcode hd hdec hbody
         (returnEquiv_of_encode (wordArrayReturn_encoding _ _))
-  · have rdRevert := poolManagerBlocks.poolManager_block_2865_taken (by simp) hwv hjump rdEntry
+  · have rdRevert := poolManagerBlocks.poolManager_block_2865_taken (by simp) hwv rdEntry
     exact selectedRevert hcode (emptyRevert v (by simp) rdRevert) hd
       (fun _ => bodyReverts_nonPayable hwv)
 

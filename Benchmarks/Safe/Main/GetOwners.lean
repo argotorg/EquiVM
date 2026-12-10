@@ -30,8 +30,8 @@ theorem safeGetownersBodyCore
     rfl
   by_cases hvalue : I.weiValue = ⟨0⟩
   · have h₁ := safeRuntime_block_1154_taken (by simp) (by rw [hvalue]; decide)
-      (by jump_dest) hentry
-    have h₂ := safeRuntime_block_1165 (by simp) (by jump_dest) h₁
+      hentry
+    have h₂ := safeRuntime_block_1165 (by simp) h₁
     by_cases hn : (solcSlotWordAt ⟨3⟩ σ I).toNat ≤ 2 ^ 64 - 1
     · obtain ⟨k₃, C₃, h₃⟩ := safeGetOwnersCountCheck h₂ (by simp [safeRuntime_block_1165_stack]) hn
       have hcount' : UInt256.ofNat (ownerCount evm).toNat = solcSlotWordAt ⟨3⟩ σ I := by
@@ -52,7 +52,7 @@ theorem safeGetownersBodyCore
         decide
       have hloop := safeGetOwnersLoop evm (i := 0) h₄
         (by simp [safeRuntime_block_1165_stack]) hmem hlocals (by rwa [hcount])
-        (by omega) (solcAddrMask_result_canonical _) hwords (by jump_dest)
+        (by omega) (solcAddrMask_result_canonical _) hwords (by exact safeJumpdest rfl rfl)
       rcases hloop with ⟨hsrc, hrev⟩ | ⟨ws, ls, ms, aw', k', C', j, hsrc, hls, hms, hws, hrd⟩
       · have hbody : ExecTransitionBody fork config contract evm ∅ getownersTransition.body .reverted :=
           .execBlockRevert (safeGetOwnersPrefix evm hvalue (by rwa [hcount]) (.consRevert hsrc))

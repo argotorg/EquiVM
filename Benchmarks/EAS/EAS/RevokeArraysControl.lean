@@ -36,12 +36,12 @@ theorem easRevokeRecordsStart {ee : ExecutionEnv} {g : Sat256} {s0 : State}
   | single =>
     simp only [revokeArraysStack,hk,RevokeKind.arraysPC,List.cons_append,List.nil_append] at rd
     obtain ⟨a,j,D,hr⟩ := easBlocks.eas_block_12220_packed (immWords := wordsOf (immStore v))
-      (by omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by omega) rd
     exact ⟨a,j,D,by simpa only [easBlocks.eas_block_12220_stack,hl,hk,RevokeKind.recordsReturnPC,revokeRecordsSaved] using hr⟩
   | many =>
     simp only [revokeArraysStack,hk,RevokeKind.arraysPC,List.cons_append,List.nil_append] at rd
     obtain ⟨a,j,D,hr⟩ := easBlocks.eas_block_12879_packed (immWords := wordsOf (immStore v))
-      hstack (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      hstack rd
     exact ⟨a,j,D,by simpa only [easBlocks.eas_block_12879_stack,hl,hk,RevokeKind.recordsReturnPC,revokeRecordsSaved] using hr⟩
 
 theorem easRevokeValuesStart {ee : ExecutionEnv} {g : Sat256} {s0 : State}
@@ -56,12 +56,12 @@ theorem easRevokeValuesStart {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     simp only [revokeRecordsSaved,hk,RevokeKind.recordsReturnPC,List.cons_append,List.nil_append] at rd
     simpa only [revokeValuesSaved,hk,RevokeKind.valuesReturnPC] using
       easBlocks.eas_block_12231_packed (immWords := wordsOf (immStore v))
-        (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+        (by simp only [List.length_cons]; omega) rd
   | many =>
     simp only [revokeRecordsSaved,hk,RevokeKind.recordsReturnPC,List.cons_append,List.nil_append] at rd
     simpa only [revokeValuesSaved,hk,RevokeKind.valuesReturnPC] using
       easBlocks.eas_block_12889_packed (immWords := wordsOf (immStore v))
-        (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+        (by simp only [List.length_cons]; omega) rd
 
 theorem easRevokeArraysDone {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : Nat} {R : List UInt256}

@@ -29,12 +29,12 @@ theorem oracleSurroundingSearchX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat2
       Nonempty (OracleSurroundingExit fork v ee g s0 σ rdata ret R time target tick index liquidity card
         mem aw p C) := by
   have r1 := uniswapV3Pool_block_19122 (immWords := wordsOf (immStore v)) (by evm_ov)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   have hcard : UInt256.land card (UInt256.ofNat 65535) = card :=
     u256LandMaskCleanOfToNat (bits := 16) _ _ (by decide) hc
   rcases oracleSearchNonzeroX (v := v) r1 hcard hn hc htime htarget hm
     (hbudget.mono_cost (by omega)) hallowance hcover
-    (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest)
+    (by exact uniswapV3PoolJumpdest v rfl rfl)
     (by first | omega | (dsimp only [oracleSurroundingStack, List.length]; omega)) with hoog | hout
   · exact Or.inl hoog
   · obtain ⟨out⟩ := hout

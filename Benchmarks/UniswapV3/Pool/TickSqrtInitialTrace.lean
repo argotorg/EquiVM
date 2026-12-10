@@ -24,14 +24,14 @@ theorem tickSqrtInitialX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
         (by evm_ov) hz rd
       have r2 := uniswapV3Pool_block_11733 (immWords := wordsOf (immStore v))
         (by simp only [uniswapV3Pool_block_11722_fallthrough_stack, List.length_cons]; omega)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+        r1
       have hshift : UInt256.shiftLeft (UInt256.ofNat 1) (UInt256.ofNat 128) =
           UInt256.ofNat (2 ^ 128) := by decide
       exact ⟨_, _, by simpa only [uniswapV3Pool_block_11733_stack,
         uniswapV3Pool_block_11722_fallthrough_stack, tickSqrtInitial, if_pos hz,
         hshift] using r2⟩
     · have r1 := uniswapV3Pool_block_11722_taken (immWords := wordsOf (immStore v))
-        (by evm_ov) hz (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        (by evm_ov) hz rd
       have r2 := uniswapV3Pool_block_11742 (immWords := wordsOf (immStore v))
         (by simp only [uniswapV3Pool_block_11722_taken_stack, List.length_cons]; omega) r1
       exact ⟨_, _, by simpa only [uniswapV3Pool_block_11742_stack,
@@ -44,7 +44,7 @@ theorem tickSqrtInitialX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   by_cases hz : UInt256.land absTick (UInt256.ofNat 2) = ⟨0⟩
   · have out := uniswapV3Pool_block_11760_taken (immWords := wordsOf (immStore v))
       (by evm_ov) (by rw [hz]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rinit
+      rinit
     exact ⟨_, _, by simpa only [uniswapV3Pool_block_11760_taken_stack,
       hclean, tickSqrtStep, if_pos hz] using out⟩
   · have rdCalc := uniswapV3Pool_block_11760_fallthrough (immWords := wordsOf (immStore v))

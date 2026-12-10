@@ -36,7 +36,7 @@ theorem morphoBorrowCreated (p : MarketParamsWords) (hstack : R.length + 32 ≤ 
     marketParamsMem_hash p _ _ (by decide) (by native_decide) (by native_decide)
   obtain ⟨a1, k1, C1, rd1⟩ := morphoBlocks.morpho_block_8336_packed
     (immWords := wordsOf (immStore v)) (by simp only [borrowCreatedTail, borrowInputTail, borrowAccrueTail, List.length_append, List.length_cons, List.length_nil, List.append]; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   simp only [morphoBlocks.morpho_block_8336_stack, morphoBlocks.morpho_block_8336_memory, hid] at rd1
   let mem := twoWordHashMem p.id (UInt256.ofNat 3) (createMarketDecodedMem p)
   have hh : keccakWord (UInt256.ofNat 0) (UInt256.ofNat 64) mem = solcMappingSlot ⟨3⟩ p.id :=
@@ -51,10 +51,10 @@ theorem morphoBorrowCreated (p : MarketParamsWords) (hstack : R.length + 32 ≤ 
     (by decide) 64 (by decide) (lt_usize _ (by decide))
   obtain ⟨a2, k2, C2, rd2⟩ := morphoMarketCreatedMessage (v := v)
     (by simp only [borrowCreatedTail, borrowInputTail, borrowAccrueTail, List.length_append, List.length_cons, List.length_nil, List.append]; omega) hm (by decide)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) rd1
+    (morphoJumpdest v rfl rfl) rd1
   have rd3 := morphoBlocks.morpho_block_585 (immWords := wordsOf (immStore v))
     (by simp only [borrowCreatedTail, borrowInputTail, borrowAccrueTail, List.length_append, List.length_cons, List.length_nil, List.append]; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd2
+    rd2
   exact ⟨a2, _, _, rd3⟩
 
 theorem morphoBorrowInput (p : MarketParamsWords) (hstack : R.length + 32 ≤ 1024)
@@ -65,13 +65,13 @@ theorem morphoBorrowInput (p : MarketParamsWords) (hstack : R.length + 32 ≤ 10
         borrowInputTail p.id assets shares account receiver R) (supplyInputMem p) aw' out σ k' C' := by
   have rd1 := morphoBlocks.morpho_block_8402 (immWords := wordsOf (immStore v))
     (by simp only [borrowCreatedTail, borrowInputTail, borrowAccrueTail, List.length_append, List.length_cons, List.length_nil, List.append]; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   obtain ⟨a2, k2, C2, rd2⟩ := morphoInconsistentInputMessage (v := v)
     (by simp only [borrowCreatedTail, borrowInputTail, borrowAccrueTail, List.length_append, List.length_cons, List.length_nil, List.append]; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) (accruePublicMemory p).1.freePtr (by decide) rd1
+    (morphoJumpdest v rfl rfl) (accruePublicMemory p).1.freePtr (by decide) rd1
   have rd3 := morphoBlocks.morpho_block_8415 (immWords := wordsOf (immStore v))
     (by simp only [borrowCreatedTail, borrowInputTail, borrowAccrueTail, List.length_append, List.length_cons, List.length_nil, List.append]; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd2
+    rd2
   exact ⟨a2, _, _, rd3⟩
 
 theorem morphoBorrowAddress (p : MarketParamsWords) (hstack : R.length + 32 ≤ 1024)
@@ -83,16 +83,16 @@ theorem morphoBorrowAddress (p : MarketParamsWords) (hstack : R.length + 32 ≤ 
         borrowAccrueTail p.id assets shares account receiver R) (supplyGuardMem p) aw' out σ k' C' := by
   have rd1 := morphoBlocks.morpho_block_8424 (immWords := wordsOf (immStore v))
     (by simp only [borrowCreatedTail, borrowInputTail, borrowAccrueTail, List.length_append, List.length_cons, List.length_nil, List.append]; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   dsimp only [morphoBlocks.morpho_block_8424_stack] at rd1
   rw [show UInt256.ofNat 1461501637330902918203684832716283019655932542975 = solcAddrMask from rfl,
     solcAddrMask_clean hc] at rd1
   obtain ⟨a2, k2, C2, rd2⟩ := morphoZeroAddressMessage (v := v)
     (by simp only [borrowCreatedTail, borrowInputTail, borrowAccrueTail, List.length_append, List.length_cons, List.length_nil, List.append]; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) (supplyInputHeap p).1.freePtr (by decide) rd1
+    (morphoJumpdest v rfl rfl) (supplyInputHeap p).1.freePtr (by decide) rd1
   have rd3 := morphoBlocks.morpho_block_8461 (immWords := wordsOf (immStore v))
     (by simp only [borrowCreatedTail, borrowInputTail, borrowAccrueTail, List.length_append, List.length_cons, List.length_nil, List.append]; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd2
+    rd2
   exact ⟨a2, _, _, rd3⟩
 
 end Guards

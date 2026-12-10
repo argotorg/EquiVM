@@ -41,7 +41,7 @@ theorem tickUpperFeeExactTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
       omega
     have rd1 := poolManagerBlocks.poolManager_block_7100_taken
       (by simp only [List.length_cons]; omega) (by rw [hzw]; decide +kernel)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     simp only [poolManagerBlocks.poolManager_block_7100_taken_stack, hclean, hflip] at rd1
     have hfees := tickUpperFeeGuardExactTrace v (by simp only [List.length_cons]; omega) hI hm rd1
     by_cases hc : EVM.signed tick ≤ EVM.signed (slot0TickWord (poolSlot0Word evm id))

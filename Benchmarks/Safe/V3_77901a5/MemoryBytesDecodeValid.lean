@@ -32,7 +32,7 @@ theorem safeDecodeMemoryBytesValid {I g s0 σ k C aw rdata off len} {ret : UInt2
     ulit_toNat' _ (by omega)
   have h₁ := safeRuntime_block_9242_taken (by simp; omega) (by
     rw [hadd off 31 (by omega), slt_ofNat_lit_one_low hs (by omega)]
-    decide) (by jump_dest) h
+    decide) h
   have hmax : UInt256.sub (UInt256.shiftLeft (UInt256.ofNat 1) (UInt256.ofNat 64))
       (UInt256.ofNat 1) = UInt256.ofNat (2 ^ 64 - 1) := by decide +kernel
   have hmaxNat : (UInt256.ofNat (2 ^ 64 - 1)).toNat = 2 ^ 64 - 1 := by decide +kernel
@@ -43,7 +43,7 @@ theorem safeDecodeMemoryBytesValid {I g s0 σ k C aw rdata off len} {ret : UInt2
     change UInt256.isZero (UInt256.gt (calldataWord I.calldata (UInt256.ofNat off).toNat)
       _) ≠ UInt256.ofNat 0
     rw [ho, hword, hmax, ugt_zero (by rw [hlen, hmaxNat]; omega)]
-    decide) (by jump_dest) h₁'
+    decide) h₁'
   simp only [safeRuntime_block_9257_taken_stack, ho] at h₂
   change RD fork safeBytecode I g s0 _ (calldataWord I.calldata off :: _) _ _ _ _ _ _ at h₂
   rw [hword] at h₂
@@ -60,7 +60,7 @@ theorem safeDecodeMemoryBytesValid {I g s0 σ k C aw rdata off len} {ret : UInt2
       (UInt256.gt (memoryBytesEnd solcFreePtrMem (UInt256.ofNat len)) _)) ≠ UInt256.ofNat 0
     rw [he, hf, hmax, ult_zero (by simpa only [heNat] using hlarge),
       ugt_zero (by rw [heNat, hmaxNat]; have := memoryBytesInitialEnd_bound hn; omega)]
-    decide) (by jump_dest) h₂
+    decide) h₂
   change RD fork safeBytecode I g s0 _
     (memoryBytesEnd solcFreePtrMem (UInt256.ofNat len) ::
       memLoad (UInt256.ofNat 64) solcFreePtrMem :: UInt256.ofNat len :: _) _ _ _ _ _ _ at h₃
@@ -71,7 +71,7 @@ theorem safeDecodeMemoryBytesValid {I g s0 σ k C aw rdata off len} {ret : UInt2
     congr 1; omega
   have h₄ := safeRuntime_block_9328_taken (by simp; omega) (by
     rw [hcopyEnd, ult_zero (by rw [hstop, ulit_toNat' _ (by omega)]; exact hin)]
-    decide) (by jump_dest) h₃
+    decide) h₃
   change RD fork safeBytecode I g s0 _
     (UInt256.ofNat 128 :: UInt256.ofNat len :: ⟨0⟩ :: UInt256.ofNat off ::
       UInt256.ofNat I.calldata.size :: ret :: R) (memoryBytesInitialHeader len) _ _ _ _ _ at h₄

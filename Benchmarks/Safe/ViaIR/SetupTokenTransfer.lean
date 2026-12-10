@@ -31,7 +31,7 @@ theorem safeSetupTokenTransferPrepare {I g s0 σ k C aw mem rdata ptr}
   have hbword : ptr + 128 < UInt256.size := by change ptr + 128 < 2 ^ 256; omega
   have hmemory := safeSetupTokenTransferMemory (amount := amount) hf (by omega) hc
   obtain ⟨aw₁, k₁, C₁, h₁⟩ :=
-    safeRuntime_block_10565_packed (by simp; omega) (by jump_dest) h
+    safeRuntime_block_10565_packed (by simp; omega) h
   change memLoad (UInt256.ofNat 64) mem = UInt256.ofNat ptr at hf
   have h32 : UInt256.ofNat ptr + (⟨32⟩ : UInt256) = UInt256.ofNat (ptr + 32) :=
     tokenTransferPointerAdd (by omega) 32 (by decide)
@@ -39,7 +39,7 @@ theorem safeSetupTokenTransferPrepare {I g s0 σ k C aw mem rdata ptr}
   rw [hmemory] at h₁
   obtain ⟨aw₂, k₂, C₂, h₂⟩ := safeIRAllocateValidTrace h₁ (by decide)
     (by simpa only [show ABI.paddedSize 100 = 128 from rfl] using hb)
-    (by simp; omega) (by jump_dest)
+    (by simp; omega) (by exact safeJumpdest rfl rfl)
   change RD fork safeBytecode I g s0 (UInt256.ofNat 10618)
     (UInt256.ofNat ptr :: ⟨0⟩ :: UInt256.ofNat (ptr + 32) :: token :: ⟨0⟩ :: ⟨32⟩ ::
       ret :: amount :: R) (tokenTransferMemory mem ptr receiver amount) aw₂ rdata σ k₂ C₂
@@ -64,14 +64,14 @@ theorem safeSetupTokenTransferAllocationRevert {I g s0 σ k C aw mem rdata ptr}
     RDrev fork safeBytecode g s0 := by
   have hbword : ptr + 128 < UInt256.size := by change ptr + 128 < 2 ^ 256; omega
   obtain ⟨aw₁, k₁, C₁, h₁⟩ :=
-    safeRuntime_block_10565_packed (by simp; omega) (by jump_dest) h
+    safeRuntime_block_10565_packed (by simp; omega) h
   change memLoad (UInt256.ofNat 64) mem = UInt256.ofNat ptr at hf
   have h32 : UInt256.ofNat ptr + (⟨32⟩ : UInt256) = UInt256.ofNat (ptr + 32) :=
     tokenTransferPointerAdd (by omega) 32 (by decide)
   simp only [safeRuntime_block_10565_stack, hf, h32] at h₁
   obtain hr | ⟨_, _, _, hfit, _⟩ := safeIRAllocateTrace h₁ (by decide)
     (by simpa only [show ABI.paddedSize 100 = 128 from rfl] using hbword)
-    (by simp; omega) (by jump_dest)
+    (by simp; omega) (by exact safeJumpdest rfl rfl)
   · exact hr
   · exact False.elim (hn hfit)
 
@@ -87,8 +87,8 @@ theorem safeSetupTokenTransferReturn {I g s0 σ k C aw mem out}
       (callOutputMem mem out ⟨0⟩ ⟨32⟩) aw' out σ k' C' := by
   by_cases hz : out.size = 0
   · have h₁ := safeRuntime_block_10628_taken (by simp; omega)
-      (by rw [hz]; decide) (by jump_dest) h
-    have h₂ := safeRuntime_block_10663 (by simp; omega) (by jump_dest) h₁
+      (by rw [hz]; decide) h
+    have h₂ := safeRuntime_block_10663 (by simp; omega) h₁
     exact ⟨_, _, _, by simpa only [safeRuntime_block_10663_stack,
       tokenTransferResult, hz, ite_true] using h₂⟩
   have hnz : UInt256.ofNat out.size ≠ ⟨0⟩ := by
@@ -100,8 +100,8 @@ theorem safeSetupTokenTransferReturn {I g s0 σ k C aw mem out}
     (isZero_eq_zero_of_ne hnz) h
   by_cases hs : out.size = 32
   · have h₂ := safeRuntime_block_10635_taken (by simp; omega)
-      (by rw [hs]; decide) (by jump_dest) h₁
-    have h₃ := safeRuntime_block_10651 (by simp; omega) (by jump_dest) h₂
+      (by rw [hs]; decide) h₁
+    have h₃ := safeRuntime_block_10651 (by simp; omega) h₂
     have hw : memLoad ⟨0⟩ (callOutputMem mem out ⟨0⟩ ⟨32⟩) = calldataWord out 0 := by
       apply memLoad_of_wordRead
       exact callOutput32_read_word _ _ _ hb (by omega) (by exact Nat.zero_le _)

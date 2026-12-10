@@ -42,7 +42,7 @@ theorem safeExecTransactionPayment (p : ExecTransactionInput) (evm : EVM.State)
   have hc := safeExecPaymentCondition p evm hli
   by_cases hzero : p.tx.gasPrice = ⟨0⟩
   · have h₁ := safeRuntime_block_3993_taken (by simp [execResultSaved]; omega)
-      (by rw [hzero]; decide) (by jump_dest) h
+      (by rw [hzero]; decide) h
     have hs : ExecStmt fork config (execPaymentInit locals) evm execPaymentStmt
         (.ok (execPaymentFinal locals ⟨0⟩ false) evm) :=
       .iteFalse (by simpa only [hzero, ne_self_iff_false, decide_false] using hc) .nil
@@ -51,7 +51,7 @@ theorem safeExecTransactionPayment (p : ExecTransactionInput) (evm : EVM.State)
       hee, hacc, hworld, h₁, hf, hz, le_rfl, by omega, hm⟩)
   have h₁ := safeRuntime_block_3993_fallthrough (by simp [execResultSaved]; omega)
     (isZero_eq_zero_of_ne hzero) h
-  have h₂ := safeRuntime_block_4001 (by simp [execResultSaved]; omega) (by jump_dest) h₁
+  have h₂ := safeRuntime_block_4001 (by simp [execResultSaved]; omega) h₁
   have hcond : evalExpr? config (execPaymentInit locals) evm
       (gtE (.var "gasPrice") (.intLit 0)) = .ok (.bool true) := by
     simpa only [decide_eq_true hzero] using hc
@@ -59,7 +59,7 @@ theorem safeExecTransactionPayment (p : ExecTransactionInput) (evm : EVM.State)
       ⟨f', evm', σ', mem', ptr', out, aw', k', C', hbody, he', ha', hw', h₃,
         hf', hz', hple, hphi, _, hpres⟩ :=
     safePaymentTrace (execPaymentInput p used) evm h₂ hee hacc hworld hf hm hp hz hb
-      (by simp [execResultSaved]; omega) (by jump_dest)
+      (by simp [execResultSaved]; omega) (by exact safeJumpdest rfl rfl)
   · have hs := safeExecPaymentCall p evm hli hui hbody
     exact .inl ⟨hr, .consNormal (safeExecPaymentInit locals evm)
       (.consRevert (.iteTrue hcond (.consRevert hs)))⟩

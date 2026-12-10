@@ -72,13 +72,9 @@ theorem supportsInterfaceTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       show (UInt256.ofNat 32).toNat = 32 from rfl, entryMemory_returnWord, boolWord_normalize] using hret
   · have hf : (calldataBytes4Arg I.calldata == [0x01,0xff,0xc9,0xa7]) = false :=
       Bool.eq_false_iff.mpr h165
-    have hjump35 : (D_J (immutableLayout.runtime poolManagerBytecode (wordsOf (immStore v))) 0).contains
-        (UInt256.ofNat 11435) = true := by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest
-    have hjump24 : (D_J (immutableLayout.runtime poolManagerBytecode (wordsOf (immStore v))) 0).contains
-        (UInt256.ofNat 11424) = true := by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest
     have rdSecond := poolManagerBlocks.poolManager_block_11379_taken (by simpa using hstack)
-      (by rw [heq165, hf]; decide) hjump35 h
-    have rdReturn := poolManagerBlocks.poolManager_block_11435 (by omega) hjump24 rdSecond
+      (by rw [heq165, hf]; decide) h
+    have rdReturn := poolManagerBlocks.poolManager_block_11435 (by omega) rdSecond
     have hret := poolManagerBlocks.poolManager_block_11424 (by simp; omega) rdReturn
     simpa only [poolManagerBlocks.poolManager_block_11435_stack, heq6909, interfaceResult,
       hf, Bool.false_or, show UInt256.ofNat 64 = (⟨64⟩ : UInt256) from rfl,
@@ -98,8 +94,6 @@ theorem poolManagerSupportsInterfaceBodyCore {σ σ₀ A I} {g : UInt256} (v : P
   change RD fork (deployedRuntime v) I (Sat256.ofUInt256 g)
     (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨11286⟩ [solcSelectorWord I]
     entryMemory ⟨3⟩ .empty σ k C at rdEntry
-  have hjump : (D_J (immutableLayout.runtime poolManagerBytecode (wordsOf (immStore v))) 0).contains
-      (UInt256.ofNat 816) = true := by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest
   by_cases hwv : I.weiValue = ⟨0⟩
   · have rdSize := poolManagerBlocks.poolManager_block_11286_fallthrough (by simp) hwv rdEntry
     by_cases hlen : 36 ≤ I.calldata.size
@@ -114,7 +108,7 @@ theorem poolManagerSupportsInterfaceBodyCore {σ σ₀ A I} {g : UInt256} (v : P
             have hp := (bytes4Padding_mask_iff hlen).mpr (u256_sub_eq_zero_iff_eq.mp hz).symm
             rw [hpad] at hp
             contradiction
-          have rdRevert := poolManagerBlocks.poolManager_block_11334_taken (by simp) hcond hjump rdDecode
+          have rdRevert := poolManagerBlocks.poolManager_block_11334_taken (by simp) hcond rdDecode
           exact (emptyRevert v (by simp [poolManagerBlocks.poolManager_block_11334_taken_stack]) rdRevert).reEquivDecodingFailed
             hcode hd (decodeCalldata_bytes4_none_pad hlen hhi hpad)
         | some u =>
@@ -136,15 +130,15 @@ theorem poolManagerSupportsInterfaceBodyCore {σ σ₀ A I} {g : UInt256} (v : P
           exact hret.reEquivExecution hcode hd hdec hbody (returnEquiv_of_encode (boolReturnEncoding _))
       · have hguard := viaIRStaticLenCheckHuge (words := 1) (Nat.le_of_not_gt hhi) hsize (by decide)
         have rdRevert := poolManagerBlocks.poolManager_block_11292_taken (by simp)
-          (fun hz => (by decide : (⟨1⟩ : UInt256) ≠ ⟨0⟩) (hguard.symm.trans hz)) hjump rdSize
+          (fun hz => (by decide : (⟨1⟩ : UInt256) ≠ ⟨0⟩) (hguard.symm.trans hz)) rdSize
         exact (emptyRevert v (by simp) rdRevert).reEquivDecodingFailed hcode hd
           (decodeCalldata_bytes4_none_huge (Nat.le_of_not_gt hhi))
     · have hguard := viaIRStaticLenCheckShort (words := 1) hsz (Nat.lt_of_not_ge hlen) (by decide) hsize
       have rdRevert := poolManagerBlocks.poolManager_block_11292_taken (by simp)
-        (fun hz => (by decide : (⟨1⟩ : UInt256) ≠ ⟨0⟩) (hguard.symm.trans hz)) hjump rdSize
+        (fun hz => (by decide : (⟨1⟩ : UInt256) ≠ ⟨0⟩) (hguard.symm.trans hz)) rdSize
       exact (emptyRevert v (by simp) rdRevert).reEquivDecodingFailed hcode hd
         (decodeCalldata_bytes4_none_short hsz (Nat.lt_of_not_ge hlen))
-  · have rdRevert := poolManagerBlocks.poolManager_block_11286_taken (by simp) hwv hjump rdEntry
+  · have rdRevert := poolManagerBlocks.poolManager_block_11286_taken (by simp) hwv rdEntry
     exact selectedRevert hcode (emptyRevert v (by simp) rdRevert) hd
       (fun _ => bodyReverts_nonPayable hwv)
 

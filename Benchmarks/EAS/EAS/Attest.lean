@@ -65,7 +65,7 @@ theorem easAttestBody {σ σ₀ A I} {g : UInt256} (v : EASImmutables)
               simpa only [attestPublicTail,List.append_assoc] using execBlock_append hprefix hsrc
           · rw [if_neg (fun h => hdata h.2.2.2)] at hdec
             have hr := easCopyRequest_branches (heap := UInt256.ofNat 480) v (by simp) (by decide) (by decide)
-              attestPublicArrayMemory_facts.2.2.1 (by rw [easPatchedValidJumps v]; jump_dest) r3
+              attestPublicArrayMemory_facts.2.2.1 (by exact easJumpdest v rfl rfl) r3
             exact RDrev.reEquivDecodingFailed hcode (hr.2 (fun h => hdata (requestCopyRunValid_data h))) hd hdec
         · rw [if_neg (fun h => href h.2.2.1)] at hdec
           exact RDrev.reEquivDecodingFailed hcode (hp.2 href) hd hdec
@@ -73,14 +73,14 @@ theorem easAttestBody {σ σ₀ A I} {g : UInt256} (v : EASImmutables)
         exact RDrev.reEquivDecodingFailed hcode (hhead.2 hh) hd hdec
     · have r1 := easBlocks.eas_block_407_taken (immWords := wordsOf (immStore v)) (by simp)
         (by rw [easCalldataSub4 hsz hsize]; exact ne_of_eq_of_ne (solcDecodeLenCheckHuge_4_32 (by omega) hsize) (by decide))
-        (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       have hr := easBlocks.eas_block_402 (immWords := wordsOf (immStore v)) (by simp) r1
       exact RDrev.reEquivDecodingFailed hcode hr hd
         (decodeSolc_none_head ["request"] [attestRequestABI] easPlanTable 32 rfl (by native_decide) hsz
           (solcSLT_sub4_of_check (need := ⟨32⟩) (bit := true) (solcDecodeLenCheckHuge_4_32 (by omega) hsize)))
   · have r1 := easBlocks.eas_block_407_taken (immWords := wordsOf (immStore v)) (by simp)
       (by rw [easCalldataSub4 hsz hsize]; exact ne_of_eq_of_ne (solcDecodeLenCheckShort_4_32 hsz (by omega) hsize) (by decide))
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     have hr := easBlocks.eas_block_402 (immWords := wordsOf (immStore v)) (by simp) r1
     exact RDrev.reEquivDecodingFailed hcode hr hd
       (decodeSolc_none_head ["request"] [attestRequestABI] easPlanTable 32 rfl (by native_decide) hsz

@@ -129,7 +129,7 @@ theorem midnightTakeBuyCallback {credit : Nat} {I : ExecutionEnv} {g : Sat256}
     · exact Or.inl hoog
     · exact Or.inr (Or.inl ⟨ExecStmt.iteTrue hcond (ExecBlock.consNormal hdecl hx), hr⟩)
     · have rd3 := midnightBlocks.midnight_block_13971
-        (by change R.length + 6 ≤ 1024; omega) (by jump_dest) rd2
+        (by change R.length + 6 ≤ 1024; omega) rd2
       have ha3 := memoryFundingAt (credit := credit) rd3
         ((ha2.weaken (by omega)).mono (by omega))
       refine Or.inr (Or.inr ⟨buyCallbackFrame frame1 (calldataWord out 0), evm', σ', mem', out, root + UInt256.ofNat 32, _, saved,

@@ -1,6 +1,6 @@
 import Reasoning.Reach
 import Reasoning.Initcode
-import Tests.Pipeline.VyperVault.Bytecode
+import Tests.Pipeline.VyperVault.CreationBytecode
 
 variable {fork : Ethereum.Fork}
 
@@ -9,7 +9,8 @@ open Reasoning.Theory Reasoning.Reach
 
 namespace vyperVaultCreationBlocks
 
-private abbrev d := Reasoning.Theory.decode_append_left_of_decode Tests.Pipeline.VyperVault.vyperVaultCreationBytecode
+set_option maxRecDepth 10000
+
 private abbrev j := Reasoning.Theory.D_J_contains_append_left Tests.Pipeline.VyperVault.vyperVaultCreationBytecode
 
 /-- Automatically generated RD summary for bytecode block at pc 707. -/
@@ -20,15 +21,19 @@ theorem vyperVaultCreation_block_707_taken {tail : ByteArray} {ee : ExecutionEnv
     (h : RD fork (Tests.Pipeline.VyperVault.vyperVaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 707) (x0 :: R) mem aw rdata σ k C)
     : RD fork (Tests.Pipeline.VyperVault.vyperVaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 1399) (x0 :: R) mem aw rdata σ (k + 6) (C + ((23))) := by
   let r0 := h
-  have hcreationCodeSize : Tests.Pipeline.VyperVault.vyperVaultCreationBytecode.size = 1465 := by native_decide
-  have r1 := r0.jumpdest (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r2 := r1.push4 (UInt256.ofNat 773487949) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r3 := r2.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r4 := r3.xor (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r5 := r4.push2 (UInt256.ofNat 1399) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r6 := r5.jumpiT (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) hcond (j tail (UInt256.ofNat 1399) hvalid) (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 1399)) r6 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := Tests.Pipeline.VyperVault.CreationBytecode.decodes_code tail (t := 707) rfl
+  have r1 := r0.jumpdest d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.push4 (UInt256.ofNat 773487949) d1.head (by evm_ov)
+  have d2 := d1.next 5 rfl
+  have r3 := r2.dup2 d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  have r4 := r3.xor d3.head (by evm_ov)
+  have d4 := d3.next 1 rfl
+  have r5 := r4.push2 (UInt256.ofNat 1399) d4.head (by evm_ov)
+  have d5 := d4.next 3 rfl
+  have r6 := r5.jumpiT d5.head hcond (j tail (UInt256.ofNat 1399) hvalid) (by evm_ov)
+  exact RD.normalizeCounters r6 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem vyperVaultCreation_block_707_taken_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
@@ -47,15 +52,19 @@ theorem vyperVaultCreation_block_707_fallthrough {tail : ByteArray} {ee : Execut
     (h : RD fork (Tests.Pipeline.VyperVault.vyperVaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 707) (x0 :: R) mem aw rdata σ k C)
     : RD fork (Tests.Pipeline.VyperVault.vyperVaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 719) (x0 :: R) mem aw rdata σ (k + 6) (C + ((23))) := by
   let r0 := h
-  have hcreationCodeSize : Tests.Pipeline.VyperVault.vyperVaultCreationBytecode.size = 1465 := by native_decide
-  have r1 := r0.jumpdest (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r2 := r1.push4 (UInt256.ofNat 773487949) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r3 := r2.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r4 := r3.xor (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r5 := r4.push2 (UInt256.ofNat 1399) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r6 := r5.jumpiNT (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) hcond (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 719)) r6 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := Tests.Pipeline.VyperVault.CreationBytecode.decodes_code tail (t := 707) rfl
+  have r1 := r0.jumpdest d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.push4 (UInt256.ofNat 773487949) d1.head (by evm_ov)
+  have d2 := d1.next 5 rfl
+  have r3 := r2.dup2 d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  have r4 := r3.xor d3.head (by evm_ov)
+  have d4 := d3.next 1 rfl
+  have r5 := r4.push2 (UInt256.ofNat 1399) d4.head (by evm_ov)
+  have d5 := d4.next 3 rfl
+  have r6 := r5.jumpiNT d5.head hcond (by evm_ov)
+  exact RD.normalizeCounters r6 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem vyperVaultCreation_block_707_fallthrough_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
@@ -74,16 +83,21 @@ theorem vyperVaultCreation_block_719_taken {tail : ByteArray} {ee : ExecutionEnv
     (h : RD fork (Tests.Pipeline.VyperVault.vyperVaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 719) R mem aw rdata σ k C)
     : RD fork (Tests.Pipeline.VyperVault.vyperVaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 1403) R mem aw rdata σ (k + 7) (C + ((26))) := by
   let r0 := h
-  have hcreationCodeSize : Tests.Pipeline.VyperVault.vyperVaultCreationBytecode.size = 1465 := by native_decide
-  have r1 := r0.push1 (UInt256.ofNat 36) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r2 := r1.calldatasize (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r3 := r2.lt (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r4 := r3.callvalue (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r5 := r4.or (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r6 := r5.push2 (UInt256.ofNat 1403) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r7 := r6.jumpiT (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) hcond (j tail (UInt256.ofNat 1403) hvalid) (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 1403)) r7 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := (Tests.Pipeline.VyperVault.CreationBytecode.decodes_code tail (t := 707) rfl).drop 6 719 rfl
+  have r1 := r0.push1 (UInt256.ofNat 36) d0.head (by evm_ov)
+  have d1 := d0.next 2 rfl
+  have r2 := r1.calldatasize d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  have r3 := r2.lt d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  have r4 := r3.callvalue d3.head (by evm_ov)
+  have d4 := d3.next 1 rfl
+  have r5 := r4.or d4.head (by evm_ov)
+  have d5 := d4.next 1 rfl
+  have r6 := r5.push2 (UInt256.ofNat 1403) d5.head (by evm_ov)
+  have d6 := d5.next 3 rfl
+  have r7 := r6.jumpiT d6.head hcond (j tail (UInt256.ofNat 1403) hvalid) (by evm_ov)
+  exact RD.normalizeCounters r7 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem vyperVaultCreation_block_719_taken_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
@@ -102,16 +116,21 @@ theorem vyperVaultCreation_block_719_fallthrough {tail : ByteArray} {ee : Execut
     (h : RD fork (Tests.Pipeline.VyperVault.vyperVaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 719) R mem aw rdata σ k C)
     : RD fork (Tests.Pipeline.VyperVault.vyperVaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 729) R mem aw rdata σ (k + 7) (C + ((26))) := by
   let r0 := h
-  have hcreationCodeSize : Tests.Pipeline.VyperVault.vyperVaultCreationBytecode.size = 1465 := by native_decide
-  have r1 := r0.push1 (UInt256.ofNat 36) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r2 := r1.calldatasize (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r3 := r2.lt (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r4 := r3.callvalue (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r5 := r4.or (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r6 := r5.push2 (UInt256.ofNat 1403) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r7 := r6.jumpiNT (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) hcond (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 729)) r7 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := (Tests.Pipeline.VyperVault.CreationBytecode.decodes_code tail (t := 707) rfl).drop 6 719 rfl
+  have r1 := r0.push1 (UInt256.ofNat 36) d0.head (by evm_ov)
+  have d1 := d0.next 2 rfl
+  have r2 := r1.calldatasize d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  have r3 := r2.lt d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  have r4 := r3.callvalue d3.head (by evm_ov)
+  have d4 := d3.next 1 rfl
+  have r5 := r4.or d4.head (by evm_ov)
+  have d5 := d4.next 1 rfl
+  have r6 := r5.push2 (UInt256.ofNat 1403) d5.head (by evm_ov)
+  have d6 := d5.next 3 rfl
+  have r7 := r6.jumpiNT d6.head hcond (by evm_ov)
+  exact RD.normalizeCounters r7 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem vyperVaultCreation_block_719_fallthrough_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
@@ -130,15 +149,19 @@ theorem vyperVaultCreation_block_729_taken {tail : ByteArray} {ee : ExecutionEnv
     (h : RD fork (Tests.Pipeline.VyperVault.vyperVaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 729) R mem aw rdata σ k C)
     : ∃ (k' C' : ℕ), RD fork (Tests.Pipeline.VyperVault.vyperVaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 1403) R mem aw rdata σ k' C' := by
   let r0 := h
-  have hcreationCodeSize : Tests.Pipeline.VyperVault.vyperVaultCreationBytecode.size = 1465 := by native_decide
-  have r1 := r0.push0 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  obtain ⟨_, _, r2⟩ := RD.sload r1 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r3 := r2.push1 (UInt256.ofNat 2) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r4 := r3.eq (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r5 := r4.push2 (UInt256.ofNat 1403) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r6 := r5.jumpiT (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) hcond (j tail (UInt256.ofNat 1403) hvalid) (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 1403)) r6 (by native_decide)
-  exact ⟨_, _, rFinal⟩
+  have d0 := (Tests.Pipeline.VyperVault.CreationBytecode.decodes_code tail (t := 707) rfl).drop 13 729 rfl
+  have r1 := r0.push0 d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  obtain ⟨_, _, r2⟩ := RD.sload r1 d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  have r3 := r2.push1 (UInt256.ofNat 2) d2.head (by evm_ov)
+  have d3 := d2.next 2 rfl
+  have r4 := r3.eq d3.head (by evm_ov)
+  have d4 := d3.next 1 rfl
+  have r5 := r4.push2 (UInt256.ofNat 1403) d4.head (by evm_ov)
+  have d5 := d4.next 3 rfl
+  have r6 := r5.jumpiT d5.head hcond (j tail (UInt256.ofNat 1403) hvalid) (by evm_ov)
+  exact ⟨_, _, r6⟩
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem vyperVaultCreation_block_729_taken_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
@@ -158,15 +181,19 @@ theorem vyperVaultCreation_block_729_fallthrough {tail : ByteArray} {ee : Execut
     (h : RD fork (Tests.Pipeline.VyperVault.vyperVaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 729) R mem aw rdata σ k C)
     : ∃ (k' C' : ℕ), RD fork (Tests.Pipeline.VyperVault.vyperVaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 738) R mem aw rdata σ k' C' := by
   let r0 := h
-  have hcreationCodeSize : Tests.Pipeline.VyperVault.vyperVaultCreationBytecode.size = 1465 := by native_decide
-  have r1 := r0.push0 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  obtain ⟨_, _, r2⟩ := RD.sload r1 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r3 := r2.push1 (UInt256.ofNat 2) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r4 := r3.eq (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r5 := r4.push2 (UInt256.ofNat 1403) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r6 := r5.jumpiNT (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) hcond (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 738)) r6 (by native_decide)
-  exact ⟨_, _, rFinal⟩
+  have d0 := (Tests.Pipeline.VyperVault.CreationBytecode.decodes_code tail (t := 707) rfl).drop 13 729 rfl
+  have r1 := r0.push0 d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  obtain ⟨_, _, r2⟩ := RD.sload r1 d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  have r3 := r2.push1 (UInt256.ofNat 2) d2.head (by evm_ov)
+  have d3 := d2.next 2 rfl
+  have r4 := r3.eq d3.head (by evm_ov)
+  have d4 := d3.next 1 rfl
+  have r5 := r4.push2 (UInt256.ofNat 1403) d4.head (by evm_ov)
+  have d5 := d4.next 3 rfl
+  have r6 := r5.jumpiNT d5.head hcond (by evm_ov)
+  exact ⟨_, _, r6⟩
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem vyperVaultCreation_block_729_fallthrough_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
@@ -191,28 +218,45 @@ theorem vyperVaultCreation_block_738_taken {tail : ByteArray} {ee : ExecutionEnv
     (h : RD fork (Tests.Pipeline.VyperVault.vyperVaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 738) R mem aw rdata σ k C)
     : ∃ (k' C' : ℕ), RD fork (Tests.Pipeline.VyperVault.vyperVaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 849) R (vyperVaultCreation_block_738_taken_memory (ee := ee) (mem := mem)) (M (M (M aw (UInt256.ofNat 32) (⟨32⟩ : UInt256)) (⟨0⟩ : UInt256) (⟨32⟩ : UInt256)) (⟨0⟩ : UInt256) (UInt256.ofNat 64)) rdata (sstoreAccountMap ee.codeOwner σ (⟨0⟩ : UInt256) (UInt256.ofNat 2)) k' C' := by
   let r0 := h
-  have hcreationCodeSize : Tests.Pipeline.VyperVault.vyperVaultCreationBytecode.size = 1465 := by native_decide
-  have r1 := r0.push1 (UInt256.ofNat 2) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r2 := r1.push0 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  obtain ⟨_, _, r3⟩ := RD.sstore r2 hperm (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r4 := r3.push1 (UInt256.ofNat 4) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r5 := r4.calldataload (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r6 := r5.push1 (UInt256.ofNat 1) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r7 := r6.caller (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r8 := r7.push1 (UInt256.ofNat 32) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r9 := RD.genMstore r8 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r10 := r9.push0 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r11 := RD.genMstore r10 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r12 := r11.push1 (UInt256.ofNat 64) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r13 := r12.push0 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r14 := RD.genKeccak256 r13 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  obtain ⟨_, _, r15⟩ := RD.sload r14 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r16 := r15.lt (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r17 := r16.iszero (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r18 := r17.push2 (UInt256.ofNat 849) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r19 := r18.jumpiT (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) hcond (j tail (UInt256.ofNat 849) hvalid) (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 849)) r19 (by native_decide)
-  exact ⟨_, _, rFinal⟩
+  have d0 := (Tests.Pipeline.VyperVault.CreationBytecode.decodes_code tail (t := 707) rfl).drop 19 738 rfl
+  have r1 := r0.push1 (UInt256.ofNat 2) d0.head (by evm_ov)
+  have d1 := d0.next 2 rfl
+  have r2 := r1.push0 d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  obtain ⟨_, _, r3⟩ := RD.sstore r2 hperm d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  have r4 := r3.push1 (UInt256.ofNat 4) d3.head (by evm_ov)
+  have d4 := d3.next 2 rfl
+  have r5 := r4.calldataload d4.head (by evm_ov)
+  have d5 := d4.next 1 rfl
+  have r6 := r5.push1 (UInt256.ofNat 1) d5.head (by evm_ov)
+  have d6 := d5.next 2 rfl
+  have r7 := r6.caller d6.head (by evm_ov)
+  have d7 := d6.next 1 rfl
+  have r8 := r7.push1 (UInt256.ofNat 32) d7.head (by evm_ov)
+  have d8 := d7.next 2 rfl
+  have r9 := RD.genMstore r8 d8.head (by evm_ov)
+  have d9 := d8.next 1 rfl
+  have r10 := r9.push0 d9.head (by evm_ov)
+  have d10 := d9.next 1 rfl
+  have r11 := RD.genMstore r10 d10.head (by evm_ov)
+  have d11 := d10.next 1 rfl
+  have r12 := r11.push1 (UInt256.ofNat 64) d11.head (by evm_ov)
+  have d12 := d11.next 2 rfl
+  have r13 := r12.push0 d12.head (by evm_ov)
+  have d13 := d12.next 1 rfl
+  have r14 := RD.genKeccak256 r13 d13.head (by evm_ov)
+  have d14 := d13.next 1 rfl
+  obtain ⟨_, _, r15⟩ := RD.sload r14 d14.head (by evm_ov)
+  have d15 := d14.next 1 rfl
+  have r16 := r15.lt d15.head (by evm_ov)
+  have d16 := d15.next 1 rfl
+  have r17 := r16.iszero d16.head (by evm_ov)
+  have d17 := d16.next 1 rfl
+  have r18 := r17.push2 (UInt256.ofNat 849) d17.head (by evm_ov)
+  have d18 := d17.next 3 rfl
+  have r19 := r18.jumpiT d18.head hcond (j tail (UInt256.ofNat 849) hvalid) (by evm_ov)
+  exact ⟨_, _, r19⟩
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem vyperVaultCreation_block_738_taken_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
@@ -238,28 +282,45 @@ theorem vyperVaultCreation_block_738_fallthrough {tail : ByteArray} {ee : Execut
     (h : RD fork (Tests.Pipeline.VyperVault.vyperVaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 738) R mem aw rdata σ k C)
     : ∃ (k' C' : ℕ), RD fork (Tests.Pipeline.VyperVault.vyperVaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 764) R (vyperVaultCreation_block_738_fallthrough_memory (ee := ee) (mem := mem)) (M (M (M aw (UInt256.ofNat 32) (⟨32⟩ : UInt256)) (⟨0⟩ : UInt256) (⟨32⟩ : UInt256)) (⟨0⟩ : UInt256) (UInt256.ofNat 64)) rdata (sstoreAccountMap ee.codeOwner σ (⟨0⟩ : UInt256) (UInt256.ofNat 2)) k' C' := by
   let r0 := h
-  have hcreationCodeSize : Tests.Pipeline.VyperVault.vyperVaultCreationBytecode.size = 1465 := by native_decide
-  have r1 := r0.push1 (UInt256.ofNat 2) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r2 := r1.push0 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  obtain ⟨_, _, r3⟩ := RD.sstore r2 hperm (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r4 := r3.push1 (UInt256.ofNat 4) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r5 := r4.calldataload (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r6 := r5.push1 (UInt256.ofNat 1) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r7 := r6.caller (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r8 := r7.push1 (UInt256.ofNat 32) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r9 := RD.genMstore r8 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r10 := r9.push0 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r11 := RD.genMstore r10 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r12 := r11.push1 (UInt256.ofNat 64) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r13 := r12.push0 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r14 := RD.genKeccak256 r13 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  obtain ⟨_, _, r15⟩ := RD.sload r14 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r16 := r15.lt (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r17 := r16.iszero (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r18 := r17.push2 (UInt256.ofNat 849) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r19 := r18.jumpiNT (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) hcond (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 764)) r19 (by native_decide)
-  exact ⟨_, _, rFinal⟩
+  have d0 := (Tests.Pipeline.VyperVault.CreationBytecode.decodes_code tail (t := 707) rfl).drop 19 738 rfl
+  have r1 := r0.push1 (UInt256.ofNat 2) d0.head (by evm_ov)
+  have d1 := d0.next 2 rfl
+  have r2 := r1.push0 d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  obtain ⟨_, _, r3⟩ := RD.sstore r2 hperm d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  have r4 := r3.push1 (UInt256.ofNat 4) d3.head (by evm_ov)
+  have d4 := d3.next 2 rfl
+  have r5 := r4.calldataload d4.head (by evm_ov)
+  have d5 := d4.next 1 rfl
+  have r6 := r5.push1 (UInt256.ofNat 1) d5.head (by evm_ov)
+  have d6 := d5.next 2 rfl
+  have r7 := r6.caller d6.head (by evm_ov)
+  have d7 := d6.next 1 rfl
+  have r8 := r7.push1 (UInt256.ofNat 32) d7.head (by evm_ov)
+  have d8 := d7.next 2 rfl
+  have r9 := RD.genMstore r8 d8.head (by evm_ov)
+  have d9 := d8.next 1 rfl
+  have r10 := r9.push0 d9.head (by evm_ov)
+  have d10 := d9.next 1 rfl
+  have r11 := RD.genMstore r10 d10.head (by evm_ov)
+  have d11 := d10.next 1 rfl
+  have r12 := r11.push1 (UInt256.ofNat 64) d11.head (by evm_ov)
+  have d12 := d11.next 2 rfl
+  have r13 := r12.push0 d12.head (by evm_ov)
+  have d13 := d12.next 1 rfl
+  have r14 := RD.genKeccak256 r13 d13.head (by evm_ov)
+  have d14 := d13.next 1 rfl
+  obtain ⟨_, _, r15⟩ := RD.sload r14 d14.head (by evm_ov)
+  have d15 := d14.next 1 rfl
+  have r16 := r15.lt d15.head (by evm_ov)
+  have d16 := d15.next 1 rfl
+  have r17 := r16.iszero d16.head (by evm_ov)
+  have d17 := d16.next 1 rfl
+  have r18 := r17.push2 (UInt256.ofNat 849) d17.head (by evm_ov)
+  have d18 := d17.next 3 rfl
+  have r19 := r18.jumpiNT d18.head hcond (by evm_ov)
+  exact ⟨_, _, r19⟩
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem vyperVaultCreation_block_738_fallthrough_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
@@ -286,73 +347,135 @@ theorem vyperVaultCreation_block_764 {tail : ByteArray} {ee : ExecutionEnv} {g :
     (h : RD fork (Tests.Pipeline.VyperVault.vyperVaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 764) R mem aw rdata σ k C)
     : RD fork (Tests.Pipeline.VyperVault.vyperVaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 879) (vyperVaultCreation_block_764_stack (ee := ee) (mem := mem) (R := R)) (vyperVaultCreation_block_764_memory (ee := ee) (mem := mem)) (M (M (M (M (M (M (M (M (M (M (M aw (UInt256.ofNat 160) (⟨32⟩ : UInt256)) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) (UInt256.ofNat 96) (⟨32⟩ : UInt256)) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) ((UInt256.ofNat 160) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) ((UInt256.ofNat 64) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) (((UInt256.ofNat 160) + (UInt256.ofNat 32)) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) ((UInt256.ofNat 160) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) ((((UInt256.ofNat 160) + (UInt256.ofNat 32)) + (UInt256.ofNat 32)) + (memLoad ((UInt256.ofNat 160) + (UInt256.ofNat 32)) ((memLoad ((UInt256.ofNat 64) + (UInt256.ofNat 32)) ((memLoad (UInt256.ofNat 64) ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32)).toByteArray.write 0 ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32) ((UInt256.ofNat 160) + (UInt256.ofNat 32)).toNat 32)).toByteArray.write 0 ((memLoad (UInt256.ofNat 64) ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32)).toByteArray.write 0 ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32) ((UInt256.ofNat 160) + (UInt256.ofNat 32)).toNat 32) (((UInt256.ofNat 160) + (UInt256.ofNat 32)) + (UInt256.ofNat 32)).toNat 32))) (UInt256.land (UInt256.sub (⟨0⟩ : UInt256) (memLoad ((UInt256.ofNat 160) + (UInt256.ofNat 32)) ((memLoad ((UInt256.ofNat 64) + (UInt256.ofNat 32)) ((memLoad (UInt256.ofNat 64) ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32)).toByteArray.write 0 ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32) ((UInt256.ofNat 160) + (UInt256.ofNat 32)).toNat 32)).toByteArray.write 0 ((memLoad (UInt256.ofNat 64) ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32)).toByteArray.write 0 ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32) ((UInt256.ofNat 160) + (UInt256.ofNat 32)).toNat 32) (((UInt256.ofNat 160) + (UInt256.ofNat 32)) + (UInt256.ofNat 32)).toNat 32))) (UInt256.ofNat 31))) ((UInt256.ofNat 160) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) (UInt256.ofNat 128) (⟨32⟩ : UInt256)) rdata σ (k + 64) (C + ((182) + (memExpansionCost aw (UInt256.ofNat 160) (⟨32⟩ : UInt256)) + (memExpansionCost (M aw (UInt256.ofNat 160) (⟨32⟩ : UInt256)) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M aw (UInt256.ofNat 160) (⟨32⟩ : UInt256)) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) (UInt256.ofNat 96) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M aw (UInt256.ofNat 160) (⟨32⟩ : UInt256)) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) (UInt256.ofNat 96) (⟨32⟩ : UInt256)) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M aw (UInt256.ofNat 160) (⟨32⟩ : UInt256)) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) (UInt256.ofNat 96) (⟨32⟩ : UInt256)) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) ((UInt256.ofNat 160) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M aw (UInt256.ofNat 160) (⟨32⟩ : UInt256)) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) (UInt256.ofNat 96) (⟨32⟩ : UInt256)) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) ((UInt256.ofNat 160) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) ((UInt256.ofNat 64) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M aw (UInt256.ofNat 160) (⟨32⟩ : UInt256)) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) (UInt256.ofNat 96) (⟨32⟩ : UInt256)) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) ((UInt256.ofNat 160) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) ((UInt256.ofNat 64) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) (((UInt256.ofNat 160) + (UInt256.ofNat 32)) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M aw (UInt256.ofNat 160) (⟨32⟩ : UInt256)) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) (UInt256.ofNat 96) (⟨32⟩ : UInt256)) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) ((UInt256.ofNat 160) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) ((UInt256.ofNat 64) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) (((UInt256.ofNat 160) + (UInt256.ofNat 32)) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) ((UInt256.ofNat 160) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M (M aw (UInt256.ofNat 160) (⟨32⟩ : UInt256)) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) (UInt256.ofNat 96) (⟨32⟩ : UInt256)) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) ((UInt256.ofNat 160) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) ((UInt256.ofNat 64) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) (((UInt256.ofNat 160) + (UInt256.ofNat 32)) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) ((UInt256.ofNat 160) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) ((((UInt256.ofNat 160) + (UInt256.ofNat 32)) + (UInt256.ofNat 32)) + (memLoad ((UInt256.ofNat 160) + (UInt256.ofNat 32)) ((memLoad ((UInt256.ofNat 64) + (UInt256.ofNat 32)) ((memLoad (UInt256.ofNat 64) ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32)).toByteArray.write 0 ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32) ((UInt256.ofNat 160) + (UInt256.ofNat 32)).toNat 32)).toByteArray.write 0 ((memLoad (UInt256.ofNat 64) ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32)).toByteArray.write 0 ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32) ((UInt256.ofNat 160) + (UInt256.ofNat 32)).toNat 32) (((UInt256.ofNat 160) + (UInt256.ofNat 32)) + (UInt256.ofNat 32)).toNat 32))) (UInt256.land (UInt256.sub (⟨0⟩ : UInt256) (memLoad ((UInt256.ofNat 160) + (UInt256.ofNat 32)) ((memLoad ((UInt256.ofNat 64) + (UInt256.ofNat 32)) ((memLoad (UInt256.ofNat 64) ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32)).toByteArray.write 0 ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32) ((UInt256.ofNat 160) + (UInt256.ofNat 32)).toNat 32)).toByteArray.write 0 ((memLoad (UInt256.ofNat 64) ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32)).toByteArray.write 0 ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32) ((UInt256.ofNat 160) + (UInt256.ofNat 32)).toNat 32) (((UInt256.ofNat 160) + (UInt256.ofNat 32)) + (UInt256.ofNat 32)).toNat 32))) (UInt256.ofNat 31))) + (3 + 3 * (((UInt256.land (UInt256.sub (⟨0⟩ : UInt256) (memLoad ((UInt256.ofNat 160) + (UInt256.ofNat 32)) ((memLoad ((UInt256.ofNat 64) + (UInt256.ofNat 32)) ((memLoad (UInt256.ofNat 64) ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32)).toByteArray.write 0 ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32) ((UInt256.ofNat 160) + (UInt256.ofNat 32)).toNat 32)).toByteArray.write 0 ((memLoad (UInt256.ofNat 64) ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32)).toByteArray.write 0 ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32) ((UInt256.ofNat 160) + (UInt256.ofNat 32)).toNat 32) (((UInt256.ofNat 160) + (UInt256.ofNat 32)) + (UInt256.ofNat 32)).toNat 32))) (UInt256.ofNat 31)).toNat + 31) / 32)) + (memExpansionCost (M (M (M (M (M (M (M (M (M aw (UInt256.ofNat 160) (⟨32⟩ : UInt256)) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) (UInt256.ofNat 96) (⟨32⟩ : UInt256)) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) ((UInt256.ofNat 160) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) ((UInt256.ofNat 64) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) (((UInt256.ofNat 160) + (UInt256.ofNat 32)) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) ((UInt256.ofNat 160) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) ((((UInt256.ofNat 160) + (UInt256.ofNat 32)) + (UInt256.ofNat 32)) + (memLoad ((UInt256.ofNat 160) + (UInt256.ofNat 32)) ((memLoad ((UInt256.ofNat 64) + (UInt256.ofNat 32)) ((memLoad (UInt256.ofNat 64) ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32)).toByteArray.write 0 ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32) ((UInt256.ofNat 160) + (UInt256.ofNat 32)).toNat 32)).toByteArray.write 0 ((memLoad (UInt256.ofNat 64) ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32)).toByteArray.write 0 ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32) ((UInt256.ofNat 160) + (UInt256.ofNat 32)).toNat 32) (((UInt256.ofNat 160) + (UInt256.ofNat 32)) + (UInt256.ofNat 32)).toNat 32))) (UInt256.land (UInt256.sub (⟨0⟩ : UInt256) (memLoad ((UInt256.ofNat 160) + (UInt256.ofNat 32)) ((memLoad ((UInt256.ofNat 64) + (UInt256.ofNat 32)) ((memLoad (UInt256.ofNat 64) ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32)).toByteArray.write 0 ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32) ((UInt256.ofNat 160) + (UInt256.ofNat 32)).toNat 32)).toByteArray.write 0 ((memLoad (UInt256.ofNat 64) ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32)).toByteArray.write 0 ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32) ((UInt256.ofNat 160) + (UInt256.ofNat 32)).toNat 32) (((UInt256.ofNat 160) + (UInt256.ofNat 32)) + (UInt256.ofNat 32)).toNat 32))) (UInt256.ofNat 31))) ((UInt256.ofNat 160) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M (M (M (M aw (UInt256.ofNat 160) (⟨32⟩ : UInt256)) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) (UInt256.ofNat 96) (⟨32⟩ : UInt256)) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) ((UInt256.ofNat 160) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) ((UInt256.ofNat 64) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) (((UInt256.ofNat 160) + (UInt256.ofNat 32)) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) ((UInt256.ofNat 160) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) ((((UInt256.ofNat 160) + (UInt256.ofNat 32)) + (UInt256.ofNat 32)) + (memLoad ((UInt256.ofNat 160) + (UInt256.ofNat 32)) ((memLoad ((UInt256.ofNat 64) + (UInt256.ofNat 32)) ((memLoad (UInt256.ofNat 64) ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32)).toByteArray.write 0 ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32) ((UInt256.ofNat 160) + (UInt256.ofNat 32)).toNat 32)).toByteArray.write 0 ((memLoad (UInt256.ofNat 64) ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32)).toByteArray.write 0 ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32) ((UInt256.ofNat 160) + (UInt256.ofNat 32)).toNat 32) (((UInt256.ofNat 160) + (UInt256.ofNat 32)) + (UInt256.ofNat 32)).toNat 32))) (UInt256.land (UInt256.sub (⟨0⟩ : UInt256) (memLoad ((UInt256.ofNat 160) + (UInt256.ofNat 32)) ((memLoad ((UInt256.ofNat 64) + (UInt256.ofNat 32)) ((memLoad (UInt256.ofNat 64) ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32)).toByteArray.write 0 ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32) ((UInt256.ofNat 160) + (UInt256.ofNat 32)).toNat 32)).toByteArray.write 0 ((memLoad (UInt256.ofNat 64) ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32)).toByteArray.write 0 ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32) ((UInt256.ofNat 160) + (UInt256.ofNat 32)).toNat 32) (((UInt256.ofNat 160) + (UInt256.ofNat 32)) + (UInt256.ofNat 32)).toNat 32))) (UInt256.ofNat 31))) ((UInt256.ofNat 160) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) (UInt256.ofNat 128) (⟨32⟩ : UInt256)))) := by
   let r0 := h
-  have hcreationCodeSize : Tests.Pipeline.VyperVault.vyperVaultCreationBytecode.size = 1465 := by native_decide
-  have r1 := r0.push1 (UInt256.ofNat 32) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r2 := r1.dup1 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r3 := r2.push1 (UInt256.ofNat 160) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r4 := RD.genMstore r3 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r5 := r4.push1 (UInt256.ofNat 12) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r6 := r5.push1 (UInt256.ofNat 64) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r7 := RD.genMstore r6 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r8 := r7.pushConst (UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312) (width := 32) (op := .PUSH32) (by decide) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r9 := r8.push1 (UInt256.ofNat 96) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r10 := RD.genMstore r9 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r11 := r10.push1 (UInt256.ofNat 64) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r12 := r11.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r13 := r12.push1 (UInt256.ofNat 160) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r14 := r13.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r15 := r14.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r16 := RD.genMload r15 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r17 := r16.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r18 := RD.genMstore r17 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r19 := r18.push1 (UInt256.ofNat 32) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r20 := r19.dup3 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r21 := r20.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r22 := RD.genMload r21 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r23 := r22.push1 (UInt256.ofNat 32) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r24 := r23.dup3 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r25 := r24.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r26 := RD.genMstore r25 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r27 := r26.dup1 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r28 := RD.genMload r27 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r29 := r28.dup1 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r30 := r29.push1 (UInt256.ofNat 32) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r31 := r30.dup4 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r32 := r31.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r33 := r32.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r34 := r33.push1 (UInt256.ofNat 31) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r35 := r34.dup3 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r36 := r35.push0 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r37 := r36.sub (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r38 := r37.and (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r39 := r38.calldatasize (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r40 := r39.dup3 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r41 := RD.genCalldatacopy r40 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r42 := r41.pop (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r43 := r42.pop (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r44 := r43.push1 (UInt256.ofNat 31) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r45 := r44.not (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r46 := r45.push1 (UInt256.ofNat 31) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r47 := r46.dup3 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r48 := RD.genMload r47 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r49 := r48.push1 (UInt256.ofNat 32) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r50 := r49.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r51 := r50.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r52 := r51.and (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r53 := r52.swap1 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r54 := r53.pop (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r55 := r54.swap1 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r56 := r55.pop (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r57 := r56.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r58 := r57.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r59 := r58.swap1 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r60 := r59.pop (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r61 := r60.push4 (UInt256.ofNat 147028384) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r62 := r61.push1 (UInt256.ofNat 128) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r63 := RD.genMstore r62 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r64 := r63.dup1 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 879)) r64 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := (Tests.Pipeline.VyperVault.CreationBytecode.decodes_code tail (t := 707) rfl).drop 38 764 rfl
+  have r1 := r0.push1 (UInt256.ofNat 32) d0.head (by evm_ov)
+  have d1 := d0.next 2 rfl
+  have r2 := r1.dup1 d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  have r3 := r2.push1 (UInt256.ofNat 160) d2.head (by evm_ov)
+  have d3 := d2.next 2 rfl
+  have r4 := RD.genMstore r3 d3.head (by evm_ov)
+  have d4 := d3.next 1 rfl
+  have r5 := r4.push1 (UInt256.ofNat 12) d4.head (by evm_ov)
+  have d5 := d4.next 2 rfl
+  have r6 := r5.push1 (UInt256.ofNat 64) d5.head (by evm_ov)
+  have d6 := d5.next 2 rfl
+  have r7 := RD.genMstore r6 d6.head (by evm_ov)
+  have d7 := d6.next 1 rfl
+  have r8 := r7.pushConst (UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312) (width := 32) (op := .PUSH32) (by decide) d7.head (by evm_ov)
+  have d8 := d7.next (Nat.succ 32) rfl
+  have r9 := r8.push1 (UInt256.ofNat 96) d8.head (by evm_ov)
+  have d9 := d8.next 2 rfl
+  have r10 := RD.genMstore r9 d9.head (by evm_ov)
+  have d10 := d9.next 1 rfl
+  have r11 := r10.push1 (UInt256.ofNat 64) d10.head (by evm_ov)
+  have d11 := d10.next 2 rfl
+  have r12 := r11.dup2 d11.head (by evm_ov)
+  have d12 := d11.next 1 rfl
+  have r13 := r12.push1 (UInt256.ofNat 160) d12.head (by evm_ov)
+  have d13 := d12.next 2 rfl
+  have r14 := r13.add d13.head (by evm_ov)
+  have d14 := d13.next 1 rfl
+  have r15 := r14.dup2 d14.head (by evm_ov)
+  have d15 := d14.next 1 rfl
+  have r16 := RD.genMload r15 d15.head (by evm_ov)
+  have d16 := d15.next 1 rfl
+  have r17 := r16.dup2 d16.head (by evm_ov)
+  have d17 := d16.next 1 rfl
+  have r18 := RD.genMstore r17 d17.head (by evm_ov)
+  have d18 := d17.next 1 rfl
+  have r19 := r18.push1 (UInt256.ofNat 32) d18.head (by evm_ov)
+  have d19 := d18.next 2 rfl
+  have r20 := r19.dup3 d19.head (by evm_ov)
+  have d20 := d19.next 1 rfl
+  have r21 := r20.add d20.head (by evm_ov)
+  have d21 := d20.next 1 rfl
+  have r22 := RD.genMload r21 d21.head (by evm_ov)
+  have d22 := d21.next 1 rfl
+  have r23 := r22.push1 (UInt256.ofNat 32) d22.head (by evm_ov)
+  have d23 := d22.next 2 rfl
+  have r24 := r23.dup3 d23.head (by evm_ov)
+  have d24 := d23.next 1 rfl
+  have r25 := r24.add d24.head (by evm_ov)
+  have d25 := d24.next 1 rfl
+  have r26 := RD.genMstore r25 d25.head (by evm_ov)
+  have d26 := d25.next 1 rfl
+  have r27 := r26.dup1 d26.head (by evm_ov)
+  have d27 := d26.next 1 rfl
+  have r28 := RD.genMload r27 d27.head (by evm_ov)
+  have d28 := d27.next 1 rfl
+  have r29 := r28.dup1 d28.head (by evm_ov)
+  have d29 := d28.next 1 rfl
+  have r30 := r29.push1 (UInt256.ofNat 32) d29.head (by evm_ov)
+  have d30 := d29.next 2 rfl
+  have r31 := r30.dup4 d30.head (by evm_ov)
+  have d31 := d30.next 1 rfl
+  have r32 := r31.add d31.head (by evm_ov)
+  have d32 := d31.next 1 rfl
+  have r33 := r32.add d32.head (by evm_ov)
+  have d33 := d32.next 1 rfl
+  have r34 := r33.push1 (UInt256.ofNat 31) d33.head (by evm_ov)
+  have d34 := d33.next 2 rfl
+  have r35 := r34.dup3 d34.head (by evm_ov)
+  have d35 := d34.next 1 rfl
+  have r36 := r35.push0 d35.head (by evm_ov)
+  have d36 := d35.next 1 rfl
+  have r37 := r36.sub d36.head (by evm_ov)
+  have d37 := d36.next 1 rfl
+  have r38 := r37.and d37.head (by evm_ov)
+  have d38 := d37.next 1 rfl
+  have r39 := r38.calldatasize d38.head (by evm_ov)
+  have d39 := d38.next 1 rfl
+  have r40 := r39.dup3 d39.head (by evm_ov)
+  have d40 := d39.next 1 rfl
+  have r41 := RD.genCalldatacopy r40 d40.head (by evm_ov)
+  have d41 := d40.next 1 rfl
+  have r42 := r41.pop d41.head (by evm_ov)
+  have d42 := d41.next 1 rfl
+  have r43 := r42.pop d42.head (by evm_ov)
+  have d43 := d42.next 1 rfl
+  have r44 := r43.push1 (UInt256.ofNat 31) d43.head (by evm_ov)
+  have d44 := d43.next 2 rfl
+  have r45 := r44.not d44.head (by evm_ov)
+  have d45 := d44.next 1 rfl
+  have r46 := r45.push1 (UInt256.ofNat 31) d45.head (by evm_ov)
+  have d46 := d45.next 2 rfl
+  have r47 := r46.dup3 d46.head (by evm_ov)
+  have d47 := d46.next 1 rfl
+  have r48 := RD.genMload r47 d47.head (by evm_ov)
+  have d48 := d47.next 1 rfl
+  have r49 := r48.push1 (UInt256.ofNat 32) d48.head (by evm_ov)
+  have d49 := d48.next 2 rfl
+  have r50 := r49.add d49.head (by evm_ov)
+  have d50 := d49.next 1 rfl
+  have r51 := r50.add d50.head (by evm_ov)
+  have d51 := d50.next 1 rfl
+  have r52 := r51.and d51.head (by evm_ov)
+  have d52 := d51.next 1 rfl
+  have r53 := r52.swap1 d52.head (by evm_ov)
+  have d53 := d52.next 1 rfl
+  have r54 := r53.pop d53.head (by evm_ov)
+  have d54 := d53.next 1 rfl
+  have r55 := r54.swap1 d54.head (by evm_ov)
+  have d55 := d54.next 1 rfl
+  have r56 := r55.pop d55.head (by evm_ov)
+  have d56 := d55.next 1 rfl
+  have r57 := r56.dup2 d56.head (by evm_ov)
+  have d57 := d56.next 1 rfl
+  have r58 := r57.add d57.head (by evm_ov)
+  have d58 := d57.next 1 rfl
+  have r59 := r58.swap1 d58.head (by evm_ov)
+  have d59 := d58.next 1 rfl
+  have r60 := r59.pop d59.head (by evm_ov)
+  have d60 := d59.next 1 rfl
+  have r61 := r60.push4 (UInt256.ofNat 147028384) d60.head (by evm_ov)
+  have d61 := d60.next 5 rfl
+  have r62 := r61.push1 (UInt256.ofNat 128) d61.head (by evm_ov)
+  have d62 := d61.next 2 rfl
+  have r63 := RD.genMstore r62 d62.head (by evm_ov)
+  have d63 := d62.next 1 rfl
+  have r64 := r63.dup1 d63.head (by evm_ov)
+  exact RD.normalizeCounters r64 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem vyperVaultCreation_block_764_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
@@ -368,11 +491,14 @@ theorem vyperVaultCreation_block_879 {tail : ByteArray} {ee : ExecutionEnv} {g :
     (h : RD fork (Tests.Pipeline.VyperVault.vyperVaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 879) (x0 :: R) mem aw rdata σ k C)
     : RDrev fork (Tests.Pipeline.VyperVault.vyperVaultCreationBytecode ++ tail) g s0 := by
   let r0 := h
-  have hcreationCodeSize : Tests.Pipeline.VyperVault.vyperVaultCreationBytecode.size = 1465 := by native_decide
-  have r1 := r0.push1 (UInt256.ofNat 4) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r2 := r1.add (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r3 := r2.push1 (UInt256.ofNat 156) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  exact RD.genRev r3 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
+  have d0 := (Tests.Pipeline.VyperVault.CreationBytecode.decodes_code tail (t := 707) rfl).drop 102 879 rfl
+  have r1 := r0.push1 (UInt256.ofNat 4) d0.head (by evm_ov)
+  have d1 := d0.next 2 rfl
+  have r2 := r1.add d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  have r3 := r2.push1 (UInt256.ofNat 156) d2.head (by evm_ov)
+  have d3 := d2.next 2 rfl
+  exact RD.genRev r3 d3.head (by evm_ov)
 
 /-- Final stack for bytecode block summary `vyperVaultCreation_block_885_taken`. -/
 def vyperVaultCreation_block_885_taken_stack {ee : ExecutionEnv} {mem : ByteArray} {σ : AccountMap} {R : List UInt256} : List UInt256 :=
@@ -390,31 +516,51 @@ theorem vyperVaultCreation_block_885_taken {tail : ByteArray} {ee : ExecutionEnv
     (h : RD fork (Tests.Pipeline.VyperVault.vyperVaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 885) R mem aw rdata σ k C)
     : ∃ (k' C' : ℕ), RD fork (Tests.Pipeline.VyperVault.vyperVaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 1403) (vyperVaultCreation_block_885_taken_stack (ee := ee) (mem := mem) (σ := σ) (R := R)) (vyperVaultCreation_block_885_taken_memory (ee := ee) (mem := mem)) (M (M (M aw (UInt256.ofNat 32) (⟨32⟩ : UInt256)) (⟨0⟩ : UInt256) (⟨32⟩ : UInt256)) (⟨0⟩ : UInt256) (UInt256.ofNat 64)) rdata σ k' C' := by
   let r0 := h
-  have hcreationCodeSize : Tests.Pipeline.VyperVault.vyperVaultCreationBytecode.size = 1465 := by native_decide
-  have r1 := r0.jumpdest (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r2 := r1.push1 (UInt256.ofNat 1) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r3 := r2.caller (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r4 := r3.push1 (UInt256.ofNat 32) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r5 := RD.genMstore r4 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r6 := r5.push0 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r7 := RD.genMstore r6 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r8 := r7.push1 (UInt256.ofNat 64) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r9 := r8.push0 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r10 := RD.genKeccak256 r9 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r11 := r10.dup1 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  obtain ⟨_, _, r12⟩ := RD.sload r11 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r13 := r12.push1 (UInt256.ofNat 4) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r14 := r13.calldataload (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r15 := r14.dup1 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r16 := r15.dup3 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r17 := r16.sub (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r18 := r17.dup3 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r19 := r18.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r20 := r19.gt (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r21 := r20.push2 (UInt256.ofNat 1403) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r22 := r21.jumpiT (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) hcond (j tail (UInt256.ofNat 1403) hvalid) (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 1403)) r22 (by native_decide)
-  exact ⟨_, _, rFinal⟩
+  have d0 := Tests.Pipeline.VyperVault.CreationBytecode.decodes_code tail (t := 885) rfl
+  have r1 := r0.jumpdest d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.push1 (UInt256.ofNat 1) d1.head (by evm_ov)
+  have d2 := d1.next 2 rfl
+  have r3 := r2.caller d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  have r4 := r3.push1 (UInt256.ofNat 32) d3.head (by evm_ov)
+  have d4 := d3.next 2 rfl
+  have r5 := RD.genMstore r4 d4.head (by evm_ov)
+  have d5 := d4.next 1 rfl
+  have r6 := r5.push0 d5.head (by evm_ov)
+  have d6 := d5.next 1 rfl
+  have r7 := RD.genMstore r6 d6.head (by evm_ov)
+  have d7 := d6.next 1 rfl
+  have r8 := r7.push1 (UInt256.ofNat 64) d7.head (by evm_ov)
+  have d8 := d7.next 2 rfl
+  have r9 := r8.push0 d8.head (by evm_ov)
+  have d9 := d8.next 1 rfl
+  have r10 := RD.genKeccak256 r9 d9.head (by evm_ov)
+  have d10 := d9.next 1 rfl
+  have r11 := r10.dup1 d10.head (by evm_ov)
+  have d11 := d10.next 1 rfl
+  obtain ⟨_, _, r12⟩ := RD.sload r11 d11.head (by evm_ov)
+  have d12 := d11.next 1 rfl
+  have r13 := r12.push1 (UInt256.ofNat 4) d12.head (by evm_ov)
+  have d13 := d12.next 2 rfl
+  have r14 := r13.calldataload d13.head (by evm_ov)
+  have d14 := d13.next 1 rfl
+  have r15 := r14.dup1 d14.head (by evm_ov)
+  have d15 := d14.next 1 rfl
+  have r16 := r15.dup3 d15.head (by evm_ov)
+  have d16 := d15.next 1 rfl
+  have r17 := r16.sub d16.head (by evm_ov)
+  have d17 := d16.next 1 rfl
+  have r18 := r17.dup3 d17.head (by evm_ov)
+  have d18 := d17.next 1 rfl
+  have r19 := r18.dup2 d18.head (by evm_ov)
+  have d19 := d18.next 1 rfl
+  have r20 := r19.gt d19.head (by evm_ov)
+  have d20 := d19.next 1 rfl
+  have r21 := r20.push2 (UInt256.ofNat 1403) d20.head (by evm_ov)
+  have d21 := d20.next 3 rfl
+  have r22 := r21.jumpiT d21.head hcond (j tail (UInt256.ofNat 1403) hvalid) (by evm_ov)
+  exact ⟨_, _, r22⟩
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem vyperVaultCreation_block_885_taken_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
@@ -442,31 +588,51 @@ theorem vyperVaultCreation_block_885_fallthrough {tail : ByteArray} {ee : Execut
     (h : RD fork (Tests.Pipeline.VyperVault.vyperVaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 885) R mem aw rdata σ k C)
     : ∃ (k' C' : ℕ), RD fork (Tests.Pipeline.VyperVault.vyperVaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 913) (vyperVaultCreation_block_885_fallthrough_stack (ee := ee) (mem := mem) (σ := σ) (R := R)) (vyperVaultCreation_block_885_fallthrough_memory (ee := ee) (mem := mem)) (M (M (M aw (UInt256.ofNat 32) (⟨32⟩ : UInt256)) (⟨0⟩ : UInt256) (⟨32⟩ : UInt256)) (⟨0⟩ : UInt256) (UInt256.ofNat 64)) rdata σ k' C' := by
   let r0 := h
-  have hcreationCodeSize : Tests.Pipeline.VyperVault.vyperVaultCreationBytecode.size = 1465 := by native_decide
-  have r1 := r0.jumpdest (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r2 := r1.push1 (UInt256.ofNat 1) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r3 := r2.caller (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r4 := r3.push1 (UInt256.ofNat 32) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r5 := RD.genMstore r4 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r6 := r5.push0 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r7 := RD.genMstore r6 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r8 := r7.push1 (UInt256.ofNat 64) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r9 := r8.push0 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r10 := RD.genKeccak256 r9 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r11 := r10.dup1 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  obtain ⟨_, _, r12⟩ := RD.sload r11 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r13 := r12.push1 (UInt256.ofNat 4) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r14 := r13.calldataload (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r15 := r14.dup1 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r16 := r15.dup3 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r17 := r16.sub (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r18 := r17.dup3 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r19 := r18.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r20 := r19.gt (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r21 := r20.push2 (UInt256.ofNat 1403) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r22 := r21.jumpiNT (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) hcond (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 913)) r22 (by native_decide)
-  exact ⟨_, _, rFinal⟩
+  have d0 := Tests.Pipeline.VyperVault.CreationBytecode.decodes_code tail (t := 885) rfl
+  have r1 := r0.jumpdest d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.push1 (UInt256.ofNat 1) d1.head (by evm_ov)
+  have d2 := d1.next 2 rfl
+  have r3 := r2.caller d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  have r4 := r3.push1 (UInt256.ofNat 32) d3.head (by evm_ov)
+  have d4 := d3.next 2 rfl
+  have r5 := RD.genMstore r4 d4.head (by evm_ov)
+  have d5 := d4.next 1 rfl
+  have r6 := r5.push0 d5.head (by evm_ov)
+  have d6 := d5.next 1 rfl
+  have r7 := RD.genMstore r6 d6.head (by evm_ov)
+  have d7 := d6.next 1 rfl
+  have r8 := r7.push1 (UInt256.ofNat 64) d7.head (by evm_ov)
+  have d8 := d7.next 2 rfl
+  have r9 := r8.push0 d8.head (by evm_ov)
+  have d9 := d8.next 1 rfl
+  have r10 := RD.genKeccak256 r9 d9.head (by evm_ov)
+  have d10 := d9.next 1 rfl
+  have r11 := r10.dup1 d10.head (by evm_ov)
+  have d11 := d10.next 1 rfl
+  obtain ⟨_, _, r12⟩ := RD.sload r11 d11.head (by evm_ov)
+  have d12 := d11.next 1 rfl
+  have r13 := r12.push1 (UInt256.ofNat 4) d12.head (by evm_ov)
+  have d13 := d12.next 2 rfl
+  have r14 := r13.calldataload d13.head (by evm_ov)
+  have d14 := d13.next 1 rfl
+  have r15 := r14.dup1 d14.head (by evm_ov)
+  have d15 := d14.next 1 rfl
+  have r16 := r15.dup3 d15.head (by evm_ov)
+  have d16 := d15.next 1 rfl
+  have r17 := r16.sub d16.head (by evm_ov)
+  have d17 := d16.next 1 rfl
+  have r18 := r17.dup3 d17.head (by evm_ov)
+  have d18 := d17.next 1 rfl
+  have r19 := r18.dup2 d18.head (by evm_ov)
+  have d19 := d18.next 1 rfl
+  have r20 := r19.gt d19.head (by evm_ov)
+  have d20 := d19.next 1 rfl
+  have r21 := r20.push2 (UInt256.ofNat 1403) d20.head (by evm_ov)
+  have d21 := d20.next 3 rfl
+  have r22 := r21.jumpiNT d21.head hcond (by evm_ov)
+  exact ⟨_, _, r22⟩
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem vyperVaultCreation_block_885_fallthrough_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
@@ -491,28 +657,45 @@ theorem vyperVaultCreation_block_913_taken {tail : ByteArray} {ee : ExecutionEnv
     (h : RD fork (Tests.Pipeline.VyperVault.vyperVaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 913) (x0 :: x1 :: x2 :: x3 :: R) mem aw rdata σ k C)
     : ∃ (k' C' : ℕ), RD fork (Tests.Pipeline.VyperVault.vyperVaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 1403) (vyperVaultCreation_block_913_taken_stack (ee := ee) (σ := σ) (x0 := x0) (x3 := x3) (R := R)) mem aw rdata (sstoreAccountMap ee.codeOwner σ x3 x0) k' C' := by
   let r0 := h
-  have hcreationCodeSize : Tests.Pipeline.VyperVault.vyperVaultCreationBytecode.size = 1465 := by native_decide
-  have r1 := r0.swap1 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r2 := r1.pop (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r3 := r2.swap1 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r4 := r3.pop (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r5 := r4.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  obtain ⟨_, _, r6⟩ := RD.sstore r5 hperm (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r7 := r6.pop (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r8 := r7.push1 (UInt256.ofNat 2) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  obtain ⟨_, _, r9⟩ := RD.sload r8 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r10 := r9.push1 (UInt256.ofNat 4) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r11 := r10.calldataload (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r12 := r11.dup1 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r13 := r12.dup3 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r14 := r13.sub (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r15 := r14.dup3 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r16 := r15.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r17 := r16.gt (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r18 := r17.push2 (UInt256.ofNat 1403) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r19 := r18.jumpiT (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) hcond (j tail (UInt256.ofNat 1403) hvalid) (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 1403)) r19 (by native_decide)
-  exact ⟨_, _, rFinal⟩
+  have d0 := (Tests.Pipeline.VyperVault.CreationBytecode.decodes_code tail (t := 885) rfl).drop 22 913 rfl
+  have r1 := r0.swap1 d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.pop d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  have r3 := r2.swap1 d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  have r4 := r3.pop d3.head (by evm_ov)
+  have d4 := d3.next 1 rfl
+  have r5 := r4.dup2 d4.head (by evm_ov)
+  have d5 := d4.next 1 rfl
+  obtain ⟨_, _, r6⟩ := RD.sstore r5 hperm d5.head (by evm_ov)
+  have d6 := d5.next 1 rfl
+  have r7 := r6.pop d6.head (by evm_ov)
+  have d7 := d6.next 1 rfl
+  have r8 := r7.push1 (UInt256.ofNat 2) d7.head (by evm_ov)
+  have d8 := d7.next 2 rfl
+  obtain ⟨_, _, r9⟩ := RD.sload r8 d8.head (by evm_ov)
+  have d9 := d8.next 1 rfl
+  have r10 := r9.push1 (UInt256.ofNat 4) d9.head (by evm_ov)
+  have d10 := d9.next 2 rfl
+  have r11 := r10.calldataload d10.head (by evm_ov)
+  have d11 := d10.next 1 rfl
+  have r12 := r11.dup1 d11.head (by evm_ov)
+  have d12 := d11.next 1 rfl
+  have r13 := r12.dup3 d12.head (by evm_ov)
+  have d13 := d12.next 1 rfl
+  have r14 := r13.sub d13.head (by evm_ov)
+  have d14 := d13.next 1 rfl
+  have r15 := r14.dup3 d14.head (by evm_ov)
+  have d15 := d14.next 1 rfl
+  have r16 := r15.dup2 d15.head (by evm_ov)
+  have d16 := d15.next 1 rfl
+  have r17 := r16.gt d16.head (by evm_ov)
+  have d17 := d16.next 1 rfl
+  have r18 := r17.push2 (UInt256.ofNat 1403) d17.head (by evm_ov)
+  have d18 := d17.next 3 rfl
+  have r19 := r18.jumpiT d18.head hcond (j tail (UInt256.ofNat 1403) hvalid) (by evm_ov)
+  exact ⟨_, _, r19⟩
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem vyperVaultCreation_block_913_taken_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 x2 x3 : UInt256} {R : List UInt256}
@@ -538,28 +721,45 @@ theorem vyperVaultCreation_block_913_fallthrough {tail : ByteArray} {ee : Execut
     (h : RD fork (Tests.Pipeline.VyperVault.vyperVaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 913) (x0 :: x1 :: x2 :: x3 :: R) mem aw rdata σ k C)
     : ∃ (k' C' : ℕ), RD fork (Tests.Pipeline.VyperVault.vyperVaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 936) (vyperVaultCreation_block_913_fallthrough_stack (ee := ee) (σ := σ) (x0 := x0) (x3 := x3) (R := R)) mem aw rdata (sstoreAccountMap ee.codeOwner σ x3 x0) k' C' := by
   let r0 := h
-  have hcreationCodeSize : Tests.Pipeline.VyperVault.vyperVaultCreationBytecode.size = 1465 := by native_decide
-  have r1 := r0.swap1 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r2 := r1.pop (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r3 := r2.swap1 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r4 := r3.pop (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r5 := r4.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  obtain ⟨_, _, r6⟩ := RD.sstore r5 hperm (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r7 := r6.pop (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r8 := r7.push1 (UInt256.ofNat 2) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  obtain ⟨_, _, r9⟩ := RD.sload r8 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r10 := r9.push1 (UInt256.ofNat 4) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r11 := r10.calldataload (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r12 := r11.dup1 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r13 := r12.dup3 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r14 := r13.sub (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r15 := r14.dup3 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r16 := r15.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r17 := r16.gt (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r18 := r17.push2 (UInt256.ofNat 1403) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r19 := r18.jumpiNT (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) hcond (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 936)) r19 (by native_decide)
-  exact ⟨_, _, rFinal⟩
+  have d0 := (Tests.Pipeline.VyperVault.CreationBytecode.decodes_code tail (t := 885) rfl).drop 22 913 rfl
+  have r1 := r0.swap1 d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.pop d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  have r3 := r2.swap1 d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  have r4 := r3.pop d3.head (by evm_ov)
+  have d4 := d3.next 1 rfl
+  have r5 := r4.dup2 d4.head (by evm_ov)
+  have d5 := d4.next 1 rfl
+  obtain ⟨_, _, r6⟩ := RD.sstore r5 hperm d5.head (by evm_ov)
+  have d6 := d5.next 1 rfl
+  have r7 := r6.pop d6.head (by evm_ov)
+  have d7 := d6.next 1 rfl
+  have r8 := r7.push1 (UInt256.ofNat 2) d7.head (by evm_ov)
+  have d8 := d7.next 2 rfl
+  obtain ⟨_, _, r9⟩ := RD.sload r8 d8.head (by evm_ov)
+  have d9 := d8.next 1 rfl
+  have r10 := r9.push1 (UInt256.ofNat 4) d9.head (by evm_ov)
+  have d10 := d9.next 2 rfl
+  have r11 := r10.calldataload d10.head (by evm_ov)
+  have d11 := d10.next 1 rfl
+  have r12 := r11.dup1 d11.head (by evm_ov)
+  have d12 := d11.next 1 rfl
+  have r13 := r12.dup3 d12.head (by evm_ov)
+  have d13 := d12.next 1 rfl
+  have r14 := r13.sub d13.head (by evm_ov)
+  have d14 := d13.next 1 rfl
+  have r15 := r14.dup3 d14.head (by evm_ov)
+  have d15 := d14.next 1 rfl
+  have r16 := r15.dup2 d15.head (by evm_ov)
+  have d16 := d15.next 1 rfl
+  have r17 := r16.gt d16.head (by evm_ov)
+  have d17 := d16.next 1 rfl
+  have r18 := r17.push2 (UInt256.ofNat 1403) d17.head (by evm_ov)
+  have d18 := d17.next 3 rfl
+  have r19 := r18.jumpiNT d18.head hcond (by evm_ov)
+  exact ⟨_, _, r19⟩
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem vyperVaultCreation_block_913_fallthrough_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 x2 x3 : UInt256} {R : List UInt256}
@@ -583,23 +783,35 @@ theorem vyperVaultCreation_block_936 {tail : ByteArray} {ee : ExecutionEnv} {g :
     (h : RD fork (Tests.Pipeline.VyperVault.vyperVaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 936) (x0 :: x1 :: x2 :: R) mem aw rdata σ k C)
     : ∃ (k' C' : ℕ), RD fork (Tests.Pipeline.VyperVault.vyperVaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 952) (vyperVaultCreation_block_936_stack (ee := ee) (R := R)) mem aw rdata (sstoreAccountMap ee.codeOwner σ (UInt256.ofNat 2) x0) k' C' := by
   let r0 := h
-  have hcreationCodeSize : Tests.Pipeline.VyperVault.vyperVaultCreationBytecode.size = 1465 := by native_decide
-  have r1 := r0.swap1 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r2 := r1.pop (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r3 := r2.swap1 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r4 := r3.pop (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r5 := r4.push1 (UInt256.ofNat 2) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  obtain ⟨_, _, r6⟩ := RD.sstore r5 hperm (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r7 := r6.push0 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r8 := r7.push0 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r9 := r8.push0 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r10 := r9.push0 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r11 := r10.push1 (UInt256.ofNat 4) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r12 := r11.calldataload (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r13 := r12.caller (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r14 := r13.push0 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 952)) r14 (by native_decide)
-  exact ⟨_, _, rFinal⟩
+  have d0 := (Tests.Pipeline.VyperVault.CreationBytecode.decodes_code tail (t := 885) rfl).drop 41 936 rfl
+  have r1 := r0.swap1 d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.pop d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  have r3 := r2.swap1 d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  have r4 := r3.pop d3.head (by evm_ov)
+  have d4 := d3.next 1 rfl
+  have r5 := r4.push1 (UInt256.ofNat 2) d4.head (by evm_ov)
+  have d5 := d4.next 2 rfl
+  obtain ⟨_, _, r6⟩ := RD.sstore r5 hperm d5.head (by evm_ov)
+  have d6 := d5.next 1 rfl
+  have r7 := r6.push0 d6.head (by evm_ov)
+  have d7 := d6.next 1 rfl
+  have r8 := r7.push0 d7.head (by evm_ov)
+  have d8 := d7.next 1 rfl
+  have r9 := r8.push0 d8.head (by evm_ov)
+  have d9 := d8.next 1 rfl
+  have r10 := r9.push0 d9.head (by evm_ov)
+  have d10 := d9.next 1 rfl
+  have r11 := r10.push1 (UInt256.ofNat 4) d10.head (by evm_ov)
+  have d11 := d10.next 2 rfl
+  have r12 := r11.calldataload d11.head (by evm_ov)
+  have d12 := d11.next 1 rfl
+  have r13 := r12.caller d12.head (by evm_ov)
+  have d13 := d12.next 1 rfl
+  have r14 := r13.push0 d13.head (by evm_ov)
+  exact ⟨_, _, r14⟩
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem vyperVaultCreation_block_936_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 x2 : UInt256} {R : List UInt256}
@@ -625,12 +837,13 @@ theorem vyperVaultCreation_block_953_taken {tail : ByteArray} {ee : ExecutionEnv
     (h : RD fork (Tests.Pipeline.VyperVault.vyperVaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 953) (x0 :: R) mem aw rdata σ k C)
     : RD fork (Tests.Pipeline.VyperVault.vyperVaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 1403) (vyperVaultCreation_block_953_taken_stack (R := R)) mem aw rdata σ (k + 3) (C + ((16))) := by
   let r0 := h
-  have hcreationCodeSize : Tests.Pipeline.VyperVault.vyperVaultCreationBytecode.size = 1465 := by native_decide
-  have r1 := r0.iszero (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r2 := r1.push2 (UInt256.ofNat 1403) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r3 := r2.jumpiT (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) hcond (j tail (UInt256.ofNat 1403) hvalid) (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 1403)) r3 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := (Tests.Pipeline.VyperVault.CreationBytecode.decodes_code tail (t := 885) rfl).drop 56 953 rfl
+  have r1 := r0.iszero d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.push2 (UInt256.ofNat 1403) d1.head (by evm_ov)
+  have d2 := d1.next 3 rfl
+  have r3 := r2.jumpiT d2.head hcond (j tail (UInt256.ofNat 1403) hvalid) (by evm_ov)
+  exact RD.normalizeCounters r3 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem vyperVaultCreation_block_953_taken_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
@@ -653,12 +866,13 @@ theorem vyperVaultCreation_block_953_fallthrough {tail : ByteArray} {ee : Execut
     (h : RD fork (Tests.Pipeline.VyperVault.vyperVaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 953) (x0 :: R) mem aw rdata σ k C)
     : RD fork (Tests.Pipeline.VyperVault.vyperVaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 958) (vyperVaultCreation_block_953_fallthrough_stack (R := R)) mem aw rdata σ (k + 3) (C + ((16))) := by
   let r0 := h
-  have hcreationCodeSize : Tests.Pipeline.VyperVault.vyperVaultCreationBytecode.size = 1465 := by native_decide
-  have r1 := r0.iszero (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r2 := r1.push2 (UInt256.ofNat 1403) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r3 := r2.jumpiNT (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) hcond (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 958)) r3 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := (Tests.Pipeline.VyperVault.CreationBytecode.decodes_code tail (t := 885) rfl).drop 56 953 rfl
+  have r1 := r0.iszero d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.push2 (UInt256.ofNat 1403) d1.head (by evm_ov)
+  have d2 := d1.next 3 rfl
+  have r3 := r2.jumpiNT d2.head hcond (by evm_ov)
+  exact RD.normalizeCounters r3 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem vyperVaultCreation_block_953_fallthrough_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
@@ -676,20 +890,32 @@ theorem vyperVaultCreation_block_958 {tail : ByteArray} {ee : ExecutionEnv} {g :
     (h : RD fork (Tests.Pipeline.VyperVault.vyperVaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 958) R mem aw rdata σ k C)
     : RDret fork (Tests.Pipeline.VyperVault.vyperVaultCreationBytecode ++ tail) g s0 (sstoreAccountMap ee.codeOwner σ (⟨0⟩ : UInt256) (UInt256.ofNat 3)) ByteArray.empty := by
   let r0 := h
-  have hcreationCodeSize : Tests.Pipeline.VyperVault.vyperVaultCreationBytecode.size = 1465 := by native_decide
-  have r1 := r0.caller (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r2 := r1.pushConst (UInt256.ofNat 50893955706639834605299804440155310915055312867673792774376955235295819007445) (width := 32) (op := .PUSH32) (by decide) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r3 := r2.push1 (UInt256.ofNat 4) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r4 := r3.calldataload (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r5 := r4.push1 (UInt256.ofNat 64) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r6 := RD.genMstore r5 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r7 := r6.push1 (UInt256.ofNat 32) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r8 := r7.push1 (UInt256.ofNat 64) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r9 := RD.genLog2 r8 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) hperm (by evm_ov)
-  have r10 := r9.push1 (UInt256.ofNat 3) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r11 := r10.push0 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  obtain ⟨_, _, r12⟩ := RD.sstore r11 hperm (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  exact r12.stop (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
+  have d0 := (Tests.Pipeline.VyperVault.CreationBytecode.decodes_code tail (t := 885) rfl).drop 59 958 rfl
+  have r1 := r0.caller d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.pushConst (UInt256.ofNat 50893955706639834605299804440155310915055312867673792774376955235295819007445) (width := 32) (op := .PUSH32) (by decide) d1.head (by evm_ov)
+  have d2 := d1.next (Nat.succ 32) rfl
+  have r3 := r2.push1 (UInt256.ofNat 4) d2.head (by evm_ov)
+  have d3 := d2.next 2 rfl
+  have r4 := r3.calldataload d3.head (by evm_ov)
+  have d4 := d3.next 1 rfl
+  have r5 := r4.push1 (UInt256.ofNat 64) d4.head (by evm_ov)
+  have d5 := d4.next 2 rfl
+  have r6 := RD.genMstore r5 d5.head (by evm_ov)
+  have d6 := d5.next 1 rfl
+  have r7 := r6.push1 (UInt256.ofNat 32) d6.head (by evm_ov)
+  have d7 := d6.next 2 rfl
+  have r8 := r7.push1 (UInt256.ofNat 64) d7.head (by evm_ov)
+  have d8 := d7.next 2 rfl
+  have r9 := RD.genLog2 r8 d8.head hperm (by evm_ov)
+  have d9 := d8.next 1 rfl
+  have r10 := r9.push1 (UInt256.ofNat 3) d9.head (by evm_ov)
+  have d10 := d9.next 2 rfl
+  have r11 := r10.push0 d10.head (by evm_ov)
+  have d11 := d10.next 1 rfl
+  obtain ⟨_, _, r12⟩ := RD.sstore r11 hperm d11.head (by evm_ov)
+  have d12 := d11.next 1 rfl
+  exact r12.stop d12.head (by evm_ov)
 
 /-- Automatically generated RD summary for bytecode block at pc 1008. -/
 theorem vyperVaultCreation_block_1008_taken {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
@@ -699,15 +925,19 @@ theorem vyperVaultCreation_block_1008_taken {tail : ByteArray} {ee : ExecutionEn
     (h : RD fork (Tests.Pipeline.VyperVault.vyperVaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 1008) (x0 :: R) mem aw rdata σ k C)
     : RD fork (Tests.Pipeline.VyperVault.vyperVaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 1153) (x0 :: R) mem aw rdata σ (k + 6) (C + ((23))) := by
   let r0 := h
-  have hcreationCodeSize : Tests.Pipeline.VyperVault.vyperVaultCreationBytecode.size = 1465 := by native_decide
-  have r1 := r0.jumpdest (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r2 := r1.push4 (UInt256.ofNat 381913916) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r3 := r2.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r4 := r3.xor (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r5 := r4.push2 (UInt256.ofNat 1153) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r6 := r5.jumpiT (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) hcond (j tail (UInt256.ofNat 1153) hvalid) (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 1153)) r6 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := Tests.Pipeline.VyperVault.CreationBytecode.decodes_code tail (t := 1008) rfl
+  have r1 := r0.jumpdest d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.push4 (UInt256.ofNat 381913916) d1.head (by evm_ov)
+  have d2 := d1.next 5 rfl
+  have r3 := r2.dup2 d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  have r4 := r3.xor d3.head (by evm_ov)
+  have d4 := d3.next 1 rfl
+  have r5 := r4.push2 (UInt256.ofNat 1153) d4.head (by evm_ov)
+  have d5 := d4.next 3 rfl
+  have r6 := r5.jumpiT d5.head hcond (j tail (UInt256.ofNat 1153) hvalid) (by evm_ov)
+  exact RD.normalizeCounters r6 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem vyperVaultCreation_block_1008_taken_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
@@ -726,15 +956,19 @@ theorem vyperVaultCreation_block_1008_fallthrough {tail : ByteArray} {ee : Execu
     (h : RD fork (Tests.Pipeline.VyperVault.vyperVaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 1008) (x0 :: R) mem aw rdata σ k C)
     : RD fork (Tests.Pipeline.VyperVault.vyperVaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 1020) (x0 :: R) mem aw rdata σ (k + 6) (C + ((23))) := by
   let r0 := h
-  have hcreationCodeSize : Tests.Pipeline.VyperVault.vyperVaultCreationBytecode.size = 1465 := by native_decide
-  have r1 := r0.jumpdest (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r2 := r1.push4 (UInt256.ofNat 381913916) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r3 := r2.dup2 (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r4 := r3.xor (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r5 := r4.push2 (UInt256.ofNat 1153) (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) (by evm_ov)
-  have r6 := r5.jumpiNT (by exact d tail _ _ _ (by native_decide) (by rw [hcreationCodeSize]; native_decide) (by native_decide)) hcond (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 1020)) r6 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := Tests.Pipeline.VyperVault.CreationBytecode.decodes_code tail (t := 1008) rfl
+  have r1 := r0.jumpdest d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.push4 (UInt256.ofNat 381913916) d1.head (by evm_ov)
+  have d2 := d1.next 5 rfl
+  have r3 := r2.dup2 d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  have r4 := r3.xor d3.head (by evm_ov)
+  have d4 := d3.next 1 rfl
+  have r5 := r4.push2 (UInt256.ofNat 1153) d4.head (by evm_ov)
+  have d5 := d4.next 3 rfl
+  have r6 := r5.jumpiNT d5.head hcond (by evm_ov)
+  exact RD.normalizeCounters r6 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem vyperVaultCreation_block_1008_fallthrough_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}

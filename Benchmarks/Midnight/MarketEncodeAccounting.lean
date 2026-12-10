@@ -50,7 +50,7 @@ theorem midnightCollateralEncodeStep_accounted {I : ExecutionEnv} {g : Sat256} {
         ((index + UInt256.ofNat 1) :: count :: (writePtr + UInt256.ofNat 32) ::
           market :: outputBase :: (output + UInt256.ofNat 128) :: R)
         (writeWordArray mem output.toNat c.words) aw' rdata σ k' C' := by
-  have rd1 := midnightBlocks.midnight_block_19324 hstack (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_19324 hstack rd
   have ha1 := memoryAccountingAt rd1 (by
     unfold midnightBlocks.midnight_block_19324_memory
     memory_account ha)

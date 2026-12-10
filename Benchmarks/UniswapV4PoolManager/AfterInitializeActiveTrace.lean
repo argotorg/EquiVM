@@ -32,13 +32,13 @@ theorem afterInitializeActiveTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : Sta
   obtain ⟨aw1, k1, C1, rd1⟩ := afterInitializeEncodeTrace v
     (by simp only [List.length_cons]; omega) hv hc hb (by omega) hfree h
   obtain ⟨aw2, k2, C2, rd2⟩ := allocateTrace v (by simp only [List.length_cons]; omega) hf
-    (by rw [poolManagerPatchedValidJumps v]; jump_dest) rd1
+    (by exact poolManagerJumpdest v rfl rfl) rd1
   have hend : allocationEnd free (UInt256.ofNat 292) = free+⟨320⟩ := by
     unfold allocationEnd
     congr 1
   rw [hend] at rd2
   have rd3 := poolManagerBlocks.poolManager_block_4778 (by simp only [List.length_cons]; omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd2
+    rd2
   have h320 : (free+⟨320⟩).toNat = free.toNat+320 := uadd_word_ofNat_toNat free 320 (by omega)
   have hobj := afterInitializeMemory_object mem free I.source key price tick (by omega)
   have hsize := hobj.inBounds
@@ -49,16 +49,16 @@ theorem afterInitializeActiveTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : Sta
     (by rw [afterInitializePayload_size]; decide) (by omega)
     (by rw [afterInitializePayload_size, h320]; omega) (by rw [h320]; omega)
     (afterInitializeMemory_free _ _ _ _ _ _)
-    (by rw [poolManagerPatchedValidJumps v]; jump_dest) rd3
+    (by exact poolManagerJumpdest v rfl rfl) rd3
   refine ⟨evm', z, out, hcall, henv, hworld, ho, ?_⟩
   by_cases hh : z = true ∧ hookReplyValid (afterInitializePayload I.source key price tick) out
   · rw [if_pos hh] at hr ⊢
     obtain ⟨aw4, k4, C4, rd4⟩ := hr
     have rd5 := poolManagerBlocks.poolManager_block_4783 (by omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd4
+      rd4
     have rd6 := poolManagerBlocks.poolManager_block_4605
       (by change R.length+5+3 ≤ 1024; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd5
+      rd5
     exact initializeReturnTrace v (by simp only [List.length_cons]; omega) rd6
   · rw [if_neg hh] at hr ⊢
     exact hr

@@ -38,7 +38,7 @@ theorem vaultRedeemAllowance {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
       .ok (.address I.source) by simp only [evalExpr?, envValue, hs0.env, pure])
   by_cases heq : owner = UInt256.ofNat I.source.val
   · obtain ⟨aw0, k0, C0, rdNext⟩ := vaultBlocks.vault_block_5090_taken_packed (by omega) hperm
-      (by rw [hmo, heq, u256_eq_refl]; decide +kernel) (by native_decide) h
+      (by rw [hmo, heq, u256_eq_refl]; decide +kernel) h
     exact Or.inl ⟨evm0, σ0, locals, mem, aw0, k0, C0,
       ExecStmt.iteFalse (by simpa only [heq, ne_eq, not_true_eq_false, decide_false] using hcond) ExecBlock.nil,
       hs0, WordMemoryRange.refl _ _ _, fun _ _ _ => rfl, rdNext⟩

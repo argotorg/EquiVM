@@ -47,7 +47,7 @@ theorem swapAccountingMathX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       (Int.ofNat (swapAccountingSecond exactInput d).toNat) frame evm
       (swapAccountingMathArgs exactInput) (swapAccountingResultName exactInput) hf he
       (by simpa only [wordOfInt_ofNat_toNat] using r1) hx.1 hx.2 hylo hyhi
-      (by cases exactInput <;> rw [uniswapV3PoolPatchedValidJumps v] <;> native_decide)
+      (by cases exactInput <;> exact uniswapV3PoolJumpdest v rfl rfl)
       (by change R.length + 2 + 7 ≤ 1024; omega) with
     ⟨hex, hr⟩ | ⟨hex, _, k2, C2, hC2, r2⟩
   · exact Or.inl ⟨by rw [swapAccountingMathStmt]; exact hex, hr⟩

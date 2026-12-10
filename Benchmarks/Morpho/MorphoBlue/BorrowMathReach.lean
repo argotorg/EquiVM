@@ -33,7 +33,7 @@ theorem morphoBorrowReachShares (p : MarketParamsWords) (hstack : R.length + 30 
     (by simp only [borrowAccrueTail, List.length_append, List.length_cons, List.length_nil, List.append]; omega) (isZero_eq_zero_of_ne hn) h
   obtain ⟨a2, k2, C2, rd2⟩ := morphoBlocks.morpho_block_8496_packed (immWords := wordsOf (immStore v))
     (by simp only [borrowAccrueTail, List.length_append, List.length_cons, List.length_nil, List.append]; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd1
+    rd1
   have hh := marketBorrowSlot_hash p.id mem
   dsimp only [morphoBlocks.morpho_block_8496_stack, morphoBlocks.morpho_block_8496_memory] at rd2
   change RD fork _ _ _ _ _
@@ -57,10 +57,10 @@ theorem morphoBorrowReachAssets (p : MarketParamsWords) (hstack : R.length + 30 
       (twoWordHashMem p.id (UInt256.ofNat 3) mem) aw' out σ k' C' := by
   have rd1 := morphoBlocks.morpho_block_8491_taken (immWords := wordsOf (immStore v))
     (by simp only [borrowAccrueTail, List.length_append, List.length_cons, List.length_nil, List.append]; omega) (by rw [hz]; decide)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   obtain ⟨a2, k2, C2, rd2⟩ := morphoBlocks.morpho_block_8934_packed (immWords := wordsOf (immStore v))
     (by simp only [borrowAccrueTail, List.length_append, List.length_cons, List.length_nil, List.append]; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd1
+    rd1
   have hh := marketBorrowSlot_hash p.id mem
   dsimp only [morphoBlocks.morpho_block_8934_stack, morphoBlocks.morpho_block_8934_memory] at rd2
   change RD fork _ _ _ _ _

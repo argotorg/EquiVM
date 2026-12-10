@@ -37,14 +37,14 @@ theorem swapPoolAllocateTrace {I : ExecutionEnv} {g : Sat256} {s0 : State} {σ :
     (u256_land_comm _ _).trans (solcAddrMask_clean hlimit)
   have rd1 := poolManagerBlocks.poolManager_block_1614 (R := junk::R)
     (by simp only [List.length_cons]; omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   simp only [poolManagerBlocks.poolManager_block_1614_stack,
     hkey.load (i := 3) rfl, hs, hz, hl, hmask, hfree] at rd1
   have rd2 := allocate160CostTrace (ret := UInt256.ofNat 1669)
     (R := [amount, key.tickSpacing, UInt256.fromBool p.zeroForOne, p.priceLimit, rawFee,
       poolSlot id, src, len, before, free, keyPtr, id, keyPtr+UInt256.ofNat 128, paramsPtr, junk]++R)
     v (by simp only [List.length_append, List.length_cons, List.length_nil]; omega) hf
-    (by rw [deployedRuntime_jumps]; jump_dest) rd1
+    (by exact poolManagerJumpdest _ rfl rfl) rd1
   have hc := memoryAccessCost_covers aw
     [(keyPtr+UInt256.ofNat 96, ⟨32⟩), (paramsPtr, ⟨32⟩), (paramsPtr+UInt256.ofNat 64, ⟨32⟩),
       (UInt256.ofNat 64, ⟨32⟩), (UInt256.ofNat 64, ⟨32⟩)]

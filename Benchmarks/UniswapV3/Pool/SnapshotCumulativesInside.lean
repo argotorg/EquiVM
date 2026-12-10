@@ -47,18 +47,18 @@ theorem uniswapV3PoolSnapshotCumulativesInsideBody {σ σ₀ A I} {g : UInt256} 
     obtain ⟨_, _, rdDecoded⟩ := uniswapV3PoolSnapshotDecodedX
       (σ := σ) (σ₀ := σ₀) (A := A) (g := Sat256.ofUInt256 g) v hcode hwv hsz hsize hsel hlen
     have rdDelegate := uniswapV3Pool_block_9952 (immWords := wordsOf (immStore v)) (by simp)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdDecoded
+      rdDecoded
     simp only [uniswapV3Pool_block_9952_stack] at rdDelegate
     rcases noDelegateCallX (v := v) rdDelegate
-        (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest) (by simp) with
+        (by exact uniswapV3PoolJumpdest v rfl rfl) (by simp) with
       ⟨rdFail, hself⟩ | ⟨hself, _, _, rdSelf⟩
     · exact rdFail.reEquivExecutionRevert hcode hd hdec
         (snapshotRevertsDelegate v evm lower upper hwv hself)
     · have rdCheck := uniswapV3Pool_block_9965 (immWords := wordsOf (immStore v)) (by simp)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdSelf
+        rdSelf
       simp only [uniswapV3Pool_block_9965_stack] at rdCheck
       have hcheck := checkTicksX (v := v) rdCheck
-        (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest) (by simp)
+        (by exact uniswapV3PoolJumpdest v rfl rfl) (by simp)
       dsimp only at hcheck
       simp only [snapshotDecodedWord_normalize] at hcheck
       rcases hcheck with ⟨rdFail, hticks⟩ | ⟨hticks, _, _, rdChecked⟩

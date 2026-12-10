@@ -48,8 +48,14 @@ def write_constructor_blocks(build, creation, runtime):
     runtime_start = separator.pc + 1
     assert creation[runtime_start:runtime_start + len(runtime)] == runtime
     code_term = f"{MODULE}.easCreationBytecode"
+    # When `CreationBytecode.lean` is the creation bytecode file (scripts/gen_bytecode.py
+    # --creation, or `scaffold.py lean`), it defines the constant and the summaries take their decode
+    # facts from its disassembly.
+    disassembly = rd.directory_disassembly(DIRECTORY, MODULE, creation, creation=True)
+    imports = rd.bytecode_imports(DIRECTORY, MODULE, creation=True)
     units = rd.generate_unit_records(creation, "easCreation", code_term,
-                                     False, False, 64, True, None, None, False)
+                                     False, False, 64, True, None, None, False,
+                                     disassembly=disassembly)
     executable = []
     for unit in units:
         if unit.pcs:
@@ -62,7 +68,7 @@ def write_constructor_blocks(build, creation, runtime):
             if int(boundary[1]) < runtime_start:
                 executable.append(unit)
     paths = rd.write_outputs(DIRECTORY / "CreationBlocks.lean", "easCreation",
-                             [f"{MODULE}.Bytecode"], executable, 20, True, code_term)
+                             imports, executable, 20, True, code_term, disassembly=disassembly)
     print(f"wrote {len(paths)} creation summary shards for constructor PCs "
           f"0–{separator.pc - 1}; full {len(creation)}-byte artifact retained")
 

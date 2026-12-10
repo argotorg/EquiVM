@@ -558,7 +558,7 @@ theorem flipperTendX_afterBegBidOk {σ I} {g : Sat256} {s0 : State}
     (ret := ⟨3358⟩) (x := tendBegWord σ I)
     (y := bidBidWord (tendId I) σ I)
     (R := [tendBid I, tendLot I, tendId I, ret, sel])
-    (by native_decide) (by simp) hfit rd6305
+    (by jump_dest) (by simp) hfit rd6305
   exact ⟨_, _, by simpa [tendBegBidWord] using rd3358⟩
 
 theorem flipperTendX_bidOneCheckedMulCall {σ I} {g : Sat256} {s0 : State}
@@ -614,7 +614,7 @@ theorem flipperTendX_checkedMulOk {σ I} {g : Sat256} {s0 : State}
   obtain ⟨_, _, rd3376⟩ := flipperCheckedMulOk
     (ret := ⟨3376⟩) (x := tendBid I) (y := flipperONEWord)
     (R := [tendBegBidWord σ I, tendBid I, tendLot I, tendId I, ret, sel])
-    (by native_decide) (by simp) hfitBid rd6305
+    (by jump_dest) (by simp) hfitBid rd6305
   exact ⟨_, _, by simpa [tendBidOneWord] using rd3376⟩
 
 theorem flipperTendX_increaseOkByGe {σ I} {g : Sat256} {s0 : State}

@@ -28,8 +28,8 @@ theorem safeSwapownerBodyCore
     (by native_decide)
   by_cases hvalue : I.weiValue = ⟨0⟩
   · have h1481 := safeRuntime_block_1470_taken (by simp)
-      (by rw [hvalue]; decide) (by jump_dest) h1470
-    have h10923 := safeRuntime_block_1481 (by simp) (by jump_dest) h1481
+      (by rw [hvalue]; decide) h1470
+    have h10923 := safeRuntime_block_1481 (by simp) h1481
     by_cases hbig : I.calldata.size < 2 ^ 255 + 4
     · by_cases hlen : 100 ≤ I.calldata.size
       · have hcheck := solcCalldataStaticLenCheckOk (words := 3) hlen hbig hsize
@@ -37,9 +37,9 @@ theorem safeSwapownerBodyCore
         · by_cases hc1 : (calldataWord I.calldata 36).toNat < EVM.addressModulus
           · by_cases hc2 : (calldataWord I.calldata 68).toNat < EVM.addressModulus
             · obtain ⟨_, _, h1496⟩ := safeDecodeAddressTriple h10923 (by simp)
-                hcheck hc0 hc1 hc2 (by jump_dest)
-              have h6248 := safeRuntime_block_1496 (by simp) (by jump_dest) h1496
-              have h6757 := safeRuntime_block_6062 (by simp) (by jump_dest) h6248
+                hcheck hc0 hc1 hc2 (by exact safeJumpdest rfl rfl)
+              have h6248 := safeRuntime_block_1496 (by simp) h1496
+              have h6757 := safeRuntime_block_6062 (by simp) h6248
               have hdec : config.externalABI.decodeCalldata?
                   (swapownerTransition.params.map Param.name)
                   (transitionSignature swapownerTransition).paramTypes I.calldata =
@@ -49,7 +49,7 @@ theorem safeSwapownerBodyCore
                   (decodeAddressTriple (x := "prevOwner") (y := "oldOwner") (z := "newOwner")
                     hlen hbig)
               by_cases hauth : I.source = I.codeOwner
-              · obtain ⟨_, _, h6256⟩ := safeAuthorizedTrace h6757 (by simp) hauth (by jump_dest)
+              · obtain ⟨_, _, h6256⟩ := safeAuthorizedTrace h6757 (by simp) hauth (by exact safeJumpdest rfl rfl)
                 let evm := initState σ σ₀ (.ofUInt256 g) A I
                 let prev := calldataWord I.calldata 4
                 let old := calldataWord I.calldata 36

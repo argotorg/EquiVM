@@ -28,7 +28,7 @@ theorem morphoAccrueSupplyReachAdd (hstack : R.length + 19 ≤ 1024)
       (twoWordHashMem id (UInt256.ofNat 3) mem) aw' rdata σ k' C' := by
   obtain ⟨aw1, k1, C1, rd1⟩ := morphoBlocks.morpho_block_13650_packed
     (immWords := wordsOf (immStore v)) (by simp only [List.append]; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   have hh : keccakWord (UInt256.ofNat 0) (UInt256.ofNat 64)
       (twoWordHashMem id (UInt256.ofNat 3) mem) = marketFieldSlot id 0 := by
     have hh : keccakWord (UInt256.ofNat 0) (UInt256.ofNat 64)
@@ -64,7 +64,7 @@ theorem morphoAccrueSupplyAddOk (hstack : R.length + 19 ≤ 1024)
   obtain ⟨aw1, k1, C1, rd1⟩ := morphoAccrueSupplyReachAdd (v := v) hstack h
   obtain ⟨k2, C2, rd2⟩ := morphoCheckedAdd128Ok (v := v)
     (by simp only [List.append, List.length_cons]; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) (halfWord_bound _ _) hi hsum rd1
+    (morphoJumpdest v rfl rfl) (halfWord_bound _ _) hi hsum rd1
   exact ⟨aw1, k2, C2, rd2⟩
 
 theorem morphoAccrueSupplyAddReverts (hstack : R.length + 19 ≤ 1024)
@@ -117,7 +117,7 @@ theorem morphoAccrueSupplyStore {marker : UInt256} (hstack : R.length + 14 ≤ 1
     obtain ⟨aw1, k1, C1, rd1⟩ := morphoBlocks.morpho_block_13675_taken_packed
       (immWords := wordsOf (immStore v)) (by simp only [List.append]; omega) hp
       (by rw [hw, hm, hh]; exact hf)
-      (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     refine ⟨aw1, k1, C1, ?_⟩
     simpa only [morphoBlocks.morpho_block_13675_taken_stack,
       morphoBlocks.morpho_block_13675_taken_memory, hw, hm, hh] using rd1

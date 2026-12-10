@@ -22,7 +22,7 @@ theorem settlementComputeTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
   by_cases hlast : 31104000 ≤ time.toNat
   · have hc : UInt256.isZero (UInt256.lt time (UInt256.ofNat 31104000)) ≠ ⟨0⟩ := by
       rw [ult_zero (a := time) (b := UInt256.ofNat 31104000) hlast]; decide
-    have rd1 := midnightBlocks.midnight_block_21863_taken (by simp; omega) hc (by native_decide) rd
+    have rd1 := midnightBlocks.midnight_block_21863_taken (by simp; omega) hc rd
     have rd2 := midnightBlocks.midnight_block_22689_fallthrough (by simp; omega)
       (checkedMulGuardInline (scaledSettlementFee_noOverflow word 6)) rd1
     simp only [midnightBlocks.midnight_block_22689_fallthrough_stack] at rd2
@@ -53,7 +53,7 @@ theorem settlementComputeTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       (by change time.toNat ≤ 86400; omega) (by decide) hret rd3
   have hc : UInt256.isZero (UInt256.lt time (UInt256.ofNat 86400)) ≠ ⟨0⟩ := by
     rw [ult_zero (a := time) (b := UInt256.ofNat 86400) (by change 86400 ≤ time.toNat; omega)]; decide
-  have rd := midnightBlocks.midnight_block_21875_taken (by simp; omega) hc (by native_decide) rd
+  have rd := midnightBlocks.midnight_block_21875_taken (by simp; omega) hc rd
   by_cases h1 : time.toNat < 604800
   · have hc : UInt256.isZero (UInt256.lt time (UInt256.ofNat 604800)) = ⟨0⟩ := by
       rw [ult_one (a := time) (b := UInt256.ofNat 604800) h1]; rfl
@@ -66,7 +66,7 @@ theorem settlementComputeTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     simp only [midnightBlocks.midnight_block_22084_fallthrough_stack] at rd2
     have rd3 := midnightBlocks.midnight_block_22120 (by simp; omega) rd2
     simp only [midnightBlocks.midnight_block_22120_stack] at rd3
-    have rd4 := midnightBlocks.midnight_block_22161 (by simp; omega) (by native_decide) rd3
+    have rd4 := midnightBlocks.midnight_block_22161 (by simp; omega) rd3
     simp only [midnightBlocks.midnight_block_22161_stack] at rd4
     rw [settlementFeeValue, if_neg hlast, settlementFeeInterpolated, if_neg h0, if_pos h1]
     exact settlementInterpolationTrace hstack (scaledSettlementFee_lt word _)
@@ -75,7 +75,7 @@ theorem settlementComputeTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       (by change time.toNat ≤ 604800; omega) (by decide) hret rd4
   have hc : UInt256.isZero (UInt256.lt time (UInt256.ofNat 604800)) ≠ ⟨0⟩ := by
     rw [ult_zero (a := time) (b := UInt256.ofNat 604800) (by change 604800 ≤ time.toNat; omega)]; decide
-  have rd := midnightBlocks.midnight_block_22036_taken (by simp; omega) hc (by native_decide) rd
+  have rd := midnightBlocks.midnight_block_22036_taken (by simp; omega) hc rd
   by_cases h2 : time.toNat < 2592000
   · have hc : UInt256.isZero (UInt256.lt time (UInt256.ofNat 2592000)) = ⟨0⟩ := by
       rw [ult_one (a := time) (b := UInt256.ofNat 2592000) h2]; rfl
@@ -88,9 +88,9 @@ theorem settlementComputeTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     simp only [midnightBlocks.midnight_block_22218_fallthrough_stack] at rd2
     have rd3 := midnightBlocks.midnight_block_22253 (by simp; omega) rd2
     simp only [midnightBlocks.midnight_block_22253_stack] at rd3
-    have rd4 := midnightBlocks.midnight_block_22293 (by simp; omega) (by native_decide) rd3
+    have rd4 := midnightBlocks.midnight_block_22293 (by simp; omega) rd3
     simp only [midnightBlocks.midnight_block_22293_stack] at rd4
-    have rd5 := midnightBlocks.midnight_block_22161 (by simp; omega) (by native_decide) rd4
+    have rd5 := midnightBlocks.midnight_block_22161 (by simp; omega) rd4
     simp only [midnightBlocks.midnight_block_22161_stack] at rd5
     rw [settlementFeeValue, if_neg hlast, settlementFeeInterpolated, if_neg h0, if_neg h1, if_pos h2]
     exact settlementInterpolationTrace hstack (scaledSettlementFee_lt word _)
@@ -99,7 +99,7 @@ theorem settlementComputeTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       (by change time.toNat ≤ 2592000; omega) (by decide) hret rd5
   have hc : UInt256.isZero (UInt256.lt time (UInt256.ofNat 2592000)) ≠ ⟨0⟩ := by
     rw [ult_zero (a := time) (b := UInt256.ofNat 2592000) (by change 2592000 ≤ time.toNat; omega)]; decide
-  have rd := midnightBlocks.midnight_block_22170_taken (by simp; omega) hc (by native_decide) rd
+  have rd := midnightBlocks.midnight_block_22170_taken (by simp; omega) hc rd
   by_cases h3 : time.toNat < 7776000
   · have hc : UInt256.isZero (UInt256.lt time (UInt256.ofNat 7776000)) = ⟨0⟩ := by
       rw [ult_one (a := time) (b := UInt256.ofNat 7776000) h3]; rfl
@@ -112,11 +112,11 @@ theorem settlementComputeTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     simp only [midnightBlocks.midnight_block_22350_fallthrough_stack] at rd2
     have rd3 := midnightBlocks.midnight_block_22386 (by simp; omega) rd2
     simp only [midnightBlocks.midnight_block_22386_stack] at rd3
-    have rd4 := midnightBlocks.midnight_block_22427 (by simp; omega) (by native_decide) rd3
+    have rd4 := midnightBlocks.midnight_block_22427 (by simp; omega) rd3
     simp only [midnightBlocks.midnight_block_22427_stack] at rd4
-    have rd5 := midnightBlocks.midnight_block_22293 (by simp; omega) (by native_decide) rd4
+    have rd5 := midnightBlocks.midnight_block_22293 (by simp; omega) rd4
     simp only [midnightBlocks.midnight_block_22293_stack] at rd5
-    have rd6 := midnightBlocks.midnight_block_22161 (by simp; omega) (by native_decide) rd5
+    have rd6 := midnightBlocks.midnight_block_22161 (by simp; omega) rd5
     simp only [midnightBlocks.midnight_block_22161_stack] at rd6
     rw [settlementFeeValue, if_neg hlast, settlementFeeInterpolated, if_neg h0, if_neg h1, if_neg h2, if_pos h3]
     exact settlementInterpolationTrace hstack (scaledSettlementFee_lt word _)
@@ -125,7 +125,7 @@ theorem settlementComputeTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       (by change time.toNat ≤ 7776000; omega) (by decide) hret rd6
   have hc : UInt256.isZero (UInt256.lt time (UInt256.ofNat 7776000)) ≠ ⟨0⟩ := by
     rw [ult_zero (a := time) (b := UInt256.ofNat 7776000) (by change 7776000 ≤ time.toNat; omega)]; decide
-  have rd := midnightBlocks.midnight_block_22302_taken (by simp; omega) hc (by native_decide) rd
+  have rd := midnightBlocks.midnight_block_22302_taken (by simp; omega) hc rd
   by_cases h4 : time.toNat < 15552000
   · have hc : UInt256.isZero (UInt256.lt time (UInt256.ofNat 15552000)) = ⟨0⟩ := by
       rw [ult_one (a := time) (b := UInt256.ofNat 15552000) h4]; rfl
@@ -138,13 +138,13 @@ theorem settlementComputeTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     simp only [midnightBlocks.midnight_block_22484_fallthrough_stack] at rd2
     have rd3 := midnightBlocks.midnight_block_22520 (by simp; omega) rd2
     simp only [midnightBlocks.midnight_block_22520_stack] at rd3
-    have rd4 := midnightBlocks.midnight_block_22561 (by simp; omega) (by native_decide) rd3
+    have rd4 := midnightBlocks.midnight_block_22561 (by simp; omega) rd3
     simp only [midnightBlocks.midnight_block_22561_stack] at rd4
-    have rd5 := midnightBlocks.midnight_block_22427 (by simp; omega) (by native_decide) rd4
+    have rd5 := midnightBlocks.midnight_block_22427 (by simp; omega) rd4
     simp only [midnightBlocks.midnight_block_22427_stack] at rd5
-    have rd6 := midnightBlocks.midnight_block_22293 (by simp; omega) (by native_decide) rd5
+    have rd6 := midnightBlocks.midnight_block_22293 (by simp; omega) rd5
     simp only [midnightBlocks.midnight_block_22293_stack] at rd6
-    have rd7 := midnightBlocks.midnight_block_22161 (by simp; omega) (by native_decide) rd6
+    have rd7 := midnightBlocks.midnight_block_22161 (by simp; omega) rd6
     simp only [midnightBlocks.midnight_block_22161_stack] at rd7
     rw [settlementFeeValue, if_neg hlast, settlementFeeInterpolated, if_neg h0, if_neg h1, if_neg h2, if_neg h3, if_pos h4]
     exact settlementInterpolationTrace hstack (scaledSettlementFee_lt word _)
@@ -153,7 +153,7 @@ theorem settlementComputeTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       (by change time.toNat ≤ 15552000; omega) (by decide) hret rd7
   have hc : UInt256.isZero (UInt256.lt time (UInt256.ofNat 15552000)) ≠ ⟨0⟩ := by
     rw [ult_zero (a := time) (b := UInt256.ofNat 15552000) (by change 15552000 ≤ time.toNat; omega)]; decide
-  have rd := midnightBlocks.midnight_block_22436_taken (by simp; omega) hc (by native_decide) rd
+  have rd := midnightBlocks.midnight_block_22436_taken (by simp; omega) hc rd
   have rd0 := rd
   have rd1 := midnightBlocks.midnight_block_22570_fallthrough (by simp; omega)
     (checkedMulGuardInline (scaledSettlementFee_noOverflow word 5)) rd0
@@ -161,15 +161,15 @@ theorem settlementComputeTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
   have rd2 := midnightBlocks.midnight_block_22607_fallthrough (by simp; omega)
     (checkedMulGuardInline (scaledSettlementFee_noOverflow word 6)) rd1
   simp only [midnightBlocks.midnight_block_22607_fallthrough_stack] at rd2
-  have rd3 := midnightBlocks.midnight_block_22643 (by simp; omega) (by native_decide) rd2
+  have rd3 := midnightBlocks.midnight_block_22643 (by simp; omega) rd2
   simp only [midnightBlocks.midnight_block_22643_stack] at rd3
-  have rd4 := midnightBlocks.midnight_block_22561 (by simp; omega) (by native_decide) rd3
+  have rd4 := midnightBlocks.midnight_block_22561 (by simp; omega) rd3
   simp only [midnightBlocks.midnight_block_22561_stack] at rd4
-  have rd5 := midnightBlocks.midnight_block_22427 (by simp; omega) (by native_decide) rd4
+  have rd5 := midnightBlocks.midnight_block_22427 (by simp; omega) rd4
   simp only [midnightBlocks.midnight_block_22427_stack] at rd5
-  have rd6 := midnightBlocks.midnight_block_22293 (by simp; omega) (by native_decide) rd5
+  have rd6 := midnightBlocks.midnight_block_22293 (by simp; omega) rd5
   simp only [midnightBlocks.midnight_block_22293_stack] at rd6
-  have rd7 := midnightBlocks.midnight_block_22161 (by simp; omega) (by native_decide) rd6
+  have rd7 := midnightBlocks.midnight_block_22161 (by simp; omega) rd6
   simp only [midnightBlocks.midnight_block_22161_stack] at rd7
   rw [settlementFeeValue, if_neg hlast, settlementFeeInterpolated, if_neg h0, if_neg h1, if_neg h2, if_neg h3, if_neg h4]
   exact settlementInterpolationTrace hstack (scaledSettlementFee_lt word _)

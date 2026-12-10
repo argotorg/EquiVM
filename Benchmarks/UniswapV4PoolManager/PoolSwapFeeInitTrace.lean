@@ -25,7 +25,7 @@ theorem poolSwapFeeInitTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     rw [poolSwapEffectiveFee, if_pos hz]
     exact ⟨_, _, by omega, rd⟩
   · have rd := poolManagerBlocks.poolManager_block_18941_taken (by omega) (by rw [hclean]; exact hz)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     rw [poolSwapEffectiveFee, if_neg hz]
     exact ⟨_, _, by omega, protocolSwapFeeTrace v hstack hl rd⟩
 

@@ -54,7 +54,7 @@ theorem updatePositionClearX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       (updatePositionClearExprs upper) (if upper then "__c10" else "__c9")
       (updatePositionClearInputFrame_eq v a evm upper)
       (evalUpdatePositionClearExprs v a evm _ upper) hs r2 ht hm
-      (by cases upper <;> rw [uniswapV3PoolPatchedValidJumps v] <;> jump_dest)
+      (by cases upper <;> exact uniswapV3PoolJumpdest v rfl rfl)
       (by unfold updatePositionPositionWords; rw [updatePositionChangedWords_eq]
           change R.length + 12 + 6 ≤ 1024; omega) with
       ⟨hb, hr⟩ | ⟨hb, k3, C3, hs3, r3, hm3⟩

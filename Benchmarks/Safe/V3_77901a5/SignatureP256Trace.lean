@@ -22,7 +22,7 @@ theorem safeSignatureP256Reject {I g s0 σ k C aw mem rdata} {R : List UInt256}
     (hov : R.length + 12 ≤ 1024) : RDrev fork safeBytecode g s0 := by
   have h₁ := safeRuntime_block_2365_fallthrough (by omega) (by decide) h
   have h₂ := safeRuntime_block_2371 (by
-    simp only [safeRuntime_block_2365_fallthrough_stack]; omega) (by jump_dest) h₁
+    simp only [safeRuntime_block_2365_fallthrough_stack]; omega) h₁
   exact safeRuntime_block_6898 (by
     simp only [safeRuntime_block_2371_stack, safeRuntime_block_2365_fallthrough_stack,
       List.length_cons]; omega) h₂
@@ -63,7 +63,7 @@ theorem safeSignatureP256Trace (p : SignatureInput) (evm : EVM.State)
       u256_eq_of_ne (by rw [u256_land_comm]; exact Ne.symm hsign)
     simp only [input] at heq
     obtain ⟨aw₂, k₂, C₂, h₂⟩ := safeRuntime_block_2293_taken_packed (by simp; omega)
-      (by rw [hhash, hmask, heq]; decide) (by jump_dest) h₁
+      (by rw [hhash, hmask, heq]; decide) h₁
     simp only [safeRuntime_block_2293_taken_stack, hhash, hmask, heq] at h₂
     exact .inl ⟨safeSignatureP256Reject h₂ (by simp; omega),
       signatureP256SignerRejected hc.toSignatureCore hr hs ho hl hh hsize hsign⟩
@@ -76,18 +76,18 @@ theorem safeSignatureP256Trace (p : SignatureInput) (evm : EVM.State)
     (by rw [hhash, hmask, heq]; decide) h₁
   simp only [safeRuntime_block_2293_fallthrough_stack, hhash, hmask, heq,
     hword 0 (by decide), hword 32 (by decide), hword 64 (by decide), hword 96 (by decide)] at h₂
-  have h₃ := safeRuntime_block_2350 (by simp; omega) (by jump_dest) h₂
+  have h₃ := safeRuntime_block_2350 (by simp; omega) h₂
   obtain ⟨evm', σ', out, z, aw₄, k₄, C₄, hbody, hee', hacc', hw', h₄⟩ :=
     safeP256Trace input evm h₃ hee hacc hworld hf
-      (by change ptr + 160 < 2 ^ 256; omega) (by simp; omega) (by jump_dest)
+      (by change ptr + 160 < 2 ^ 256; omega) (by simp; omega) (by exact safeJumpdest rfl rfl)
   have hsource := signatureP256Source hc.toSignatureCore hr hs ho hl hh hsize hsign hbody
   have h₅ := safeRuntime_block_2363 (by simp; omega) h₄
   cases hvalid : p256Result z out
   · rw [hvalid] at hsource h₅
     exact .inl ⟨safeSignatureP256Reject h₅ (by simp; omega), hsource⟩
   · rw [hvalid] at hsource h₅
-    have h₆ := safeRuntime_block_2365_taken (by simp; omega) (by decide) (by jump_dest) h₅
-    have h₇ := safeRuntime_block_2387 (by simp; omega) (by jump_dest) h₆
+    have h₆ := safeRuntime_block_2365_taken (by simp; omega) (by decide) h₅
+    have h₇ := safeRuntime_block_2387 (by simp; omega) h₆
     refine .inr ⟨signatureP256FinalFrame p f r s, evm', σ',
       p256OutputMemory mem ptr input out, ptr, _, out, input.s, input.r, ⟨2⟩, r, _, _,
       hsource, (hc.p256Decoded r s).set _ _ (by decide), ?_, hee', hacc', hw', h₇, ?_, ?_, ?_,

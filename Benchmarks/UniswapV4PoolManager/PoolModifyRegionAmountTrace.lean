@@ -26,16 +26,16 @@ theorem poolModifyRegionAmount0Trace {I : ExecutionEnv} {g : Sat256} {s0 evm : S
   have hs : UInt256.signextend (UInt256.ofNat 15) (EVM.wordOfInt p.delta) = EVM.wordOfInt p.delta :=
     signextend128_wordOfInt hd.1 hd.2
   have rd1 := poolManagerBlocks.poolManager_block_6410 (by omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   simp only [poolManagerBlocks.poolManager_block_6410_stack, hs] at rd1
   obtain ⟨k2, C2, rd2⟩ := tickSqrtCanonicalTrace v (by simp only [List.length_cons]; omega)
-    hu (poolTicksValid_bounds ht).2 (by rw [deployedRuntime_jumps]; jump_dest) rd1
+    hu (poolTicksValid_bounds ht).2 (by exact poolManagerJumpdest _ rfl rfl) rd1
   have rd3 := poolManagerBlocks.poolManager_block_6436 (by simp only [List.length_cons]; omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd2
+    rd2
   exact poolModifyCheckedAmountTrace (wordLocal f "__c21" (tickSqrtPrice (EVM.signed p.upper)))
     "__c22" "__c23" false v (by simp only [List.length_cons]; omega)
     hp (tickSqrtPrice_lt_160 (poolTicksValid_bounds ht).2) hd
-    (by rw [deployedRuntime_jumps]; jump_dest) rd3
+    (by exact poolManagerJumpdest _ rfl rfl) rd3
 
 theorem poolModifyRegionAmount1EntryTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
     {mem rdata : ByteArray} {aw sqrtPrice amount0 : UInt256} {p : PoolModifyParams}
@@ -52,12 +52,12 @@ theorem poolModifyRegionAmount1EntryTrace {I : ExecutionEnv} {g : Sat256} {s0 ev
   have hs : UInt256.signextend (UInt256.ofNat 15) (EVM.wordOfInt p.delta) = EVM.wordOfInt p.delta :=
     signextend128_wordOfInt hd.1 hd.2
   have rd1 := poolManagerBlocks.poolManager_block_6442 (by omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   simp only [poolManagerBlocks.poolManager_block_6442_stack, hs] at rd1
   obtain ⟨k2, C2, rd2⟩ := tickSqrtCanonicalTrace v (by simp only [List.length_cons]; omega)
-    hl (poolTicksValid_bounds ht).1 (by rw [deployedRuntime_jumps]; jump_dest) rd1
+    hl (poolTicksValid_bounds ht).1 (by exact poolManagerJumpdest _ rfl rfl) rd1
   have rd3 := poolManagerBlocks.poolManager_block_6456 (by simp only [List.length_cons]; omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd2
+    rd2
   exact ⟨_, _, rd3⟩
 
 theorem poolModifyRegionAmount1Trace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
@@ -81,6 +81,6 @@ theorem poolModifyRegionAmount1Trace {I : ExecutionEnv} {g : Sat256} {s0 evm : S
     poolModifyCheckedAmountTrace (wordLocal f "__c24" (tickSqrtPrice (EVM.signed p.lower)))
       "__c25" "__c26" true v (by simp only [List.length_cons]; omega)
       (tickSqrtPrice_lt_160 (poolTicksValid_bounds ht).1) hp hd
-      (by rw [deployedRuntime_jumps]; jump_dest) rd1
+      (by exact poolManagerJumpdest _ rfl rfl) rd1
 
 end Benchmarks.UniswapV4PoolManager

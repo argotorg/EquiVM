@@ -59,19 +59,19 @@ theorem vaultMutationEntry (flow : VaultFlow) {σ σ₀ A I} {g : UInt256} {t : 
       cases flow
       · obtain ⟨_, _, _, rdFail⟩ := vaultBlocks.vault_block_2159_taken_packed (by omega)
           (by change UInt256.eq _ (codeOwnerTransientWord I σ ⟨0⟩) ≠ _; rw [hlocked]; decide +kernel)
-          (by native_decide) h
+          h
         exact vaultBlocks.vault_block_8284 (by omega) rdFail
       · obtain ⟨_, _, _, rdFail⟩ := vaultBlocks.vault_block_3162_taken_packed (by omega)
           (by change UInt256.eq _ (codeOwnerTransientWord I σ ⟨0⟩) ≠ _; rw [hlocked]; decide +kernel)
-          (by native_decide) h
+          h
         exact vaultBlocks.vault_block_8284 (by omega) rdFail
       · obtain ⟨_, _, _, rdFail⟩ := vaultBlocks.vault_block_4178_taken_packed (by omega)
           (by change UInt256.eq _ (codeOwnerTransientWord I σ ⟨0⟩) ≠ _; rw [hlocked]; decide +kernel)
-          (by native_decide) h
+          h
         exact vaultBlocks.vault_block_8284 (by omega) rdFail
       · obtain ⟨_, _, _, rdFail⟩ := vaultBlocks.vault_block_5080_taken_packed (by omega)
           (by change UInt256.eq _ (codeOwnerTransientWord I σ ⟨0⟩) ≠ _; rw [hlocked]; decide +kernel)
-          (by native_decide) h
+          h
         exact vaultBlocks.vault_block_8284 (by omega) rdFail
     have hsource : ExecTransitionBody fork config contract evm decoded t.body .reverted := by
       apply ExecFuncBody.execBlockRevert

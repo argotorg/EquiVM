@@ -48,13 +48,13 @@ theorem morphoTransferEntry {v : MorphoImmutables} {ee : ExecutionEnv} {g : Sat2
   cases isFrom
   · obtain ⟨a, k, C, rd⟩ := morphoBlocks.morpho_block_14666_packed
       (immWords := wordsOf (immStore v)) (by change R.length + 1 + 13 ≤ 1024; omega)
-      (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     dsimp only [morphoBlocks.morpho_block_14666_stack] at rd
     rw [ht] at rd
     exact ⟨a, k, C, rd⟩
   · obtain ⟨a, k, C, rd⟩ := morphoBlocks.morpho_block_15033_packed
       (immWords := wordsOf (immStore v)) (by change R.length + 1 + 13 ≤ 1024; omega)
-      (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     dsimp only [morphoBlocks.morpho_block_15033_stack] at rd
     rw [ht] at rd
     exact ⟨a, k, C, rd⟩
@@ -86,7 +86,7 @@ theorem morphoTransferInputOverflow {v : MorphoImmutables} {ee : ExecutionEnv} {
         (Or.inr (safeTransferCodeCond_zero hc)) rd0
     · obtain ⟨a1, k1, C1, rd1⟩ := morphoTransferCodeOk
         (by rw [safeTransferEncodeStack_length]; omega) hm.free hf (safeTransferCodeCond_ne hc)
-        (by cases isFrom <;> rw [morphoPatchedValidJumps v] <;> jump_dest) rd0
+        (by cases isFrom <;> exact morphoJumpdest v rfl rfl) rd0
       have hm1 : MorphoHeap (safeTransferNoCodeMem mem) (ptr + UInt256.ofNat 64) 0 :=
         hm.errorMessage _ _ hf
       have hp := uadd_word_ofNat_toNat ptr 64 (by change _ < 2 ^ 256; omega)

@@ -81,7 +81,7 @@ theorem poolLPFeeTrace {I : ExecutionEnv} {g : Sat256} {s0 : State} {evm : EVM.S
     unfold poolSqrtPriceWord poolSlot0Word
     rw [storageLoad_codeOwner_eq_solcSlotWordAt evm I _ (by rw [hI])]
   have hcheck := poolCheckTrace v (by simp; omega)
-    (by rw [deployedRuntime_jumps]; jump_dest) h
+    (by exact poolManagerJumpdest _ rfl rfl) h
   rw [hword] at hcheck
   unfold poolSetFeeTraceResult
   rcases hcheck with ⟨hz, hr⟩ | ⟨hz, k1, C1, hstore⟩

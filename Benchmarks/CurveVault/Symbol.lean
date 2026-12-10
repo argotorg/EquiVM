@@ -27,7 +27,7 @@ theorem vaultSymbolBodyCore {σ σ₀ A I} {g : UInt256}
     all_goals first | exact hsel | exact selIs_exclusive (by decide +kernel) hsel
   apply vaultGuardedEntry (t := symbolTransition) (pc := UInt256.ofNat 6544)
     hcode hsize hd rfl (by decide +kernel) (by decide +kernel)
-    (by decide +kernel : 4 < UInt256.size) (by decide +kernel) (by native_decide)
+    (by decide +kernel : 4 < UInt256.size) (by decide +kernel) (by exact vaultJumpdest rfl rfl)
     (fun h => False.elim (by omega)) (vaultReachSymbolBody hcode hsz hsize hsel)
   intro hvalue _ k C rdBody
   have hdec : config.externalABI.decodeCalldata? (symbolTransition.params.map Param.name)

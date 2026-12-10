@@ -1,6 +1,7 @@
 import Reasoning.WordArithmetic
 import Reasoning.ABIComposite
 import Benchmarks.Dss.Flipper.Bytecode
+import Benchmarks.Dss.Flipper.Spec
 import Reasoning.ABI
 import Reasoning.Stepping
 import Reasoning.Reach

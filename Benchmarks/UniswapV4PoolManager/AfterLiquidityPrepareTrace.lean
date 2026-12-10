@@ -35,14 +35,14 @@ theorem afterLiquidityPrepareTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
   obtain ⟨aw1, k1, C1, hc1, rd1⟩ := afterLiquidityStartTrace v add (by omega) hfree h
   obtain ⟨aw2, k2, C2, hs2, hc2, rd2⟩ := afterLiquidityEncodeTrace v
     (by simp only [List.length_cons]; omega) hk hp hc hl hu hkb hpb (by omega)
-    (by rw [poolManagerPatchedValidJumps v]; jump_dest) rd1
+    (by exact poolManagerJumpdest v rfl rfl) rd1
   have hp2 : Cₘ aw2 ≤ C2 := by omega
   by_cases hb : AllocationBounds free (afterLiquidityAllocationSize len)
   · have hr := wordBytesCallTailAllocationTrace (ptr := free) (src := src) (len := len)
       (words := liquidityHookHeadWords true I.source key p delta fees) (ret := afterLiquidityAllocationRet add)
       (R := accountWord hook :: UInt256.ofNat 14631 :: UInt256.ofNat 14638 :: delta :: ret :: R) v
       (by simp only [List.length_cons]; omega) (by change free.toNat+99+32*13+len.toNat < UInt256.size; omega)
-      (by cases add <;> rw [poolManagerPatchedValidJumps v] <;> jump_dest) rd2
+      (by cases add <;> exact poolManagerJumpdest v rfl rfl) rd2
     rcases hr with ⟨hbad, _⟩ | ⟨_, aw3, k3, C3, hc3, rd3⟩
     · exact (hbad hb).elim
     · obtain ⟨k4, C4, hc4, rd4⟩ := afterLiquidityInvokeTrace v add

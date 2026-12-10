@@ -54,6 +54,6 @@ theorem burnReadLockX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       (by change R.length + 2 + 5 ≤ 1024; omega) rr, hlocked⟩
   · exact Or.inr ⟨hlocked, uniswapV3Pool_block_9577_taken (immWords := wordsOf (immStore v))
       (by omega) (by rw [hfield]; exact hlocked)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd⟩
+      rd⟩
 
 end Benchmarks.UniswapV3.Pool

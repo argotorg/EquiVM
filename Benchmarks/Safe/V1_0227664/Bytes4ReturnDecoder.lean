@@ -135,7 +135,7 @@ theorem safeBytes4DecoderHead {I g s0 σ k C aw mem rdata} {start ret : UInt256}
     · rw [ulit_toNat' len (by change len < 2 ^ 256; omega)]; exact hl
     · rw [ulit_toNat' len (by change len < 2 ^ 256; omega)]; exact hb
   exact ⟨_, _, safeRuntime_block_11344_taken (by simp; omega)
-    (by rw [word_add_sub_left, hlt]; decide) (by jump_dest) h⟩
+    (by rw [word_add_sub_left, hlt]; decide) h⟩
 
 theorem safeBytes4DecoderShort {I g s0 σ k C aw mem rdata} {start ret : UInt256}
     {len : Nat} {R : List UInt256}
@@ -160,7 +160,7 @@ theorem safeBytes4DecoderValid {I g s0 σ k C aw mem rdata} {start ret word : UI
   obtain ⟨_, _, hd⟩ := safeBytes4DecoderHead h (by omega) hl hb
   have hr := safeRuntime_block_11360_taken (by simp; omega)
     (by rw [hm]; change UInt256.eq word (UInt256.land word bytes4Mask) ≠ ⟨0⟩
-        rw [← hw, uInt256_eq_self]; decide) (by jump_dest) hd
+        rw [← hw, uInt256_eq_self]; decide) hd
   have he := safeRuntime_block_6705 (by omega) hret hr
   exact ⟨_, _, _, by simpa only [safeRuntime_block_6705_stack,
     safeRuntime_block_11360_taken_stack, hm] using he⟩

@@ -69,7 +69,7 @@ theorem catBiteReachPostIlksAw {σ σ₀ A I} {g : UInt256}
       catBiteIlksEncode_eq (biteIlkWord I) (biteIlkBytes I) solcFreePtrMem_size hbytes
   obtain ⟨gasWord, _, _, rd1248⟩ := RD.solcExtcodesizeGuardOkGas (pc := ⟨1233⟩) (okPc := ⟨1245⟩)
     rd1233 hcodeSize (by native_decide) (by native_decide) (by native_decide) (by native_decide)
-    (by native_decide) (by native_decide) (by native_decide) (by native_decide)
+    (by native_decide) (by native_decide) (by jump_dest) (by native_decide)
     (by native_decide) (by native_decide) (by simp)
   obtain ⟨σ', z, o', A_in, callGas, k', C', hΘpack, rd1249, hosz⟩ :=
     RD.solcStaticcall rd1248 (by native_decide) hdepth (by simp)
@@ -178,7 +178,7 @@ theorem catBiteReachPostUrnsAw {σ σ₀ A I} {g : UInt256}
   obtain ⟨gasWord, _, _, rd1398⟩ :=
     RD.solcExtcodesizeGuardOkGas (pc := ⟨1383⟩) (okPc := ⟨1395⟩) rd1383 hcodeSize
       (by native_decide) (by native_decide) (by native_decide) (by native_decide)
-      (by native_decide) (by native_decide) (by native_decide) (by native_decide)
+      (by native_decide) (by native_decide) (by jump_dest) (by native_decide)
       (by native_decide) (by native_decide) (by simp only [List.length_cons, List.length_nil]; omega)
   obtain ⟨σ'', z, o', A_in, callGas, k', C', hΘpack, rd1399, hosz'⟩ :=
     RD.solcStaticcall rd1398 (by native_decide) hdepth
@@ -399,7 +399,7 @@ theorem catBiteReachSeg6Aw {σ σ₀ A I} {g : UInt256}
   have rd1704 := rd1703.swap2 (by native_decide) (by evm_ov)
   have rd1707 := rd1704.push2 ⟨3762⟩ (by native_decide) (by evm_ov)
   have rd3762 := rd1707.jump (by native_decide) (by jump_dest) (by evm_ov)
-  exact RD.catBiteCheckedSub rd3762 hle (by native_decide) (by evm_ov)
+  exact RD.catBiteCheckedSub rd3762 hle (by jump_dest) (by evm_ov)
 
 /-! ## Local copies of the `catBiteAwStep` active-words machinery (private in the frozen `BiteTrace`)
 

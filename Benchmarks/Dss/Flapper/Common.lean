@@ -1,6 +1,7 @@
 import Reasoning.PackedStorage
 import Reasoning.SolcRoutines
 import Benchmarks.Dss.Flapper.Bytecode
+import Benchmarks.Dss.Flapper.Spec
 import Reasoning.ABI
 import Reasoning.Stepping
 import Reasoning.Reach

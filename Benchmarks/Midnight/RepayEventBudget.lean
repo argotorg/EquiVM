@@ -45,7 +45,7 @@ theorem midnightRepayEvent_budget {budgetRoot : UInt256} {I : ExecutionEnv} {g :
       midnightBlocks.midnight_block_10034_fallthrough_stack] using rd1⟩
   · have rd1 := midnightBlocks.midnight_block_10034_taken
       (by simp only [List.length_cons]; omega) hperm
-      (by simp only [repayHasCallback, hz, if_false]; decide) (by jump_dest) rd
+      (by simp only [repayHasCallback, hz, if_false]; decide) rd
     have hb1 := transferBudgetAt (root := budgetRoot) (credit := credit) rd1 (by
       unfold midnightBlocks.midnight_block_10034_taken_memory
       transfer_budget hb)

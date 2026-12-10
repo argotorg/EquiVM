@@ -46,9 +46,9 @@ theorem beforeInitializeEncodeTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
   have haw1 := poolKeyPrefixActiveWords_le haw hs (by omega : keyPtr.toNat ≤ 1024)
   obtain ⟨k2, C2, rd2⟩ := RD.pack (poolManagerBlocks.poolManager_block_4982
     (by simp only [List.length_cons]; omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1)
+    (by exact poolManagerJumpdest v rfl rfl) rd1)
   obtain ⟨k3, C3, rd3⟩ := RD.pack (poolManagerBlocks.poolManager_block_4986
-    (by omega) (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd2)
+    (by omega) rd2)
   have h68 := uadd_word_ofNat_toNat free 68 (by omega : free.toNat+68 < UInt256.size)
   have h196 : ((free+⟨68⟩)+⟨128⟩).toNat = free.toNat+196 := by
     change ((free+UInt256.ofNat 68)+UInt256.ofNat 128).toNat = _
@@ -67,13 +67,13 @@ theorem beforeInitializeEncodeTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     rfl
   simp only [poolManagerBlocks.poolManager_block_4986_stack, hobj] at rd3
   obtain ⟨k4, C4, rd4⟩ := allocateTraceWords v (by simp only [List.length_cons]; omega) hf
-    (by rw [poolManagerPatchedValidJumps v]; jump_dest) rd3
+    (by exact poolManagerJumpdest v rfl rfl) rd3
   have hend : allocationEnd free (UInt256.ofNat 260) = free+⟨288⟩ := by
     unfold allocationEnd
     congr 1
   rw [hend] at rd4
   have rd5 := poolManagerBlocks.poolManager_block_4778 (by simp only [List.length_cons]; omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd4
+    rd4
   refine ⟨_, _, _, ?_, rd5⟩
   clear * - haw1 hs
   iterate 4 apply memoryWords_le

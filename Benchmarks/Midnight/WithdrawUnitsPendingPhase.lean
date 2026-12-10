@@ -52,7 +52,7 @@ theorem midnightWithdrawUnitsPending {I : ExecutionEnv} {g : Sat256} {s0 evm : S
   rcases hcases with ⟨hc, rd1⟩ | ⟨hc, rd1⟩
   · simp only [List.cons_append, List.nil_append] at rd1
     have rd2 := midnightBlocks.midnight_block_3971
-      (by simp only [List.length_cons]; omega) (by jump_dest) rd1
+      (by simp only [List.length_cons]; omega) rd1
     simp only [midnightBlocks.midnight_block_3971_stack, uint128Mask_computed] at rd2
     refine Or.inr ⟨frame, evm, ⟨0⟩, _, _, _, hs, hf, by decide, hz, ?_, ?_, rd2⟩
     · apply withdrawUnitsPendingZero hf hcanon
@@ -91,10 +91,9 @@ theorem midnightWithdrawUnitsPending {I : ExecutionEnv} {g : Sat256} {s0 evm : S
           (UInt256.sub (positionFieldWord evm id user 1) decrease)) _ _ at rd2
       rw [← ha] at rd2
       simp only [List.cons_append, List.nil_append] at rd2
-      have rd3 := midnightBlocks.midnight_block_4248 (by omega) (by jump_dest) rd2
+      have rd3 := midnightBlocks.midnight_block_4248 (by omega) rd2
       have rd4 := midnightBlocks.midnight_block_3971
-        (by simp only [List.length_cons]; omega)
-        (by jump_dest) rd3
+        (by simp only [List.length_cons]; omega) rd3
       simp only [midnightBlocks.midnight_block_3971_stack, uint128Mask_computed] at rd4
       refine Or.inr ⟨frame2, evm2, decrease, _, _, _, hs2, hf2, hsafe.2.1,
         wordLocal_get .., ?_, ?_, rd4⟩

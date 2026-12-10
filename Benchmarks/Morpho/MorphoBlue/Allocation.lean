@@ -61,7 +61,7 @@ theorem morphoAllocDynamicOverflow {v : MorphoImmutables} {ee : ExecutionEnv} {g
   have rd1 := morphoBlocks.morpho_block_11535_taken
     (immWords := wordsOf (immStore v)) (by simp only [List.length_cons]; omega)
     (by rw [returnReserveSize_solc]; exact hcond)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   exact morphoBlocks.morpho_block_6709 (immWords := wordsOf (immStore v))
     (by change R.length + 2 + 2 ≤ 1024; omega) rd1
 

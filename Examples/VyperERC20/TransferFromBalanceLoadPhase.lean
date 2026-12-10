@@ -134,7 +134,7 @@ theorem erc20TransferFromX_insufficientBalance {σ σ₀ A I} {g : Sat256}
       intro hzero
       have hone : (⟨1⟩ : UInt256) ≠ ⟨0⟩ := by decide
       exact hone (by simpa [hbalanceGuardRaw] using hzero))
-      (by vyper_erc20_transferFrom_decode)]
+      (by jump_dest)]
   exact vyperRuntimeRevert801 (σ := σ) (σ₀ := σ₀)
     (A := A) (I := I) (g := g) rd801 rfl (by
       simp only [List.length_cons, List.length_nil]

@@ -30,7 +30,7 @@ theorem morphoDecodeCalldataBytes {v : MorphoImmutables} {ee : ExecutionEnv} {g 
   have hbad (hc : UInt256.isZero (UInt256.slt (start + UInt256.ofNat 31)
       (UInt256.ofNat ee.calldata.size)) ≠ UInt256.ofNat 0) : RDrev fork (deployedRuntime v) g s0 := by
     have rd := morphoBlocks.morpho_block_11752_taken (immWords := wordsOf (immStore v))
-      (by omega) hc (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+      (by omega) hc h
     exact morphoBlocks.morpho_block_712 (immWords := wordsOf (immStore v))
       (by change R.length + 3 + 2 ≤ 1024; omega) rd
   by_cases hh : ee.calldata.size < 2 ^ 255
@@ -53,7 +53,7 @@ theorem morphoDecodeCalldataBytes {v : MorphoImmutables} {ee : ExecutionEnv} {g 
       (by omega) (by
         change UInt256.gt len (UInt256.ofNat solcMaxU64) ≠ UInt256.ofNat 0
         rw [ugt_one (by change solcMaxU64 < len.toNat; omega)]; decide)
-      (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd0
+      rd0
     exact .inl ⟨fun hb => hn hb.2.2.1,
       morphoBlocks.morpho_block_712 (immWords := wordsOf (immStore v))
         (by change R.length + 4 + 2 ≤ 1024; omega) rd⟩
@@ -69,7 +69,7 @@ theorem morphoDecodeCalldataBytes {v : MorphoImmutables} {ee : ExecutionEnv} {g 
   swap
   · have rd := morphoBlocks.morpho_block_11783_taken (immWords := wordsOf (immStore v))
       (by omega) (by rw [ugt_one (by rw [hend, UInt256.toNat_ofNat_of_lt hsize]; omega)]; decide)
-      (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     exact .inl ⟨fun hb => hp hb.2.2.2,
       morphoBlocks.morpho_block_712 (immWords := wordsOf (immStore v))
         (by change R.length + 3 + 2 ≤ 1024; omega) rd⟩

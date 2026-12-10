@@ -100,7 +100,7 @@ theorem vyperVaultCollectFeesBody {σ σ₀ A I} {g : UInt256} (imms : Store) (h
   by_cases hwv : I.weiValue = ⟨0⟩
   swap
   · have rd1 := vyperVaultBlocks.vyperVault_block_473_taken (by simp) (fun h => hwv h)
-      (by apply D_J_contains_append_left; jump_dest) rd
+      rd
     have rd2 := vyperVaultBlocks.vyperVault_block_1403 (by simp) rd1
     exact RDrev.reEquivOfDispatch hcode' hd
       (fun _ => by rw [collectFeesBody_eq]; exact bodyReverts_nonPayable (by simpa [initState] using hwv)) rd2
@@ -120,7 +120,7 @@ theorem vyperVaultCollectFeesBody {σ σ₀ A I} {g : UInt256} (imms : Store) (h
       .ok (uint256Value (UInt256.ofNat 2)) := evalExpr_intLit_word _ 2 (by decide)
   by_cases hlock : solcSlotWordAt ⟨0⟩ σ I = UInt256.ofNat 2
   · obtain ⟨_, _, rd2⟩ := vyperVaultBlocks.vyperVault_block_478_taken (by simp)
-      (by rw [slotWord_eq, hlock, u256_eq_refl]; decide) (by apply D_J_contains_append_left; jump_dest) rd1
+      (by rw [slotWord_eq, hlock, u256_eq_refl]; decide) rd1
     have rd3 := vyperVaultBlocks.vyperVault_block_1403 (by simp) rd2
     refine RDrev.reEquivExecutionRevert hcode' rd3 hd hdec ?_
     rw [collectFeesBody_eq]
@@ -188,7 +188,7 @@ theorem vyperVaultCollectFeesBody {σ σ₀ A I} {g : UInt256} (imms : Store) (h
   rw [decide_eq_true hown] at hcaller
   obtain ⟨_, _, rd3⟩ := vyperVaultBlocks.vyperVault_block_487_taken (immWords := wordsOf imms) (by simp) hperm
     (by rw [wordsOf_OWNER hget]; exact isZero_xor_ne_zero_of_eq (by rw [hown]; rfl))
-    (by apply D_J_contains_append_left; jump_dest) rd2
+    (Bytecode.jumpdest_code _ rfl rfl) rd2
   simp only [vyperVaultBlocks.vyperVault_block_487_taken_memory, show (⟨0⟩ : UInt256).toNat = 0 from rfl] at rd3
   rw [wordsOf_OWNER hget] at rd3
   -- pc 628: read and zero `feesCollected`, set up the call
@@ -242,7 +242,7 @@ theorem vyperVaultCollectFeesBody {σ σ₀ A I} {g : UInt256} (imms : Store) (h
   cases z with
   | false =>
     have rd7 := vyperVaultBlocks.vyperVault_block_657_taken (by simp) (by decide)
-      (by apply D_J_contains_append_left; jump_dest) rd6
+      rd6
     have rd8 := vyperVaultBlocks.vyperVault_block_1403 (by simp [vyperVaultBlocks.vyperVault_block_657_taken_stack]) rd7
     refine RDrev.reEquivExecutionRevert hcode' rd8 hd hdec ?_
     rw [collectFeesBody_eq]

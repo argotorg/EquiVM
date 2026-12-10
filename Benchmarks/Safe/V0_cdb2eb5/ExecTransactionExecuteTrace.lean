@@ -75,7 +75,7 @@ theorem safeExecTransactionExecute (p : ExecTransactionInput) (evm : EVM.State)
   have ht : AccountAddress.ofUInt256 (UInt256.ofNat p.tx.target.val) = p.tx.target :=
     AccountAddress.ofUInt256_ofNat p.tx.target
   rcases safeExecuteTrace evm p.tx.payload h₂ hee hacc hworld hslice (by omega)
-    (by simp [execGuardSaved]; omega) (by jump_dest) with
+    (by simp [execGuardSaved]; omega) (by exact safeJumpdest rfl rfl) with
     ⟨hr, hbody⟩ | ⟨evm', σ', z, out, aw', k', C', hbody, he', ha', hw', h₃, hout⟩
   · rw [ht] at hbody
     have hs := safeExecExecuteCall p evm (execExecuteFrame_locals hl before gasLeft) hgas hbody

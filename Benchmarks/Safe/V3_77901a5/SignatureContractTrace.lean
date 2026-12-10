@@ -43,8 +43,8 @@ theorem safeSignatureContractTrace (p : SignatureInput) (evm : EVM.State)
   have hmul : (UInt256.mul p.required (UInt256.ofNat 65)).toNat = p.requiredBytes := by
     rw [u256_mul_toNat]
     exact Nat.mod_eq_of_lt hfit
-  have h₁ := safeRuntime_block_2052 (by simp; omega) (by jump_dest) h
-  obtain ⟨_, _, h₂⟩ := safeMulTrace h₁ hfit (by simp; omega) (by jump_dest)
+  have h₁ := safeRuntime_block_2052 (by simp; omega) h
+  obtain ⟨_, _, h₂⟩ := safeMulTrace h₁ hfit (by simp; omega) (by exact safeJumpdest rfl rfl)
   by_cases hb : p.requiredBytes ≤ s.toNat
   swap
   · have hlt : UInt256.lt s (UInt256.mul p.required (UInt256.ofNat 65)) = ⟨1⟩ :=
@@ -53,21 +53,21 @@ theorem safeSignatureContractTrace (p : SignatureInput) (evm : EVM.State)
       (by rw [hlt]; decide) h₂
     have h₄ := safeRuntime_block_2075 (by
       simp only [safeRuntime_block_2067_fallthrough_stack, List.length_cons]; omega)
-      (by jump_dest) h₃
+      h₃
     exact .inl ⟨safeRuntime_block_6898 (by
       simp only [safeRuntime_block_2075_stack, safeRuntime_block_2067_fallthrough_stack,
         List.length_cons]; omega) h₄, signatureContractSourceRejected hc hr hs ho hb⟩
   have hlt : UInt256.lt s (UInt256.mul p.required (UInt256.ofNat 65)) = ⟨0⟩ :=
     ult_zero (by rw [hmul]; exact hb)
   have h₃ := safeRuntime_block_2067_taken (by simp; omega)
-    (by rw [hlt]; decide) (by jump_dest) h₂
-  have h₄ := safeRuntime_block_2091 (by simp; omega) (by jump_dest) h₃
+    (by rw [hlt]; decide) h₂
+  have h₄ := safeRuntime_block_2091 (by simp; omega) h₃
   obtain ⟨hrev, hbody⟩ | ⟨evm', σ', mem', ptr', aw', out, k', C', hbody, he, hac, hw,
       h₅, hm', hf', hz', hpl, hph, hms, hpres⟩ :=
     safeCheckContractTrace (signatureContractInput p r s) evm h₄ hee hacc hworld rfl
-      hm hf hz hsrc ha hp hn (by simp; omega) (by jump_dest)
+      hm hf hz hsrc ha hp hn (by simp; omega) (by exact safeJumpdest rfl rfl)
   · exact .inl ⟨hrev, signatureContractSource hc hr hs ho hb hbody⟩
-  have h₆ := safeRuntime_block_2103 (by simp; omega) (by jump_dest) h₅
+  have h₆ := safeRuntime_block_2103 (by simp; omega) h₅
   exact .inr ⟨evm', σ', mem', ptr', aw', out, _, _,
     signatureContractSource hc hr hs ho hb hbody, he, hac, hw,
     h₆, hm', hf', hz', hpl, hph, hms, hpres⟩

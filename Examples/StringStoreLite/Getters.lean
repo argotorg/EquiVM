@@ -3,6 +3,8 @@ import Reasoning.ABIViews
 import Reasoning.Stepping
 import Reasoning.WordArithmetic
 import Examples.StringStoreLite.Bytecode
+import Examples.StringStoreLite.Selectors
+import Examples.StringStoreLite.Initcode
 import Reasoning.ABI
 import Reasoning.Dispatch
 import Reasoning.EVMWord

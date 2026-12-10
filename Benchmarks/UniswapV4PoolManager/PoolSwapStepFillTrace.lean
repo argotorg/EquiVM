@@ -45,7 +45,7 @@ theorem poolSwapStepFillTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
     cases zeroForOne
     · have rd := poolManagerBlocks.poolManager_block_19090_taken
         (by change R.length+2+13 ≤ 1024; omega) (by decide)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+        h
       rw [he] at rd
       refine ⟨_, _, by omega, ?_, rd⟩
       dsimp only [poolSwapStepZeroAW, memExpansionCost]
@@ -68,7 +68,7 @@ theorem poolSwapStepFillTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
           (fun ac => ac.storage.getD (poolSlot id+UInt256.ofNat 2) ⟨0⟩)) = poolFeeGrowthWord evm id true :=
         (storageLoad_codeOwner_eq_solcSlotWordAt evm I (poolSlot id+UInt256.ofNat 2) (by rw [hI])).symm
       obtain ⟨k', C', rd⟩ := poolManagerBlocks.poolManager_block_21940
-        (by change R.length+1+13 ≤ 1024; omega) (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) hin
+        (by change R.length+1+13 ≤ 1024; omega) hin
       simp only [poolManagerBlocks.poolManager_block_21940_stack, hg] at rd
       exact ⟨k', C', rd⟩
     · have hg : (evm.accountMap.get? I.codeOwner |>.option (⟨0⟩ : UInt256)

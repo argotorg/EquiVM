@@ -76,13 +76,13 @@ theorem registryTransfer_ownershipBody {σ σ₀ A I} {g : UInt256} (hwf : stora
       (selIs_exclusive (by native_decide) hsel) (selIs_exclusive (by native_decide) hsel)
       (selIs_exclusive (by native_decide) hsel) (selIs_exclusive (by native_decide) hsel) hsel
   by_cases hshort : I.calldata.size < 36
-  · have rd1 := registryBlocks.registry_block_36_taken (by simp) (guard_short hsize hshort) (by jump_dest) rd
+  · have rd1 := registryBlocks.registry_block_36_taken (by simp) (guard_short hsize hshort) rd
     have rd2 := registryBlocks.registry_block_1661 (by simp) rd1
     exact RDrev.reEquivDecodingFailed hcode rd2 hd (toDecode_short hsz hshort)
   have hsz36 : 36 ≤ I.calldata.size := by omega
   by_cases hwv : I.weiValue = ⟨0⟩
   swap
-  · have rd1 := registryBlocks.registry_block_36_taken (by simp) (guard_wv hwv) (by jump_dest) rd
+  · have rd1 := registryBlocks.registry_block_36_taken (by simp) (guard_wv hwv) rd
     have rd2 := registryBlocks.registry_block_1661 (by simp) rd1
     exact RDrev.reEquivOfDispatch hcode hd
       (fun _ => by rw [transfer_ownershipBody_eq]; exact bodyReverts_nonPayable (by simpa [initState] using hwv)) rd2
@@ -90,12 +90,12 @@ theorem registryTransfer_ownershipBody {σ σ₀ A I} {g : UInt256} (hwf : stora
   by_cases hcanon : (argWord I).toNat < EVM.addressModulus
   swap
   · have rd2 := registryBlocks.registry_block_46_taken (by simp)
-      (by intro h; exact hcanon (u256_lt_addressModulus_of_shiftRight160_zero _ h)) (by jump_dest) rd1
+      (by intro h; exact hcanon (u256_lt_addressModulus_of_shiftRight160_zero _ h)) rd1
     have rd3 := registryBlocks.registry_block_1661 (by simp [registryBlocks.registry_block_46_taken_stack]) rd2
     exact RDrev.reEquivDecodingFailed hcode rd3 hd (toDecode_noncanon hsz36 hcanon)
   have rd2 := registryBlocks.registry_block_46_fallthrough (by simp) (u256_shiftRight160_zero_of_lt _ hcanon) rd1
   simp only [registryBlocks.registry_block_46_fallthrough_stack] at rd2
-  have rd3 := registryBlocks.registry_block_57 (by simp) (by jump_dest) rd2
+  have rd3 := registryBlocks.registry_block_57 (by simp) rd2
   simp only [registryBlocks.registry_block_57_stack, registryBlocks.registry_block_57_memory,
     ulit_toNat' 256 (by decide)] at rd3
   have hdec := toDecode_ok (I := I) hsz36 hcanon
@@ -121,8 +121,8 @@ theorem registryTransfer_ownershipBody {σ σ₀ A I} {g : UInt256} (hwf : stora
         (ExecFuncBody.execBlockRevert (ExecBlock.consRevert (ExecStmt.requireFalse
           (by rw [howner, decide_eq_false hown])))))))
   obtain ⟨_, _, rd4⟩ := registryBlocks.registry_block_1537_taken (by simp)
-    (by rw [slotWord_eq]; exact isZero_xor_ne_zero_of_eq hown) (by jump_dest) rd3
-  have rd5 := registryBlocks.registry_block_1659 (by simp) (by jump_dest) rd4
+    (by rw [slotWord_eq]; exact isZero_xor_ne_zero_of_eq hown) rd3
+  have rd5 := registryBlocks.registry_block_1659 (by simp) (by exact Bytecode.jumpdest_code rfl rfl) rd4
   simp only [registryBlocks.registry_block_1659_stack] at rd5
   have hcheck : ExecStmt fork config (frame (toStore I)) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
       (.internalCall "ownable__check_owner" [] "__c0")
@@ -159,7 +159,7 @@ theorem registryTransfer_ownershipBody {σ σ₀ A I} {g : UInt256} (hwf : stora
           show evalExpr? config (frame (toL1 I)) _ _ = _
           rw [hne0, decide_eq_true (hzero_iff.mpr hzero)]; rfl)))))
   have rd6 := registryBlocks.registry_block_68_taken (by simp) (by rw [memLoad256_mem57]; exact fun h => hzero h)
-    (by jump_dest) rd5
+    rd5
   have hne0' : evalExpr? config (frame (toL1 I)) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
       (.binary .ne (.var "new_owner") (.cast (.intLit 0) (.elem .address))) = .ok (.bool true) := by
     rw [hne0, decide_eq_false (fun h => hzero (hzero_iff.mp h))]; rfl

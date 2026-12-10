@@ -23,7 +23,7 @@ theorem cometConstructorDecodeAddresses {σ σ₀ A I} {g : Sat256} {c : Constru
       UInt256.ofNat (constructorRecordBase c)]
       (constructorScalarMemory c 4) aw' ByteArray.empty σ k' C' := by
   have s0 := cometWithExtendedAssetListCreation_block_99 (by change 7 ≤ 1024; decide)
-    (by native_decide) h
+    h
   change RD fork (cometWithExtendedAssetListCreationBytecode ++ c.encodedArgs.toByteArray) I g
     (initState σ σ₀ g A I)
     ⟨2747⟩ [UInt256.ofNat 960, ⟨112⟩, ⟨928⟩, ⟨32⟩, constructorArgumentSizeWord c,
@@ -33,9 +33,9 @@ theorem cometConstructorDecodeAddresses {σ σ₀ A I} {g : Sat256} {c : Constru
     (constructorScalarMemory_loadScalar c 0 0 (by decide) hsize)
     (show (constructorRecordWord c 0).toNat < 2^160 from
       constructorAddressScalar_canonical c.governor)
-    (by native_decide) s0
+    (by exact cometCreationJumpdest rfl rfl) s0
   have s1 := cometWithExtendedAssetListCreation_block_112 (by change 8 ≤ 1024; decide)
-    (by native_decide) r0
+    r0
   have hm1 : cometWithExtendedAssetListCreation_block_112_memory
       (mem := constructorScalarMemory c 0) (x0 := constructorRecordWord c 0)
       (x4 := UInt256.ofNat (constructorRecordBase c)) = constructorScalarMemory c 1 := by
@@ -52,9 +52,9 @@ theorem cometConstructorDecodeAddresses {σ σ₀ A I} {g : Sat256} {c : Constru
     (constructorScalarMemory_loadScalar c 1 1 (by decide) hsize)
     (show (constructorRecordWord c 1).toNat < 2^160 from
       constructorAddressScalar_canonical c.pauseGuardian)
-    (by native_decide) s1
+    (by exact cometCreationJumpdest rfl rfl) s1
   have s2 := cometWithExtendedAssetListCreation_block_130 (by change 8 ≤ 1024; decide)
-    (by native_decide) r1
+    r1
   have hm2 : cometWithExtendedAssetListCreation_block_130_memory
       (mem := constructorScalarMemory c 1) (x0 := constructorRecordWord c 1)
       (x4 := UInt256.ofNat (constructorRecordBase c)) = constructorScalarMemory c 2 := by
@@ -71,9 +71,9 @@ theorem cometConstructorDecodeAddresses {σ σ₀ A I} {g : Sat256} {c : Constru
     (constructorScalarMemory_loadScalar c 2 2 (by decide) hsize)
     (show (constructorRecordWord c 2).toNat < 2^160 from
       constructorAddressScalar_canonical c.baseToken)
-    (by native_decide) s2
+    (by exact cometCreationJumpdest rfl rfl) s2
   have s3 := cometWithExtendedAssetListCreation_block_151 (by change 8 ≤ 1024; decide)
-    (by native_decide) r2
+    r2
   have hm3 : cometWithExtendedAssetListCreation_block_151_memory
       (mem := constructorScalarMemory c 2) (x0 := constructorRecordWord c 2)
       (x4 := UInt256.ofNat (constructorRecordBase c)) = constructorScalarMemory c 3 := by
@@ -90,9 +90,9 @@ theorem cometConstructorDecodeAddresses {σ σ₀ A I} {g : Sat256} {c : Constru
     (constructorScalarMemory_loadScalar c 3 3 (by decide) hsize)
     (show (constructorRecordWord c 3).toNat < 2^160 from
       constructorAddressScalar_canonical c.baseTokenPriceFeed)
-    (by native_decide) s3
+    (by exact cometCreationJumpdest rfl rfl) s3
   have s4 := cometWithExtendedAssetListCreation_block_172 (by change 8 ≤ 1024; decide)
-    (by native_decide) r3
+    r3
   have hm4 : cometWithExtendedAssetListCreation_block_172_memory
       (mem := constructorScalarMemory c 3) (x0 := constructorRecordWord c 3)
       (x4 := UInt256.ofNat (constructorRecordBase c)) = constructorScalarMemory c 4 := by
@@ -109,7 +109,7 @@ theorem cometConstructorDecodeAddresses {σ σ₀ A I} {g : Sat256} {c : Constru
     (constructorScalarMemory_loadScalar c 4 4 (by decide) hsize)
     (show (constructorRecordWord c 4).toNat < 2^160 from
       constructorAddressScalar_canonical c.extensionDelegate)
-    (by native_decide) s4
+    (by exact cometCreationJumpdest rfl rfl) s4
   exact ⟨_, _, _, r4⟩
 
 end Benchmarks.CompoundIII.Comet

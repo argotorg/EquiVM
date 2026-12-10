@@ -1,49 +1,70 @@
-import Examples.Pow.Spec
-import Stele.Semantics
-import Ethereum.Semantics
-import Reasoning.JumpDest
+import Reasoning.Disassembly.Facts
 
-/-! # Pow — deployed runtime bytecode, selector, and jump destinations. -/
+/-! `Pow`'s runtime bytecode and its disassembly, see `Reasoning/Disassembly/Facts.lean`. The
+bytes are those of `runtime.hex`.
 
-open Stele Ethereum Ethereum.EVM
+Notes from the previous, hand-written `Bytecode.lean`:
 
-def powBytecode : ByteArray :=
-  ⟨#[96, 128, 96, 64, 82, 52, 128, 21, 97, 0, 15, 87, 95, 95, 253, 91, 80, 96, 4, 54, 16, 97, 0, 41,
-    87, 95, 53, 96, 224, 28, 128, 99, 68, 43, 127, 251, 20, 97, 0, 45, 87, 91, 95, 95, 253, 91, 97,
-    0, 71, 96, 4, 128, 54, 3, 129, 1, 144, 97, 0, 66, 145, 144, 97, 0, 207, 86, 91, 97, 0, 93, 86,
-    91, 96, 64, 81, 97, 0, 84, 145, 144, 97, 1, 9, 86, 91, 96, 64, 81, 128, 145, 3, 144, 243, 91,
-    95, 97, 1, 0, 130, 16, 97, 0, 107, 87, 95, 95, 253, 91, 95, 96, 1, 144, 80, 95, 95, 144, 80, 91,
-    131, 129, 16, 21, 97, 0, 142, 87, 96, 2, 130, 2, 145, 80, 96, 1, 129, 1, 144, 80, 97, 0, 117,
-    86, 91, 129, 146, 80, 80, 80, 145, 144, 80, 86, 91, 95, 95, 253, 91, 95, 129, 144, 80, 145, 144,
-    80, 86, 91, 97, 0, 174, 129, 97, 0, 156, 86, 91, 129, 20, 97, 0, 184, 87, 95, 95, 253, 91, 80,
-    86, 91, 95, 129, 53, 144, 80, 97, 0, 201, 129, 97, 0, 165, 86, 91, 146, 145, 80, 80, 86, 91, 95,
-    96, 32, 130, 132, 3, 18, 21, 97, 0, 228, 87, 97, 0, 227, 97, 0, 152, 86, 91, 91, 95, 97, 0, 241,
-    132, 130, 133, 1, 97, 0, 187, 86, 91, 145, 80, 80, 146, 145, 80, 80, 86, 91, 97, 1, 3, 129, 97,
-    0, 156, 86, 91, 130, 82, 80, 80, 86, 91, 95, 96, 32, 130, 1, 144, 80, 97, 1, 28, 95, 131, 1,
-    132, 97, 0, 250, 86, 91, 146, 145, 80, 80, 86]⟩
+# Pow — deployed runtime bytecode, selector, and jump destinations. -/
 
-/-- Minimal empty-constructor initcode that copies and returns `powBytecode`. -/
-def powInitcode : ByteArray :=
-  ⟨#[0x61, 0x01, 0x22, 0x60, 0x0c, 0x5f, 0x39, 0x61, 0x01, 0x22, 0x5f, 0xf3]⟩
-    ++ powBytecode
+set_option maxRecDepth 100000 in
+/-- The runtime bytecode. -/
+def powBytecode : ByteArray := ⟨#[
+  0x60, 0x80, 0x60, 0x40, 0x52, 0x34, 0x80, 0x15, 0x61, 0x00, 0x0f, 0x57, 0x5f, 0x5f, 0xfd, 0x5b,
+  0x50, 0x60, 0x04, 0x36, 0x10, 0x61, 0x00, 0x29, 0x57, 0x5f, 0x35, 0x60, 0xe0, 0x1c, 0x80, 0x63,
+  0x44, 0x2b, 0x7f, 0xfb, 0x14, 0x61, 0x00, 0x2d, 0x57, 0x5b, 0x5f, 0x5f, 0xfd, 0x5b, 0x61, 0x00,
+  0x47, 0x60, 0x04, 0x80, 0x36, 0x03, 0x81, 0x01, 0x90, 0x61, 0x00, 0x42, 0x91, 0x90, 0x61, 0x00,
+  0xcf, 0x56, 0x5b, 0x61, 0x00, 0x5d, 0x56, 0x5b, 0x60, 0x40, 0x51, 0x61, 0x00, 0x54, 0x91, 0x90,
+  0x61, 0x01, 0x09, 0x56, 0x5b, 0x60, 0x40, 0x51, 0x80, 0x91, 0x03, 0x90, 0xf3, 0x5b, 0x5f, 0x61,
+  0x01, 0x00, 0x82, 0x10, 0x61, 0x00, 0x6b, 0x57, 0x5f, 0x5f, 0xfd, 0x5b, 0x5f, 0x60, 0x01, 0x90,
+  0x50, 0x5f, 0x5f, 0x90, 0x50, 0x5b, 0x83, 0x81, 0x10, 0x15, 0x61, 0x00, 0x8e, 0x57, 0x60, 0x02,
+  0x82, 0x02, 0x91, 0x50, 0x60, 0x01, 0x81, 0x01, 0x90, 0x50, 0x61, 0x00, 0x75, 0x56, 0x5b, 0x81,
+  0x92, 0x50, 0x50, 0x50, 0x91, 0x90, 0x50, 0x56, 0x5b, 0x5f, 0x5f, 0xfd, 0x5b, 0x5f, 0x81, 0x90,
+  0x50, 0x91, 0x90, 0x50, 0x56, 0x5b, 0x61, 0x00, 0xae, 0x81, 0x61, 0x00, 0x9c, 0x56, 0x5b, 0x81,
+  0x14, 0x61, 0x00, 0xb8, 0x57, 0x5f, 0x5f, 0xfd, 0x5b, 0x50, 0x56, 0x5b, 0x5f, 0x81, 0x35, 0x90,
+  0x50, 0x61, 0x00, 0xc9, 0x81, 0x61, 0x00, 0xa5, 0x56, 0x5b, 0x92, 0x91, 0x50, 0x50, 0x56, 0x5b,
+  0x5f, 0x60, 0x20, 0x82, 0x84, 0x03, 0x12, 0x15, 0x61, 0x00, 0xe4, 0x57, 0x61, 0x00, 0xe3, 0x61,
+  0x00, 0x98, 0x56, 0x5b, 0x5b, 0x5f, 0x61, 0x00, 0xf1, 0x84, 0x82, 0x85, 0x01, 0x61, 0x00, 0xbb,
+  0x56, 0x5b, 0x91, 0x50, 0x50, 0x92, 0x91, 0x50, 0x50, 0x56, 0x5b, 0x61, 0x01, 0x03, 0x81, 0x61,
+  0x00, 0x9c, 0x56, 0x5b, 0x82, 0x52, 0x50, 0x50, 0x56, 0x5b, 0x5f, 0x60, 0x20, 0x82, 0x01, 0x90,
+  0x50, 0x61, 0x01, 0x1c, 0x5f, 0x83, 0x01, 0x84, 0x61, 0x00, 0xfa, 0x56, 0x5b, 0x92, 0x91, 0x50,
+  0x50, 0x56]⟩
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 1000000 in
-/-- `keccak("pow2(uint256)")[0:4] = 0x442b7ffb`. -/
-theorem powSelectorBytes :
-    (KEC (String.toByteArray (Stele.transitionSigStr Pow.powTransition))).extract 0 4
-      = ⟨#[0x44, 0x2b, 0x7f, 0xfb]⟩ := by
-  have hsig : Stele.transitionSigStr Pow.powTransition = "pow2(uint256)" := by
-    simp [Stele.transitionSigStr, ABI.printSignature, transitionSignature,
-      Pow.powTransition, Pow.uint256, ABI.abiToSigStr, ABI.elemToSigStr,
-      ABI.intTypeToSigStr, show Nat.repr 256 = "256" by decide +kernel]
-    decide +kernel
-  rw [hsig]
-  decide +kernel
+namespace Examples.Pow.Bytecode
 
-/-- The `JUMPDEST` set of `powBytecode` (confirmed by `#eval`; `D_J_aux` is `partial`). -/
-@[valid_jumps] theorem powValidJumps :
-    Ethereum.EVM.D_J powBytecode 0
-      = #[⟨15⟩, ⟨41⟩, ⟨45⟩, ⟨66⟩, ⟨71⟩, ⟨84⟩, ⟨93⟩, ⟨107⟩, ⟨117⟩, ⟨142⟩, ⟨152⟩, ⟨156⟩, ⟨165⟩,
-          ⟨174⟩, ⟨184⟩, ⟨187⟩, ⟨201⟩, ⟨207⟩, ⟨227⟩, ⟨228⟩, ⟨241⟩, ⟨250⟩, ⟨259⟩, ⟨265⟩, ⟨284⟩]
-  := by native_decide
+open Ethereum Ethereum.EVM EVM.Disassembly Reasoning.Disassembly Reasoning.Immutables
+
+/-- The sections as a search tree, computed when this file is elaborated. -/
+noncomputable def tree : EVM.Disassembly.Tree :=
+  eval% EVM.Disassembly.Tree.ofSections (sectionsOf powBytecode [])
+
+def bytes : List UInt8 := powBytecode.data.toList
+
+/-- The sections with their offsets. -/
+noncomputable def sections : List (Nat × List Instr) := tree.flat []
+
+/-- The sections are the disassembly of the bytes. -/
+theorem check : Checked bytes sections := by decide +kernel
+
+/-- Membership in `D_J` as a lookup in `tree`, for the `jump_dest` tactic. -/
+@[valid_jumps] theorem _root_.powValidJumps (t : UInt256) :
+    (D_J powBytecode 0).contains t =
+      ((tree.get? t.toNat).map startsJD).getD false :=
+  contains_eq_tree check t
+
+/-- The bytecode has no immutables to fill in. -/
+theorem code_eq : powBytecode = filled bytes (fun _ => ⟨0⟩) sections :=
+  eq_filled (by decide +kernel) _
+
+/-- A section found in the tree decodes at its offset. -/
+theorem decodes_code {t : Nat} {s : List Instr} (h : tree.get? t = some s) :
+    Decodes powBytecode (fun _ => ⟨0⟩) (UInt256.ofNat t) s :=
+  decodes_tree check code_eq h
+
+/-- The offset of a section that starts with a `JUMPDEST` is a valid jump destination. -/
+theorem jumpdest_code {t : Nat} {s : List Instr} (h : tree.get? t = some s)
+    (hjd : startsJD s = true) (ht : t < 2 ^ 256 := by decide) :
+    (D_J powBytecode 0).contains (UInt256.ofNat t) = true :=
+  jumpdest_tree check code_eq h hjd ht
+
+end Examples.Pow.Bytecode

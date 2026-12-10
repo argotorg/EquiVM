@@ -99,11 +99,11 @@ theorem easBuildDomain_ok {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       (buildDomainMemory mem heap.toNat v._TYPE_HASH v._HASHED_NAME v._HASHED_VERSION ee.codeOwner)
       aw' rdata σ k' C' := by
   obtain ⟨aw1, k1, C1, rd1⟩ := easBlocks.eas_block_14063_packed (immWords := wordsOf (immStore v))
-    (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+    (by simp only [List.length_cons]; omega) rd
   simp only [easBlocks.eas_block_14063_stack, hfree] at rd1
   obtain ⟨aw2, k2, C2, rd2⟩ := easAllocate_ok (heap := heap) (size := UInt256.ofNat 192)
     (ret := UInt256.ofNat 14209) (R := heap :: (heap + UInt256.ofNat 32) :: ret :: R) v (by simp only [List.length_cons]; omega) hguard
-    (by rw [easPatchedValidJumps v]; jump_dest) rd1
+    (by exact easJumpdest v rfl rfl) rd1
   have hfit : heap.toNat + 192 < UInt256.size := by
     have h := (allocate192_fits hguard).2
     change heap.toNat + 192 < 2^256
@@ -136,7 +136,7 @@ theorem easBuildDomain_revert {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     (rd : RD fork (deployedRuntime v) ee g s0 ⟨14063⟩ R mem aw rdata σ k C) :
     RDrev fork (deployedRuntime v) g s0 := by
   obtain ⟨aw1, k1, C1, rd1⟩ := easBlocks.eas_block_14063_packed (immWords := wordsOf (immStore v))
-    (by omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+    (by omega) rd
   simp only [easBlocks.eas_block_14063_stack, hfree] at rd1
   exact easAllocate_revert (heap := heap) (size := UInt256.ofNat 192)
     (R := UInt256.ofNat 14209 :: heap :: (heap + UInt256.ofNat 32) :: R) v (by simp only [List.length_cons]; omega) hguard rd1

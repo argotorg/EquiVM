@@ -66,17 +66,17 @@ theorem safePreModuleEncode (words : List UInt256)
     preModuleHeadMemory_words _ _ _ _ _ _
       (hw.writeAfter mem (src + 32) words hin ptr preModuleSelectorWord ha)
       (by omega) (by omega)
-  have h₁ := safeRuntime_block_9899 (by simp; omega) (by jump_dest) h
+  have h₁ := safeRuntime_block_9899 (by simp; omega) h
   simp only [safeRuntime_block_9899_stack, hhead, hf, hadd 164 (by omega)] at h₁
   obtain ⟨aw', k', C', h₂⟩ := safeMemoryBytesEncode words h₁ hload hwords hn
     (by rw [preModuleHeadMemory_size]; omega)
-    (by rw [preModuleHeadMemory_size]; omega) (by omega) (by simp; omega) (by jump_dest)
-  have h₃ := safeRuntime_block_9968 (by simp; omega) (by jump_dest) h₂
+    (by rw [preModuleHeadMemory_size]; omega) (by omega) (by simp; omega) (by exact safeJumpdest rfl rfl)
+  have h₃ := safeRuntime_block_9968 (by simp; omega) h₂
   simp only [safeRuntime_block_9968_stack, hadd 100 (by omega)] at h₃
   have h₄ := safeRuntime_block_8837_fallthrough (by simp; omega) (by
     rw [ult_one (by exact ho)]; decide) h₃
   obtain ⟨aw'', k'', C'', h₅⟩ := safeRuntime_block_8848_packed (by simp; omega)
-    (by jump_dest) h₄
+    (by exact safeJumpdest rfl rfl) h₄
   simp only [safeRuntime_block_8848_stack, safeRuntime_block_8848_memory,
     safeRuntime_block_8837_fallthrough_stack, ht 100 (by omega)] at h₅
   have he : ptr + 164 + 32 + 32 * words.length = ptr + 196 + 32 * words.length := by omega

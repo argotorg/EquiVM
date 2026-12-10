@@ -66,11 +66,10 @@ theorem midnightLiquidateLif {I : ExecutionEnv} {g : Sat256} {s0 : State}
   dsimp only
   by_cases hz : mode = ⟨0⟩
   · have rd1 := midnightBlocks.midnight_block_6540_taken (R := R) (by omega)
-      (by rw [hz]; decide) (by jump_dest) rd
+      (by rw [hz]; decide) rd
     have rd2 := midnightBlocks.midnight_block_7414
       (R := [price, pos, dp, dl, borrower, badDebt, receiver, mode] ++ R)
-      (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
-      (by jump_dest) rd1
+      (by simp only [List.length_append, List.length_cons, List.length_nil]; omega) rd1
     simp only [midnightBlocks.midnight_block_7414_stack] at rd2
     simp only [liquidateLif, if_pos hz]
     exact Or.inr ⟨fun hn ↦ (hn hz).elim, _, _, by omega, rd2⟩

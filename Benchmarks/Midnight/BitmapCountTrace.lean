@@ -45,7 +45,7 @@ theorem midnightBitmapCountGuard {I : ExecutionEnv} {g : Sat256} {s0 : State}
     have rd1 := midnightBlocks.midnight_block_17385_taken (R := R) hstack
       (by change bitmapCountGuard x ≠ UInt256.ofNat 0
           rw [bitmapCountGuard_eq, ugt_one (a := bitmapCount x) (b := UInt256.ofNat 16) hc]
-          decide) (by jump_dest) rd
+          decide) rd
     exact Or.inl ⟨hc, midnightBlocks.midnight_block_17470 (by
       simp only [midnightBlocks.midnight_block_17385_taken_stack]; omega) rd1⟩
 

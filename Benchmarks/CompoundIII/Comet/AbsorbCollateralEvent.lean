@@ -57,7 +57,7 @@ theorem cometAbsorbCollateralEvent {v : CometWithExtendedAssetListImmutables}
       (i :: assets :: reserved :: old :: oldPrincipal :: price :: account :: delta :: R)
       (pairEventMem mem free seized value) aw' rdata σ k' C' := by
   have hr := cometWithExtendedAssetList_block_17811 (immWords := wordsOf (immStore v))
-    hstack hp (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    hstack hp h
   rw [absorbCollateralEvent_memory hf hb hn] at hr
   exact ⟨_, _, _, hr⟩
 

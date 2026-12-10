@@ -48,7 +48,7 @@ theorem poolInitializeGuardTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State
     exact .inr ⟨hz, aw1, k1, C1, rd1⟩
   · obtain ⟨aw1, k1, C1, rd1⟩ := poolManagerBlocks.poolManager_block_4292_taken_packed
       (by simp only [List.length_cons]; omega) (fun he => hz (hcond.symm.trans he))
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact .inl ⟨hz, poolManagerBlocks.poolManager_block_4792
       (by change R.length + 12 ≤ 1024; exact hstack) rd1⟩
 

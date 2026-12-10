@@ -27,18 +27,18 @@ theorem cometAccountDelta {v : CometWithExtendedAssetListImmutables}
     else RDrev fork (deployedRuntime v) g s0 := by
   have r1 := cometWithExtendedAssetList_block_11793 (immWords := wordsOf (immStore v))
     (by change R.length + 2 + 4 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   dsimp only [cometWithExtendedAssetList_block_11793_stack] at r1
   rw [hm.index] at r1
   have r2 := cometWithExtendedAssetList_block_2959 (immWords := wordsOf (immStore v))
     (by change R.length + 3 + 5 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+    (by exact cometJumpdest v rfl rfl) r1
   simp only [cometWithExtendedAssetList_block_2959_stack, mask64Clean _ basic.index_lt] at r2
   have r3 := cometWithExtendedAssetList_block_11801 (immWords := wordsOf (immStore v))
     (by change R.length + 2 + 3 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r2
+    r2
   have hr := cometCheckedSub64 (v := v) (by change R.length + 1 + 6 ≤ 1024; omega)
-    hc basic.index_lt (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r3
+    hc basic.index_lt (by exact cometJumpdest v rfl rfl) r3
   split_ifs with hle
   · rw [if_pos hle] at hr
     obtain ⟨_, _, r4⟩ := hr
@@ -46,7 +46,7 @@ theorem cometAccountDelta {v : CometWithExtendedAssetListImmutables}
       rw [usub_toNat hle]; omega
     have r5 := cometWithExtendedAssetList_block_10587 (immWords := wordsOf (immStore v))
       (by change R.length + 2 + 1 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r4
+      r4
     have r6 := cometWithExtendedAssetList_block_2959 (immWords := wordsOf (immStore v))
       (by omega) hret r5
     simp only [cometWithExtendedAssetList_block_2959_stack, mask64Clean _ hd] at r6

@@ -1,4 +1,6 @@
 import Benchmarks.Scaffolds.UniswapV2Router02.Bytecode
+import Benchmarks.Scaffolds.UniswapV2Router02.Spec
+import Benchmarks.Scaffolds.UniswapV2Router02.CreationBytecode
 import Stele.Refine
 
 /-!

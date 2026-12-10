@@ -45,12 +45,11 @@ theorem midnightLiquidateRcfGuard {I : ExecutionEnv} {g : Sat256} {s0 : State}
         mem aw rdata σ k' C') := by
   by_cases hz : mode = ⟨0⟩
   · have rd1 := midnightBlocks.midnight_block_6731_taken (R := R) hstack
-      (by rw [hz]; decide) (by jump_dest) rd
+      (by rw [hz]; decide) rd
     simp only [midnightBlocks.midnight_block_6731_taken_stack] at rd1
     have rd2 := midnightBlocks.midnight_block_7322
       (R := [lif, price, pos, dp, dl, borrower, badDebt, receiver, mode] ++ R)
-      (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
-      (by jump_dest) rd1
+      (by simp only [List.length_append, List.length_cons, List.length_nil]; omega) rd1
     simp only [midnightBlocks.midnight_block_7322_stack] at rd2
     by_cases hl : lltv.toNat < lifScale.toNat
     · have hg : UInt256.lt lltv (UInt256.ofNat 1000000000000000000) ≠ ⟨0⟩ := by
@@ -58,7 +57,7 @@ theorem midnightLiquidateRcfGuard {I : ExecutionEnv} {g : Sat256} {s0 : State}
         rw [ult_one hl]; decide
       have rd3 := midnightBlocks.midnight_block_6739_taken
         (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
-        hg (by jump_dest) rd2
+        hg rd2
       exact Or.inl ⟨⟨hz, hl⟩, _, _, by omega, rd3⟩
     · have rd3 := midnightBlocks.midnight_block_6739_fallthrough
         (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)

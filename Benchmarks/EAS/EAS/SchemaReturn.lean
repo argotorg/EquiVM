@@ -38,9 +38,9 @@ theorem easSchemaReturn {ee : ExecutionEnv} {g : Sat256} {s0 : State}
   have ho : (UInt256.ofNat out.size).toNat = out.size := ulit_toNat' _ (by change out.size < 2^256; omega)
   by_cases hg : schemaCopyHeap ptr.toNat out ≤ 2^64-1 ∧ ptr.toNat ≤ schemaCopyHeap ptr.toNat out
   · obtain ⟨aw1,k1,C1,rd1⟩ := easAllocate_ok v (by simp only [List.length_cons]; omega)
-      (by simpa only [ho] using hg) (by rw [easPatchedValidJumps v]; jump_dest) rd
+      (by simpa only [ho] using hg) (by exact easJumpdest v rfl rfl) rd
     obtain ⟨aw2,k2,C2,rd2⟩ := easBlocks.eas_block_9829_packed (immWords := wordsOf (immStore v))
-      (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd1
+      (by simp only [List.length_cons]; omega) rd1
     let record := UInt256.ofNat (schemaCopyHeap ptr.toNat out)
     have hn : record.toNat = schemaCopyHeap ptr.toNat out := ulit_toNat' _ (by change schemaCopyHeap ptr.toNat out < 2^256; omega)
     have hb : ptr.toNat+out.size < UInt256.size := by change ptr.toNat+out.size < 2^256; omega

@@ -14,7 +14,7 @@ theorem safeGuardZeroTrace {I g s0 σ k C aw mem rdata} {R : List UInt256}
     (h : RD fork safeBytecode I g s0 ⟨6006⟩ (⟨0⟩ :: R) mem aw rdata σ k C)
     (hov : R.length + 4 ≤ 1024) :
     ∃ k' C', RD fork safeBytecode I g s0 ⟨6158⟩ (⟨0⟩ :: R) mem aw rdata σ k' C' := by
-  have hr := safeRuntime_block_6006_taken hov (by native_decide) (by jump_dest) h
+  have hr := safeRuntime_block_6006_taken hov (by native_decide) h
   exact safeGuardSupported hr (by simp; omega)
 
 theorem safeGuardCallSetup {I g s0 σ k C aw} {guard : UInt256} {R : List UInt256}
@@ -48,7 +48,7 @@ theorem safeGuardStoreTrace {I g s0 σ k C aw mem rdata} {guard : UInt256}
     (h : RD fork safeBytecode I g s0 ⟨6158⟩ (guard :: ⟨664⟩ :: R) mem aw rdata σ k C)
     (hov : R.length + 6 ≤ 1024) (hperm : I.perm = true) :
     RDret fork safeBytecode g s0 (sstoreAccountMap I.codeOwner σ guardSlot guard) ByteArray.empty := by
-  obtain ⟨_, _, hr⟩ := safeRuntime_block_6158 hov hperm (by jump_dest) h
+  obtain ⟨_, _, hr⟩ := safeRuntime_block_6158 hov hperm (by exact safeJumpdest rfl rfl) h
   exact safeRuntime_block_664 (by simpa only [safeRuntime_block_6158_stack] using
     (show R.length + 0 ≤ 1024 by omega)) hr
 

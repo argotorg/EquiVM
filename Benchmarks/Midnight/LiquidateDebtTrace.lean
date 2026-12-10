@@ -68,7 +68,7 @@ theorem midnightLiquidateDebtGuard {ee : ExecutionEnv} {g : Sat256} {s0 : State}
   · obtain ⟨k1, C1, rd1⟩ := midnight_block_5254_taken hstack (by
       rw [uint128Mask_computed]
       change UInt256.isZero (low128 (solcSlotWordAt (positionSlot id borrower + ⟨2⟩) σ ee)) ≠ ⟨0⟩
-      rw [hd]; decide) (by jump_dest) rd
+      rw [hd]; decide) rd
     exact Or.inl ⟨hd, midnight_block_8411 (by
       simp only [midnight_block_5254_taken_stack, List.length_cons]; omega) rd1⟩
   · obtain ⟨k1, C1, hC1, rd1⟩ := liquidateDebtRead_mono hstack hd rd

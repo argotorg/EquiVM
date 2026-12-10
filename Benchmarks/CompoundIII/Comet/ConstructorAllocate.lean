@@ -29,7 +29,7 @@ theorem cometCreationAllocate {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256
     exact ⟨_, _, _, r2⟩
   · rename_i hg
     have r1 := cometWithExtendedAssetListCreation_block_2711_taken
-      (by change R.length + 1 + 5 ≤ 1024; omega) hg (by native_decide) h
+      (by change R.length + 1 + 5 ≤ 1024; omega) hg h
     exact cometWithExtendedAssetListCreation_block_2689
       (by change R.length + 2 + 2 ≤ 1024; omega) r1
 
@@ -82,7 +82,7 @@ theorem cometConstructorRecordAllocate {σ σ₀ A I} {g : Sat256} {c : Construc
         (constructorRecordMemory c) aw' ByteArray.empty σ k' C'
     else RDrev fork (cometWithExtendedAssetListCreationBytecode ++ c.encodedArgs.toByteArray) g
       (initState σ σ₀ g A I) := by
-  have hr := cometCreationAllocate (by change 10 ≤ 1024; decide) (by native_decide) h
+  have hr := cometCreationAllocate (by change 10 ≤ 1024; decide) (by exact cometCreationJumpdest rfl rfl) h
   simpa only [constructorRecordAllocationGuard hsize, constructorRecordAllocationEnd hsize,
     constructorRecordMemory] using hr
 

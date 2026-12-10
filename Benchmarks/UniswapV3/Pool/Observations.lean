@@ -132,10 +132,10 @@ theorem uniswapV3PoolObservationsDecodedX {σ σ₀ A I} {g : Sat256} (v : Unisw
     (A := A) v hcode hwv hsz hsize hsel
   have rdDecode := uniswapV3Pool_block_737_taken (immWords := wordsOf (immStore v))
     (by simp) (by rw [solcDecodeLenCheckOkUnsigned (by exact hlen) hsize]; decide)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdEntry
+    rdEntry
   simp only [uniswapV3Pool_block_737_taken_stack] at rdDecode
   have rdRead := uniswapV3Pool_block_759 (immWords := wordsOf (immStore v))
-    (by simp) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdDecode
+    (by simp) rdDecode
   exact ⟨_, _, rdRead⟩
 
 theorem uniswapV3PoolObservationsX {σ σ₀ A I} {g : Sat256} (v : UniswapV3PoolImmutables)
@@ -149,10 +149,10 @@ theorem uniswapV3PoolObservationsX {σ σ₀ A I} {g : Sat256} (v : UniswapV3Poo
     (A := A) v hcode hwv hsz hsize hsel hlen
   have rdLoad := uniswapV3Pool_block_5334_taken (immWords := wordsOf (immStore v))
     (by simp) (by rw [ult_one (by exact hin)]; decide)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdRead
+    rdRead
   simp only [uniswapV3Pool_block_5334_taken_stack] at rdLoad
   obtain ⟨k', C', rdValues⟩ := uniswapV3Pool_block_5351 (immWords := wordsOf (immStore v))
-    (by simp) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdLoad
+    (by simp) (by exact uniswapV3PoolJumpdest v rfl rfl) rdLoad
   simp only [uniswapV3Pool_block_5351_stack] at rdValues
   have hret := observationsReturnX (v := v) rdValues (by simp)
   have hmask160 : UInt256.sub (UInt256.shiftLeft (UInt256.ofNat 1) (UInt256.ofNat 160))

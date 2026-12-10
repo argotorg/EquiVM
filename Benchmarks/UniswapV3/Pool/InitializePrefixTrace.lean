@@ -35,7 +35,7 @@ theorem initializeGuardX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
           (UInt256.land (UInt256.ofNat (2 ^ 160 - 1)) (solcSlotWordAt ⟨0⟩ σ ee)) ≠ _
         rw [hfield, hz]
         decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     exact Or.inr ⟨hz, k', C', out⟩
   · obtain ⟨k', C', rbad⟩ := uniswapV3Pool_block_10715_fallthrough (immWords := wordsOf (immStore v))
       (by evm_ov) (by
@@ -59,21 +59,21 @@ theorem initializeBeforeOracleX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat25
   have hprice : tickLogPrice price = price :=
     u256LandMaskCleanOfToNat _ _ (by decide) hp
   have rcall := uniswapV3Pool_block_10782 (immWords := wordsOf (immStore v))
-    (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+    (by evm_ov) rd
   simp only [uniswapV3Pool_block_10782_stack] at rcall
   rcases tickLogX (v := v) rcall
-      (by rw [uniswapV3PoolPatchedValidJumps v]; native_decide)
+      (by exact uniswapV3PoolJumpdest v rfl rfl)
       (by simp only [List.length_cons]; omega) with ⟨rrev, hv⟩ | ⟨hv, hs, k', C', rdone⟩
   · exact Or.inl ⟨rrev, by simpa only [hprice] using hv⟩
   rw [hprice] at hv hs rdone
   have rtcall := uniswapV3Pool_block_10793 (immWords := wordsOf (immStore v))
-    (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdone
+    (by evm_ov) rdone
   simp only [uniswapV3Pool_block_10793_stack] at rtcall
   obtain ⟨k'', C'', rtime⟩ := blockTimestampX (v := v) rtcall
-    (by rw [uniswapV3PoolPatchedValidJumps v]; native_decide)
+    (by exact uniswapV3PoolJumpdest v rfl rfl)
     (by simp only [List.length_cons]; omega)
   have rout := uniswapV3Pool_block_10809 (immWords := wordsOf (immStore v))
-    (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rtime
+    (by evm_ov) rtime
   exact Or.inr ⟨hv, hs, _, _, rout⟩
 
 end Benchmarks.UniswapV3.Pool

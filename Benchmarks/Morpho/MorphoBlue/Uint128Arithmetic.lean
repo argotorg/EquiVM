@@ -79,7 +79,7 @@ theorem morphoCheckedAdd128Reverts (hstack : R.length + 6 ≤ 1024)
   have rd1 := morphoBlocks.morpho_block_12664_taken (immWords := wordsOf (immStore v))
     hstack (by change UInt256.gt (UInt256.land a uint128Mask + UInt256.land b uint128Mask) uint128Mask ≠ _
                rw [hma, hmb, hc]; decide)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   exact morphoBlocks.morpho_block_3277 (immWords := wordsOf (immStore v))
     (by simp only [morphoBlocks.morpho_block_12664_taken_stack, List.length_cons]; omega) rd1
 

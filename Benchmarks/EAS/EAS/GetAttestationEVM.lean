@@ -30,9 +30,9 @@ theorem getAttestationEVM {evm : EVM.State} {g : Sat256} {s0 : State}
   let word := calldataWord evm.executionEnv.calldata 4
   let m := defaultAttestationMemory mem ⟨224⟩
   have rd1 := easBlocks.eas_block_2593 (immWords := wordsOf (immStore v)) (by omega)
-    (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   obtain ⟨aw1,k1,C1,rd2⟩ := easDefaultAttestation_ok v (by omega) hh (by decide)
-    (by rw [easPatchedValidJumps v]; jump_dest) rd1
+    (by exact easJumpdest v rfl rfl) rd1
   have hmsz : 96 ≤ m.size := by
     have hg := writeWordSequence_grows (Reasoning.Theory.writeWord mem 64 (UInt256.ofNat 544)) 224 defaultAttestationWords
     rw [writeWord_sparse_size] at hg
@@ -40,7 +40,7 @@ theorem getAttestationEVM {evm : EVM.State} {g : Sat256} {s0 : State}
   have hm64 : memLoad (UInt256.ofNat 64) m = UInt256.ofNat 544 :=
     defaultAttestationMemory_heap mem ⟨224⟩ (by decide)
   obtain ⟨aw2,k2,C2,rd3⟩ := easBlocks.eas_block_2600_packed (immWords := wordsOf (immStore v)) (by omega)
-    (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd2
+    rd2
   have hmem : easBlocks.eas_block_2600_memory (ee := evm.executionEnv) (mem := m) = twoWordHashMem word ⟨1⟩ m := rfl
   have hs : easBlocks.eas_block_2600_stack (ee := evm.executionEnv) (mem := m) (R := R) =
       dbSlot word :: UInt256.ofNat 2628 :: UInt256.ofNat 398 :: R := by
@@ -53,7 +53,7 @@ theorem getAttestationEVM {evm : EVM.State} {g : Sat256} {s0 : State}
   rw [hmem, hs] at rd3
   have hc := easCopyStored v (heap := UInt256.ofNat 544) (by simp only [List.length_cons]; omega)
     (twoWordHashMem_heap word ⟨1⟩ (UInt256.ofNat 544) m hmsz hm64) (by decide)
-    (by rw [easPatchedValidJumps v]; jump_dest) rd3
+    (by exact easJumpdest v rfl rfl) rd3
   simp only [show (UInt256.ofNat 544).toNat = 544 from rfl] at hc
   by_cases hv : copyStoredValid evm word 544
   · rw [if_pos hv] at hc

@@ -43,7 +43,7 @@ theorem swapLiquidityLoadX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     cases hz : a.zeroForOne
     · have rr := uniswapV3Pool_block_3851_taken (immWords := wordsOf (immStore v))
         (by change R.length + 2 + 15 ≤ 1024; omega) (by rw [hz]; decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rd
+        rd
       exact ⟨_, _, by omega, rr⟩
     · have rr := uniswapV3Pool_block_3851_fallthrough (immWords := wordsOf (immStore v))
         (by change R.length + 2 + 15 ≤ 1024; omega) (by rw [hz]; rfl) rd
@@ -53,7 +53,7 @@ theorem swapLiquidityLoadX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   obtain ⟨k1, C1, hC1, r1⟩ := r1
   have r2 := uniswapV3Pool_block_3863 (immWords := wordsOf (immStore v))
     (by change R.length + 12 + 7 ≤ 1024; omega)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) r1
+    r1
   simp only [uniswapV3Pool_block_3863_stack, hload] at r2
   refine ⟨_, _, _, ?_, r2, hm1, hmono⟩
   dsimp only [memExpansionCost, M, expandedWords]; omega

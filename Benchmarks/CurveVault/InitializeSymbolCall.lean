@@ -45,7 +45,7 @@ theorem vaultInitializeSymbolCall {I : ExecutionEnv} {g : Sat256} {s0 evm : Stat
       vaultBlocks.vault_block_393 (by simp only [vaultBlocks.vault_block_389_fallthrough_stack, List.length_cons]; omega) rd393⟩
   | true =>
     have rd400 := vaultBlocks.vault_block_389_taken
-      (by simp only [List.length_cons]; omega) (by decide +kernel) (by native_decide) rd389
+      (by simp only [List.length_cons]; omega) (by decide +kernel) rd389
     have hmin := vyperMin out.size 96 hwide (by decide +kernel)
     have hlen : (UInt256.ofNat 288 + UInt256.ofNat (min out.size 96)).toNat = 288 + min out.size 96 :=
       uadd_ofNat_toNat (by decide +kernel) (by change min out.size 96 < 2 ^ 256; omega)
@@ -55,7 +55,7 @@ theorem vaultInitializeSymbolCall {I : ExecutionEnv} {g : Sat256} {s0 evm : Stat
     · have rdFail := vaultBlocks.vault_block_400_taken
         (by simp only [vaultBlocks.vault_block_389_taken_stack, List.length_cons]; omega)
         (by rw [hmin]; rw [ugt_one (by rw [hlen]; change _ < 320; omega)]; decide +kernel)
-        (by native_decide) rd400
+        rd400
       refine Or.inr ⟨ExecStmt.externalCallReturnDecodeRevert (hperm := Or.inl rfl) (sendVal := 0) (argVals := []) hreceiver
         (by simp [evalExpr?, pure]) (by simp [evalExprs?, pure])
         (by simpa only [accountAddress_ofUInt256_eq_ofNat_toNat, address_of_val] using hcall) ?_,

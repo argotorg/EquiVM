@@ -51,7 +51,7 @@ theorem midnightMulticallStep {I : ExecutionEnv} {g : UInt256} {s0 evm : State}
     · exact Or.inl hoog
     · exact Or.inr (Or.inr (Or.inl hrev))
     · have rd4 := midnightBlocks.midnight_block_3707
-        (by simp only [List.length_cons]; omega) (by jump_dest) rd3
+        (by simp only [List.length_cons]; omega) rd3
       simp only [midnightBlocks.midnight_block_3707_stack,
         u256_add_comm (UInt256.ofNat 1) index] at rd4
       exact Or.inr (Or.inr (Or.inr ⟨evm', σ', out, mem', root', aw3, _, _, hv,

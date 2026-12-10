@@ -562,7 +562,7 @@ theorem settlementMarketStoreStep {I : ExecutionEnv} {g : Sat256} {s0 : State}
     rw [← he] at rd1
     exact ⟨_, _, rd1⟩
   · change RD fork _ _ _ _ (UInt256.ofNat 8669) _ _ _ _ _ _ _ at rd
-    obtain ⟨k1, C1, rd1⟩ := midnightBlocks.midnight_block_8669 (by simp; omega) hperm (by jump_dest) rd
+    obtain ⟨k1, C1, rd1⟩ := midnightBlocks.midnight_block_8669 (by simp; omega) hperm rd
     have he := setUint16Word_solc (solcSlotWordAt slot σ I) data ⟨1, by decide⟩ hdata
     change UInt256.lor
       (UInt256.land (UInt256.ofNat 4294901760) (UInt256.shiftLeft data (UInt256.ofNat 16)))
@@ -572,7 +572,7 @@ theorem settlementMarketStoreStep {I : ExecutionEnv} {g : Sat256} {s0 : State}
     rw [he] at rd1
     exact ⟨_, _, rd1⟩
   · change RD fork _ _ _ _ (UInt256.ofNat 8706) _ _ _ _ _ _ _ at rd
-    obtain ⟨k1, C1, rd1⟩ := midnightBlocks.midnight_block_8706 (by simp; omega) hperm (by jump_dest) rd
+    obtain ⟨k1, C1, rd1⟩ := midnightBlocks.midnight_block_8706 (by simp; omega) hperm rd
     have he := setUint16Word_solc (solcSlotWordAt slot σ I) data ⟨2, by decide⟩ hdata
     change UInt256.lor
       (UInt256.land (UInt256.ofNat 281470681743360) (UInt256.shiftLeft data (UInt256.ofNat 32)))
@@ -582,7 +582,7 @@ theorem settlementMarketStoreStep {I : ExecutionEnv} {g : Sat256} {s0 : State}
     rw [he] at rd1
     exact ⟨_, _, rd1⟩
   · change RD fork _ _ _ _ (UInt256.ofNat 8747) _ _ _ _ _ _ _ at rd
-    obtain ⟨k1, C1, rd1⟩ := midnightBlocks.midnight_block_8747 (by simp; omega) hperm (by jump_dest) rd
+    obtain ⟨k1, C1, rd1⟩ := midnightBlocks.midnight_block_8747 (by simp; omega) hperm rd
     have he := setUint16Word_solc (solcSlotWordAt slot σ I) data ⟨3, by decide⟩ hdata
     change UInt256.lor
       (UInt256.land (UInt256.ofNat 18446462598732840960) (UInt256.shiftLeft data (UInt256.ofNat 48)))
@@ -592,7 +592,7 @@ theorem settlementMarketStoreStep {I : ExecutionEnv} {g : Sat256} {s0 : State}
     rw [he] at rd1
     exact ⟨_, _, rd1⟩
   · change RD fork _ _ _ _ (UInt256.ofNat 8792) _ _ _ _ _ _ _ at rd
-    obtain ⟨k1, C1, rd1⟩ := midnightBlocks.midnight_block_8792 (by simp; omega) hperm (by jump_dest) rd
+    obtain ⟨k1, C1, rd1⟩ := midnightBlocks.midnight_block_8792 (by simp; omega) hperm rd
     have he := setUint16Word_solc (solcSlotWordAt slot σ I) data ⟨4, by decide⟩ hdata
     change UInt256.lor
       (UInt256.land (UInt256.ofNat 1208907372870555465154560) (UInt256.shiftLeft data (UInt256.ofNat 64)))
@@ -602,7 +602,7 @@ theorem settlementMarketStoreStep {I : ExecutionEnv} {g : Sat256} {s0 : State}
     rw [he] at rd1
     exact ⟨_, _, rd1⟩
   · change RD fork _ _ _ _ (UInt256.ofNat 8841) _ _ _ _ _ _ _ at rd
-    obtain ⟨k1, C1, rd1⟩ := midnightBlocks.midnight_block_8841 (by simp; omega) hperm (by jump_dest) rd
+    obtain ⟨k1, C1, rd1⟩ := midnightBlocks.midnight_block_8841 (by simp; omega) hperm rd
     have he := setUint16Word_solc (solcSlotWordAt slot σ I) data ⟨5, by decide⟩ hdata
     change UInt256.lor
       (UInt256.land (UInt256.shiftLeft (UInt256.ofNat 65535) (UInt256.ofNat 80)) (UInt256.shiftLeft data (UInt256.ofNat 80)))
@@ -612,7 +612,7 @@ theorem settlementMarketStoreStep {I : ExecutionEnv} {g : Sat256} {s0 : State}
     rw [he] at rd1
     exact ⟨_, _, rd1⟩
   · change RD fork _ _ _ _ (UInt256.ofNat 8887) _ _ _ _ _ _ _ at rd
-    obtain ⟨k1, C1, rd1⟩ := midnightBlocks.midnight_block_8887 (by simp; omega) hperm (by jump_dest) rd
+    obtain ⟨k1, C1, rd1⟩ := midnightBlocks.midnight_block_8887 (by simp; omega) hperm rd
     have he := setUint16Word_solc (solcSlotWordAt slot σ I) data ⟨6, by decide⟩ hdata
     change UInt256.lor
       (UInt256.land (UInt256.shiftLeft (UInt256.ofNat 65535) (UInt256.ofNat 96)) (UInt256.shiftLeft data (UInt256.ofNat 96)))
@@ -621,7 +621,7 @@ theorem settlementMarketStoreStep {I : ExecutionEnv} {g : Sat256} {s0 : State}
     simp only [solcSlotWordAt, solcSlotWord] at he
     rw [he] at rd1
     simp only [midnightBlocks.midnight_block_8887_stack] at rd1
-    have rd2 := midnightBlocks.midnight_block_8880 (by simp; omega) (by jump_dest) rd1
+    have rd2 := midnightBlocks.midnight_block_8880 (by simp; omega) rd1
     exact ⟨_, _, rd2⟩
 
 theorem settlementMarketSelectTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
@@ -642,44 +642,44 @@ theorem settlementMarketSelectTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
   · have rd1 := midnightBlocks.midnight_block_8578_fallthrough (by simp; omega) (by decide) rd
     simp only [midnightBlocks.midnight_block_8578_fallthrough_stack, hc] at rd1
     exact ⟨_, _, rd1⟩
-  · have rd1 := midnightBlocks.midnight_block_8578_taken (by simp; omega) (by decide) (by jump_dest) rd
+  · have rd1 := midnightBlocks.midnight_block_8578_taken (by simp; omega) (by decide) rd
     simp only [midnightBlocks.midnight_block_8578_taken_stack, hc] at rd1
     have rd2 := midnightBlocks.midnight_block_8660_fallthrough (by simp; omega) (by decide) rd1
     exact ⟨_, _, rd2⟩
-  · have rd1 := midnightBlocks.midnight_block_8578_taken (by simp; omega) (by decide) (by jump_dest) rd
+  · have rd1 := midnightBlocks.midnight_block_8578_taken (by simp; omega) (by decide) rd
     simp only [midnightBlocks.midnight_block_8578_taken_stack, hc] at rd1
-    have rd2 := midnightBlocks.midnight_block_8660_taken (by simp; omega) (by decide) (by jump_dest) rd1
+    have rd2 := midnightBlocks.midnight_block_8660_taken (by simp; omega) (by decide) rd1
     have rd3 := midnightBlocks.midnight_block_8697_fallthrough (by simp; omega) (by decide) rd2
     exact ⟨_, _, rd3⟩
-  · have rd1 := midnightBlocks.midnight_block_8578_taken (by simp; omega) (by decide) (by jump_dest) rd
+  · have rd1 := midnightBlocks.midnight_block_8578_taken (by simp; omega) (by decide) rd
     simp only [midnightBlocks.midnight_block_8578_taken_stack, hc] at rd1
-    have rd2 := midnightBlocks.midnight_block_8660_taken (by simp; omega) (by decide) (by jump_dest) rd1
-    have rd3 := midnightBlocks.midnight_block_8697_taken (by simp; omega) (by decide) (by jump_dest) rd2
+    have rd2 := midnightBlocks.midnight_block_8660_taken (by simp; omega) (by decide) rd1
+    have rd3 := midnightBlocks.midnight_block_8697_taken (by simp; omega) (by decide) rd2
     have rd4 := midnightBlocks.midnight_block_8738_fallthrough (by simp; omega) (by decide) rd3
     exact ⟨_, _, rd4⟩
-  · have rd1 := midnightBlocks.midnight_block_8578_taken (by simp; omega) (by decide) (by jump_dest) rd
+  · have rd1 := midnightBlocks.midnight_block_8578_taken (by simp; omega) (by decide) rd
     simp only [midnightBlocks.midnight_block_8578_taken_stack, hc] at rd1
-    have rd2 := midnightBlocks.midnight_block_8660_taken (by simp; omega) (by decide) (by jump_dest) rd1
-    have rd3 := midnightBlocks.midnight_block_8697_taken (by simp; omega) (by decide) (by jump_dest) rd2
-    have rd4 := midnightBlocks.midnight_block_8738_taken (by simp; omega) (by decide) (by jump_dest) rd3
+    have rd2 := midnightBlocks.midnight_block_8660_taken (by simp; omega) (by decide) rd1
+    have rd3 := midnightBlocks.midnight_block_8697_taken (by simp; omega) (by decide) rd2
+    have rd4 := midnightBlocks.midnight_block_8738_taken (by simp; omega) (by decide) rd3
     have rd5 := midnightBlocks.midnight_block_8783_fallthrough (by simp; omega) (by decide) rd4
     exact ⟨_, _, rd5⟩
-  · have rd1 := midnightBlocks.midnight_block_8578_taken (by simp; omega) (by decide) (by jump_dest) rd
+  · have rd1 := midnightBlocks.midnight_block_8578_taken (by simp; omega) (by decide) rd
     simp only [midnightBlocks.midnight_block_8578_taken_stack, hc] at rd1
-    have rd2 := midnightBlocks.midnight_block_8660_taken (by simp; omega) (by decide) (by jump_dest) rd1
-    have rd3 := midnightBlocks.midnight_block_8697_taken (by simp; omega) (by decide) (by jump_dest) rd2
-    have rd4 := midnightBlocks.midnight_block_8738_taken (by simp; omega) (by decide) (by jump_dest) rd3
-    have rd5 := midnightBlocks.midnight_block_8783_taken (by simp; omega) (by decide) (by jump_dest) rd4
+    have rd2 := midnightBlocks.midnight_block_8660_taken (by simp; omega) (by decide) rd1
+    have rd3 := midnightBlocks.midnight_block_8697_taken (by simp; omega) (by decide) rd2
+    have rd4 := midnightBlocks.midnight_block_8738_taken (by simp; omega) (by decide) rd3
+    have rd5 := midnightBlocks.midnight_block_8783_taken (by simp; omega) (by decide) rd4
     have rd6 := midnightBlocks.midnight_block_8832_fallthrough (by simp; omega) (by decide) rd5
     exact ⟨_, _, rd6⟩
-  · have rd1 := midnightBlocks.midnight_block_8578_taken (by simp; omega) (by decide) (by jump_dest) rd
+  · have rd1 := midnightBlocks.midnight_block_8578_taken (by simp; omega) (by decide) rd
     simp only [midnightBlocks.midnight_block_8578_taken_stack, hc] at rd1
-    have rd2 := midnightBlocks.midnight_block_8660_taken (by simp; omega) (by decide) (by jump_dest) rd1
-    have rd3 := midnightBlocks.midnight_block_8697_taken (by simp; omega) (by decide) (by jump_dest) rd2
-    have rd4 := midnightBlocks.midnight_block_8738_taken (by simp; omega) (by decide) (by jump_dest) rd3
-    have rd5 := midnightBlocks.midnight_block_8783_taken (by simp; omega) (by decide) (by jump_dest) rd4
-    have rd6 := midnightBlocks.midnight_block_8832_taken (by simp; omega) (by decide) (by jump_dest) rd5
-    have rd7 := midnightBlocks.midnight_block_8871_taken (by simp; omega) (by decide) (by jump_dest) rd6
+    have rd2 := midnightBlocks.midnight_block_8660_taken (by simp; omega) (by decide) rd1
+    have rd3 := midnightBlocks.midnight_block_8697_taken (by simp; omega) (by decide) rd2
+    have rd4 := midnightBlocks.midnight_block_8738_taken (by simp; omega) (by decide) rd3
+    have rd5 := midnightBlocks.midnight_block_8783_taken (by simp; omega) (by decide) rd4
+    have rd6 := midnightBlocks.midnight_block_8832_taken (by simp; omega) (by decide) rd5
+    have rd7 := midnightBlocks.midnight_block_8871_taken (by simp; omega) (by decide) rd6
     exact ⟨_, _, rd7⟩
 
 theorem settlementMarketSelectWordTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
@@ -766,7 +766,7 @@ theorem midnightSetMarketSettlementFeeBody {σ σ₀ A I} {g : UInt256}
             solcSelectorWord I] (mappingMemory (calldataWord I.calldata 4) ⟨1⟩) _ _ _ _ _ at rd3
           by_cases hi : (calldataWord I.calldata 36).toNat ≤ 6
           · have rd4 := midnightBlocks.midnight_block_8527_fallthrough (by simp) (ugt_zero hi) rd3
-            have rd5 := midnightBlocks.midnight_block_8535 (by simp) (by jump_dest) rd4
+            have rd5 := midnightBlocks.midnight_block_8535 (by simp) rd4
             simp only [midnightBlocks.midnight_block_8535_stack] at rd5
             let i : Fin 7 := ⟨(calldataWord I.calldata 36).toNat, by omega⟩
             obtain ⟨aw6, k6, C6, rd6⟩ := midnightMaxSettlementFeeWord (by simp) (by omega)
@@ -787,7 +787,7 @@ theorem midnightSetMarketSettlementFeeBody {σ σ₀ A I} {g : UInt256}
                       rw [u256_add_comm (UInt256.ofNat 2)]
                       change UInt256.isZero (marketTickSpacing (solcSlotWordAt
                         (solcMappingSlot ⟨1⟩ (calldataWord I.calldata 4) + ⟨2⟩) σ I)) ≠ ⟨0⟩
-                      rw [hspace]; decide) (by jump_dest) rd8
+                      rw [hspace]; decide) rd8
                   have hr := midnightBlocks.midnight_block_1275
                     (by simp [midnightBlocks.midnight_block_8562_taken_stack]) rd9
                   exact hr.reEquivExecutionRevert hcode hd hdec
@@ -825,15 +825,14 @@ theorem midnightSetMarketSettlementFeeBody {σ σ₀ A I} {g : UInt256}
                         (calldataWord I.calldata 4) (calldataWord I.calldata 68) i
                         hwv hhi hauth hbound hmultiple hspace hp)
               · have rd8 := midnightBlocks.midnight_block_8550_taken (by simp)
-                  (fun h ↦ hmultiple ((mod_eq_zero_iff _ _ (by decide)).mp h)) (by jump_dest) rd7
+                  (fun h ↦ hmultiple ((mod_eq_zero_iff _ _ (by decide)).mp h)) rd7
                 have hr := midnightBlocks.midnight_block_8920 (by simp) rd8
                 exact hr.reEquivExecutionRevert hcode hd hdec
                   (settlementMarketMultipleReverts (initState σ σ₀ (Sat256.ofUInt256 g) A I)
                     (calldataWord I.calldata 4) (calldataWord I.calldata 68) i
                     hwv hhi hauth hbound hmultiple)
             · have rd7 := midnightBlocks.midnight_block_8543_taken (by simp)
-                (by rw [ugt_one (by rw [hcap]; exact Nat.lt_of_not_ge hbound)]; decide)
-                (by jump_dest) rd6
+                (by rw [ugt_one (by rw [hcap]; exact Nat.lt_of_not_ge hbound)]; decide) rd6
               have hr := midnightBlocks.midnight_block_8941
                 (by simp [midnightBlocks.midnight_block_8543_taken_stack]) rd7
               exact hr.reEquivExecutionRevert hcode hd hdec
@@ -841,15 +840,14 @@ theorem midnightSetMarketSettlementFeeBody {σ σ₀ A I} {g : UInt256}
                   (calldataWord I.calldata 4) (calldataWord I.calldata 68) i hwv hhi hauth hbound)
           · have rd4 := midnightBlocks.midnight_block_8527_taken (by simp)
               (by rw [ugt_one (a := calldataWord I.calldata 36) (b := UInt256.ofNat 6)
-                (Nat.lt_of_not_ge hi)]; decide) (by jump_dest) rd3
+                (Nat.lt_of_not_ge hi)]; decide) rd3
             have hr := midnightBlocks.midnight_block_8962 (by simp) rd4
             exact hr.reEquivExecutionRevert hcode hd hdec
               (settlementMarketIndexReverts (initState σ σ₀ (Sat256.ofUInt256 g) A I)
                 (calldataWord I.calldata 4) (calldataWord I.calldata 36).toNat
                 (calldataWord I.calldata 68) hwv hhi hauth hi)
         · obtain ⟨k3, C3, rd3⟩ := midnightBlocks.midnight_block_8481_taken (by simp)
-            (by rw [addressMask_computed]; exact fun h ↦ hauth (u256_sub_eq_zero_iff_eq.mp h))
-            (by jump_dest) rd2
+            (by rw [addressMask_computed]; exact fun h ↦ hauth (u256_sub_eq_zero_iff_eq.mp h)) rd2
           have hr := midnightBlocks.midnight_block_8983
             (by simp [midnightBlocks.midnight_block_8481_taken_stack]) rd3
           exact hr.reEquivExecutionRevert hcode hd hdec
@@ -862,7 +860,7 @@ theorem midnightSetMarketSettlementFeeBody {σ σ₀ A I} {g : UInt256}
                 (UInt256.lnot (UInt256.ofNat 3) + UInt256.ofNat I.calldata.size)
                 (UInt256.ofNat 96) = ⟨1⟩ :=
               entrySizeCheck_short hsz (Nat.lt_of_not_ge h100) (by decide) hsize
-            rw [hc]; decide) (by jump_dest) rd1
+            rw [hc]; decide) rd1
         have hr := midnightBlocks.midnight_block_712 (by simp) rd2
         exact hr.reEquivDecodingFailed hcode hd
           (midnightDecodeTriple_none_short "id" "index" "newSettlementFee"
@@ -874,13 +872,13 @@ theorem midnightSetMarketSettlementFeeBody {σ σ₀ A I} {g : UInt256}
               (UInt256.lnot (UInt256.ofNat 3) + UInt256.ofNat I.calldata.size)
               (UInt256.ofNat 96) = ⟨1⟩ :=
             entrySizeCheck_huge (Nat.le_of_not_lt hhi) hsize (by decide)
-          rw [hc]; decide) (by jump_dest) rd1
+          rw [hc]; decide) rd1
       have hr := midnightBlocks.midnight_block_712 (by simp) rd2
       exact hr.reEquivDecodingFailed hcode hd
         (midnightDecodeTriple_none_huge "id" "index" "newSettlementFee"
           (.bytes abiBytes32Width) (.int (.uint ⟨256, by decide⟩)) (.int (.uint ⟨256, by decide⟩))
           (Nat.le_of_not_lt hhi) hsize)
-  · have rd1 := midnightBlocks.midnight_block_8463_taken (by simp) hwv (by jump_dest) rd
+  · have rd1 := midnightBlocks.midnight_block_8463_taken (by simp) hwv rd
     have hr := midnightBlocks.midnight_block_712 (by simp) rd1
     cases hdec : config.externalABI.decodeCalldata? (setMarketSettlementFeeTransition.params.map Param.name)
         (transitionSignature setMarketSettlementFeeTransition).paramTypes I.calldata with

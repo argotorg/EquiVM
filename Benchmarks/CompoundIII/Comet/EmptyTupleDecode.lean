@@ -20,7 +20,7 @@ theorem cometDecodeEmptyTuple {v : CometWithExtendedAssetListImmutables}
     ∃ k' C', RD fork (deployedRuntime v) ee g s0 ret R mem aw out σ k' C' := by
   have r1 := cometWithExtendedAssetList_block_5253 (immWords := wordsOf (immStore v))
     (by change R.length + 1 + 3 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   have r2 := cometWithExtendedAssetList_block_1465_fallthrough
     (immWords := wordsOf (immStore v)) (by change R.length + 1 + 3 ≤ 1024; omega)
     (by rw [u256_sub_self]; rfl) r1

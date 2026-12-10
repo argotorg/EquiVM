@@ -35,13 +35,13 @@ theorem oracleObserveAllocateArrayHeadX {σ : AccountMap} {ee : ExecutionEnv} {g
     cases second with
     | false =>
       have r := uniswapV3Pool_block_17055_taken (immWords := wordsOf (immStore v)) hov (by decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       simpa only [↓reduceIte, uniswapV3Pool_block_17055_taken_stack,
         uniswapV3Pool_block_17055_taken_memory, hload, hnext, h64, h64', memExpansionCost,
         Nat.sub_self, Nat.add_zero, arrayReserveHead, Reasoning.Theory.writeWord] using r
     | true =>
       have r := uniswapV3Pool_block_17124_taken (immWords := wordsOf (immStore v)) hov (by decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       simpa only [↓reduceIte, uniswapV3Pool_block_17124_taken_stack,
         uniswapV3Pool_block_17124_taken_memory, hload, hnext, h64, h64', memExpansionCost,
         Nat.sub_self, Nat.add_zero, arrayReserveHead, Reasoning.Theory.writeWord] using r

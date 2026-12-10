@@ -23,10 +23,10 @@ theorem easMultiDelegatedAttestAccess {ee : ExecutionEnv} {g : Sat256} {s0 : Sta
   simp only [multiDelegatedAttestLoopStack,List.cons_append,List.nil_append] at rd
   obtain ⟨a1,k1,C1,r1⟩ := easBlocks.eas_block_2777_taken_packed (immWords := wordsOf (immStore v))
     (by simp only [List.length_cons];omega) (by rw [ult_one (by rw [ulit_toNat' i (by omega),ulit_toNat' n hn];exact hi)];decide)
-    (by rw [easPatchedValidJumpsRuntime v];jump_dest) rd
+    rd
   obtain ⟨a2,k2,C2,r2⟩ := easBlocks.eas_block_2809_packed (immWords := wordsOf (immStore v))
-    (by omega) (by rw [easPatchedValidJumpsRuntime v];jump_dest) r1
+    (by omega) r1
   exact easDelegatedBatchIndex v (by simp only [List.length_cons];omega) hi hn hb
-    (by rw [easPatchedValidJumps v];jump_dest) r2
+    (by exact easJumpdest v rfl rfl) r2
 
 end Benchmarks.EAS.EAS

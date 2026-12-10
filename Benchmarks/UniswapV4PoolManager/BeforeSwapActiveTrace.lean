@@ -60,7 +60,7 @@ theorem beforeSwapActiveTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
       omega)
     (by omega) (by rw [beforeSwapPayload, swapHookPayload_size, hsize, he]; change _+32+(356+_) ≤ _; omega)
     hfit (beforeSwapMemory_free _ _ _ _ _ _ _ _)
-    hgas hpay1 (by rw [poolManagerPatchedValidJumps v]; jump_dest) rd1 with
+    hgas hpay1 (by exact poolManagerJumpdest v rfl rfl) rd1 with
       hog | ⟨post, z, out, hcall, henv, hworld, ho, hr⟩
   · exact .inl hog
   · exact .inr ⟨post, z, out, hb, hcall, henv, hworld, ho, hr⟩

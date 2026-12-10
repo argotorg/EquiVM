@@ -19,8 +19,8 @@ theorem safeDecodeAddressAddressWordStart {I g s0 σ k C aw mem rdata} {head sto
       (calldataWord I.calldata head.toNat :: ⟨10721⟩ :: calldataWord I.calldata head.toNat ::
         ⟨0⟩ :: ⟨0⟩ :: ⟨0⟩ :: head :: stop :: R) mem aw rdata σ k' C' := by
   have h11097 := safeRuntime_block_10692_taken (by omega)
-    (by rw [hlen]; decide) (by jump_dest) h
-  exact ⟨_, _, safeRuntime_block_10710 (by simp; omega) (by jump_dest) h11097⟩
+    (by rw [hlen]; decide) h
+  exact ⟨_, _, safeRuntime_block_10710 (by simp; omega) h11097⟩
 
 theorem safeDecodeAddressAddressWordSecond {I g s0 σ k C aw mem rdata} {head stop : UInt256}
     {R : List UInt256}
@@ -33,8 +33,8 @@ theorem safeDecodeAddressAddressWordSecond {I g s0 σ k C aw mem rdata} {head st
         calldataWord I.calldata (head + UInt256.ofNat 32).toNat :: ⟨0⟩ :: ⟨0⟩ ::
         calldataWord I.calldata head.toNat :: head :: stop :: R) mem aw rdata σ k' C' := by
   obtain ⟨_, _, h9076⟩ := safeDecodeAddressAddressWordStart h hov hlen
-  obtain ⟨_, _, h11108⟩ := safeValidateAddress h9076 (by simp; omega) hc (by jump_dest)
-  exact ⟨_, _, safeRuntime_block_10721 (by simp; omega) (by jump_dest) h11108⟩
+  obtain ⟨_, _, h11108⟩ := safeValidateAddress h9076 (by simp; omega) hc (by exact safeJumpdest rfl rfl)
+  exact ⟨_, _, safeRuntime_block_10721 (by simp; omega) h11108⟩
 
 theorem safeDecodeAddressAddressWord {I g s0 σ k C aw mem rdata} {head stop ret : UInt256}
     {R : List UInt256}
@@ -49,7 +49,7 @@ theorem safeDecodeAddressAddressWord {I g s0 σ k C aw mem rdata} {head stop ret
         calldataWord I.calldata (head + UInt256.ofNat 32).toNat ::
         calldataWord I.calldata head.toNat :: R) mem aw rdata σ k' C' := by
   obtain ⟨_, _, h9076⟩ := safeDecodeAddressAddressWordSecond h (by simp; omega) hlen hc0
-  obtain ⟨_, _, h11124⟩ := safeValidateAddress h9076 (by simp; omega) hc1 (by jump_dest)
+  obtain ⟨_, _, h11124⟩ := safeValidateAddress h9076 (by simp; omega) hc1 (by exact safeJumpdest rfl rfl)
   exact ⟨_, _, safeRuntime_block_10737 (by omega) hret h11124⟩
 
 theorem safeDecodeAddressAddressWordNoncanon0 {I g s0 σ k C aw mem rdata} {head stop : UInt256}

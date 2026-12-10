@@ -32,12 +32,12 @@ theorem modifyPositionOutsideX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256
     hm hq hb (by omega)
   obtain ⟨k2, C2, r2⟩ := tickSqrtCanonicalX (v := v) a.lower r1 ha.1.1 ha.1.2
     (modifyPositionTickValid a ht false)
-    (by cases second <;> rw [uniswapV3PoolPatchedValidJumps v] <;> jump_dest) (by evm_ov)
+    (by cases second <;> exact uniswapV3PoolJumpdest v rfl rfl) (by evm_ov)
   obtain ⟨aw3, k3, C3, r3, hm3⟩ := modifyPositionOutsideUpperEntryX (v := v) a second r2
     hm1 hq hb (by omega)
   obtain ⟨k4, C4, r4⟩ := tickSqrtCanonicalX (v := v) a.upper r3 ha.2.1.1 ha.2.1.2
     (modifyPositionTickValid a ht true)
-    (by cases second <;> rw [uniswapV3PoolPatchedValidJumps v] <;> jump_dest) (by evm_ov)
+    (by cases second <;> exact uniswapV3PoolJumpdest v rfl rfl) (by evm_ov)
   obtain ⟨aw5, k5, C5, r5, hm5⟩ := modifyPositionOutsideAmountEntryX (v := v) a second r4
     hm3 hq hb (by omega)
   have r5' : RD fork (deployedRuntime v) ee g s0 (UInt256.ofNat (signedAmountDeltaEntry second))
@@ -46,7 +46,7 @@ theorem modifyPositionOutsideX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256
       mem aw5 rdata σ k5 C5 := r5
   rcases signedAmountDeltaX (v := v) second (modifyPositionOutsideArgs a) r5'
     (modifyPositionOutsideArgs_fits a ha)
-    (by cases second <;> rw [uniswapV3PoolPatchedValidJumps v] <;> jump_dest) (by evm_ov) with
+    (by cases second <;> exact uniswapV3PoolJumpdest v rfl rfl) (by evm_ov) with
       ⟨hbad, rr⟩ | ⟨hv, k6, C6, r6⟩
   · exact Or.inl ⟨modifyPositionOutsideReverts (immStore v) a evm evm' second ha ht hbad, rr⟩
   · obtain ⟨k7, C7, r7⟩ := modifyPositionOutsideDoneX (v := v) second r6 (by omega)

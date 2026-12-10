@@ -41,7 +41,7 @@ theorem midnightMarketCalldataLastFields_accounted {I : ExecutionEnv} {g : Sat25
       padd 128 (by decide), padd 160 (by decide)]
     rfl
   have rd1 := midnightBlocks.midnight_block_18734 (by
-    simp only [List.length_cons]; omega) (by jump_dest) rd
+    simp only [List.length_cons]; omega) rd
   have ha1 := memoryAccountingAt rd1 (by
     unfold midnightBlocks.midnight_block_18734_memory
     memory_account ha)
@@ -52,7 +52,7 @@ theorem midnightMarketCalldataLastFields_accounted {I : ExecutionEnv} {g : Sat25
       (by rw [hadd 192 (by decide)]; exact he) (by jump_dest) ha1 rd1
     rw [hadd 192 (by decide)] at rd2
     have rd3 := midnightBlocks.midnight_block_18782 (by
-      simp only [List.length_cons]; omega) (by jump_dest) rd2
+      simp only [List.length_cons]; omega) rd2
     have ha3 := memoryAccountingAt rd3 (by
       unfold midnightBlocks.midnight_block_18782_memory
       memory_account ha2)

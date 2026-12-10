@@ -35,7 +35,7 @@ theorem cometTotalReturn {v : CometWithExtendedAssetListImmutables}
     cases borrow
     · have r1 := cometWithExtendedAssetList_block_1713
         (immWords := wordsOf (immStore v)) (by simp only [List.length_cons]; omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+        h
       simp only [cometWithExtendedAssetList_block_1713_stack, mask64Clean indexS hi] at r1
       change RD fork _ _ _ _ _ (UInt256.land mask104 w1 :: indexS :: ⟨1738⟩ ::
         ⟨1000000000000000⟩ :: ⟨32⟩ :: R) _ _ _ _ _ _ at r1
@@ -43,7 +43,7 @@ theorem cometTotalReturn {v : CometWithExtendedAssetListImmutables}
       exact ⟨_, _, r1⟩
     · have r1 := cometWithExtendedAssetList_block_4299
         (immWords := wordsOf (immStore v)) (by simpa using hstack)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+        h
       simp only [cometWithExtendedAssetList_block_4299_stack, mask64Clean indexB hi] at r1
       change RD fork _ _ _ _ _ (UInt256.land mask104 (UInt256.shiftRight w1 ⟨104⟩) :: indexB ::
         ⟨1738⟩ :: ⟨1000000000000000⟩ :: ⟨32⟩ :: R) _ _ _ _ _ _ at r1
@@ -53,7 +53,7 @@ theorem cometTotalReturn {v : CometWithExtendedAssetListImmutables}
   obtain ⟨k1, C1, r1⟩ := hm
   obtain ⟨k2, C2, r2⟩ := cometCheckedMul (v := v) (by simp only [List.length_cons]; omega)
     (lt_trans (presentValue_mul_lt hi (totalsPrincipalWord_lt _ _)) (by decide))
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r1
+    (by exact cometJumpdest v rfl rfl) r1
   have r3 := cometWithExtendedAssetList_block_1738
     (immWords := wordsOf (immStore v)) (by omega) r2
   exact (getterReturnData (presentValueWord (if borrow then indexB else indexS)

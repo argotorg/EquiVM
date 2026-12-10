@@ -55,10 +55,10 @@ theorem cometTransferReturn {v : CometWithExtendedAssetListImmutables}
   · have r1 := cometWithExtendedAssetList_block_16187_taken
       (immWords := wordsOf (immStore v)) (by change R.length + 2 + 3 ≤ 1024; omega)
       (by rw [hz]; decide)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     have r2 := cometWithExtendedAssetList_block_16241
       (immWords := wordsOf (immStore v)) (by omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     obtain ⟨k', C', r3⟩ := cometTransferReturnWord (by omega) (by decide) hret r2
     exact Or.inl ⟨Or.inl hz, _, k', C', by simpa only [transferReplyMemory, if_pos hz] using r3⟩
   · have hwsize : UInt256.ofNat out.size ≠ ⟨0⟩ := by
@@ -74,7 +74,7 @@ theorem cometTransferReturn {v : CometWithExtendedAssetListImmutables}
     · have r2 := cometWithExtendedAssetList_block_16198_taken
         (immWords := wordsOf (immStore v)) (by change R.length + 2 + 2 ≤ 1024; omega)
         (by rw [h32]; decide)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+        r1
       have r3 := cometWithExtendedAssetList_block_16208
         (immWords := wordsOf (immStore v)) (by omega) (by change 0 + 32 ≤ out.size; omega) r2
       change RD fork _ _ _ _ ⟨16216⟩
@@ -84,7 +84,7 @@ theorem cometTransferReturn {v : CometWithExtendedAssetListImmutables}
       · have r4 := cometWithExtendedAssetList_block_16216_taken
           (immWords := wordsOf (immStore v)) (by change R.length + 1 + 2 ≤ 1024; omega)
           (by rw [hw]; decide)
-          (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r3
+          r3
         exact Or.inr ⟨by simp [TransferReturnValid, hz, hw],
           cometWithExtendedAssetList_block_16223 (immWords := wordsOf (immStore v))
             (by change R.length + 1 + 3 ≤ 1024; omega) r4⟩
@@ -121,10 +121,10 @@ theorem cometTransferResponse {v : CometWithExtendedAssetListImmutables}
   | false =>
     have r1 := cometWithExtendedAssetList_block_16176_taken
       (immWords := wordsOf (immStore v)) (by change R.length + 4 + 3 ≤ 1024; omega)
-      (by decide) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+      (by decide) h
     have r2 := cometWithExtendedAssetList_block_16268
       (immWords := wordsOf (immStore v)) (by change R.length + 5 + 2 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     exact Or.inr ⟨by simp, cometWithExtendedAssetList_block_7166
       (immWords := wordsOf (immStore v)) (by change R.length + 5 + 4 ≤ 1024; omega)
       (by change 0 + out.size % UInt256.size ≤ out.size
@@ -135,21 +135,21 @@ theorem cometTransferResponse {v : CometWithExtendedAssetListImmutables}
       (by decide) h
     have r2 := cometWithExtendedAssetList_block_16182_taken
       (immWords := wordsOf (immStore v)) (by change R.length + 4 + 2 ≤ 1024; omega)
-      (by decide) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+      (by decide) r1
     have r3 := cometWithExtendedAssetList_block_16252
       (immWords := wordsOf (immStore v)) (by change R.length + 2 + 4 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r2
+      r2
     obtain ⟨aw', k', C', r4⟩ := cometAllocateBounded (v := v) (bound := 0)
       (ptr := ptr) (len := ⟨0⟩) (ret := ⟨16261⟩) (R := ret :: ⟨0⟩ :: R)
       (by change R.length + 2 + 6 ≤ 1024; omega) (by decide) (by simpa using hb)
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r3
+      (by exact cometJumpdest v rfl rfl) r3
     have hp : allocationEnd ptr ⟨0⟩ = ptr := by
       change ptr + ⟨0⟩ = ptr
       exact u256_add_zero ptr
     rw [hp] at r4
     have r5 := cometWithExtendedAssetList_block_16261
       (immWords := wordsOf (immStore v)) (by omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r4
+      r4
     rcases cometTransferReturn (by omega) hh hret r5 with ⟨hv, hr⟩ | ⟨hv, hr⟩
     · exact Or.inl ⟨rfl, hv, hr⟩
     · exact Or.inr ⟨fun hh ↦ hv hh.2, hr⟩

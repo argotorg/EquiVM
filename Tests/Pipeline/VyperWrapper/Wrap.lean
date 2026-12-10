@@ -108,7 +108,7 @@ theorem wrapTail {σ σ₀ A I} {g : UInt256} (imms : Store) (hwf : storageWF σ
       (by
         simp only [ulit_toNat' 32 (by decide), show (⟨0⟩ : UInt256).toNat = 0 from rfl]
         rw [hkec, slotWord_eq, hload96, hsh2eq, u256_add_overflow_lt sh2 minted (by omega)]
-        decide) (by apply D_J_contains_append_left; jump_dest) rd
+        decide) rd
     have rd2 := wrapperBlocks.wrapper_block_1760 (by simp [wrapperBlocks.wrapper_block_730_taken_stack]) rd1
     exact RDrev.reEquivExecutionRevert hcode' rd2 hd hdec (ExecFuncBody.execBlockRevert (hprefix _
       (ExecBlock.consRevert (ExecStmt.assignExprRevert (evalExpr_uint256_add_overflow hsh2 (hmv _) (by omega))))))
@@ -155,7 +155,7 @@ theorem wrapTail {σ σ₀ A I} {g : UInt256} (imms : Store) (hwf : storageWF σ
   swap
   · obtain ⟨_, _, rd2⟩ := wrapperBlocks.wrapper_block_758_taken (by simp) hperm
       (by rw [slotWord_eq, hload96, hts3eq, u256_add_overflow_lt ts3 minted (by omega)]; decide)
-      (by apply D_J_contains_append_left; jump_dest) rd1
+      rd1
     have rd3 := wrapperBlocks.wrapper_block_1760 (by simp [wrapperBlocks.wrapper_block_758_taken_stack]) rd2
     exact RDrev.reEquivExecutionRevert hcode' rd3 hd hdec (ExecFuncBody.execBlockRevert (hprefix _
       (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [hs2.env] using hperm)) hadd1 hassign1)
@@ -192,7 +192,7 @@ theorem wrapTail {σ σ₀ A I} {g : UInt256} (imms : Store) (hwf : storageWF σ
   · -- no hook: the event and the return
     obtain ⟨_, _, rd3⟩ := wrapperBlocks.wrapper_block_781_taken (by simp) hperm
       (by rw [slotWord_eq, hhk, hk0]; decide)
-      (by apply D_J_contains_append_left; jump_dest) rd2
+      rd2
     have rd4 := wrapperBlocks.wrapper_block_846 (by simp [wrapperBlocks.wrapper_block_781_taken_stack]) hperm rd3
     rw [ulit_toNat' 96 (by decide), ulit_toNat' 32 (by decide), ulit_toNat' 160 (by decide), hload96,
       write32_read_below _ _ 160 96 (by rw [toByteArray_size]) (by rw [hW9] <;> omega) (by decide), hW9r] at rd4
@@ -221,7 +221,7 @@ theorem wrapTail {σ σ₀ A I} {g : UInt256} (imms : Store) (hwf : storageWF σ
       (UInt256.ofNat 2) (ts3 + minted)) hk = ⟨0⟩
   · obtain ⟨_, _, rd4⟩ := wrapperBlocks.wrapper_block_795_taken (by simp)
       (by rw [slotWord_eq, hhk, hcode0]; decide)
-      (by apply D_J_contains_append_left; jump_dest) rd3
+      rd3
     have rd5 := wrapperBlocks.wrapper_block_1760 (by simp [wrapperBlocks.wrapper_block_795_taken_stack]) rd4
     exact RDrev.reEquivExecutionRevert hcode' rd5 hd hdec (ExecFuncBody.execBlockRevert (hprefix _
       (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [hs2.env] using hperm)) hadd1 hassign1)
@@ -270,7 +270,7 @@ theorem wrapTail {σ σ₀ A I} {g : UInt256} (imms : Store) (hwf : storageWF σ
             (ExecBlock.consRevert (ExecStmt.externalCallFailure (hperm := Or.inl rfl) hhookRead heth5 hargs5 hcall)))))))))
   | true =>
   have rd8 := wrapperBlocks.wrapper_block_833_taken (by simp) (by decide)
-    (by apply D_J_contains_append_left; jump_dest) rd7
+    rd7
   simp only [wrapperBlocks.wrapper_block_833_taken_stack] at rd8
   have rd9 := wrapperBlocks.wrapper_block_844 (by simp) rd8
   simp only [wrapperBlocks.wrapper_block_844_stack] at rd9
@@ -319,14 +319,14 @@ theorem wrapperWrapBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit : immu
       (selIs_exclusive (by native_decide) hsel) (selIs_exclusive (by native_decide) hsel) hsel
   by_cases hshort : I.calldata.size < 36
   · have rd1 := wrapperBlocks.wrapper_block_225_taken (by simp) (guard_short hsize hshort)
-      (by apply D_J_contains_append_left; jump_dest) rd
+      rd
     have rd2 := wrapperBlocks.wrapper_block_1760 (by simp) rd1
     exact RDrev.reEquivDecodingFailed hcode' rd2 hd (wDecode_short hsz hshort)
   have hsz36 : 36 ≤ I.calldata.size := by omega
   by_cases hwv : I.weiValue = ⟨0⟩
   swap
   · have rd1 := wrapperBlocks.wrapper_block_225_taken (by simp) (guard_wv hwv)
-      (by apply D_J_contains_append_left; jump_dest) rd
+      rd
     have rd2 := wrapperBlocks.wrapper_block_1760 (by simp) rd1
     exact RDrev.reEquivOfDispatch hcode' hd
       (fun _ => by rw [wrapBody_eq]; exact bodyReverts_nonPayable (by simpa [initState] using hwv)) rd2
@@ -354,7 +354,7 @@ theorem wrapperWrapBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit : immu
       (.binary .gt (.var "amount") (.intLit 0)) = .ok (.bool true) := by
     rw [hgt, decide_eq_true hposN]
   have rd2 := wrapperBlocks.wrapper_block_235_taken (by simp) (by show argWord I ≠ _; exact fun h => hz h)
-    (by apply D_J_contains_append_left; jump_dest) rd1
+    rd1
   -- pc 354: the `transferFrom` call at 397
   have rd3 := wrapperBlocks.wrapper_block_354 (immWords := wordsOf imms) (by simp) rd2
   simp only [wrapperBlocks.wrapper_block_354_stack, wrapperBlocks.wrapper_block_354_memory, wordsOf_TOKEN' hget,
@@ -396,13 +396,13 @@ theorem wrapperWrapBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit : immu
           (ExecBlock.consRevert (ExecStmt.externalCallFailure (hperm := Or.inl rfl) hrecv1 heth1 hargs1 hcall1)))))
   | true =>
   have rd6 := wrapperBlocks.wrapper_block_398_taken (by simp) (by decide)
-    (by apply D_J_contains_append_left; jump_dest) rd5
+    rd5
   simp only [wrapperBlocks.wrapper_block_398_taken_stack] at rd6
   have hout1 : out1.size < UInt256.size := lt_size_of_lt_sign (by omega)
   have h128 : 96 + 32 < UInt256.size := lt_size_of_lt_sign (by norm_num)
   by_cases hshort1 : out1.size < 32
   · have rd7 := wrapperBlocks.wrapper_block_409_taken (by simp) (rdsCheck_short 96 128 out1.size rfl h128 hshort1)
-      (by apply D_J_contains_append_left; jump_dest) rd6
+      rd6
     have rd8 := wrapperBlocks.wrapper_block_1760 (by simp [wrapperBlocks.wrapper_block_409_taken_stack]) rd7
     refine RDrev.reEquivExecutionRevert hcode' rd8 hd hdec ?_
     rw [wrapBody_eq]
@@ -426,7 +426,7 @@ theorem wrapperWrapBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit : immu
   swap
   · have rd8 := wrapperBlocks.wrapper_block_432_taken (by simp)
       (by rw [hload96]; intro h; exact hbool (u256_lt_two_of_shiftRight1_zero _ h))
-      (by apply D_J_contains_append_left; jump_dest) rd7
+      rd7
     have rd9 := wrapperBlocks.wrapper_block_1760 (by simp [wrapperBlocks.wrapper_block_432_taken_stack]) rd8
     refine RDrev.reEquivExecutionRevert hcode' rd9 hd hdec ?_
     rw [wrapBody_eq]
@@ -474,7 +474,7 @@ theorem wrapperWrapBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit : immu
     exact u256_inj (by show bw.toNat = 1; omega)
   have rd9 := wrapperBlocks.wrapper_block_443_taken (by simp)
     (by simp only [ulit_toNat' 224 (by decide), ulit_toNat' 64 (by decide)]; rw [hload224, hload64, hone]; decide)
-    (by apply D_J_contains_append_left; jump_dest) rd8
+    rd8
   simp only [wrapperBlocks.wrapper_block_443_taken_stack, wrapperBlocks.wrapper_block_443_taken_memory,
     ulit_toNat' 224 (by decide), ulit_toNat' 64 (by decide)] at rd9
   rw [hload224] at rd9
@@ -547,13 +547,13 @@ theorem wrapperWrapBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit : immu
       (ExecBlock.consRevert (ExecStmt.externalCallFailure (hperm := Or.inl rfl) hrecv2 heth2 hargs2 hcall2))))
   | true =>
   have rd13 := wrapperBlocks.wrapper_block_613_taken (by simp) (by decide)
-    (by apply D_J_contains_append_left; jump_dest) rd12
+    rd12
   simp only [wrapperBlocks.wrapper_block_613_taken_stack] at rd13
   have hout2 : out2.size < UInt256.size := lt_size_of_lt_sign (by omega)
   by_cases hshort2 : out2.size < 32
   · have rd14 := wrapperBlocks.wrapper_block_624_taken (by simp)
       (by rw [ult_one (by rw [ulit_toNat' _ hout2, ulit_toNat' 32 (by decide)]; exact hshort2)]; decide)
-      (by apply D_J_contains_append_left; jump_dest) rd13
+      rd13
     have rd15 := wrapperBlocks.wrapper_block_1760 (by simp) rd14
     exact RDrev.reEquivExecutionRevert hcode' rd15 hd hdec (ExecFuncBody.execBlockRevert (hpre _
       (ExecBlock.consRevert (ExecStmt.externalCallReturnDecodeRevert (hperm := Or.inl rfl) hrecv2 heth2 hargs2 hcall2
@@ -623,14 +623,14 @@ theorem wrapperWrapBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit : immu
   -- pc 633: `totalShares > 0`
   by_cases hts0 : ts2 = ⟨0⟩
   · obtain ⟨_, _, rd15⟩ := wrapperBlocks.wrapper_block_633_taken (by simp) (by rw [slotWord_eq, hts2eq, hts0]; decide)
-      (by apply D_J_contains_append_left; jump_dest) rd14
+      rd14
     simp only [wrapperBlocks.wrapper_block_633_taken_stack, wrapperBlocks.wrapper_block_633_taken_memory,
       ulit_toNat' 160 (by decide), ulit_toNat' 128 (by decide)] at rd15
     rw [hload160] at rd15
     have rd16 := wrapperBlocks.wrapper_block_660 (by simp) rd15
     simp only [wrapperBlocks.wrapper_block_660_stack] at rd16
     have rd17 := wrapperBlocks.wrapper_block_662_taken (by simp) (by decide)
-      (by apply D_J_contains_append_left; jump_dest) rd16
+      rd16
     simp only [wrapperBlocks.wrapper_block_662_taken_stack] at rd17
     exact htail (argWord I) W7 hW7 hW7r rd17 L5 hL5m hL5sh hL5ts hL5hook
       (ExecStmt.iteFalse (evalExpr_and_false (by rw [hgtts, hts0]; rfl)) ExecBlock.nil)
@@ -643,7 +643,7 @@ theorem wrapperWrapBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit : immu
   simp only [wrapperBlocks.wrapper_block_633_fallthrough_stack, wrapperBlocks.wrapper_block_633_fallthrough_memory,
     ulit_toNat' 160 (by decide), ulit_toNat' 128 (by decide)] at rd15
   rw [hload160] at rd15
-  have rd16 := wrapperBlocks.wrapper_block_649 (by simp) (by apply D_J_contains_append_left; jump_dest) rd15
+  have rd16 := wrapperBlocks.wrapper_block_649 (by simp) rd15
   simp only [wrapperBlocks.wrapper_block_649_stack, ulit_toNat' 128 (by decide)] at rd16
   rw [hload128] at rd16
   have hgtheld := evalExpr_gt_words (hheld5 evm2) (hamt5 evm2)
@@ -651,7 +651,7 @@ theorem wrapperWrapBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit : immu
   · -- `held > amount` is false: the `if` is skipped
     rw [ugt_zero hle] at rd16
     have rd17 := wrapperBlocks.wrapper_block_662_taken (by simp) (by decide)
-      (by apply D_J_contains_append_left; jump_dest) rd16
+      rd16
     simp only [wrapperBlocks.wrapper_block_662_taken_stack] at rd17
     exact htail (argWord I) W7 hW7 hW7r rd17 L5 hL5m hL5sh hL5ts hL5hook
       (ExecStmt.iteFalse (evalExpr_and_true (by rw [hgtts, decide_eq_true hts2pos]) (by rw [hgtheld, decide_eq_false (by omega)]))
@@ -668,7 +668,7 @@ theorem wrapperWrapBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit : immu
   swap
   · obtain ⟨_, _, rd18⟩ := wrapperBlocks.wrapper_block_668_taken (by simp)
       (by rw [slotWord_eq, hts2eq]; exact mulCheck_overflow _ _ (by show UInt256.size ≤ (argWord I).toNat * ts2.toNat; omega))
-      (by apply D_J_contains_append_left; jump_dest) rd17
+      rd17
     have rd19 := wrapperBlocks.wrapper_block_1760 (by simp [wrapperBlocks.wrapper_block_668_taken_stack]) rd18
     exact RDrev.reEquivExecutionRevert hcode' rd19 hd hdec (ExecFuncBody.execBlockRevert (hpre _
       (ExecBlock.consNormal hcall2S (ExecBlock.consRevert (ExecStmt.iteTrue handT (ExecBlock.consRevert

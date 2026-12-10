@@ -65,11 +65,11 @@ theorem tickFeeWritesTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
     rw [tickFeeWrites_accounts hI id tick]
     cases upper
     · obtain ⟨k', C', rd⟩ := poolManagerBlocks.poolManager_block_7685 hstack
-        (Bool.eq_true_of_not_eq_false hp) (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+        (Bool.eq_true_of_not_eq_false hp) h
       rw [hm] at rd
       exact ⟨k', C', rd⟩
     · obtain ⟨k', C', rd⟩ := poolManagerBlocks.poolManager_block_7634 hstack
-        (Bool.eq_true_of_not_eq_false hp) (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+        (Bool.eq_true_of_not_eq_false hp) h
       rw [hm] at rd
       exact ⟨k', C', rd⟩
 

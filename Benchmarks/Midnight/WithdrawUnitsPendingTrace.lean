@@ -33,19 +33,19 @@ theorem midnightWithdrawPendingReduction {I : ExecutionEnv} {g : Sat256} {s0 : S
         ([slot, marketSlot, id, user, decrease] ++ R) mem aw rdata
         (storeHigh128Accounts σ I slot (UInt256.sub pending decrease)) k' C') := by
   simp only [List.cons_append, List.nil_append] at rd
-  have rd1 := midnightBlocks.midnight_block_4177 (by omega) (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_4177 (by omega) rd
   simp only [midnightBlocks.midnight_block_4177_stack] at rd1
   rcases midnightMulDivUp_mono (by simp only [List.length_cons]; omega)
       (by jump_dest) rd1 with ⟨hbad, hr⟩ | ⟨hsafe, k2, C2, hc2, rd2⟩
   · exact Or.inl ⟨fun h ↦ hbad h.1, hr⟩
   · have rd3 := midnightBlocks.midnight_block_4204
-      (by simp only [List.length_cons]; omega) (by jump_dest) rd2
+      (by simp only [List.length_cons]; omega) rd2
     by_cases h128 : (mulDivUp (UInt256.shiftRight w (UInt256.ofNat 128)) units
         (low128 w)).toNat < 2^128
     · obtain ⟨k4, C4, hc4, rd4⟩ := midnightToUint128_mono
         (by simp only [List.length_cons]; omega) h128 (by jump_dest) rd3
       have rd5 := midnightBlocks.midnight_block_4209
-        (by omega) (by jump_dest) rd4
+        (by omega) rd4
       simp only [midnightBlocks.midnight_block_4209_stack] at rd5
       by_cases hle : (mulDivUp (UInt256.shiftRight w (UInt256.ofNat 128)) units
           (low128 w)).toNat ≤ (UInt256.shiftRight w (UInt256.ofNat 128)).toNat

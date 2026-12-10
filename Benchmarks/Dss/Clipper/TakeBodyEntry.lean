@@ -122,7 +122,7 @@ theorem clipperTakeX_decode_ok {σ σ₀ A I} {g : Sat256} {sel : UInt256}
   have rd1046 := rd1041.jumpiT
     (by rw [clipperDecodeBeforeFirstPatch v hpatch _ (by native_decide)]; native_decide)
     (by rw [hload, hlenGt, hpayloadGt]; native_decide)
-    (clipperJumpDestBeforeFirstPatch v hpatch (⟨1046⟩ : UInt256) (by native_decide))
+    (clipperJumpDestBeforeFirstPatch v hpatch (⟨1046⟩ : UInt256) (by jump_dest))
     (by evm_ov)
   have rd1053 := evm_run rd1046 with [
     raw jumpdest

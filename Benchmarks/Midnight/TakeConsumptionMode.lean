@@ -46,7 +46,7 @@ theorem midnightTakeConsumptionMode {credit : Nat} {I : ExecutionEnv} {g : Sat25
   by_cases hz : offer.maxAssets = ⟨0⟩
   · have rd1 := midnightBlocks.midnight_block_11681_taken hstack (by
       simp only [hfold, hload, hz]
-      decide) (by jump_dest) rd
+      decide) rd
     simp only [midnightBlocks.midnight_block_11681_taken_memory] at rd1
     have ha1 := memoryFundingAt (credit := credit) rd1 (by memory_fund ha)
     simp only [takeConsumptionReadPC, if_pos hz]

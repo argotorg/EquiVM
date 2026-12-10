@@ -33,7 +33,7 @@ theorem midnightMulticallEntry {I : ExecutionEnv} {g : Sat256} {s0 : State}
     refine ⟨midnightDecodeMulticall_none_check h4 (solcSLT_sub4_of_check (bit := true) hc), ?_⟩
     have rr := midnightBlocks.midnight_block_3548_taken (by omega)
       (by change UInt256.slt (UInt256.lnot ⟨3⟩ + _) ⟨32⟩ ≠ ⟨0⟩
-          rw [hc]; decide) (by jump_dest) rd
+          rw [hc]; decide) rd
     exact midnightBlocks.midnight_block_712 (by omega) rr
   by_cases hshort : I.calldata.size < 36
   · exact Or.inl (reject (entrySizeCheck_short h4 hshort (by decide) hsize))
@@ -50,7 +50,7 @@ theorem midnightMulticallEntry {I : ExecutionEnv} {g : Sat256} {s0 : State}
         (UInt256.sub (UInt256.shiftLeft (UInt256.ofNat 1) (UInt256.ofNat 64))
           (UInt256.ofNat 1)) = ⟨0⟩ := ugt_zero (by change _ ≤ 2^64 - 1; omega)
     have rd2 := midnightBlocks.midnight_block_3560_fallthrough (by omega) hc rd1
-    have rd3 := midnightBlocks.midnight_block_3577 (by omega) (by jump_dest) rd2
+    have rd3 := midnightBlocks.midnight_block_3577 (by omega) rd2
     have hh : (calldataArgumentHead I.calldata 4).toNat < 2^128 := by
       rw [calldataArgumentHead_toNat ho]
       omega
@@ -64,7 +64,7 @@ theorem midnightMulticallEntry {I : ExecutionEnv} {g : Sat256} {s0 : State}
           (UInt256.ofNat 1)) ≠ ⟨0⟩ := by
       rw [ugt_one (by change 2^64 - 1 < _; omega)]
       decide
-    have rr := midnightBlocks.midnight_block_3560_taken (by omega) hc (by jump_dest) rd1
+    have rr := midnightBlocks.midnight_block_3560_taken (by omega) hc rd1
     have hv : ¬ CalldataArgumentValid false I.calldata 4 := fun h ↦ ho h.1
     exact Or.inl ⟨hdecode.trans (by simp only [decodeMulticallArguments, if_neg hv]),
       midnightBlocks.midnight_block_712 (by change R.length + 1 + 2 ≤ 1024; omega) rr⟩

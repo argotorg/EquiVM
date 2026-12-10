@@ -45,7 +45,7 @@ theorem resolverManyEVM {ee : ExecutionEnv} {g : Sat256} {s0 evm : EVM.State}
   have hvv : WordArrayMemoryView head valuesPtr values base.toNat :=
     (hvalues.preserve hhead ptr.val.isLt).mono (by rw [hbase]; omega)
   have hret : (D_J (deployedRuntime v) 0).contains (resolverPreparePC true rev) = true := by
-    cases rev <;> rw [easPatchedValidJumps v] <;> unfold resolverPreparePC <;> jump_dest
+    cases rev <;> unfold resolverPreparePC <;> exact easJumpdest v rfl rfl
   obtain ⟨aw1,k1,C1,rd1⟩ := resolverManyStart v rev (by omega) hh rd
   obtain ⟨enc,aw2,k2,C2,rd2,henc,hread,hcovered⟩ := easEncodeResolverArrays v
     (by simp only [List.length_cons]; omega) hav hvv (le_refl _) (by rw [hbase]; exact hb) hret rd1

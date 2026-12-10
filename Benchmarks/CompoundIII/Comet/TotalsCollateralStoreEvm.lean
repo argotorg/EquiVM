@@ -27,10 +27,10 @@ theorem cometStoreTotalsCollateral {v : CometWithExtendedAssetListImmutables}
       total := low128_clean total htotal
   have r1 := cometWithExtendedAssetList_block_13749
     (immWords := wordsOf (immStore v)) (by change R.length + 1 + 8 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   simp only [cometWithExtendedAssetList_block_13749_stack, hm.total, hclean] at r1
   have hw := cometStoreLow128 (v := v) (by change R.length + 5 + 7 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) hs r1
+    (by exact cometJumpdest v rfl rfl) hs r1
   cases hp : evm.executionEnv.perm
   · simpa only [hp, Bool.false_eq_true, if_false, internalMemoryRun] using hw
   · simp only [hp, if_true, internalMemoryRun] at hw ⊢

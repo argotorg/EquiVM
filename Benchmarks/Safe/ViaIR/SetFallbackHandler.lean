@@ -86,7 +86,7 @@ theorem safeSetFallbackHandlerTrace {I g s0 σ k C} {handler : UInt256} {R : Lis
     (hov : R.length + 6 ≤ 1024) (hperm : I.perm = true) :
     RDret fork safeBytecode g s0 (sstoreAccountMap I.codeOwner σ fallbackHandlerSlot handler)
       ByteArray.empty := by
-  obtain ⟨_, _, h1106⟩ := safeInternalFallbackTrace h (by simp; omega) hperm (by jump_dest)
+  obtain ⟨_, _, h1106⟩ := safeInternalFallbackTrace h (by simp; omega) hperm (by exact safeJumpdest rfl rfl)
   have hret := safeRuntime_block_1106 (by omega) hperm h1106
   simpa only [show (⟨0⟩ : UInt256).toNat = 0 from rfl, byteArray_readWithPadding_zero] using hret
 
@@ -108,25 +108,25 @@ theorem safeSetfallbackhandlerBodyCore
     · by_cases hlen : 36 ≤ I.calldata.size
       · have h1082 := safeRuntime_block_1070_fallthrough (by simp)
           (by rw [hlenWord]; exact solcDecodeLenCheckOk_4_32 hlen hbig hsize) h1070
-        have h6952 := safeRuntime_block_1082 (by simp) (by jump_dest) h1082
+        have h6952 := safeRuntime_block_1082 (by simp) h1082
         by_cases hcanon : (calldataWord I.calldata 4).toNat < EVM.addressModulus
         · obtain ⟨_, _, h1089⟩ := safeDecodeAddress h6952
-            (by simp [safeRuntime_block_1082_stack]) hcanon (by jump_dest)
-          have h9325 := safeRuntime_block_1089 (by simp) (by jump_dest) h1089
+            (by simp [safeRuntime_block_1082_stack]) hcanon (by exact safeJumpdest rfl rfl)
+          have h9325 := safeRuntime_block_1089 (by simp) h1089
           have hdec : config.externalABI.decodeCalldata?
               (setfallbackhandlerTransition.params.map Param.name)
               (transitionSignature setfallbackhandlerTransition).paramTypes I.calldata =
               some (fallbackHandlerArgs (calldataWord I.calldata 4)) :=
             decodeCalldata_address_ok hlen hbig hcanon
           by_cases hauth : I.source = I.codeOwner
-          · obtain ⟨_, _, h1097⟩ := safeAuthorizedTrace h9325 (by simp) hauth (by jump_dest)
-            have h10675 := safeRuntime_block_1097 (by simp) (by jump_dest) h1097
+          · obtain ⟨_, _, h1097⟩ := safeAuthorizedTrace h9325 (by simp) hauth (by exact safeJumpdest rfl rfl)
+            have h10675 := safeRuntime_block_1097 (by simp) h1097
             by_cases heq : AccountAddress.ofNat (calldataWord I.calldata 4).toNat = I.codeOwner
             · have h10727 := safeRuntime_block_10675_taken (by simp)
                 (by
                   rw [safeAddressMask, solcAddrMask_clean hcanon,
                     (canonicalAddress_eq_address_iff _ _ hcanon).mp heq, uInt256_eq_self]
-                  decide) (by jump_dest) h10675
+                  decide) h10675
               have hrev := safeInternalFallbackTraceRevert h10727
                 (by simp [safeRuntime_block_1097_stack])
               have hbody := safeSetFallbackHandlerSourceRevert (fork := fork)
@@ -168,7 +168,7 @@ theorem safeSetfallbackhandlerBodyCore
             rw [hlenWord]
             change UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨32⟩ ≠ ⟨0⟩
             rw [solcDecodeLenCheckShort_4_32 hlong (by omega) hsize]
-            decide) (by jump_dest) h1070
+            decide) h1070
         have hrev := safeRuntime_block_589 (by simp) h589
         exact reEquivSelectorDecodingFailed (cfg := config) hcode hdispatch
           (decodeCalldata_address_none_short hlong (by omega)) hrev
@@ -177,11 +177,11 @@ theorem safeSetfallbackhandlerBodyCore
           rw [hlenWord]
           change UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨32⟩ ≠ ⟨0⟩
           rw [solcDecodeLenCheckHuge_4_32 (by omega) hsize]
-          decide) (by jump_dest) h1070
+          decide) h1070
       have hrev := safeRuntime_block_589 (by simp) h589
       exact reEquivSelectorDecodingFailed (cfg := config) hcode hdispatch
         (decodeCalldata_address_none_huge (by omega)) hrev
-  · have h589 := safeRuntime_block_1063_taken (by simp) hvalue (by jump_dest) h1063
+  · have h589 := safeRuntime_block_1063_taken (by simp) hvalue h1063
     have hrev := safeRuntime_block_589 (by simp) h589
     exact reEquivSelectorRevert hcode hdispatch hrev fun _ ↦ bodyReverts_nonPayable hvalue
 

@@ -50,7 +50,7 @@ theorem morphoLiquidateBadDebtGuard (hstack : R.length + 40 ≤ 1024)
       (by rw [haddr]; change UInt256.isZero (UInt256.shiftRight (solcSlotWordAt
             (keccakWord (UInt256.ofNat 0) (UInt256.ofNat 64) m2 + UInt256.ofNat 1) σ ee) (UInt256.ofNat 128)) ≠ _
           rw [hc, hz]; decide)
-      (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     dsimp only [morphoBlocks.morpho_block_2509_taken_memory] at rd1
     rw [haddr] at rd1
     change RD fork _ _ _ _ _ _ m2 _ _ _ _ _ at rd1
@@ -78,7 +78,7 @@ theorem morphoLiquidateBadDebtReachAssets (hstack : R.length + 40 ≤ 1024)
         positionFieldWord σ ee id account 1] ++ liquidateUpdateTail id assets seized shares srcOff len R)
       (twoWordHashMem id (UInt256.ofNat 3) (supplyPositionMem id account mem)) aw' out σ k' C' := by
   obtain ⟨a1, k1, C1, rd1⟩ := morphoBlocks.morpho_block_2873_packed (immWords := wordsOf (immStore v))
-    (by change R.length + 3 + 13 ≤ 1024; omega) (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    (by change R.length + 3 + 13 ≤ 1024; omega) h
   have haddr : UInt256.land (uInt256OfByteArray (ee.calldata.readBytes (UInt256.ofNat 164).toNat 32))
       (UInt256.ofNat 1461501637330902918203684832716283019655932542975) = account := by
     change UInt256.land (calldataWord ee.calldata 164) solcAddrMask = account

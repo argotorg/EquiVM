@@ -47,7 +47,7 @@ theorem mintModifyEntryX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       (by omega)).expand32 (p + UInt256.ofNat 32) (by rw [hadd 32 (by decide)]; omega)).expand32
       (p + UInt256.ofNat 64) (by rw [hadd 64 (by decide)]; omega)).active
   have r1 := uniswapV3Pool_block_5837 (immWords := wordsOf (immStore v)) hov
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   rw [mintCastMemory_eq a ha hm hb, uniswapV3Pool_block_5837_stack, hload, hclean] at r1
   rw [u256_add_comm (UInt256.ofNat 32) p,
     u256_add_comm (UInt256.ofNat 32) (p + UInt256.ofNat 32), u256_add_assoc,
@@ -65,13 +65,13 @@ theorem mintModifyEntryX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   have hn : 0 ≤ Int.ofNat a.amount.toNat := Int.natCast_nonneg _
   rcases safeCast128X (v := v) (Int.ofNat a.amount.toNat) r1'
       (by omega) (by omega)
-      (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest)
+      (by exact uniswapV3PoolJumpdest v rfl rfl)
       (by change R.length + 13 + 5 ≤ 1024; omega) with ⟨rr, hv⟩ | ⟨hv, k2, C2, r2⟩
   · exact Or.inl ⟨mintCastRevertsCall v a evm ha hv, rr⟩
   · rw [wordOfInt_ofNat_toNat] at r2
     have r3 := uniswapV3Pool_block_5905 (immWords := wordsOf (immStore v))
       (by change R.length + 12 + 3 ≤ 1024; omega)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r2
+      r2
     rw [mintModifyMemory_eq mem p a hv hb] at r3
     refine Or.inr ⟨hv, mintCastSource v a evm ha hv, _, _, _, r3, ?_, ?_⟩
     · exact wordArrayAllocMem_heap mem p _ (mintModifyArgs a).words hm.lower

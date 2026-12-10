@@ -68,7 +68,7 @@ theorem midnightMarketCalldataDecoder {I : ExecutionEnv} {g : Sat256} {s0 : Stat
       omega
     · rw [decide_eq_true (by omega)] at hcheck
       have rd1 := midnightBlocks.midnight_block_18574_taken (by omega)
-        (by rw [hcheck]; decide) (by jump_dest) rd
+        (by rw [hcheck]; decide) rd
       exact midnightBlocks.midnight_block_6350 (by
         simp only [midnightBlocks.midnight_block_18574_taken_stack, List.length_cons]; omega) rd1
 

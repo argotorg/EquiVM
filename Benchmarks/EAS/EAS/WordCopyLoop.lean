@@ -55,16 +55,16 @@ theorem easEncodeWordLoop {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       cases site with
       | resolver =>
         have rd1 := easBlocks.eas_block_14327_taken (immWords := wordsOf (immStore v))
-          (by simp only [List.length_cons]; omega) hc (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+          (by simp only [List.length_cons]; omega) hc rd
         obtain ⟨a,j,D,h⟩ := easBlocks.eas_block_14340_packed (immWords := wordsOf (immStore v))
-          (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd1
+          (by simp only [List.length_cons]; omega) rd1
         exact ⟨a,j,D,by simpa only [easBlocks.eas_block_14340_stack,easBlocks.eas_block_14340_memory,
           Reasoning.Theory.writeWord] using h⟩
       | returned =>
         have rd1 := easBlocks.eas_block_4365_taken (immWords := wordsOf (immStore v))
-          (by simp only [List.length_cons]; omega) hc (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+          (by simp only [List.length_cons]; omega) hc rd
         obtain ⟨a,j,D,h⟩ := easBlocks.eas_block_4378_packed (immWords := wordsOf (immStore v))
-          (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd1
+          (by simp only [List.length_cons]; omega) rd1
         exact ⟨a,j,D,by simpa only [easBlocks.eas_block_4378_stack,easBlocks.eas_block_4378_memory,
           Reasoning.Theory.writeWord] using h⟩
     obtain ⟨aw1,k1,C1,rd2⟩ := hstep

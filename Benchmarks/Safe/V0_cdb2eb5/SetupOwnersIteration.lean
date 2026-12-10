@@ -44,7 +44,7 @@ theorem safeSetupOwnersIteration (evm : EVM.State) {p locals i current ptr}
     rw [hm.lengthWord (by omega)]
     exact ult_one (by rw [ulit_toNat' i (by omega), ulit_toNat' _ hn]; exact hi)
   have h₁ := safeRuntime_block_8234_taken (by simp; omega)
-    (by rw [hlt]; decide) (by jump_dest) h
+    (by rw [hlt]; decide) h
   simp only [safeRuntime_block_8234_taken_stack] at h₁
   have hword := hm.indexWord i hi hb
   have hmask : UInt256.land
@@ -67,15 +67,15 @@ theorem safeSetupOwnersIteration (evm : EVM.State) {p locals i current ptr}
     have h₃ := safeRuntime_block_8289 (by simp [safeRuntime_block_8252_fallthrough_stack]; omega) h₂
     simp only [safeRuntime_block_8289_stack, safeRuntime_block_8252_fallthrough_stack,
       hword, safeAddressMask, solcAddrMask_clean ho, hs] at h₃
-    have h₄ := safeRuntime_block_8303_taken (by simp; omega) (by decide) (by jump_dest) h₃
+    have h₄ := safeRuntime_block_8303_taken (by simp; omega) (by decide) h₃
     simp only [safeRuntime_block_8303_taken_stack] at h₄
     by_cases he : p.owners[i] = current
     · have h₅ := safeRuntime_block_8325_taken (by simp; omega)
-        (by rw [howner, hmask, he, uInt256_eq_self]; decide) (by jump_dest) h₄
+        (by rw [howner, hmask, he, uInt256_eq_self]; decide) h₄
       simp only [safeRuntime_block_8325_taken_stack, howner, hmask, he, uInt256_eq_self] at h₅
       have h₆ := safeRuntime_block_8381_fallthrough (by simp; omega) (by decide) h₅
       have h₇ := safeRuntime_block_8387
-        (by simp [safeRuntime_block_8381_fallthrough_stack]; omega) (by jump_dest) h₆
+        (by simp [safeRuntime_block_8381_fallthrough_stack]; omega) h₆
       exact .inl ⟨safeRuntime_block_6990
         (by simp [safeRuntime_block_8381_fallthrough_stack]; omega) h₇,
         safeSetupOwnersRepeated evm hl hi hc he⟩
@@ -95,7 +95,7 @@ theorem safeSetupOwnersIteration (evm : EVM.State) {p locals i current ptr}
         aw₆ rdata σ k₆ C₆ at h₆
       by_cases he0 : ownerLinkAt σ I p.owners[i] = ⟨0⟩
       · have h₇ := safeRuntime_block_8381_taken (by simp; omega)
-          (by rw [he0]; decide) (by jump_dest) h₆
+          (by rw [he0]; decide) h₆
         simp only [safeRuntime_block_8381_taken_stack] at h₇
         obtain ⟨aw₈, k₈, C₈, h₈⟩ := safeSetupOwnersStore evm h₇ hee hacc hc
           (by omega) hperm (by simp; omega)
@@ -112,7 +112,7 @@ theorem safeSetupOwnersIteration (evm : EVM.State) {p locals i current ptr}
       · have h₇ := safeRuntime_block_8381_fallthrough (by simp; omega)
           (by rw [isZero_eq_zero_of_ne he0]; rfl) h₆
         have h₈ := safeRuntime_block_8387
-          (by simp [safeRuntime_block_8381_fallthrough_stack]; omega) (by jump_dest) h₇
+          (by simp [safeRuntime_block_8381_fallthrough_stack]; omega) h₇
         exact .inl ⟨safeRuntime_block_6990
           (by simp [safeRuntime_block_8381_fallthrough_stack]; omega) h₈,
           safeSetupOwnersGuardRevert evm hl hi hc ho he
@@ -124,7 +124,7 @@ theorem safeSetupOwnersIteration (evm : EVM.State) {p locals i current ptr}
           p.threshold :: UInt256.ofNat ptr :: ret :: R) mem aw' rdata σ k' C' := by
       by_cases hz : p.owners[i] = ⟨0⟩
       · have h₂ := safeRuntime_block_8252_taken (by simp; omega)
-          (by rw [hword, howner, hz]; native_decide) (by jump_dest) h₁
+          (by rw [hword, howner, hz]; native_decide) h₁
         simp only [safeRuntime_block_8252_taken_stack, hword, howner, hz,
           hzero, uInt256_eq_self] at h₂
         exact ⟨_, _, _, by simpa only [hz] using h₂⟩
@@ -143,7 +143,7 @@ theorem safeSetupOwnersIteration (evm : EVM.State) {p locals i current ptr}
     obtain ⟨_, _, _, h₂⟩ := hbad
     have h₃ := safeRuntime_block_8303_fallthrough (by simp; omega) (by decide) h₂
     have h₄ := safeRuntime_block_8309
-      (by simp [safeRuntime_block_8303_fallthrough_stack]; omega) (by jump_dest) h₃
+      (by simp [safeRuntime_block_8303_fallthrough_stack]; omega) h₃
     have hrev := safeRuntime_block_6990
       (by simp [safeRuntime_block_8303_fallthrough_stack]; omega) h₄
     refine .inl ⟨hrev, ?_⟩

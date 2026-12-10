@@ -62,7 +62,7 @@ theorem flashCallbackCallX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   · obtain ⟨kGuard, CGuard, rdGuard⟩ := uniswapV3Pool_block_6911_taken
       (immWords := wordsOf (immStore v)) hov
       (by rw [isZero_eq_zero_of_ne hc]; decide +kernel)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     simp only [uniswapV3Pool_block_6911_taken_stack, hload, hround, hsub] at rdGuard
     have rdCall := uniswapV3Pool_block_6957 (immWords := wordsOf (immStore v)) (by evm_ov) rdGuard
     simp only [uniswapV3Pool_block_6957_stack] at rdCall
@@ -90,10 +90,10 @@ theorem flashCallbackCallX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
         flashCallbackReverts hs.accounts ht hf0 hf1 hd hc hcall⟩
     · have rdDone := uniswapV3Pool_block_6961_taken (immWords := wordsOf (immStore v))
         (by evm_ov) (by decide +kernel)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdAfter
+        rdAfter
       simp only [uniswapV3Pool_block_6961_taken_stack] at rdDone
       have rdBalance := uniswapV3Pool_block_6977 (immWords := wordsOf (immStore v)) (by evm_ov)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdDone
+        rdDone
       refine Or.inr ⟨evm', σ', out, _, _, _, hs',
         flashCallbackReturns hs.accounts ht hf0 hf1 hd hc hcall, rdBalance, ?_⟩
       refine {hm with active := ?_}

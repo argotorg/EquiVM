@@ -21,7 +21,7 @@ theorem updatePositionFeeEntryX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat25
   rw [updatePositionChangedWords_eq] at rd
   have r1 := uniswapV3Pool_block_19492 (immWords := wordsOf (immStore v))
     (by change R.length + 1 + 19 ≤ 1024; omega)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   refine ⟨k + 12, C + 39, ?_⟩
   simpa only [uniswapV3Pool_block_19492_stack, updatePositionChangedWords_eq, updatePositionFeeArgs,
     List.cons_append, List.nil_append] using r1
@@ -40,7 +40,7 @@ theorem updatePositionFeeX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   obtain ⟨_, _, r1⟩ := updatePositionFeeEntryX (v := v) a evm rd (by omega)
   obtain ⟨k2, C2, r2, hm2⟩ := tickFeeHeapX (v := v) (updatePositionFeeArgs a evm) r1
     (updatePositionFeeArgs_fits a evm ha) hm
-    (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest)
+    (by exact uniswapV3PoolJumpdest v rfl rfl)
     (by rw [updatePositionChangedWords_eq]; change R.length + 12 + 18 ≤ 1024; omega)
   refine ⟨k2, C2, ?_, hm2⟩
   simpa only [updatePositionInside, hs.accounts, hs.env] using r2
@@ -60,7 +60,7 @@ theorem updatePositionPositionEntryX {σ : AccountMap} {ee : ExecutionEnv} {g : 
   rw [updatePositionChangedWords_eq] at rd
   have r1 := uniswapV3Pool_block_19510 (immWords := wordsOf (immStore v))
     (by change R.length + 3 + 15 ≤ 1024; omega)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   refine ⟨k + 13, C + 40, ?_⟩
   simpa only [uniswapV3Pool_block_19510_stack, updatePositionChangedWords_eq,
     updatePositionPositionArgs, List.cons_append, List.nil_append] using r1

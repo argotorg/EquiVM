@@ -38,7 +38,7 @@ theorem swapIterationClampX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   by_cases hlo : d.tickNext < -887272
   · simp only [hlo, if_true, swapIterationClampMem, swapIterationClampTick] at rd ⊢
     have rr := uniswapV3Pool_block_3144 (immWords := wordsOf (immStore v)) hov
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     have hw : UInt256.lnot (UInt256.ofNat 887271) = EVM.wordOfInt (-887272) := by decide +kernel
     simp only [uniswapV3Pool_block_3144_memory, hw] at rr
     obtain ⟨hm', hd', hpre⟩ := swapIterationTickWriteMemory d (-887272) hm hd hp hpb
@@ -75,7 +75,7 @@ theorem swapIterationClampX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     · simp only [if_neg hhi]
       have rr := uniswapV3Pool_block_3158_taken (immWords := wordsOf (immStore v))
         hov (by rw [hcmp, if_neg hhi]; decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       refine ⟨_, _, _, ?_, rr, hm.expand32 (p + UInt256.ofNat 32) hp32,
         hd, .refl _ _, expandedWords_mono hm.active hp32⟩
       dsimp only [memExpansionCost, M, expandedWords]

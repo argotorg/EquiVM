@@ -26,13 +26,13 @@ theorem cometTransferCollateralMath {v : CometWithExtendedAssetListImmutables}
     (¬ (amount.toNat ≤ srcBalance.toNat ∧ dstBalance.toNat + amount.toNat < 2^128) ∧
       RDrev fork (deployedRuntime v) g s0) := by
   rcases cometCheckedSub128 (v := v) (by change R.length + 10 + 6 ≤ 1024; omega) hs ha
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) h with
+      (by exact cometJumpdest v rfl rfl) h with
     ⟨hsub, k1, C1, r1⟩ | ⟨hsub, hr⟩
   · have r2 := cometWithExtendedAssetList_block_15425
       (immWords := wordsOf (immStore v)) (by change R.length + 1 + 14 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     rcases cometCheckedAdd128 (v := v) (by change R.length + 11 + 6 ≤ 1024; omega) hd ha
-        (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r2 with
+        (by exact cometJumpdest v rfl rfl) r2 with
       ⟨hadd, k3, C3, r3⟩ | ⟨hadd, hr⟩
     · exact Or.inl ⟨hsub, hadd, k3, C3, r3⟩
     · exact Or.inr ⟨fun hh ↦ hadd hh.2, hr⟩

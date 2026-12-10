@@ -31,16 +31,16 @@ theorem cometAccountRewardAdd {v : CometWithExtendedAssetListImmutables}
           (accountAccruedMemory mem ptr (basic.accrued + reward)) aw' rdata σ k' C'
     else RDrev fork (deployedRuntime v) g s0 := by
   have r1 := cometWithExtendedAssetList_block_11900 (immWords := wordsOf (immStore v))
-    (by omega) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    (by omega) h
   dsimp only [cometWithExtendedAssetList_block_11900_stack] at r1
   rw [show memLoad (ptr + UInt256.ofNat 64) mem = basic.accrued from hm.accrued] at r1
   have r2 := cometWithExtendedAssetList_block_2959 (immWords := wordsOf (immStore v))
     (by change R.length + 10 + 5 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+    (by exact cometJumpdest v rfl rfl) r1
   simp only [cometWithExtendedAssetList_block_2959_stack, mask64Clean _ basic.accrued_lt] at r2
   have r3 := cometWithExtendedAssetList_block_8244 (immWords := wordsOf (immStore v))
     (by change R.length + 11 + 1 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r2
+    r2
   split_ifs with hsum
   · have hbound : (basic.accrued + reward).toNat < 2^64 := by
       change (UInt256.add basic.accrued reward).toNat < 2^64
@@ -48,7 +48,7 @@ theorem cometAccountRewardAdd {v : CometWithExtendedAssetListImmutables}
       exact hsum
     obtain ⟨_, _, r4⟩ := cometCheckedAdd64 (v := v)
       (by change R.length + 8 + 6 ≤ 1024; omega) basic.accrued_lt hr hsum
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r3
+      (by exact cometJumpdest v rfl rfl) r3
     have r5 := cometWithExtendedAssetList_block_11918 (immWords := wordsOf (immStore v))
       (by change R.length + 6 + 6 ≤ 1024; omega) hret r4
     simp only [cometWithExtendedAssetList_block_11918_memory, mask64Clean _ hbound] at r5

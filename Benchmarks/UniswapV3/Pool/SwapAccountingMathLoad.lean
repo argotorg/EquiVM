@@ -32,10 +32,10 @@ theorem swapAccountingMathLoadX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat25
       (C + (27 + memExpansionCost aw (p + UInt256.ofNat 32) ⟨32⟩)) := by
     cases exactInput
     · have r1 := uniswapV3Pool_block_3487 (immWords := wordsOf (immStore v)) hov
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rd
+        rd
       simpa only [uniswapV3Pool_block_3487_stack, hload] using r1
     · have r1 := uniswapV3Pool_block_3424 (immWords := wordsOf (immStore v)) hov
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rd
+        rd
       simpa only [uniswapV3Pool_block_3424_stack, hload] using r1
   refine ⟨_, _, _, ?_, rr, hm.expand32 (p + UInt256.ofNat 32) hbound,
     expandedWords_mono hm.active hbound⟩

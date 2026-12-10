@@ -1,5 +1,6 @@
 import Tests.Pipeline.VyperVault.Spec
 import Tests.Pipeline.VyperVault.Bytecode
+import Tests.Pipeline.VyperVault.CreationBytecode
 import Tests.Pipeline.VyperVault.Selectors
 import Reasoning.ABI
 import Reasoning.Constructor
@@ -33,7 +34,7 @@ namespace Tests.Pipeline.VyperVault
 set_option maxRecDepth 2000000
 
 @[simp] theorem vyperVaultBytecode_size : vyperVaultBytecode.size = 1429 := by
-  native_decide +revert
+  decide +kernel
 
 /-- The transition list as its handles. -/
 theorem transitions_eq : contract.transitions = [availableTransition, setPausedTransition, balancesTransition, withdrawTransition, pausedTransition, totalDepositsTransition, ownerTransition, collectFeesTransition, depositTransition, feesCollectedTransition] := by
@@ -212,6 +213,14 @@ theorem feesCollectedEvmSelector {cd : ByteArray} (hsz : 4 ≤ cd.size) :
     UInt256.eq ⟨4033993562⟩ (UInt256.shiftRight (uInt256OfByteArray (cd.readBytes 0 32)) ⟨224⟩)
       = if (vyperVaultSelBytes 9 == cd.extract 0 4) then ⟨1⟩ else ⟨0⟩ :=
   evmSelectorDecode hsz 0xf0 0x71 0xdb 0x5a ⟨4033993562⟩ (by decide)
+
+/-- The offset of a section that starts with a `JUMPDEST` is a valid jump destination of the
+runtime template. For a literal offset both hypotheses are `rfl`. -/
+theorem vyperVaultJumpdest {t : Nat} {s : List EVM.Disassembly.Instr}
+    (h : Bytecode.tree.get? t = some s) (hjd : EVM.Disassembly.startsJD s = true)
+    (ht : t < 2 ^ 256 := by decide) :
+    (D_J vyperVaultBytecode 0).contains (UInt256.ofNat t) = true := by
+  simpa only [ByteArray.append_empty] using Bytecode.jumpdest_code ByteArray.empty h hjd ht
 
 /-! ## Immutables: the deployed runtime is the template plus the words of the store -/
 

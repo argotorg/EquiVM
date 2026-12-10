@@ -27,7 +27,7 @@ theorem midnightLiquidateLockAllocation {I : ExecutionEnv} {g : Sat256} {s0 : St
       RD fork midnightBytecode I g s0 ⟨5442⟩
         ([root, x0, x1, x2, x3, x4, x5, x6, x7, borrower] ++ R)
         (dynamicLockMemory mem root id borrower) aw' rdata σ k' C' := by
-  have rd1 := midnightBlocks.midnight_block_5358 (R := R) (by omega) (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_5358 (R := R) (by omega) rd
   have hb1 := transferBudgetAt (root := budgetRoot) (credit := credit) rd1 (by
     unfold midnightBlocks.midnight_block_5358_memory
     transfer_budget hb)

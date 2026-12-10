@@ -20,7 +20,7 @@ theorem safeModuleMembership {I g s0 σ k C aw mem rdata key ret} {R : List UInt
       mem'.size = 96 ∧ mem'.readWithPadding 64 32 = (⟨128⟩ : UInt256).toByteArray := by
   by_cases hs : key = ⟨1⟩
   · have h₁ := safeRuntime_block_2802_taken (by simp; omega)
-      (by rw [safeAddressMask, solcAddrMask_clean hc, hs]; decide) (by jump_dest) h
+      (by rw [safeAddressMask, solcAddrMask_clean hc, hs]; decide) h
     have h₂ := safeRuntime_block_2853 (by omega) hret h₁
     refine ⟨mem, aw, k + 16 + 6, C + 52 + 19, ?_, hm, hread⟩
     simpa [safeRuntime_block_2853_stack, safeAddressMask, solcAddrMask_clean hc,

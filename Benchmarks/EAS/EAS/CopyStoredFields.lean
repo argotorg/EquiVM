@@ -52,14 +52,14 @@ theorem easCopyStored_fields {ee : ExecutionEnv} {g : Sat256} {s0 : State}
         UInt256.ofNat (allocateNext heap.toNat 320) :: heap :: UInt256.ofNat (allocateNext heap.toNat 320) :: ret :: heap :: R)
       (copyStoredFieldsMemory mem heap σ ee slot) aw' rdata σ k' C' := by
   have rd1 := easBlocks.eas_block_6501 (immWords := wordsOf (immStore v)) (by omega)
-    (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   simp only [easBlocks.eas_block_6501_stack, hh] at rd1
   obtain ⟨aw1, k1, C1, rd2⟩ := easAllocate320_ok v (by simp only [List.length_cons]; omega) hg
-    (by rw [easPatchedValidJumps v]; jump_dest) rd1
+    (by exact easJumpdest v rfl rfl) rd1
   obtain ⟨aw2, k2, C2, rd3⟩ := easBlocks.eas_block_6514_packed (immWords := wordsOf (immStore v)) (by omega) rd2
   simp only [easBlocks.eas_block_6514_stack] at rd3
   obtain ⟨aw3, k3, C3, rd4⟩ := easBlocks.eas_block_6621_packed (immWords := wordsOf (immStore v))
-    (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd3
+    (by simp only [List.length_cons]; omega) rd3
   have hm := copyStoredFieldsMemory_eq mem heap slot σ ee
     (by have hb := (allocate320_bounds hg).2; change heap.toNat + 320 < 2^256; omega)
   change RD fork (deployedRuntime v) ee g s0 ⟨6418⟩
@@ -79,7 +79,7 @@ theorem easCopyStored_revert_allocate {ee : ExecutionEnv} {g : Sat256} {s0 : Sta
     (rd : RD fork (deployedRuntime v) ee g s0 ⟨6501⟩ (slot :: ret :: R) mem aw rdata σ k C) :
     RDrev fork (deployedRuntime v) g s0 := by
   have rd1 := easBlocks.eas_block_6501 (immWords := wordsOf (immStore v)) (by omega)
-    (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   simp only [easBlocks.eas_block_6501_stack, hh] at rd1
   exact easAllocate320_revert v (by simp only [List.length_cons]; omega) hg rd1
 

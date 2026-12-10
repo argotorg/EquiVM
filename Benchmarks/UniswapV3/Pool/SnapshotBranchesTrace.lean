@@ -28,7 +28,7 @@ theorem snapshotBranchesX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   by_cases hbelow : slot0TickValue σ ee < lower
   · simp only [if_pos hbelow] at rd
     have hr := uniswapV3Pool_block_10298 (immWords := wordsOf (immStore v)) (by evm_ov)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     simp only [uniswapV3Pool_block_10298_stack] at hr
     have hret := snapshotFinishX (v := v) hr hm (by omega) (by evm_ov)
     rw [snapshotDifferenceWords] at hret
@@ -57,7 +57,7 @@ theorem snapshotBranchesX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
           fun _ _ => hin⟩
     · have hr := uniswapV3Pool_block_10317_taken (immWords := wordsOf (immStore v)) (by evm_ov)
         (by rw [hc, if_neg hinside]; decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       have hr' := uniswapV3Pool_block_10433 (immWords := wordsOf (immStore v)) (by evm_ov) hr
       simp only [uniswapV3Pool_block_10433_stack] at hr'
       have hret := snapshotFinishX (v := v) hr' hm' (by omega) (by evm_ov)

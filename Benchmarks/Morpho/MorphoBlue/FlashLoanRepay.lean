@@ -49,7 +49,7 @@ theorem morphoFlashLoanRepay {v : MorphoImmutables} {ee : ExecutionEnv} {g : Sat
   have he := flashLoanSecondTransfer_args hi evm ptr.toNat hcur
   rw [hs.env] at he
   have hf := morphoSafeTransferFunctionRefine (v := v) true token ee.source ee.codeOwner imms
-    (by decide) hs hm hsize hlower hzero (by rw [morphoPatchedValidJumps v]; jump_dest) h
+    (by decide) hs hm hsize hlower hzero (morphoJumpdest v rfl rfl) h
   cases hf with
   | reverted hb hr =>
     exact .reverted (ExecBlock.consRevert (morphoSafeTransferInternalRevert true token ee.source ee.codeOwner

@@ -52,7 +52,7 @@ theorem multiDelegatedRevokeVerifyIterationRun {L : Store} {evm : EVM.State}
       (dataPtr := dp) (sigPtr := sp) (r := r.request j hj hjs) (retVar := "__c0$allocation") v
       (by simpa only [hn1] using hargs) (by simp only [List.length_cons]; omega) hstate
       (by simpa only [hn1] using hv1) hfree1 (by rw [hn1]; exact hg)
-      (by rw [easPatchedValidJumps v]; jump_dest) r1
+      (by exact easJumpdest v rfl rfl) r1
     rcases hcall with (⟨e2,σ2,mem2,out2,a2,k2,C2,heap2,hs2,hlo2,hh2,hp2,hfree2,hsol2,r2⟩ | ⟨hbad,hrev⟩) | ⟨hbad,hstatic⟩
     · simp only [hn1] at hlo2 hp2
       let L2 := multiDelegatedRevokeVerifyCallLocals L1 heap2
@@ -64,7 +64,7 @@ theorem multiDelegatedRevokeVerifyIterationRun {L : Store} {evm : EVM.State}
       have hsol3 := execLocalCastIncrement (fork := fork) (cfg := config) (frame := {contract := contract,locals := L2,immutables := immStore v})
         (evm := e2) hf2.index hjb
       obtain ⟨a3,k3,C3,r3⟩ := easBlocks.eas_block_1652_packed (immWords := wordsOf (immStore v))
-        (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r2
+        (by simp only [List.length_cons]; omega) r2
       have hn2 : (UInt256.ofNat heap2).toNat=heap2 := ulit_toNat' _ (by change heap2<2^256; omega)
       have hinc : UInt256.ofNat j+UInt256.ofNat 1=UInt256.ofNat (j+1) :=
         (u256_add_comm _ _).trans (u256_one_add_ofNat j)

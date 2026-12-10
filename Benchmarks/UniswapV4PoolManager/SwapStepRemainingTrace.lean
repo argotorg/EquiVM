@@ -24,10 +24,10 @@ theorem swapStepAvailableTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     (¬swapStepAvailableFits remaining fee → RDrev fork (deployedRuntime v) g s0) := by
   have hclean := u256LandMaskCleanOfToNat fee (UInt256.ofNat 16777215) rfl hf
   have rd1 := poolManagerBlocks.poolManager_block_19593 (by change R.length+12 ≤ 1024; omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   simp only [poolManagerBlocks.poolManager_block_19593_stack, hclean] at rd1
   have hr := fullMathPPMResultTrace (a := swapStepRemainingWord remaining) (b := swapStepFeeComplement fee)
-    v (by change R.length+17 ≤ 1024; exact hstack) (by rw [deployedRuntime_jumps]; jump_dest) rd1
+    v (by change R.length+17 ≤ 1024; exact hstack) (by exact poolManagerJumpdest _ rfl rfl) rd1
   constructor
   · intro hfit
     obtain ⟨k2, C2, hC2, rd2⟩ := hr.1 hfit
@@ -45,7 +45,7 @@ theorem swapStepRemainingFeeTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       ([dir, next, liquidity, price, j0, j1, swapStepRemainingFeeWord remaining amount,
         amount, next, mask, remaining] ++ R) mem aw rdata σ k' C' := by
   have rd1 := poolManagerBlocks.poolManager_block_20464 hstack
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   simp only [poolManagerBlocks.poolManager_block_20464_stack] at rd1
   rw [swapStepRemainingFeeWord_eq]
   exact ⟨_, _, by omega, rd1⟩

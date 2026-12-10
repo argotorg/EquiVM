@@ -36,16 +36,16 @@ theorem cometWithdrawCollateralWrite {v : CometWithExtendedAssetListImmutables}
           (userCollateralSlot src asset) next 0 16) else .staticViolation) := by
   have r1 := cometWithExtendedAssetList_block_16380
     (immWords := wordsOf (immStore v)) (by change R.length + 14 + 4 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   have hw := cometStoreLow128 (v := v) (by change R.length + 14 + 7 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) hs r1
+    (by exact cometJumpdest v rfl rfl) hs r1
   cases hp : evm.executionEnv.perm
   · simpa only [hp, Bool.false_eq_true, if_false, internalMemoryRun] using hw
   · simp only [hp, if_true, internalMemoryRun] at hw ⊢
     obtain ⟨σ1, aw1, k1, C1, hs1, r2⟩ := hw
     have r3 := cometWithExtendedAssetList_block_16389
       (immWords := wordsOf (immStore v)) (by change R.length + 3 + 13 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r2
+      r2
     dsimp only [cometWithExtendedAssetList_block_16389_stack,
       cometWithExtendedAssetList_block_16389_memory] at r3
     have hh : keccakWord ⟨0⟩ (UInt256.ofNat 64)
@@ -56,12 +56,12 @@ theorem cometWithdrawCollateralWrite {v : CometWithExtendedAssetListImmutables}
     rw [hh] at r3
     obtain ⟨aw4, k4, C4, r4⟩ := cometMappingHash (v := v)
       (by change R.length + 12 + 6 ≤ 1024; omega) (word_val_addr_canonical asset)
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r3
+      (by exact cometJumpdest v rfl rfl) r3
     have r5 := cometWithExtendedAssetList_block_16411
       (immWords := wordsOf (immStore v)) (by change R.length + 11 + 4 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r4
+      r4
     have hw2 := cometStoreLow128 (v := v) (by change R.length + 11 + 7 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) hs1 r5
+      (by exact cometJumpdest v rfl rfl) hs1 r5
     simpa only [storePackedWord, storageStore_executionEnv, hp, if_true,
       internalMemoryRun] using hw2
 

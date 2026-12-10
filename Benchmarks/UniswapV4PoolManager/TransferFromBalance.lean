@@ -36,7 +36,7 @@ theorem transferFromBalanceCore {σ σ₀ A I} {g : UInt256}
   by_cases hsub : amount.toNat ≤ (balanceWord evm sender id).toNat
   · rw [if_pos hsub] at hbody
     have hj570 : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 570) = true := by
-      rw [deployedRuntime_jumps]; jump_dest
+      exact poolManagerJumpdest _ rfl rfl
     obtain ⟨kd, Cd, rdStore⟩ := checkedSubPass v
       (by simp only [transferFromStack, List.length_cons]; omega) hsub hj570 rdSub
     cases hperm : I.perm with
@@ -66,7 +66,7 @@ theorem transferFromBalanceCore {σ σ₀ A I} {g : UInt256}
       by_cases hadd : (balanceWord evm1 receiver id).toNat + amount.toNat < UInt256.size
       · rw [if_pos hadd] at hbody
         have hj607 : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 607) = true := by
-          rw [deployedRuntime_jumps]; jump_dest
+          exact poolManagerJumpdest _ rfl rfl
         obtain ⟨kf, Cf, rdFinal⟩ := checkedAddPass v
           (by simp only [List.length_cons]; omega) hadd hj607 rdAdd
         have hmem2 := nestedMappingMemory_size receiver id ⟨4⟩ hmem1

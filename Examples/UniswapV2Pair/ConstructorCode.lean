@@ -1,4 +1,5 @@
 import Examples.UniswapV2Pair.Bytecode
+import Examples.UniswapV2Pair.Selectors
 open Ethereum
 namespace UniswapV2Pair
 

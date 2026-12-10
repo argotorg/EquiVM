@@ -28,7 +28,7 @@ theorem bitmapNextAdjustX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       uniswapV3Pool_block_11372_stack] using RD.pack r2
   · rw [if_neg h] at rd
     have r1 := uniswapV3Pool_block_11366_taken (immWords := wordsOf (immStore v))
-      (by evm_ov) (by decide) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by evm_ov) (by decide) rd
     simpa only [bitmapNextCompressed_word tick spacing htlo hthi hn, if_neg h] using RD.pack r1
 
 end Benchmarks.UniswapV3.Pool

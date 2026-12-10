@@ -39,17 +39,15 @@ theorem poolManagerSettleForBody {σ σ₀ A I} {g : UInt256} (v : PoolManagerIm
   change RD fork (deployedRuntime v) I (Sat256.ofUInt256 g)
     (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨9593⟩ [solcSelectorWord I]
     entryMemory ⟨3⟩ .empty σ k C at rdEntry
-  have hjump : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 816) = true := by
-    rw [deployedRuntime_jumps]; jump_dest
   by_cases hlen : 36 ≤ I.calldata.size
   · by_cases hhi : I.calldata.size < calldataLimit
     · have rdDecode := poolManagerBlocks.poolManager_block_9593_fallthrough (by simp)
         (viaIRStaticLenCheckOk (words := 1) hlen hhi hsize) rdEntry
       have rdAddr := poolManagerBlocks.poolManager_block_9636 (by simp)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rdDecode
+        rdDecode
       by_cases hcanon : (calldataWord I.calldata 4).toNat < EVM.addressModulus
       · obtain ⟨k1, C1, rdLock⟩ := decodeAddress4 v (by simp) hcanon
-          (by rw [deployedRuntime_jumps]; jump_dest) rdAddr
+          (by exact poolManagerJumpdest _ rfl rfl) rdAddr
         let recipient := AccountAddress.ofNat (calldataWord I.calldata 4).toNat
         let args := (∅ : Store).insert "recipient" (.address recipient)
         let evm := initState σ σ₀ (Sat256.ofUInt256 g) A I
@@ -63,14 +61,14 @@ theorem poolManagerSettleForBody {σ σ₀ A I} {g : UInt256} (v : PoolManagerIm
         · have rdRevert := poolManagerBlocks.poolManager_block_9643_taken (by simp)
             (by change UInt256.isZero (codeOwnerTransientWord I evm.accountMap lockSlot) ≠ ⟨0⟩
                 rw [← transientWord_accountMap hI, hl]; decide)
-            (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rdLock
+            rdLock
           exact (poolManagerBlocks.poolManager_block_1239 (by simp) rdRevert).reEquivExecutionRevert hcode hd hdec
             (settleEntryLocked (.var "recipient") hhi hl)
         · have rdCall := poolManagerBlocks.poolManager_block_9643_fallthrough (by simp)
             (by change UInt256.isZero (codeOwnerTransientWord I evm.accountMap lockSlot) = ⟨0⟩
                 rw [← transientWord_accountMap hI]; exact isZero_eq_zero_of_ne hl) rdLock
           have rdSettle := poolManagerBlocks.poolManager_block_9683 (by simp)
-            (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rdCall
+            rdCall
           change RD fork _ _ _ _ ⟨13357⟩
             (calldataWord I.calldata 4 :: ⟨1954⟩ :: ⟨32⟩ :: [solcSelectorWord I]) _ _ _ _ _ _ at rdSettle
           rw [← hword] at rdSettle
@@ -89,12 +87,12 @@ theorem poolManagerSettleForBody {σ σ₀ A I} {g : UInt256} (v : PoolManagerIm
           (decodeCalldata_address_none_noncanon hlen hhi hcanon)
     · have hguard := viaIRStaticLenCheckHuge (words := 1) (Nat.le_of_not_gt hhi) hsize (by decide)
       have rdRevert := poolManagerBlocks.poolManager_block_9593_taken (by simp)
-        (fun hz => (by decide : (⟨1⟩ : UInt256) ≠ ⟨0⟩) (hguard.symm.trans hz)) hjump rdEntry
+        (fun hz => (by decide : (⟨1⟩ : UInt256) ≠ ⟨0⟩) (hguard.symm.trans hz)) rdEntry
       exact (emptyRevert v (by simp) rdRevert).reEquivDecodingFailed hcode hd
         (decodeCalldata_address_none_huge (Nat.le_of_not_gt hhi))
   · have hguard := viaIRStaticLenCheckShort (words := 1) hsz (Nat.lt_of_not_ge hlen) (by decide) hsize
     have rdRevert := poolManagerBlocks.poolManager_block_9593_taken (by simp)
-      (fun hz => (by decide : (⟨1⟩ : UInt256) ≠ ⟨0⟩) (hguard.symm.trans hz)) hjump rdEntry
+      (fun hz => (by decide : (⟨1⟩ : UInt256) ≠ ⟨0⟩) (hguard.symm.trans hz)) rdEntry
     exact (emptyRevert v (by simp) rdRevert).reEquivDecodingFailed hcode hd
       (decodeCalldata_address_none_short hsz (Nat.lt_of_not_ge hlen))
 

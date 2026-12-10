@@ -39,14 +39,14 @@ theorem swapCrossTickLoadX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       (by change R.length + 2 + 14 ≤ 1024; omega) (by rw [hz]; rfl) rd
     have r2 := uniswapV3Pool_block_3899 (immWords := wordsOf (immStore v))
       (by change R.length + 13 + 3 ≤ 1024; omega)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) r1
+      r1
     simp only [uniswapV3Pool_block_3899_stack, hload] at r2
     simp only [Bool.false_eq_true, if_false]
     refine ⟨_, _, _, ?_, r2, hm1, hmono⟩
     dsimp only [memExpansionCost, M, expandedWords]; omega
   · have r1 := uniswapV3Pool_block_3893_taken (immWords := wordsOf (immStore v))
       (by change R.length + 2 + 14 ≤ 1024; omega) (by rw [hz]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rd
+      rd
     have r2 := uniswapV3Pool_block_3908 (immWords := wordsOf (immStore v))
       (by change R.length + 13 + 4 ≤ 1024; omega) r1
     simp only [uniswapV3Pool_block_3908_stack, hload] at r2

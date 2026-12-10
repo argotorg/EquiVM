@@ -43,7 +43,7 @@ theorem safeDecodeAddressNoncanon {I g s0 σ k C aw mem rdata} {ret : UInt256}
     intro heq
     have hclean := u256_sub_eq_zero_iff_eq.mp heq
     exact hcanon (hclean ▸ solcAddrMask_result_canonical _))
-    (by jump_dest) h
+    h
   exact safeRuntime_block_111 (by simp [safeRuntime_block_6952_taken_stack]; omega) h111
 
 end Benchmarks.Safe.ViaIR

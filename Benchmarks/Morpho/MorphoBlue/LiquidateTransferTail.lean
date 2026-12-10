@@ -50,7 +50,7 @@ theorem morphoLiquidateTransferTail {v : MorphoImmutables} {ee : ExecutionEnv} {
       exact Nat.pos_of_ne_zero (fun he ↦ hz (uint256_toNat_eq_zero he))
     rw [decide_eq_true hn] at hg
     have rd0 := morphoBlocks.morpho_block_2704_taken (immWords := wordsOf (immStore v)) (by change 8 ≤ 1024; decide) hz
-      (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     by_cases hcode : extCodeSizeWord σ (UInt256.ofNat ee.source.val) = UInt256.ofNat 0
     · have hes : ExecBlock fork config { contract := contract, locals := locals, immutables := imms } evm
           (callerCallbackBody "onMorphoLiquidate" [.var "repaidAssets", .var "data"] "__c22") .reverted :=

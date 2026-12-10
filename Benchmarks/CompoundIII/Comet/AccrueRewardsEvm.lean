@@ -33,7 +33,7 @@ theorem cometAccrueRewards {v : CometWithExtendedAssetListImmutables}
       obtain ⟨σ2, a, b, c, k2, C2, hs2, r2⟩ := hborrow
       obtain ⟨k3, C3, r3⟩ := cometWithExtendedAssetList_block_8126
         (immWords := wordsOf (immStore v)) (by simp only [List.length_cons]; omega) hperm
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r2
+        (by exact cometJumpdest v rfl rfl) r2
       have hword (old : UInt256) :
           UInt256.lor
             (UInt256.land (UInt256.shiftLeft (UInt256.ofNat 1099511627775) (UInt256.ofNat 208))

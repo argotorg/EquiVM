@@ -33,7 +33,7 @@ theorem safeFallbackReturn {I g s0 σ k C aw mem out}
     rw [ulit_toNat' _ hout]
     change 0 + out.size ≤ out.size
     omega
-  have h629 := safeRuntime_block_615_taken hov hh (by decide) (by jump_dest) h
+  have h629 := safeRuntime_block_615_taken hov hh (by decide) h
   have hr := safeRuntime_block_629 (by
     simp only [safeRuntime_block_615_taken_stack, List.length_cons]
     omega) h629

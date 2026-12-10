@@ -66,7 +66,7 @@ theorem copyRequestArrayStepOfElement {L : Store} {evm : EVM.State} {ee : Execut
       ⟨32⟩::⟨32⟩::UInt256.ofNat (offset.toNat+32*i)::offset::UInt256.ofNat (offset.toNat+32*rs.length)::
       UInt256.ofNat ee.calldata.size::ret::array::R) mem a1 rdata σ k1 C1 at r1
   have hrun := easCopyRequest_branches v (by simp only [List.length_cons]; omega) hlo hh hfree
-    (by rw [easPatchedValidJumps v]; jump_dest) r1
+    (by exact easJumpdest v rfl rfl) r1
   have hg := requestCopyRunValid_iff (heap := heap) hd
   rw [he] at hg
   have hsol := copyRequestArrayIterationSource (fork := fork) (imms := immStore v) (evm := evm) hf hi hlen

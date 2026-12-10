@@ -86,7 +86,7 @@ theorem safeAddX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   by_cases h : x.toNat ≤ (x + y).toNat
   · have r1 := uniswapV3Pool_block_15885_taken (immWords := wordsOf (immStore v))
       (by evm_ov) (by rw [ult_zero h]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     have r2 := uniswapV3Pool_block_12989 (immWords := wordsOf (immStore v)) (by evm_ov) hret r1
     exact Or.inr ⟨h, k + 10 + 6, C + 35 + 19, by omega, r2⟩
   · have r1 := uniswapV3Pool_block_15885_fallthrough (immWords := wordsOf (immStore v))

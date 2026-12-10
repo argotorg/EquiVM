@@ -26,7 +26,7 @@ theorem safeBytes32DecoderShort {I g s0 σ k C aw mem rdata} {start : UInt256}
     (by
       rw [word_add_sub_left]
       change UInt256.slt (UInt256.ofNat len) (UInt256.ofNat 32) ≠ ⟨0⟩
-      rw [hlt]; decide) (by jump_dest) h
+      rw [hlt]; decide) h
   exact safeRuntime_block_111 (by
     simp only [safeRuntime_block_10041_taken_stack, List.length_cons]; omega) hr
 
@@ -43,7 +43,7 @@ theorem safeBytes32DecoderValid {I g s0 σ k C aw mem rdata} {start : UInt256}
     · rw [ulit_toNat' len (by change len < 2 ^ 256; omega)]; exact hb
   have hr := safeRuntime_block_10041_fallthrough (by simp; omega)
     (by rw [word_add_sub_left]; exact hlt) h
-  exact safeRuntime_block_10050_packed (by omega) (by jump_dest) hr
+  exact safeRuntime_block_10050_packed (by omega) hr
 
 -- GENERALIZES decodeReturnValue_bytes32_ok to the modern decoder's signed-size guard.
 theorem decodeBytes32ReturnLong {out : ByteArray} (hl : 32 ≤ out.size) (hb : out.size < 2 ^ 255) :

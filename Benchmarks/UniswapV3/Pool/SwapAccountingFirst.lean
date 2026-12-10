@@ -32,7 +32,7 @@ theorem swapAccountingFirstX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   have he := evalSwapAccountingFirstArgs (evm := evm) exactInput d hstep
   rcases safeCast256InternalMonoX (v := v) (swapAccountingFirst exactInput d) frame evm
       (swapAccountingFirstArgs exactInput) (swapAccountingFirstName exactInput) hf he r1
-      (by cases exactInput <;> rw [uniswapV3PoolPatchedValidJumps v] <;> native_decide)
+      (by cases exactInput <;> exact uniswapV3PoolJumpdest v rfl rfl)
       (by change R.length + 1 + 5 ≤ 1024; omega) with
     ⟨hex, hr⟩ | ⟨hex, hv, k2, C2, hC2, r2⟩
   · exact Or.inl ⟨by rw [swapAccountingFirstStmt]; exact hex, hr⟩

@@ -3,6 +3,10 @@
 
 The bytes and jump-destination tables remain complete. Dispatcher table bytes,
 the creation payload and the compiler metadata are data, not additional code.
+
+`Bytecode.lean` / `CreationBytecode.lean` are the bytecode files (`scripts/gen_bytecode.py`): they
+define the bytecode constants, and the summaries' rule chains take their decode facts from the
+disassembly (`--no-disassembly`: from decoding tactics).
 """
 from pathlib import Path
 import re
@@ -19,13 +23,18 @@ creation = bytes.fromhex((directory / "creation.hex").read_text())
 assert len(runtime) == 8635 and runtime[8284:8288].hex() == "5b5f80fd"
 assert creation[:17].hex() == "6121bb610011610000396121bb610000f3"
 assert creation[17:8652] == runtime and len(creation) == 8717
+no_disassembly = sys.argv[1:] == ["--no-disassembly"]
+assert no_disassembly or not sys.argv[1:], "usage: generate_blocks.py [--no-disassembly]"
 
 for stem, prefix, code, limit, is_creation in [
     ("RuntimeBlocks", "vault", runtime, 8288, False),
     ("CreationBlocks", "vaultCreation", creation, 17, True),
 ]:
     code_term = f"{module}.{prefix}Bytecode"
-    all_units = rd.generate_unit_records(code, prefix, code_term, creation_code=is_creation)
+    disassembly = (rd.directory_disassembly(directory, module, code, creation=is_creation)
+                   if not no_disassembly else None)
+    all_units = rd.generate_unit_records(code, prefix, code_term, creation_code=is_creation,
+                                         disassembly=disassembly)
     def unit_pcs(unit):
         if unit.pcs:
             return unit.pcs
@@ -37,8 +46,8 @@ for stem, prefix, code, limit, is_creation in [
     assert {pc for u in units for pc in unit_pcs(u)} == {
         instruction.pc for instruction in rd.disassemble(code) if instruction.pc < limit}
     paths = rd.write_outputs(directory / (stem + ".lean"), prefix,
-        [module + ".Bytecode"], units, 20, is_creation, code_term,
-        code=code if not is_creation else None)
+        rd.bytecode_imports(directory, module, is_creation), units, 20, is_creation, code_term,
+        code=code if not is_creation else None, disassembly=disassembly)
     # These are this adapter's own generated shards. Remove surplus old shards
     # when the executable-only output replaces the initial whole-byte disassembly.
     for old in directory.glob(stem + "_*.lean"):

@@ -112,7 +112,7 @@ theorem withdrawAuthorizationGuard {I : ExecutionEnv} {g : Sat256} {s0 : State}
         RD fork midnightBytecode I g s0 ⟨4460⟩ (user :: user :: index :: receiver :: R) mem' aw' rdata evm.accountMap k' C') := by
     by_cases hz : check = ⟨0⟩
     · have rr := midnight_block_4454_taken (by simp only [List.length_cons]; omega)
-        (by rw [hz]; decide) (by jump_dest) rd'
+        (by rw [hz]; decide) rd'
       exact Or.inl ⟨fun h ↦ (hc.mpr h) hz, midnight_block_1943 (by
         simp only [midnight_block_4454_taken_stack, List.length_cons]; omega) rr⟩
     · have rr := midnight_block_4454_fallthrough (by simp only [List.length_cons]; omega)
@@ -133,7 +133,7 @@ theorem withdrawAuthorizationGuard {I : ExecutionEnv} {g : Sat256} {s0 : State}
   · have heq : UInt256.eq user (solcSourceWord I) = ⟨0⟩ := u256_eq_of_ne hself
     have rd1 := midnight_block_4432_taken (by omega)
       (by rw [addressMask_computed, solcAddrMask_clean hcanon]; change UInt256.isZero (UInt256.eq user (solcSourceWord I)) ≠ _
-          rw [heq]; decide) (by jump_dest) rd
+          rw [heq]; decide) rd
     simp only [midnight_block_4432_taken_stack, addressMask_computed, solcAddrMask_clean hcanon] at rd1
     obtain ⟨aw2, k2, C2, ha2, rd2⟩ := withdrawAuthorizationRead_accounted
       (by simp only [List.length_cons]; omega) hmem hz800 (by jump_dest)

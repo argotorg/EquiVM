@@ -1,4 +1,5 @@
 import Examples.OpenZeppelinBench.Pausable.Bytecode
+import Examples.OpenZeppelinBench.Pausable.Spec
 import Reasoning.Storage
 
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory

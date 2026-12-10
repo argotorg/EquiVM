@@ -48,7 +48,7 @@ theorem midnightSettlementFeeBody {σ σ₀ A I} {g : UInt256}
     (σ := σ) (σ₀ := σ₀) (A := A) (g := Sat256.ofUInt256 g) hcode hsz hsize hsel
   by_cases hwv : I.weiValue = ⟨0⟩
   · have rd1 := midnightBlocks.midnight_block_3730_fallthrough (by simp) hwv rd
-    have rd2 := midnightBlocks.midnight_block_3736 (by simp) (by jump_dest) rd1
+    have rd2 := midnightBlocks.midnight_block_3736 (by simp) rd1
     simp only [midnightBlocks.midnight_block_3736_stack] at rd2
     by_cases hhi : I.calldata.size < calldataLimit
     · by_cases h68 : 68 ≤ I.calldata.size
@@ -57,7 +57,7 @@ theorem midnightSettlementFeeBody {σ σ₀ A I} {g : UInt256}
         simp only [midnightBlocks.midnight_block_18819_fallthrough_stack] at rd3
         have rd4 := midnightBlocks.midnight_block_18832 (by simp) (by jump_dest) rd3
         simp only [midnightBlocks.midnight_block_18832_stack] at rd4
-        have rd5 := midnightBlocks.midnight_block_3749 (by simp) (by jump_dest) rd4
+        have rd5 := midnightBlocks.midnight_block_3749 (by simp) rd4
         simp only [midnightBlocks.midnight_block_3749_stack] at rd5
         have hdec := midnightDecodePair_ok "id" "timeToMaturity"
           (by decide) (by decide) (by decide) (by decide) h68 hhi hsize
@@ -80,7 +80,7 @@ theorem midnightSettlementFeeBody {σ σ₀ A I} {g : UInt256}
                 (UInt256.lnot (UInt256.ofNat 3) + UInt256.ofNat I.calldata.size)
                 (UInt256.ofNat 64) = ⟨1⟩ :=
               entrySizeCheck_short hsz (Nat.lt_of_not_ge h68) (by decide) hsize
-            rw [hc]; decide) (by jump_dest) rd2
+            rw [hc]; decide) rd2
         have hr := midnightBlocks.midnight_block_6350 (by simp
           [midnightBlocks.midnight_block_18819_taken_stack]) rd3
         exact hr.reEquivDecodingFailed hcode hd
@@ -92,13 +92,13 @@ theorem midnightSettlementFeeBody {σ σ₀ A I} {g : UInt256}
               (UInt256.lnot (UInt256.ofNat 3) + UInt256.ofNat I.calldata.size)
               (UInt256.ofNat 64) = ⟨1⟩ :=
             entrySizeCheck_huge (Nat.le_of_not_lt hhi) hsize (by decide)
-          rw [hc]; decide) (by jump_dest) rd2
+          rw [hc]; decide) rd2
       have hr := midnightBlocks.midnight_block_6350 (by simp
         [midnightBlocks.midnight_block_18819_taken_stack]) rd3
       exact hr.reEquivDecodingFailed hcode hd
         (midnightDecodePair_none_huge "id" "timeToMaturity" (.bytes abiBytes32Width)
           (.int (.uint ⟨256, by decide⟩)) (Nat.le_of_not_lt hhi) hsize)
-  · have rd1 := midnightBlocks.midnight_block_3730_taken (by simp) hwv (by jump_dest) rd
+  · have rd1 := midnightBlocks.midnight_block_3730_taken (by simp) hwv rd
     have hr := midnightBlocks.midnight_block_712 (by simp) rd1
     cases hdec : config.externalABI.decodeCalldata? (settlementFeeTransition.params.map Param.name)
         (transitionSignature settlementFeeTransition).paramTypes I.calldata with

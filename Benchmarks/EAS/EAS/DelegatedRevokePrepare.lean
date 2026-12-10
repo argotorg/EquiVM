@@ -19,21 +19,21 @@ theorem easDelegatedRevokeAllocated {ee : ExecutionEnv} {g : Sat256} {s0 : State
       (UInt256.ofNat 416::calldataWord ee.calldata 4::UInt256.ofNat 224::R)
       (delegatedRevokeAllocatedMemory ee.calldata) aw' rdata σ k' C' := by
   obtain ⟨a1,k1,C1,r1⟩ := easBlocks.eas_block_965_packed (immWords := wordsOf (immStore v))
-    (by omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+    (by omega) rd
   simp only [easBlocks.eas_block_965_stack,show memLoad (UInt256.ofNat 64) attestPublicInitialMemory = UInt256.ofNat 224 by native_decide] at r1
   change RD fork (deployedRuntime v) ee g s0 ⟨4695⟩ (UInt256.ofNat 224::UInt256.ofNat 976::UInt256.ofNat 224::R)
     attestPublicInitialMemory a1 rdata σ k1 C1 at r1
   obtain ⟨a2,k2,C2,r2⟩ := easFixedAllocate_ok v .bytes128 (by simp only [List.length_cons]; omega)
-    (by native_decide) (by rw [easPatchedValidJumps v]; jump_dest) r1
+    (by native_decide) (by exact easJumpdest v rfl rfl) r1
   simp only [FixedAllocationSite.size,show (UInt256.ofNat 224).toNat = 224 from rfl,show allocateNext 224 128 = 352 by native_decide] at r2
   obtain ⟨a3,k3,C3,r3⟩ := easBlocks.eas_block_976_packed (immWords := wordsOf (immStore v))
-    (by omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r2
+    (by omega) r2
   change RD fork (deployedRuntime v) ee g s0 ⟨5854⟩
     (UInt256.ofNat ee.calldata.size::UInt256.ofNat 991::calldataWord ee.calldata 4::UInt256.ofNat 224::R)
     (delegatedRevokeSchemaMemory ee.calldata) a3 rdata σ k3 C3 at r3
   have hc := easRevokeCalldataCopy (heap := UInt256.ofNat 352) v (by simp only [List.length_cons]; omega)
     hsize (by omega) hbig (by decide) (delegatedRevokeSchemaMemory_free ee.calldata)
-    (by rw [easPatchedValidJumps v]; jump_dest) r3
+    (by exact easJumpdest v rfl rfl) r3
   rw [if_pos (by decide)] at hc
   obtain ⟨a4,k4,C4,r4⟩ := hc
   change RD fork (deployedRuntime v) ee g s0 ⟨991⟩
@@ -50,7 +50,7 @@ theorem easDelegatedRevokeAllocated {ee : ExecutionEnv} {g : Sat256} {s0 : State
         (by change ee.calldata.size < 2^255+100; omega) hsize (by decide)) r4
   obtain ⟨a6,k6,C6,r6⟩ := easBlocks.eas_block_1039_packed (immWords := wordsOf (immStore v))
     (by simp only [easBlocks.eas_block_991_fallthrough_stack,List.length_cons]; omega)
-    (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r5
+    r5
   have hf : memLoad (UInt256.ofNat 64) (Reasoning.Theory.writeWord (delegatedRevokeDataMemory ee.calldata) 256 (UInt256.ofNat 352)) = UInt256.ofNat 416 := by
     rw [memLoad_write_below _ _ _ _ (by decide) (by
       unfold delegatedRevokeDataMemory
@@ -64,7 +64,7 @@ theorem easDelegatedRevokeAllocated {ee : ExecutionEnv} {g : Sat256} {s0 : State
     (Reasoning.Theory.writeWord (delegatedRevokeDataMemory ee.calldata) 256 (UInt256.ofNat 352)) a6 rdata σ k6 C6 at r6
   rw [hf] at r6
   obtain ⟨a7,k7,C7,r7⟩ := easFixedAllocate_ok v .bytes96 (by simp only [List.length_cons]; omega)
-    (by native_decide) (by rw [easPatchedValidJumps v]; jump_dest) r6
+    (by native_decide) (by exact easJumpdest v rfl rfl) r6
   simp only [FixedAllocationSite.size,show (UInt256.ofNat 416).toNat = 416 from rfl,show allocateNext 416 96 = 512 by native_decide] at r7
   exact ⟨a7,k7,C7,r7⟩
 
@@ -91,7 +91,7 @@ theorem easDelegatedRevokePrepare {ee : ExecutionEnv} {g : Sat256} {s0 : State}
         change UInt256.sub (calldataWord ee.calldata 196) (UInt256.land (calldataWord ee.calldata 196) solcAddrMask) = ⟨0⟩
         rw [solcAddrMask_clean hclean.2,u256_sub_self]) r2
     exact easBlocks.eas_block_1119_packed (immWords := wordsOf (immStore v))
-      (by omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r3
+      (by omega) r3
   · intro hclean
     obtain ⟨a1,k1,C1,r1⟩ := easDelegatedRevokeAllocated v hstack hsize h228 hbig rd
     by_cases hv : signatureClean (signatureRecord ee.calldata 100)
@@ -105,12 +105,12 @@ theorem easDelegatedRevokePrepare {ee : ExecutionEnv} {g : Sat256} {s0 : State}
         intro he
         exact ha (he ▸ solcAddrMask_result_canonical _)
       obtain ⟨a3,k3,C3,r3⟩ := easBlocks.eas_block_1064_taken_packed (immWords := wordsOf (immStore v))
-        (by omega) (u256_sub_ne_zero_of_ne hn) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r2
+        (by omega) (u256_sub_ne_zero_of_ne hn) r2
       exact easBlocks.eas_block_402 (immWords := wordsOf (immStore v))
         (by simp only [easBlocks.eas_block_1064_taken_stack,List.length_cons]; omega) r3
     · obtain ⟨a2,k2,C2,r2⟩ := easBlocks.eas_block_1050_taken_packed (immWords := wordsOf (immStore v))
         (by simp only [List.length_cons]; omega) (u256_sub_ne_zero_of_ne hv)
-        (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r1
+        r1
       exact easBlocks.eas_block_402 (immWords := wordsOf (immStore v))
         (by simp only [easBlocks.eas_block_1050_taken_stack,List.length_cons]; omega) r2
 

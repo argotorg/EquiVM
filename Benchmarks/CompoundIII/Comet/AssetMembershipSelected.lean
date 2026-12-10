@@ -26,27 +26,27 @@ theorem cometMembershipAssets {v : CometWithExtendedAssetListImmutables}
   cases add
   · have r1 := cometWithExtendedAssetList_block_14355
       (immWords := wordsOf (immStore v)) (by change R.length + 1 + 8 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     dsimp only [cometWithExtendedAssetList_block_14355_stack] at r1
     rw [hoffset, hc] at r1
     obtain ⟨k2, C2, r2⟩ := cometMembershipMask16 (v := v)
       (by change R.length + 5 + 4 ≤ 1024; omega) hlo
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r1
+      (by exact cometJumpdest v rfl rfl) r1
     have r4 := cometWithExtendedAssetList_block_14379
       (immWords := wordsOf (immStore v)) (by change R.length + 4 + 3 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r2
+      (by exact cometJumpdest v rfl rfl) r2
     dsimp only [cometWithExtendedAssetList_block_14379_stack] at r4
     rw [u256_land_comm] at r4
     exact cometMembershipField account false false offset.toNat
       (by omega) hret hs r4
   · have r1 := cometWithExtendedAssetList_block_14188
       (immWords := wordsOf (immStore v)) (by change R.length + 1 + 7 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     dsimp only [cometWithExtendedAssetList_block_14188_stack] at r1
     rw [hoffset, hc] at r1
     obtain ⟨k2, C2, r2⟩ := cometMembershipMask16 (v := v)
       (by change R.length + 4 + 4 ≤ 1024; omega) hlo
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r1
+      (by exact cometJumpdest v rfl rfl) r1
     exact cometMembershipField account true false offset.toNat
       (by omega) hret hs r2
 
@@ -66,32 +66,32 @@ theorem cometMembershipReserved {v : CometWithExtendedAssetListImmutables}
   cases add
   · have r1 := cometWithExtendedAssetList_block_14425
       (immWords := wordsOf (immStore v)) (by change R.length + 1 + 9 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     obtain ⟨k2, C2, r2⟩ := cometCheckedSub8_ok (v := v) (x := offset) (y := UInt256.ofNat 16)
       (by change R.length + 6 + 5 ≤ 1024; omega)
       (by change offset.toNat < 256; omega) (by decide) hlo
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r1
+      (by exact cometJumpdest v rfl rfl) r1
     obtain ⟨k3, C3, r3⟩ := cometMembershipMask8 (v := v)
       (by change R.length + 5 + 5 ≤ 1024; omega) (by rw [hd]; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r2
+      (by exact cometJumpdest v rfl rfl) r2
     rw [hd] at r3
     have r4 := cometWithExtendedAssetList_block_14448
       (immWords := wordsOf (immStore v)) (by change R.length + 4 + 3 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r3
+      (by exact cometJumpdest v rfl rfl) r3
     dsimp only [cometWithExtendedAssetList_block_14448_stack] at r4
     rw [u256_land_comm] at r4
     exact cometMembershipField account false true (offset.toNat - 16)
       (by omega) hret hs r4
   · have r1 := cometWithExtendedAssetList_block_14270
       (immWords := wordsOf (immStore v)) (by change R.length + 1 + 8 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     obtain ⟨k2, C2, r2⟩ := cometCheckedSub8_ok (v := v) (x := offset) (y := UInt256.ofNat 16)
       (by change R.length + 5 + 5 ≤ 1024; omega)
       (by change offset.toNat < 256; omega) (by decide) hlo
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r1
+      (by exact cometJumpdest v rfl rfl) r1
     obtain ⟨k3, C3, r3⟩ := cometMembershipMask8 (v := v)
       (by change R.length + 4 + 5 ≤ 1024; omega) (by rw [hd]; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r2
+      (by exact cometJumpdest v rfl rfl) r2
     rw [hd] at r3
     exact cometMembershipField account true true (offset.toNat - 16)
       (by omega) hret hs r3

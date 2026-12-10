@@ -97,7 +97,7 @@ macro "ctor_decode" : tactic =>
     `JUMPDEST`: the destination is valid in the concrete `ballotInitcode` and survives the symbolic
     argument tail via `D_J_contains_append_left`. -/
 macro "ctor_jd" : tactic =>
-  `(tactic| (apply Reasoning.Theory.D_J_contains_append_left; native_decide))
+  `(tactic| (apply Reasoning.Theory.D_J_contains_append_left; unfold ballotInitcode; apply Reasoning.Theory.D_J_contains_append_left; decide +kernel))
 
 /-- Smoke test: the callvalue-guard target (`pc 15`) and the decoder entry (`pc 0xd2`) are valid
     jump destinations regardless of the appended argument bytes. -/

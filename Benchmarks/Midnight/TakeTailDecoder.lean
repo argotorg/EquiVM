@@ -46,7 +46,7 @@ theorem midnightTakeTailDecoder {credit : Nat} {I : ExecutionEnv} {g : Sat256} {
           (returnDataPtr ratifierPtr ratifierData.size :: ratifierPtr :: R)
           (takeTailMemory mem I.calldata ratifierPtr (returnDataPtr ratifierPtr ratifierData.size))
           aw' rdata σ k' C') := by
-  have rd1 := midnightBlocks.midnight_block_10833 (by omega) (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_10833 (by omega) rd
   have ha1 := memoryFundingAt (credit := credit) rd1 (by memory_fund ha)
   rcases midnightBytesArgumentDecoder (by omega) hoff hcap hsize hfree (by jump_dest)
       ha1 rd1 with
@@ -77,7 +77,7 @@ theorem midnightTakeTailDecoder {credit : Nat} {I : ExecutionEnv} {g : Sat256} {
         rw [takeScalarsMemory_free (by omega)]
         exact bytesCalldataMemory_free hdRat (by omega)
       have rd4 := midnightBlocks.midnight_block_10911
-        (by simp only [List.length_cons]; omega) (by jump_dest) rd3
+        (by simp only [List.length_cons]; omega) rd3
       have ha4 := memoryFundingAt (credit := credit + 3 * ((ratifierData.size + 31) / 32))
         rd4 (by memory_fund ha3)
       rcases midnightBytesArgumentDecoder (by simp only [List.length_cons]; omega)

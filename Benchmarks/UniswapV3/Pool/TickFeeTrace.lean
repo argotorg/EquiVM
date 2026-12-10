@@ -47,14 +47,14 @@ theorem tickFeeFinishX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     · have rr := uniswapV3Pool_block_21476_fallthrough (immWords := wordsOf (immStore v))
         (by evm_ov) (by rw [hcmp, if_pos hd]; rfl) rd
       obtain ⟨kf, Cf, rf⟩ := uniswapV3Pool_block_21494 (immWords := wordsOf (immStore v))
-        (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rr
+        (by evm_ov) rr
       refine ⟨kf, Cf, ?_⟩
       simpa only [uniswapV3Pool_block_21494_stack, tickFeeSide, TickFeeArgs.direct,
         TickFeeArgs.boundary, Bool.false_eq_true, if_false, if_true, if_pos hd,
         tickFeeOutside, tickFieldSlot] using rf
     · have rr := uniswapV3Pool_block_21476_taken (immWords := wordsOf (immStore v))
         (by evm_ov) (by rw [hcmp, if_neg hd]; decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rd
+        rd
       obtain ⟨kf, Cf, rf⟩ := uniswapV3Pool_block_21510 (immWords := wordsOf (immStore v))
         (by evm_ov) rr
       refine ⟨kf, Cf, ?_⟩

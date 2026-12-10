@@ -17,13 +17,13 @@ theorem easMultiOffchain_call {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       mem aw rdata σ k' C' := by
   have rd1 := easBlocks.eas_block_4089_taken (immWords := wordsOf (immStore v))
     (by simp only [List.length_cons]; omega) (by rw [ult_one hi]; decide)
-    (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   have rd2 := easBlocks.eas_block_4107 (immWords := wordsOf (immStore v)) (by omega)
-    (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd1
+    rd1
   obtain ⟨k3, C3, rd3⟩ := easWordArrayIndex_ok (start := start) (length := length) (index := i) (ret := ⟨4125⟩) v
-    (by simp only [List.length_cons]; omega) hi (by rw [easPatchedValidJumps v]; jump_dest) rd2
+    (by simp only [List.length_cons]; omega) hi (by exact easJumpdest v rfl rfl) rd2
   have rd4 := easBlocks.eas_block_4125 (immWords := wordsOf (immStore v))
-    (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd3
+    (by simp only [List.length_cons]; omega) rd3
   exact ⟨_, _, by simpa only [easBlocks.eas_block_4125_stack, keyValueToWord_address] using rd4⟩
 
 theorem easMultiOffchain_step {ee : ExecutionEnv} {g : Sat256} {s0 : State}
@@ -38,9 +38,9 @@ theorem easMultiOffchain_step {ee : ExecutionEnv} {g : Sat256} {s0 : State}
   obtain ⟨k1, C1, rd1⟩ := easMultiOffchain_call v hstack hi rd
   obtain ⟨aw2, k2, C2, rd2⟩ := easOffchain_ok v (revoker := ee.source)
     (word := timeArrayWord ee start i) (time := time) (ret := ⟨4132⟩)
-    (by simp only [List.length_cons]; omega) hz hp (by rw [easPatchedValidJumps v]; jump_dest) rd1
+    (by simp only [List.length_cons]; omega) hz hp (by exact easJumpdest v rfl rfl) rd1
   have rd3 := easBlocks.eas_block_4132 (immWords := wordsOf (immStore v))
-    (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd2
+    (by simp only [List.length_cons]; omega) rd2
   exact ⟨_, _, _, _, rd3⟩
 
 theorem easMultiOffchain_end {ee : ExecutionEnv} {g : Sat256} {s0 : State}

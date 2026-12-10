@@ -34,7 +34,7 @@ theorem positionFeesStoreTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
   · rw [if_neg hp]
     obtain ⟨k1, C1, rd1⟩ := poolManagerBlocks.poolManager_block_5985 hstack
       (by rw [← hI]; exact Bool.eq_true_of_not_eq_false hp)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     simp only [poolManagerBlocks.poolManager_block_5985_stack] at rd1
     have haccts : (positionFeeStores evm id key fee0 fee1).accountMap =
         sstoreAccountMap I.codeOwner (sstoreAccountMap I.codeOwner evm.accountMap (positionFeeSlot id key false) fee0)

@@ -74,7 +74,7 @@ theorem morphoCheckedSub128Reverts (hstack : R.length + 6 ≤ 1024)
     (by omega) (by
       change UInt256.gt (UInt256.sub (UInt256.land uint128Mask a) (UInt256.land uint128Mask b)) uint128Mask ≠ _
       rw [hma, hmb, hc]; decide)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   exact morphoBlocks.morpho_block_3277 (immWords := wordsOf (immStore v))
     (by simp only [morphoBlocks.morpho_block_12846_taken_stack, List.length_cons]; omega) rd1
 

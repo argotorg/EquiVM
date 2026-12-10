@@ -31,7 +31,7 @@ theorem vaultMutationConversion (flow : VaultFlow) {I : ExecutionEnv} {g : Sat25
   let flag : UInt256 := if flow.conversionFloor then ⟨1⟩ else ⟨0⟩
   obtain ⟨hargsSize, hmi, hmf, hmt'⟩ := vaultConversionArgsMemory_reads baseMem (calldataWord I.calldata 4) flag total
   rcases vaultConversionForward flow.conversionToShares flow.conversionFloor hs hargsSize hmi hmf hmt' hargs
-    hstack (by cases flow <;> native_decide) rdCall with
+    hstack (by cases flow <;> exact vaultJumpdest rfl rfl) rdCall with
     ⟨evm1, σ1, scratch, value, aw1, out, k1, C1, hcall, hs1, hframe, rdNext⟩ | ⟨hcall, hrev⟩
   swap
   · exact Or.inr ⟨hcall, hrev⟩

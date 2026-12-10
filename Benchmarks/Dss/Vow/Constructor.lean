@@ -1,5 +1,6 @@
 import Reasoning.WordArithmetic
 import Benchmarks.Dss.Vow.Common
+import Benchmarks.Dss.Vow.CreationBytecode
 import Reasoning.ExternalCall
 import Reasoning.Initcode
 import Reasoning.Memory

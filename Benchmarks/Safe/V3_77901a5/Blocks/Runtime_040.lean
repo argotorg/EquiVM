@@ -8,15 +8,20 @@ open Reasoning.Theory Reasoning.Reach
 
 namespace Benchmarks.Safe.V3_77901a5.RuntimeBlocks
 
+set_option maxRecDepth 10000
+
 /-- Automatically generated RD summary for bytecode block at pc 9189. -/
 theorem safeRuntime_block_9189 {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 2 ≤ 1024)
     (h : RD fork Benchmarks.Safe.V3_77901a5.safeBytecode ee g s0 (UInt256.ofNat 9189) R mem aw rdata σ k C)
     : RDrev fork Benchmarks.Safe.V3_77901a5.safeBytecode g s0 := by
   let r0 := h
-  have r1 := r0.push0 (by native_decide) (by evm_ov)
-  have r2 := r1.push0 (by native_decide) (by evm_ov)
-  exact RD.genRev r2 (by native_decide) (by evm_ov)
+  have d0 := (Benchmarks.Safe.V3_77901a5.Bytecode.decodes_code (t := 9170) rfl).drop 14 9189 rfl
+  have r1 := r0.push0 d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.push0 d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  exact RD.genRev r2 d2.head (by evm_ov)
 
 /-- Final stack for bytecode block summary `safeRuntime_block_9192_taken`. -/
 def safeRuntime_block_9192_taken_stack {x0 : UInt256} {x2 : UInt256} {x3 : UInt256} {R : List UInt256} : List UInt256 :=
@@ -26,37 +31,50 @@ def safeRuntime_block_9192_taken_stack {x0 : UInt256} {x2 : UInt256} {x3 : UInt2
 theorem safeRuntime_block_9192_taken {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 x2 x3 : UInt256} {R : List UInt256}
     (hstack : R.length + 8 ≤ 1024)
     (hcond : (UInt256.isZero (UInt256.gt ((x2 + x0) + (UInt256.ofNat 32)) x3)) ≠ (UInt256.ofNat 0))
-    (hvalid : (D_J Benchmarks.Safe.V3_77901a5.safeBytecode 0).contains (UInt256.ofNat 9215) = true)
     (h : RD fork Benchmarks.Safe.V3_77901a5.safeBytecode ee g s0 (UInt256.ofNat 9192) (x0 :: x1 :: x2 :: x3 :: R) mem aw rdata σ k C)
     : RD fork Benchmarks.Safe.V3_77901a5.safeBytecode ee g s0 (UInt256.ofNat 9215) (safeRuntime_block_9192_taken_stack (x0 := x0) (x2 := x2) (x3 := x3) (R := R)) mem aw rdata σ (k + 16) (C + ((52))) := by
   let r0 := h
-  have r1 := r0.jumpdest (by native_decide) (by evm_ov)
-  have r2 := r1.push1 (UInt256.ofNat 32) (by native_decide) (by evm_ov)
-  have r3 := r2.dup4 (by native_decide) (by evm_ov)
-  have r4 := r3.add (by native_decide) (by evm_ov)
-  have r5 := r4.swap2 (by native_decide) (by evm_ov)
-  have r6 := r5.pop (by native_decide) (by evm_ov)
-  have r7 := r6.dup4 (by native_decide) (by evm_ov)
-  have r8 := r7.push1 (UInt256.ofNat 32) (by native_decide) (by evm_ov)
-  have r9 := r8.dup3 (by native_decide) (by evm_ov)
-  have r10 := r9.dup6 (by native_decide) (by evm_ov)
-  have r11 := r10.add (by native_decide) (by evm_ov)
-  have r12 := r11.add (by native_decide) (by evm_ov)
-  have r13 := r12.gt (by native_decide) (by evm_ov)
-  have r14 := r13.iszero (by native_decide) (by evm_ov)
-  have r15 := r14.push2 (UInt256.ofNat 9215) (by native_decide) (by evm_ov)
-  have r16 := r15.jumpiT (by native_decide) hcond hvalid (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 9215)) r16 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := Benchmarks.Safe.V3_77901a5.Bytecode.decodes_code (t := 9192) rfl
+  have r1 := r0.jumpdest d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.push1 (UInt256.ofNat 32) d1.head (by evm_ov)
+  have d2 := d1.next 2 rfl
+  have r3 := r2.dup4 d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  have r4 := r3.add d3.head (by evm_ov)
+  have d4 := d3.next 1 rfl
+  have r5 := r4.swap2 d4.head (by evm_ov)
+  have d5 := d4.next 1 rfl
+  have r6 := r5.pop d5.head (by evm_ov)
+  have d6 := d5.next 1 rfl
+  have r7 := r6.dup4 d6.head (by evm_ov)
+  have d7 := d6.next 1 rfl
+  have r8 := r7.push1 (UInt256.ofNat 32) d7.head (by evm_ov)
+  have d8 := d7.next 2 rfl
+  have r9 := r8.dup3 d8.head (by evm_ov)
+  have d9 := d8.next 1 rfl
+  have r10 := r9.dup6 d9.head (by evm_ov)
+  have d10 := d9.next 1 rfl
+  have r11 := r10.add d10.head (by evm_ov)
+  have d11 := d10.next 1 rfl
+  have r12 := r11.add d11.head (by evm_ov)
+  have d12 := d11.next 1 rfl
+  have r13 := r12.gt d12.head (by evm_ov)
+  have d13 := d12.next 1 rfl
+  have r14 := r13.iszero d13.head (by evm_ov)
+  have d14 := d13.next 1 rfl
+  have r15 := r14.push2 (UInt256.ofNat 9215) d14.head (by evm_ov)
+  have d15 := d14.next 3 rfl
+  have r16 := r15.jumpiT d15.head hcond (Benchmarks.Safe.V3_77901a5.Bytecode.jumpdest_code (t := 9215) rfl rfl) (by evm_ov)
+  exact RD.normalizeCounters r16 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem safeRuntime_block_9192_taken_packed {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 x2 x3 : UInt256} {R : List UInt256}
     (hstack : R.length + 8 ≤ 1024)
     (hcond : (UInt256.isZero (UInt256.gt ((x2 + x0) + (UInt256.ofNat 32)) x3)) ≠ (UInt256.ofNat 0))
-    (hvalid : (D_J Benchmarks.Safe.V3_77901a5.safeBytecode 0).contains (UInt256.ofNat 9215) = true)
     (h : RD fork Benchmarks.Safe.V3_77901a5.safeBytecode ee g s0 (UInt256.ofNat 9192) (x0 :: x1 :: x2 :: x3 :: R) mem aw rdata σ k C)
     : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork Benchmarks.Safe.V3_77901a5.safeBytecode ee g s0 (UInt256.ofNat 9215) (safeRuntime_block_9192_taken_stack (x0 := x0) (x2 := x2) (x3 := x3) (R := R)) mem aw' rdata σ k' C' := by
-  obtain ⟨k', C', h'⟩ := RD.pack (safeRuntime_block_9192_taken hstack hcond hvalid h)
+  obtain ⟨k', C', h'⟩ := RD.pack (safeRuntime_block_9192_taken hstack hcond h)
   exact ⟨_, k', C', h'⟩
 
 /-- Final stack for bytecode block summary `safeRuntime_block_9192_fallthrough`. -/
@@ -70,24 +88,39 @@ theorem safeRuntime_block_9192_fallthrough {ee : ExecutionEnv} {g : Sat256} {s0 
     (h : RD fork Benchmarks.Safe.V3_77901a5.safeBytecode ee g s0 (UInt256.ofNat 9192) (x0 :: x1 :: x2 :: x3 :: R) mem aw rdata σ k C)
     : RD fork Benchmarks.Safe.V3_77901a5.safeBytecode ee g s0 (UInt256.ofNat 9212) (safeRuntime_block_9192_fallthrough_stack (x0 := x0) (x2 := x2) (x3 := x3) (R := R)) mem aw rdata σ (k + 16) (C + ((52))) := by
   let r0 := h
-  have r1 := r0.jumpdest (by native_decide) (by evm_ov)
-  have r2 := r1.push1 (UInt256.ofNat 32) (by native_decide) (by evm_ov)
-  have r3 := r2.dup4 (by native_decide) (by evm_ov)
-  have r4 := r3.add (by native_decide) (by evm_ov)
-  have r5 := r4.swap2 (by native_decide) (by evm_ov)
-  have r6 := r5.pop (by native_decide) (by evm_ov)
-  have r7 := r6.dup4 (by native_decide) (by evm_ov)
-  have r8 := r7.push1 (UInt256.ofNat 32) (by native_decide) (by evm_ov)
-  have r9 := r8.dup3 (by native_decide) (by evm_ov)
-  have r10 := r9.dup6 (by native_decide) (by evm_ov)
-  have r11 := r10.add (by native_decide) (by evm_ov)
-  have r12 := r11.add (by native_decide) (by evm_ov)
-  have r13 := r12.gt (by native_decide) (by evm_ov)
-  have r14 := r13.iszero (by native_decide) (by evm_ov)
-  have r15 := r14.push2 (UInt256.ofNat 9215) (by native_decide) (by evm_ov)
-  have r16 := r15.jumpiNT (by native_decide) hcond (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 9212)) r16 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := Benchmarks.Safe.V3_77901a5.Bytecode.decodes_code (t := 9192) rfl
+  have r1 := r0.jumpdest d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.push1 (UInt256.ofNat 32) d1.head (by evm_ov)
+  have d2 := d1.next 2 rfl
+  have r3 := r2.dup4 d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  have r4 := r3.add d3.head (by evm_ov)
+  have d4 := d3.next 1 rfl
+  have r5 := r4.swap2 d4.head (by evm_ov)
+  have d5 := d4.next 1 rfl
+  have r6 := r5.pop d5.head (by evm_ov)
+  have d6 := d5.next 1 rfl
+  have r7 := r6.dup4 d6.head (by evm_ov)
+  have d7 := d6.next 1 rfl
+  have r8 := r7.push1 (UInt256.ofNat 32) d7.head (by evm_ov)
+  have d8 := d7.next 2 rfl
+  have r9 := r8.dup3 d8.head (by evm_ov)
+  have d9 := d8.next 1 rfl
+  have r10 := r9.dup6 d9.head (by evm_ov)
+  have d10 := d9.next 1 rfl
+  have r11 := r10.add d10.head (by evm_ov)
+  have d11 := d10.next 1 rfl
+  have r12 := r11.add d11.head (by evm_ov)
+  have d12 := d11.next 1 rfl
+  have r13 := r12.gt d12.head (by evm_ov)
+  have d13 := d12.next 1 rfl
+  have r14 := r13.iszero d13.head (by evm_ov)
+  have d14 := d13.next 1 rfl
+  have r15 := r14.push2 (UInt256.ofNat 9215) d14.head (by evm_ov)
+  have d15 := d14.next 3 rfl
+  have r16 := r15.jumpiNT d15.head hcond (by evm_ov)
+  exact RD.normalizeCounters r16 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem safeRuntime_block_9192_fallthrough_packed {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 x2 x3 : UInt256} {R : List UInt256}
@@ -104,9 +137,12 @@ theorem safeRuntime_block_9212 {ee : ExecutionEnv} {g : Sat256} {s0 : State} {me
     (h : RD fork Benchmarks.Safe.V3_77901a5.safeBytecode ee g s0 (UInt256.ofNat 9212) R mem aw rdata σ k C)
     : RDrev fork Benchmarks.Safe.V3_77901a5.safeBytecode g s0 := by
   let r0 := h
-  have r1 := r0.push0 (by native_decide) (by evm_ov)
-  have r2 := r1.push0 (by native_decide) (by evm_ov)
-  exact RD.genRev r2 (by native_decide) (by evm_ov)
+  have d0 := (Benchmarks.Safe.V3_77901a5.Bytecode.decodes_code (t := 9192) rfl).drop 16 9212 rfl
+  have r1 := r0.push0 d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.push0 d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  exact RD.genRev r2 d2.head (by evm_ov)
 
 /-- Final stack for bytecode block summary `safeRuntime_block_9215`. -/
 def safeRuntime_block_9215_stack {x0 : UInt256} {x1 : UInt256} {R : List UInt256} : List UInt256 :=
@@ -119,13 +155,20 @@ theorem safeRuntime_block_9215 {ee : ExecutionEnv} {g : Sat256} {s0 : State} {me
     (h : RD fork Benchmarks.Safe.V3_77901a5.safeBytecode ee g s0 (UInt256.ofNat 9215) (x0 :: x1 :: x2 :: x3 :: x4 :: R) mem aw rdata σ k C)
     : RD fork Benchmarks.Safe.V3_77901a5.safeBytecode ee g s0 x4 (safeRuntime_block_9215_stack (x0 := x0) (x1 := x1) (R := R)) mem aw rdata σ (k + 7) (C + ((22))) := by
   let r0 := h
-  have r1 := r0.jumpdest (by native_decide) (by evm_ov)
-  have r2 := r1.swap3 (by native_decide) (by evm_ov)
-  have r3 := r2.pop (by native_decide) (by evm_ov)
-  have r4 := r3.swap3 (by native_decide) (by evm_ov)
-  have r5 := r4.swap1 (by native_decide) (by evm_ov)
-  have r6 := r5.pop (by native_decide) (by evm_ov)
-  have r7 := r6.jump (by native_decide) hvalid (by evm_ov)
+  have d0 := Benchmarks.Safe.V3_77901a5.Bytecode.decodes_code (t := 9215) rfl
+  have r1 := r0.jumpdest d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.swap3 d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  have r3 := r2.pop d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  have r4 := r3.swap3 d3.head (by evm_ov)
+  have d4 := d3.next 1 rfl
+  have r5 := r4.swap1 d4.head (by evm_ov)
+  have d5 := d4.next 1 rfl
+  have r6 := r5.pop d5.head (by evm_ov)
+  have d6 := d5.next 1 rfl
+  have r7 := r6.jump d6.head hvalid (by evm_ov)
   exact RD.normalizeCounters r7 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
@@ -143,18 +186,30 @@ theorem safeRuntime_block_9222 {ee : ExecutionEnv} {g : Sat256} {s0 : State} {me
     (h : RD fork Benchmarks.Safe.V3_77901a5.safeBytecode ee g s0 (UInt256.ofNat 9222) R mem aw rdata σ k C)
     : RDrev fork Benchmarks.Safe.V3_77901a5.safeBytecode g s0 := by
   let r0 := h
-  have r1 := r0.jumpdest (by native_decide) (by evm_ov)
-  have r2 := r1.push4 (UInt256.ofNat 1313373041) (by native_decide) (by evm_ov)
-  have r3 := r2.push1 (UInt256.ofNat 224) (by native_decide) (by evm_ov)
-  have r4 := r3.shl (by native_decide) (by evm_ov)
-  have r5 := r4.push0 (by native_decide) (by evm_ov)
-  have r6 := RD.genMstore r5 (by native_decide) (by evm_ov)
-  have r7 := r6.push1 (UInt256.ofNat 65) (by native_decide) (by evm_ov)
-  have r8 := r7.push1 (UInt256.ofNat 4) (by native_decide) (by evm_ov)
-  have r9 := RD.genMstore r8 (by native_decide) (by evm_ov)
-  have r10 := r9.push1 (UInt256.ofNat 36) (by native_decide) (by evm_ov)
-  have r11 := r10.push0 (by native_decide) (by evm_ov)
-  exact RD.genRev r11 (by native_decide) (by evm_ov)
+  have d0 := Benchmarks.Safe.V3_77901a5.Bytecode.decodes_code (t := 9222) rfl
+  have r1 := r0.jumpdest d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.push4 (UInt256.ofNat 1313373041) d1.head (by evm_ov)
+  have d2 := d1.next 5 rfl
+  have r3 := r2.push1 (UInt256.ofNat 224) d2.head (by evm_ov)
+  have d3 := d2.next 2 rfl
+  have r4 := r3.shl d3.head (by evm_ov)
+  have d4 := d3.next 1 rfl
+  have r5 := r4.push0 d4.head (by evm_ov)
+  have d5 := d4.next 1 rfl
+  have r6 := RD.genMstore r5 d5.head (by evm_ov)
+  have d6 := d5.next 1 rfl
+  have r7 := r6.push1 (UInt256.ofNat 65) d6.head (by evm_ov)
+  have d7 := d6.next 2 rfl
+  have r8 := r7.push1 (UInt256.ofNat 4) d7.head (by evm_ov)
+  have d8 := d7.next 2 rfl
+  have r9 := RD.genMstore r8 d8.head (by evm_ov)
+  have d9 := d8.next 1 rfl
+  have r10 := r9.push1 (UInt256.ofNat 36) d9.head (by evm_ov)
+  have d10 := d9.next 2 rfl
+  have r11 := r10.push0 d10.head (by evm_ov)
+  have d11 := d10.next 1 rfl
+  exact RD.genRev r11 d11.head (by evm_ov)
 
 /-- Final stack for bytecode block summary `safeRuntime_block_9242_taken`. -/
 def safeRuntime_block_9242_taken_stack {x0 : UInt256} {x1 : UInt256} {R : List UInt256} : List UInt256 :=
@@ -164,30 +219,36 @@ def safeRuntime_block_9242_taken_stack {x0 : UInt256} {x1 : UInt256} {R : List U
 theorem safeRuntime_block_9242_taken {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 : UInt256} {R : List UInt256}
     (hstack : R.length + 6 ≤ 1024)
     (hcond : (UInt256.slt (x0 + (UInt256.ofNat 31)) x1) ≠ (UInt256.ofNat 0))
-    (hvalid : (D_J Benchmarks.Safe.V3_77901a5.safeBytecode 0).contains (UInt256.ofNat 9257) = true)
     (h : RD fork Benchmarks.Safe.V3_77901a5.safeBytecode ee g s0 (UInt256.ofNat 9242) (x0 :: x1 :: R) mem aw rdata σ k C)
     : RD fork Benchmarks.Safe.V3_77901a5.safeBytecode ee g s0 (UInt256.ofNat 9257) (safeRuntime_block_9242_taken_stack (x0 := x0) (x1 := x1) (R := R)) mem aw rdata σ (k + 9) (C + ((31))) := by
   let r0 := h
-  have r1 := r0.jumpdest (by native_decide) (by evm_ov)
-  have r2 := r1.push0 (by native_decide) (by evm_ov)
-  have r3 := r2.dup3 (by native_decide) (by evm_ov)
-  have r4 := r3.push1 (UInt256.ofNat 31) (by native_decide) (by evm_ov)
-  have r5 := r4.dup4 (by native_decide) (by evm_ov)
-  have r6 := r5.add (by native_decide) (by evm_ov)
-  have r7 := r6.slt (by native_decide) (by evm_ov)
-  have r8 := r7.push2 (UInt256.ofNat 9257) (by native_decide) (by evm_ov)
-  have r9 := r8.jumpiT (by native_decide) hcond hvalid (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 9257)) r9 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := Benchmarks.Safe.V3_77901a5.Bytecode.decodes_code (t := 9242) rfl
+  have r1 := r0.jumpdest d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.push0 d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  have r3 := r2.dup3 d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  have r4 := r3.push1 (UInt256.ofNat 31) d3.head (by evm_ov)
+  have d4 := d3.next 2 rfl
+  have r5 := r4.dup4 d4.head (by evm_ov)
+  have d5 := d4.next 1 rfl
+  have r6 := r5.add d5.head (by evm_ov)
+  have d6 := d5.next 1 rfl
+  have r7 := r6.slt d6.head (by evm_ov)
+  have d7 := d6.next 1 rfl
+  have r8 := r7.push2 (UInt256.ofNat 9257) d7.head (by evm_ov)
+  have d8 := d7.next 3 rfl
+  have r9 := r8.jumpiT d8.head hcond (Benchmarks.Safe.V3_77901a5.Bytecode.jumpdest_code (t := 9257) rfl rfl) (by evm_ov)
+  exact RD.normalizeCounters r9 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem safeRuntime_block_9242_taken_packed {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 : UInt256} {R : List UInt256}
     (hstack : R.length + 6 ≤ 1024)
     (hcond : (UInt256.slt (x0 + (UInt256.ofNat 31)) x1) ≠ (UInt256.ofNat 0))
-    (hvalid : (D_J Benchmarks.Safe.V3_77901a5.safeBytecode 0).contains (UInt256.ofNat 9257) = true)
     (h : RD fork Benchmarks.Safe.V3_77901a5.safeBytecode ee g s0 (UInt256.ofNat 9242) (x0 :: x1 :: R) mem aw rdata σ k C)
     : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork Benchmarks.Safe.V3_77901a5.safeBytecode ee g s0 (UInt256.ofNat 9257) (safeRuntime_block_9242_taken_stack (x0 := x0) (x1 := x1) (R := R)) mem aw' rdata σ k' C' := by
-  obtain ⟨k', C', h'⟩ := RD.pack (safeRuntime_block_9242_taken hstack hcond hvalid h)
+  obtain ⟨k', C', h'⟩ := RD.pack (safeRuntime_block_9242_taken hstack hcond h)
   exact ⟨_, k', C', h'⟩
 
 /-- Final stack for bytecode block summary `safeRuntime_block_9242_fallthrough`. -/
@@ -201,17 +262,25 @@ theorem safeRuntime_block_9242_fallthrough {ee : ExecutionEnv} {g : Sat256} {s0 
     (h : RD fork Benchmarks.Safe.V3_77901a5.safeBytecode ee g s0 (UInt256.ofNat 9242) (x0 :: x1 :: R) mem aw rdata σ k C)
     : RD fork Benchmarks.Safe.V3_77901a5.safeBytecode ee g s0 (UInt256.ofNat 9254) (safeRuntime_block_9242_fallthrough_stack (x0 := x0) (x1 := x1) (R := R)) mem aw rdata σ (k + 9) (C + ((31))) := by
   let r0 := h
-  have r1 := r0.jumpdest (by native_decide) (by evm_ov)
-  have r2 := r1.push0 (by native_decide) (by evm_ov)
-  have r3 := r2.dup3 (by native_decide) (by evm_ov)
-  have r4 := r3.push1 (UInt256.ofNat 31) (by native_decide) (by evm_ov)
-  have r5 := r4.dup4 (by native_decide) (by evm_ov)
-  have r6 := r5.add (by native_decide) (by evm_ov)
-  have r7 := r6.slt (by native_decide) (by evm_ov)
-  have r8 := r7.push2 (UInt256.ofNat 9257) (by native_decide) (by evm_ov)
-  have r9 := r8.jumpiNT (by native_decide) hcond (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 9254)) r9 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := Benchmarks.Safe.V3_77901a5.Bytecode.decodes_code (t := 9242) rfl
+  have r1 := r0.jumpdest d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.push0 d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  have r3 := r2.dup3 d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  have r4 := r3.push1 (UInt256.ofNat 31) d3.head (by evm_ov)
+  have d4 := d3.next 2 rfl
+  have r5 := r4.dup4 d4.head (by evm_ov)
+  have d5 := d4.next 1 rfl
+  have r6 := r5.add d5.head (by evm_ov)
+  have d6 := d5.next 1 rfl
+  have r7 := r6.slt d6.head (by evm_ov)
+  have d7 := d6.next 1 rfl
+  have r8 := r7.push2 (UInt256.ofNat 9257) d7.head (by evm_ov)
+  have d8 := d7.next 3 rfl
+  have r9 := r8.jumpiNT d8.head hcond (by evm_ov)
+  exact RD.normalizeCounters r9 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem safeRuntime_block_9242_fallthrough_packed {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 : UInt256} {R : List UInt256}
@@ -228,9 +297,12 @@ theorem safeRuntime_block_9254 {ee : ExecutionEnv} {g : Sat256} {s0 : State} {me
     (h : RD fork Benchmarks.Safe.V3_77901a5.safeBytecode ee g s0 (UInt256.ofNat 9254) R mem aw rdata σ k C)
     : RDrev fork Benchmarks.Safe.V3_77901a5.safeBytecode g s0 := by
   let r0 := h
-  have r1 := r0.push0 (by native_decide) (by evm_ov)
-  have r2 := r1.push0 (by native_decide) (by evm_ov)
-  exact RD.genRev r2 (by native_decide) (by evm_ov)
+  have d0 := (Benchmarks.Safe.V3_77901a5.Bytecode.decodes_code (t := 9242) rfl).drop 9 9254 rfl
+  have r1 := r0.push0 d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.push0 d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  exact RD.genRev r2 d2.head (by evm_ov)
 
 /-- Final stack for bytecode block summary `safeRuntime_block_9257_taken`. -/
 def safeRuntime_block_9257_taken_stack {ee : ExecutionEnv} {x0 : UInt256} {x1 : UInt256} {R : List UInt256} : List UInt256 :=
@@ -240,34 +312,44 @@ def safeRuntime_block_9257_taken_stack {ee : ExecutionEnv} {x0 : UInt256} {x1 : 
 theorem safeRuntime_block_9257_taken {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 : UInt256} {R : List UInt256}
     (hstack : R.length + 6 ≤ 1024)
     (hcond : (UInt256.isZero (UInt256.gt (uInt256OfByteArray (ee.calldata.readBytes x1.toNat 32)) (UInt256.sub (UInt256.shiftLeft (UInt256.ofNat 1) (UInt256.ofNat 64)) (UInt256.ofNat 1)))) ≠ (UInt256.ofNat 0))
-    (hvalid : (D_J Benchmarks.Safe.V3_77901a5.safeBytecode 0).contains (UInt256.ofNat 9282) = true)
     (h : RD fork Benchmarks.Safe.V3_77901a5.safeBytecode ee g s0 (UInt256.ofNat 9257) (x0 :: x1 :: R) mem aw rdata σ k C)
     : RD fork Benchmarks.Safe.V3_77901a5.safeBytecode ee g s0 (UInt256.ofNat 9282) (safeRuntime_block_9257_taken_stack (ee := ee) (x0 := x0) (x1 := x1) (R := R)) mem aw rdata σ (k + 13) (C + ((44))) := by
   let r0 := h
-  have r1 := r0.jumpdest (by native_decide) (by evm_ov)
-  have r2 := r1.dup2 (by native_decide) (by evm_ov)
-  have r3 := r2.calldataload (by native_decide) (by evm_ov)
-  have r4 := r3.push1 (UInt256.ofNat 1) (by native_decide) (by evm_ov)
-  have r5 := r4.push1 (UInt256.ofNat 1) (by native_decide) (by evm_ov)
-  have r6 := r5.push1 (UInt256.ofNat 64) (by native_decide) (by evm_ov)
-  have r7 := r6.shl (by native_decide) (by evm_ov)
-  have r8 := r7.sub (by native_decide) (by evm_ov)
-  have r9 := r8.dup2 (by native_decide) (by evm_ov)
-  have r10 := r9.gt (by native_decide) (by evm_ov)
-  have r11 := r10.iszero (by native_decide) (by evm_ov)
-  have r12 := r11.push2 (UInt256.ofNat 9282) (by native_decide) (by evm_ov)
-  have r13 := r12.jumpiT (by native_decide) hcond hvalid (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 9282)) r13 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := Benchmarks.Safe.V3_77901a5.Bytecode.decodes_code (t := 9257) rfl
+  have r1 := r0.jumpdest d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.dup2 d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  have r3 := r2.calldataload d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  have r4 := r3.push1 (UInt256.ofNat 1) d3.head (by evm_ov)
+  have d4 := d3.next 2 rfl
+  have r5 := r4.push1 (UInt256.ofNat 1) d4.head (by evm_ov)
+  have d5 := d4.next 2 rfl
+  have r6 := r5.push1 (UInt256.ofNat 64) d5.head (by evm_ov)
+  have d6 := d5.next 2 rfl
+  have r7 := r6.shl d6.head (by evm_ov)
+  have d7 := d6.next 1 rfl
+  have r8 := r7.sub d7.head (by evm_ov)
+  have d8 := d7.next 1 rfl
+  have r9 := r8.dup2 d8.head (by evm_ov)
+  have d9 := d8.next 1 rfl
+  have r10 := r9.gt d9.head (by evm_ov)
+  have d10 := d9.next 1 rfl
+  have r11 := r10.iszero d10.head (by evm_ov)
+  have d11 := d10.next 1 rfl
+  have r12 := r11.push2 (UInt256.ofNat 9282) d11.head (by evm_ov)
+  have d12 := d11.next 3 rfl
+  have r13 := r12.jumpiT d12.head hcond (Benchmarks.Safe.V3_77901a5.Bytecode.jumpdest_code (t := 9282) rfl rfl) (by evm_ov)
+  exact RD.normalizeCounters r13 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem safeRuntime_block_9257_taken_packed {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 : UInt256} {R : List UInt256}
     (hstack : R.length + 6 ≤ 1024)
     (hcond : (UInt256.isZero (UInt256.gt (uInt256OfByteArray (ee.calldata.readBytes x1.toNat 32)) (UInt256.sub (UInt256.shiftLeft (UInt256.ofNat 1) (UInt256.ofNat 64)) (UInt256.ofNat 1)))) ≠ (UInt256.ofNat 0))
-    (hvalid : (D_J Benchmarks.Safe.V3_77901a5.safeBytecode 0).contains (UInt256.ofNat 9282) = true)
     (h : RD fork Benchmarks.Safe.V3_77901a5.safeBytecode ee g s0 (UInt256.ofNat 9257) (x0 :: x1 :: R) mem aw rdata σ k C)
     : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork Benchmarks.Safe.V3_77901a5.safeBytecode ee g s0 (UInt256.ofNat 9282) (safeRuntime_block_9257_taken_stack (ee := ee) (x0 := x0) (x1 := x1) (R := R)) mem aw' rdata σ k' C' := by
-  obtain ⟨k', C', h'⟩ := RD.pack (safeRuntime_block_9257_taken hstack hcond hvalid h)
+  obtain ⟨k', C', h'⟩ := RD.pack (safeRuntime_block_9257_taken hstack hcond h)
   exact ⟨_, k', C', h'⟩
 
 /-- Final stack for bytecode block summary `safeRuntime_block_9257_fallthrough`. -/
@@ -281,21 +363,33 @@ theorem safeRuntime_block_9257_fallthrough {ee : ExecutionEnv} {g : Sat256} {s0 
     (h : RD fork Benchmarks.Safe.V3_77901a5.safeBytecode ee g s0 (UInt256.ofNat 9257) (x0 :: x1 :: R) mem aw rdata σ k C)
     : RD fork Benchmarks.Safe.V3_77901a5.safeBytecode ee g s0 (UInt256.ofNat 9275) (safeRuntime_block_9257_fallthrough_stack (ee := ee) (x0 := x0) (x1 := x1) (R := R)) mem aw rdata σ (k + 13) (C + ((44))) := by
   let r0 := h
-  have r1 := r0.jumpdest (by native_decide) (by evm_ov)
-  have r2 := r1.dup2 (by native_decide) (by evm_ov)
-  have r3 := r2.calldataload (by native_decide) (by evm_ov)
-  have r4 := r3.push1 (UInt256.ofNat 1) (by native_decide) (by evm_ov)
-  have r5 := r4.push1 (UInt256.ofNat 1) (by native_decide) (by evm_ov)
-  have r6 := r5.push1 (UInt256.ofNat 64) (by native_decide) (by evm_ov)
-  have r7 := r6.shl (by native_decide) (by evm_ov)
-  have r8 := r7.sub (by native_decide) (by evm_ov)
-  have r9 := r8.dup2 (by native_decide) (by evm_ov)
-  have r10 := r9.gt (by native_decide) (by evm_ov)
-  have r11 := r10.iszero (by native_decide) (by evm_ov)
-  have r12 := r11.push2 (UInt256.ofNat 9282) (by native_decide) (by evm_ov)
-  have r13 := r12.jumpiNT (by native_decide) hcond (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 9275)) r13 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := Benchmarks.Safe.V3_77901a5.Bytecode.decodes_code (t := 9257) rfl
+  have r1 := r0.jumpdest d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.dup2 d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  have r3 := r2.calldataload d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  have r4 := r3.push1 (UInt256.ofNat 1) d3.head (by evm_ov)
+  have d4 := d3.next 2 rfl
+  have r5 := r4.push1 (UInt256.ofNat 1) d4.head (by evm_ov)
+  have d5 := d4.next 2 rfl
+  have r6 := r5.push1 (UInt256.ofNat 64) d5.head (by evm_ov)
+  have d6 := d5.next 2 rfl
+  have r7 := r6.shl d6.head (by evm_ov)
+  have d7 := d6.next 1 rfl
+  have r8 := r7.sub d7.head (by evm_ov)
+  have d8 := d7.next 1 rfl
+  have r9 := r8.dup2 d8.head (by evm_ov)
+  have d9 := d8.next 1 rfl
+  have r10 := r9.gt d9.head (by evm_ov)
+  have d10 := d9.next 1 rfl
+  have r11 := r10.iszero d10.head (by evm_ov)
+  have d11 := d10.next 1 rfl
+  have r12 := r11.push2 (UInt256.ofNat 9282) d11.head (by evm_ov)
+  have d12 := d11.next 3 rfl
+  have r13 := r12.jumpiNT d12.head hcond (by evm_ov)
+  exact RD.normalizeCounters r13 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem safeRuntime_block_9257_fallthrough_packed {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 : UInt256} {R : List UInt256}
@@ -313,23 +407,23 @@ def safeRuntime_block_9275_stack {R : List UInt256} : List UInt256 :=
 /-- Automatically generated RD summary for bytecode block at pc 9275. -/
 theorem safeRuntime_block_9275 {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 2 ≤ 1024)
-    (hvalid : (D_J Benchmarks.Safe.V3_77901a5.safeBytecode 0).contains (UInt256.ofNat 9222) = true)
     (h : RD fork Benchmarks.Safe.V3_77901a5.safeBytecode ee g s0 (UInt256.ofNat 9275) R mem aw rdata σ k C)
     : RD fork Benchmarks.Safe.V3_77901a5.safeBytecode ee g s0 (UInt256.ofNat 9222) (safeRuntime_block_9275_stack (R := R)) mem aw rdata σ (k + 3) (C + ((14))) := by
   let r0 := h
-  have r1 := r0.push2 (UInt256.ofNat 9282) (by native_decide) (by evm_ov)
-  have r2 := r1.push2 (UInt256.ofNat 9222) (by native_decide) (by evm_ov)
-  have r3 := r2.jump (by native_decide) hvalid (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 9222)) r3 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := (Benchmarks.Safe.V3_77901a5.Bytecode.decodes_code (t := 9257) rfl).drop 13 9275 rfl
+  have r1 := r0.push2 (UInt256.ofNat 9282) d0.head (by evm_ov)
+  have d1 := d0.next 3 rfl
+  have r2 := r1.push2 (UInt256.ofNat 9222) d1.head (by evm_ov)
+  have d2 := d1.next 3 rfl
+  have r3 := r2.jump d2.head (Benchmarks.Safe.V3_77901a5.Bytecode.jumpdest_code (t := 9222) rfl rfl) (by evm_ov)
+  exact RD.normalizeCounters r3 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem safeRuntime_block_9275_packed {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 2 ≤ 1024)
-    (hvalid : (D_J Benchmarks.Safe.V3_77901a5.safeBytecode 0).contains (UInt256.ofNat 9222) = true)
     (h : RD fork Benchmarks.Safe.V3_77901a5.safeBytecode ee g s0 (UInt256.ofNat 9275) R mem aw rdata σ k C)
     : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork Benchmarks.Safe.V3_77901a5.safeBytecode ee g s0 (UInt256.ofNat 9222) (safeRuntime_block_9275_stack (R := R)) mem aw' rdata σ k' C' := by
-  obtain ⟨k', C', h'⟩ := RD.pack (safeRuntime_block_9275 hstack hvalid h)
+  obtain ⟨k', C', h'⟩ := RD.pack (safeRuntime_block_9275 hstack h)
   exact ⟨_, k', C', h'⟩
 
 /-- Final stack for bytecode block summary `safeRuntime_block_9282_taken`. -/
@@ -340,51 +434,78 @@ def safeRuntime_block_9282_taken_stack {mem : ByteArray} {x0 : UInt256} {R : Lis
 theorem safeRuntime_block_9282_taken {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
     (hstack : R.length + 6 ≤ 1024)
     (hcond : (UInt256.isZero (UInt256.lor (UInt256.lt ((memLoad (UInt256.ofNat 64) mem) + (UInt256.land ((UInt256.ofNat 63) + (UInt256.land (UInt256.lnot (UInt256.ofNat 31)) (x0 + (UInt256.ofNat 31)))) (UInt256.lnot (UInt256.ofNat 31)))) (memLoad (UInt256.ofNat 64) mem)) (UInt256.gt ((memLoad (UInt256.ofNat 64) mem) + (UInt256.land ((UInt256.ofNat 63) + (UInt256.land (UInt256.lnot (UInt256.ofNat 31)) (x0 + (UInt256.ofNat 31)))) (UInt256.lnot (UInt256.ofNat 31)))) (UInt256.sub (UInt256.shiftLeft (UInt256.ofNat 1) (UInt256.ofNat 64)) (UInt256.ofNat 1))))) ≠ (UInt256.ofNat 0))
-    (hvalid : (D_J Benchmarks.Safe.V3_77901a5.safeBytecode 0).contains (UInt256.ofNat 9328) = true)
     (h : RD fork Benchmarks.Safe.V3_77901a5.safeBytecode ee g s0 (UInt256.ofNat 9282) (x0 :: R) mem aw rdata σ k C)
     : RD fork Benchmarks.Safe.V3_77901a5.safeBytecode ee g s0 (UInt256.ofNat 9328) (safeRuntime_block_9282_taken_stack (mem := mem) (x0 := x0) (R := R)) mem (M aw (UInt256.ofNat 64) (⟨32⟩ : UInt256)) rdata σ (k + 30) (C + ((95) + (memExpansionCost aw (UInt256.ofNat 64) (⟨32⟩ : UInt256)))) := by
   let r0 := h
-  have r1 := r0.jumpdest (by native_decide) (by evm_ov)
-  have r2 := r1.push1 (UInt256.ofNat 64) (by native_decide) (by evm_ov)
-  have r3 := RD.genMload r2 (by native_decide) (by evm_ov)
-  have r4 := r3.push1 (UInt256.ofNat 31) (by native_decide) (by evm_ov)
-  have r5 := r4.dup3 (by native_decide) (by evm_ov)
-  have r6 := r5.add (by native_decide) (by evm_ov)
-  have r7 := r6.push1 (UInt256.ofNat 31) (by native_decide) (by evm_ov)
-  have r8 := r7.not (by native_decide) (by evm_ov)
-  have r9 := r8.swap1 (by native_decide) (by evm_ov)
-  have r10 := r9.dup2 (by native_decide) (by evm_ov)
-  have r11 := r10.and (by native_decide) (by evm_ov)
-  have r12 := r11.push1 (UInt256.ofNat 63) (by native_decide) (by evm_ov)
-  have r13 := r12.add (by native_decide) (by evm_ov)
-  have r14 := r13.and (by native_decide) (by evm_ov)
-  have r15 := r14.dup2 (by native_decide) (by evm_ov)
-  have r16 := r15.add (by native_decide) (by evm_ov)
-  have r17 := r16.push1 (UInt256.ofNat 1) (by native_decide) (by evm_ov)
-  have r18 := r17.push1 (UInt256.ofNat 1) (by native_decide) (by evm_ov)
-  have r19 := r18.push1 (UInt256.ofNat 64) (by native_decide) (by evm_ov)
-  have r20 := r19.shl (by native_decide) (by evm_ov)
-  have r21 := r20.sub (by native_decide) (by evm_ov)
-  have r22 := r21.dup2 (by native_decide) (by evm_ov)
-  have r23 := r22.gt (by native_decide) (by evm_ov)
-  have r24 := r23.dup3 (by native_decide) (by evm_ov)
-  have r25 := r24.dup3 (by native_decide) (by evm_ov)
-  have r26 := r25.lt (by native_decide) (by evm_ov)
-  have r27 := r26.or (by native_decide) (by evm_ov)
-  have r28 := r27.iszero (by native_decide) (by evm_ov)
-  have r29 := r28.push2 (UInt256.ofNat 9328) (by native_decide) (by evm_ov)
-  have r30 := r29.jumpiT (by native_decide) hcond hvalid (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 9328)) r30 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := Benchmarks.Safe.V3_77901a5.Bytecode.decodes_code (t := 9282) rfl
+  have r1 := r0.jumpdest d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.push1 (UInt256.ofNat 64) d1.head (by evm_ov)
+  have d2 := d1.next 2 rfl
+  have r3 := RD.genMload r2 d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  have r4 := r3.push1 (UInt256.ofNat 31) d3.head (by evm_ov)
+  have d4 := d3.next 2 rfl
+  have r5 := r4.dup3 d4.head (by evm_ov)
+  have d5 := d4.next 1 rfl
+  have r6 := r5.add d5.head (by evm_ov)
+  have d6 := d5.next 1 rfl
+  have r7 := r6.push1 (UInt256.ofNat 31) d6.head (by evm_ov)
+  have d7 := d6.next 2 rfl
+  have r8 := r7.not d7.head (by evm_ov)
+  have d8 := d7.next 1 rfl
+  have r9 := r8.swap1 d8.head (by evm_ov)
+  have d9 := d8.next 1 rfl
+  have r10 := r9.dup2 d9.head (by evm_ov)
+  have d10 := d9.next 1 rfl
+  have r11 := r10.and d10.head (by evm_ov)
+  have d11 := d10.next 1 rfl
+  have r12 := r11.push1 (UInt256.ofNat 63) d11.head (by evm_ov)
+  have d12 := d11.next 2 rfl
+  have r13 := r12.add d12.head (by evm_ov)
+  have d13 := d12.next 1 rfl
+  have r14 := r13.and d13.head (by evm_ov)
+  have d14 := d13.next 1 rfl
+  have r15 := r14.dup2 d14.head (by evm_ov)
+  have d15 := d14.next 1 rfl
+  have r16 := r15.add d15.head (by evm_ov)
+  have d16 := d15.next 1 rfl
+  have r17 := r16.push1 (UInt256.ofNat 1) d16.head (by evm_ov)
+  have d17 := d16.next 2 rfl
+  have r18 := r17.push1 (UInt256.ofNat 1) d17.head (by evm_ov)
+  have d18 := d17.next 2 rfl
+  have r19 := r18.push1 (UInt256.ofNat 64) d18.head (by evm_ov)
+  have d19 := d18.next 2 rfl
+  have r20 := r19.shl d19.head (by evm_ov)
+  have d20 := d19.next 1 rfl
+  have r21 := r20.sub d20.head (by evm_ov)
+  have d21 := d20.next 1 rfl
+  have r22 := r21.dup2 d21.head (by evm_ov)
+  have d22 := d21.next 1 rfl
+  have r23 := r22.gt d22.head (by evm_ov)
+  have d23 := d22.next 1 rfl
+  have r24 := r23.dup3 d23.head (by evm_ov)
+  have d24 := d23.next 1 rfl
+  have r25 := r24.dup3 d24.head (by evm_ov)
+  have d25 := d24.next 1 rfl
+  have r26 := r25.lt d25.head (by evm_ov)
+  have d26 := d25.next 1 rfl
+  have r27 := r26.or d26.head (by evm_ov)
+  have d27 := d26.next 1 rfl
+  have r28 := r27.iszero d27.head (by evm_ov)
+  have d28 := d27.next 1 rfl
+  have r29 := r28.push2 (UInt256.ofNat 9328) d28.head (by evm_ov)
+  have d29 := d28.next 3 rfl
+  have r30 := r29.jumpiT d29.head hcond (Benchmarks.Safe.V3_77901a5.Bytecode.jumpdest_code (t := 9328) rfl rfl) (by evm_ov)
+  exact RD.normalizeCounters r30 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem safeRuntime_block_9282_taken_packed {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
     (hstack : R.length + 6 ≤ 1024)
     (hcond : (UInt256.isZero (UInt256.lor (UInt256.lt ((memLoad (UInt256.ofNat 64) mem) + (UInt256.land ((UInt256.ofNat 63) + (UInt256.land (UInt256.lnot (UInt256.ofNat 31)) (x0 + (UInt256.ofNat 31)))) (UInt256.lnot (UInt256.ofNat 31)))) (memLoad (UInt256.ofNat 64) mem)) (UInt256.gt ((memLoad (UInt256.ofNat 64) mem) + (UInt256.land ((UInt256.ofNat 63) + (UInt256.land (UInt256.lnot (UInt256.ofNat 31)) (x0 + (UInt256.ofNat 31)))) (UInt256.lnot (UInt256.ofNat 31)))) (UInt256.sub (UInt256.shiftLeft (UInt256.ofNat 1) (UInt256.ofNat 64)) (UInt256.ofNat 1))))) ≠ (UInt256.ofNat 0))
-    (hvalid : (D_J Benchmarks.Safe.V3_77901a5.safeBytecode 0).contains (UInt256.ofNat 9328) = true)
     (h : RD fork Benchmarks.Safe.V3_77901a5.safeBytecode ee g s0 (UInt256.ofNat 9282) (x0 :: R) mem aw rdata σ k C)
     : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork Benchmarks.Safe.V3_77901a5.safeBytecode ee g s0 (UInt256.ofNat 9328) (safeRuntime_block_9282_taken_stack (mem := mem) (x0 := x0) (R := R)) mem aw' rdata σ k' C' := by
-  obtain ⟨k', C', h'⟩ := RD.pack (safeRuntime_block_9282_taken hstack hcond hvalid h)
+  obtain ⟨k', C', h'⟩ := RD.pack (safeRuntime_block_9282_taken hstack hcond h)
   exact ⟨_, k', C', h'⟩
 
 /-- Final stack for bytecode block summary `safeRuntime_block_9282_fallthrough`. -/
@@ -398,38 +519,67 @@ theorem safeRuntime_block_9282_fallthrough {ee : ExecutionEnv} {g : Sat256} {s0 
     (h : RD fork Benchmarks.Safe.V3_77901a5.safeBytecode ee g s0 (UInt256.ofNat 9282) (x0 :: R) mem aw rdata σ k C)
     : RD fork Benchmarks.Safe.V3_77901a5.safeBytecode ee g s0 (UInt256.ofNat 9321) (safeRuntime_block_9282_fallthrough_stack (mem := mem) (x0 := x0) (R := R)) mem (M aw (UInt256.ofNat 64) (⟨32⟩ : UInt256)) rdata σ (k + 30) (C + ((95) + (memExpansionCost aw (UInt256.ofNat 64) (⟨32⟩ : UInt256)))) := by
   let r0 := h
-  have r1 := r0.jumpdest (by native_decide) (by evm_ov)
-  have r2 := r1.push1 (UInt256.ofNat 64) (by native_decide) (by evm_ov)
-  have r3 := RD.genMload r2 (by native_decide) (by evm_ov)
-  have r4 := r3.push1 (UInt256.ofNat 31) (by native_decide) (by evm_ov)
-  have r5 := r4.dup3 (by native_decide) (by evm_ov)
-  have r6 := r5.add (by native_decide) (by evm_ov)
-  have r7 := r6.push1 (UInt256.ofNat 31) (by native_decide) (by evm_ov)
-  have r8 := r7.not (by native_decide) (by evm_ov)
-  have r9 := r8.swap1 (by native_decide) (by evm_ov)
-  have r10 := r9.dup2 (by native_decide) (by evm_ov)
-  have r11 := r10.and (by native_decide) (by evm_ov)
-  have r12 := r11.push1 (UInt256.ofNat 63) (by native_decide) (by evm_ov)
-  have r13 := r12.add (by native_decide) (by evm_ov)
-  have r14 := r13.and (by native_decide) (by evm_ov)
-  have r15 := r14.dup2 (by native_decide) (by evm_ov)
-  have r16 := r15.add (by native_decide) (by evm_ov)
-  have r17 := r16.push1 (UInt256.ofNat 1) (by native_decide) (by evm_ov)
-  have r18 := r17.push1 (UInt256.ofNat 1) (by native_decide) (by evm_ov)
-  have r19 := r18.push1 (UInt256.ofNat 64) (by native_decide) (by evm_ov)
-  have r20 := r19.shl (by native_decide) (by evm_ov)
-  have r21 := r20.sub (by native_decide) (by evm_ov)
-  have r22 := r21.dup2 (by native_decide) (by evm_ov)
-  have r23 := r22.gt (by native_decide) (by evm_ov)
-  have r24 := r23.dup3 (by native_decide) (by evm_ov)
-  have r25 := r24.dup3 (by native_decide) (by evm_ov)
-  have r26 := r25.lt (by native_decide) (by evm_ov)
-  have r27 := r26.or (by native_decide) (by evm_ov)
-  have r28 := r27.iszero (by native_decide) (by evm_ov)
-  have r29 := r28.push2 (UInt256.ofNat 9328) (by native_decide) (by evm_ov)
-  have r30 := r29.jumpiNT (by native_decide) hcond (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 9321)) r30 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := Benchmarks.Safe.V3_77901a5.Bytecode.decodes_code (t := 9282) rfl
+  have r1 := r0.jumpdest d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.push1 (UInt256.ofNat 64) d1.head (by evm_ov)
+  have d2 := d1.next 2 rfl
+  have r3 := RD.genMload r2 d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  have r4 := r3.push1 (UInt256.ofNat 31) d3.head (by evm_ov)
+  have d4 := d3.next 2 rfl
+  have r5 := r4.dup3 d4.head (by evm_ov)
+  have d5 := d4.next 1 rfl
+  have r6 := r5.add d5.head (by evm_ov)
+  have d6 := d5.next 1 rfl
+  have r7 := r6.push1 (UInt256.ofNat 31) d6.head (by evm_ov)
+  have d7 := d6.next 2 rfl
+  have r8 := r7.not d7.head (by evm_ov)
+  have d8 := d7.next 1 rfl
+  have r9 := r8.swap1 d8.head (by evm_ov)
+  have d9 := d8.next 1 rfl
+  have r10 := r9.dup2 d9.head (by evm_ov)
+  have d10 := d9.next 1 rfl
+  have r11 := r10.and d10.head (by evm_ov)
+  have d11 := d10.next 1 rfl
+  have r12 := r11.push1 (UInt256.ofNat 63) d11.head (by evm_ov)
+  have d12 := d11.next 2 rfl
+  have r13 := r12.add d12.head (by evm_ov)
+  have d13 := d12.next 1 rfl
+  have r14 := r13.and d13.head (by evm_ov)
+  have d14 := d13.next 1 rfl
+  have r15 := r14.dup2 d14.head (by evm_ov)
+  have d15 := d14.next 1 rfl
+  have r16 := r15.add d15.head (by evm_ov)
+  have d16 := d15.next 1 rfl
+  have r17 := r16.push1 (UInt256.ofNat 1) d16.head (by evm_ov)
+  have d17 := d16.next 2 rfl
+  have r18 := r17.push1 (UInt256.ofNat 1) d17.head (by evm_ov)
+  have d18 := d17.next 2 rfl
+  have r19 := r18.push1 (UInt256.ofNat 64) d18.head (by evm_ov)
+  have d19 := d18.next 2 rfl
+  have r20 := r19.shl d19.head (by evm_ov)
+  have d20 := d19.next 1 rfl
+  have r21 := r20.sub d20.head (by evm_ov)
+  have d21 := d20.next 1 rfl
+  have r22 := r21.dup2 d21.head (by evm_ov)
+  have d22 := d21.next 1 rfl
+  have r23 := r22.gt d22.head (by evm_ov)
+  have d23 := d22.next 1 rfl
+  have r24 := r23.dup3 d23.head (by evm_ov)
+  have d24 := d23.next 1 rfl
+  have r25 := r24.dup3 d24.head (by evm_ov)
+  have d25 := d24.next 1 rfl
+  have r26 := r25.lt d25.head (by evm_ov)
+  have d26 := d25.next 1 rfl
+  have r27 := r26.or d26.head (by evm_ov)
+  have d27 := d26.next 1 rfl
+  have r28 := r27.iszero d27.head (by evm_ov)
+  have d28 := d27.next 1 rfl
+  have r29 := r28.push2 (UInt256.ofNat 9328) d28.head (by evm_ov)
+  have d29 := d28.next 3 rfl
+  have r30 := r29.jumpiNT d29.head hcond (by evm_ov)
+  exact RD.normalizeCounters r30 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem safeRuntime_block_9282_fallthrough_packed {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
@@ -447,23 +597,23 @@ def safeRuntime_block_9321_stack {R : List UInt256} : List UInt256 :=
 /-- Automatically generated RD summary for bytecode block at pc 9321. -/
 theorem safeRuntime_block_9321 {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 2 ≤ 1024)
-    (hvalid : (D_J Benchmarks.Safe.V3_77901a5.safeBytecode 0).contains (UInt256.ofNat 9222) = true)
     (h : RD fork Benchmarks.Safe.V3_77901a5.safeBytecode ee g s0 (UInt256.ofNat 9321) R mem aw rdata σ k C)
     : RD fork Benchmarks.Safe.V3_77901a5.safeBytecode ee g s0 (UInt256.ofNat 9222) (safeRuntime_block_9321_stack (R := R)) mem aw rdata σ (k + 3) (C + ((14))) := by
   let r0 := h
-  have r1 := r0.push2 (UInt256.ofNat 9328) (by native_decide) (by evm_ov)
-  have r2 := r1.push2 (UInt256.ofNat 9222) (by native_decide) (by evm_ov)
-  have r3 := r2.jump (by native_decide) hvalid (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 9222)) r3 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := (Benchmarks.Safe.V3_77901a5.Bytecode.decodes_code (t := 9282) rfl).drop 30 9321 rfl
+  have r1 := r0.push2 (UInt256.ofNat 9328) d0.head (by evm_ov)
+  have d1 := d0.next 3 rfl
+  have r2 := r1.push2 (UInt256.ofNat 9222) d1.head (by evm_ov)
+  have d2 := d1.next 3 rfl
+  have r3 := r2.jump d2.head (Benchmarks.Safe.V3_77901a5.Bytecode.jumpdest_code (t := 9222) rfl rfl) (by evm_ov)
+  exact RD.normalizeCounters r3 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem safeRuntime_block_9321_packed {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 2 ≤ 1024)
-    (hvalid : (D_J Benchmarks.Safe.V3_77901a5.safeBytecode 0).contains (UInt256.ofNat 9222) = true)
     (h : RD fork Benchmarks.Safe.V3_77901a5.safeBytecode ee g s0 (UInt256.ofNat 9321) R mem aw rdata σ k C)
     : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork Benchmarks.Safe.V3_77901a5.safeBytecode ee g s0 (UInt256.ofNat 9222) (safeRuntime_block_9321_stack (R := R)) mem aw' rdata σ k' C' := by
-  obtain ⟨k', C', h'⟩ := RD.pack (safeRuntime_block_9321 hstack hvalid h)
+  obtain ⟨k', C', h'⟩ := RD.pack (safeRuntime_block_9321 hstack h)
   exact ⟨_, k', C', h'⟩
 
 /-- Final stack for bytecode block summary `safeRuntime_block_9328_taken`. -/
@@ -478,37 +628,50 @@ def safeRuntime_block_9328_taken_memory {mem : ByteArray} {x0 : UInt256} {x1 : U
 theorem safeRuntime_block_9328_taken {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 x2 x3 x4 x5 : UInt256} {R : List UInt256}
     (hstack : R.length + 7 ≤ 1024)
     (hcond : (UInt256.isZero (UInt256.lt x5 ((UInt256.ofNat 32) + (x2 + x4)))) ≠ (UInt256.ofNat 0))
-    (hvalid : (D_J Benchmarks.Safe.V3_77901a5.safeBytecode 0).contains (UInt256.ofNat 9351) = true)
     (h : RD fork Benchmarks.Safe.V3_77901a5.safeBytecode ee g s0 (UInt256.ofNat 9328) (x0 :: x1 :: x2 :: x3 :: x4 :: x5 :: R) mem aw rdata σ k C)
     : RD fork Benchmarks.Safe.V3_77901a5.safeBytecode ee g s0 (UInt256.ofNat 9351) (safeRuntime_block_9328_taken_stack (x1 := x1) (x2 := x2) (x3 := x3) (x4 := x4) (x5 := x5) (R := R)) (safeRuntime_block_9328_taken_memory (mem := mem) (x0 := x0) (x1 := x1) (x2 := x2)) (M (M aw (UInt256.ofNat 64) (⟨32⟩ : UInt256)) x1 (⟨32⟩ : UInt256)) rdata σ (k + 16) (C + ((53) + (memExpansionCost aw (UInt256.ofNat 64) (⟨32⟩ : UInt256)) + (memExpansionCost (M aw (UInt256.ofNat 64) (⟨32⟩ : UInt256)) x1 (⟨32⟩ : UInt256)))) := by
   let r0 := h
-  have r1 := r0.jumpdest (by native_decide) (by evm_ov)
-  have r2 := r1.push1 (UInt256.ofNat 64) (by native_decide) (by evm_ov)
-  have r3 := RD.genMstore r2 (by native_decide) (by evm_ov)
-  have r4 := r3.dup2 (by native_decide) (by evm_ov)
-  have r5 := r4.dup2 (by native_decide) (by evm_ov)
-  have r6 := RD.genMstore r5 (by native_decide) (by evm_ov)
-  have r7 := r6.dup4 (by native_decide) (by evm_ov)
-  have r8 := r7.dup3 (by native_decide) (by evm_ov)
-  have r9 := r8.add (by native_decide) (by evm_ov)
-  have r10 := r9.push1 (UInt256.ofNat 32) (by native_decide) (by evm_ov)
-  have r11 := r10.add (by native_decide) (by evm_ov)
-  have r12 := r11.dup6 (by native_decide) (by evm_ov)
-  have r13 := r12.lt (by native_decide) (by evm_ov)
-  have r14 := r13.iszero (by native_decide) (by evm_ov)
-  have r15 := r14.push2 (UInt256.ofNat 9351) (by native_decide) (by evm_ov)
-  have r16 := r15.jumpiT (by native_decide) hcond hvalid (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 9351)) r16 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := Benchmarks.Safe.V3_77901a5.Bytecode.decodes_code (t := 9328) rfl
+  have r1 := r0.jumpdest d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.push1 (UInt256.ofNat 64) d1.head (by evm_ov)
+  have d2 := d1.next 2 rfl
+  have r3 := RD.genMstore r2 d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  have r4 := r3.dup2 d3.head (by evm_ov)
+  have d4 := d3.next 1 rfl
+  have r5 := r4.dup2 d4.head (by evm_ov)
+  have d5 := d4.next 1 rfl
+  have r6 := RD.genMstore r5 d5.head (by evm_ov)
+  have d6 := d5.next 1 rfl
+  have r7 := r6.dup4 d6.head (by evm_ov)
+  have d7 := d6.next 1 rfl
+  have r8 := r7.dup3 d7.head (by evm_ov)
+  have d8 := d7.next 1 rfl
+  have r9 := r8.add d8.head (by evm_ov)
+  have d9 := d8.next 1 rfl
+  have r10 := r9.push1 (UInt256.ofNat 32) d9.head (by evm_ov)
+  have d10 := d9.next 2 rfl
+  have r11 := r10.add d10.head (by evm_ov)
+  have d11 := d10.next 1 rfl
+  have r12 := r11.dup6 d11.head (by evm_ov)
+  have d12 := d11.next 1 rfl
+  have r13 := r12.lt d12.head (by evm_ov)
+  have d13 := d12.next 1 rfl
+  have r14 := r13.iszero d13.head (by evm_ov)
+  have d14 := d13.next 1 rfl
+  have r15 := r14.push2 (UInt256.ofNat 9351) d14.head (by evm_ov)
+  have d15 := d14.next 3 rfl
+  have r16 := r15.jumpiT d15.head hcond (Benchmarks.Safe.V3_77901a5.Bytecode.jumpdest_code (t := 9351) rfl rfl) (by evm_ov)
+  exact RD.normalizeCounters r16 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem safeRuntime_block_9328_taken_packed {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 x2 x3 x4 x5 : UInt256} {R : List UInt256}
     (hstack : R.length + 7 ≤ 1024)
     (hcond : (UInt256.isZero (UInt256.lt x5 ((UInt256.ofNat 32) + (x2 + x4)))) ≠ (UInt256.ofNat 0))
-    (hvalid : (D_J Benchmarks.Safe.V3_77901a5.safeBytecode 0).contains (UInt256.ofNat 9351) = true)
     (h : RD fork Benchmarks.Safe.V3_77901a5.safeBytecode ee g s0 (UInt256.ofNat 9328) (x0 :: x1 :: x2 :: x3 :: x4 :: x5 :: R) mem aw rdata σ k C)
     : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork Benchmarks.Safe.V3_77901a5.safeBytecode ee g s0 (UInt256.ofNat 9351) (safeRuntime_block_9328_taken_stack (x1 := x1) (x2 := x2) (x3 := x3) (x4 := x4) (x5 := x5) (R := R)) (safeRuntime_block_9328_taken_memory (mem := mem) (x0 := x0) (x1 := x1) (x2 := x2)) aw' rdata σ k' C' := by
-  obtain ⟨k', C', h'⟩ := RD.pack (safeRuntime_block_9328_taken hstack hcond hvalid h)
+  obtain ⟨k', C', h'⟩ := RD.pack (safeRuntime_block_9328_taken hstack hcond h)
   exact ⟨_, k', C', h'⟩
 
 /-- Final stack for bytecode block summary `safeRuntime_block_9328_fallthrough`. -/
@@ -526,24 +689,39 @@ theorem safeRuntime_block_9328_fallthrough {ee : ExecutionEnv} {g : Sat256} {s0 
     (h : RD fork Benchmarks.Safe.V3_77901a5.safeBytecode ee g s0 (UInt256.ofNat 9328) (x0 :: x1 :: x2 :: x3 :: x4 :: x5 :: R) mem aw rdata σ k C)
     : RD fork Benchmarks.Safe.V3_77901a5.safeBytecode ee g s0 (UInt256.ofNat 9348) (safeRuntime_block_9328_fallthrough_stack (x1 := x1) (x2 := x2) (x3 := x3) (x4 := x4) (x5 := x5) (R := R)) (safeRuntime_block_9328_fallthrough_memory (mem := mem) (x0 := x0) (x1 := x1) (x2 := x2)) (M (M aw (UInt256.ofNat 64) (⟨32⟩ : UInt256)) x1 (⟨32⟩ : UInt256)) rdata σ (k + 16) (C + ((53) + (memExpansionCost aw (UInt256.ofNat 64) (⟨32⟩ : UInt256)) + (memExpansionCost (M aw (UInt256.ofNat 64) (⟨32⟩ : UInt256)) x1 (⟨32⟩ : UInt256)))) := by
   let r0 := h
-  have r1 := r0.jumpdest (by native_decide) (by evm_ov)
-  have r2 := r1.push1 (UInt256.ofNat 64) (by native_decide) (by evm_ov)
-  have r3 := RD.genMstore r2 (by native_decide) (by evm_ov)
-  have r4 := r3.dup2 (by native_decide) (by evm_ov)
-  have r5 := r4.dup2 (by native_decide) (by evm_ov)
-  have r6 := RD.genMstore r5 (by native_decide) (by evm_ov)
-  have r7 := r6.dup4 (by native_decide) (by evm_ov)
-  have r8 := r7.dup3 (by native_decide) (by evm_ov)
-  have r9 := r8.add (by native_decide) (by evm_ov)
-  have r10 := r9.push1 (UInt256.ofNat 32) (by native_decide) (by evm_ov)
-  have r11 := r10.add (by native_decide) (by evm_ov)
-  have r12 := r11.dup6 (by native_decide) (by evm_ov)
-  have r13 := r12.lt (by native_decide) (by evm_ov)
-  have r14 := r13.iszero (by native_decide) (by evm_ov)
-  have r15 := r14.push2 (UInt256.ofNat 9351) (by native_decide) (by evm_ov)
-  have r16 := r15.jumpiNT (by native_decide) hcond (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 9348)) r16 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := Benchmarks.Safe.V3_77901a5.Bytecode.decodes_code (t := 9328) rfl
+  have r1 := r0.jumpdest d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.push1 (UInt256.ofNat 64) d1.head (by evm_ov)
+  have d2 := d1.next 2 rfl
+  have r3 := RD.genMstore r2 d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  have r4 := r3.dup2 d3.head (by evm_ov)
+  have d4 := d3.next 1 rfl
+  have r5 := r4.dup2 d4.head (by evm_ov)
+  have d5 := d4.next 1 rfl
+  have r6 := RD.genMstore r5 d5.head (by evm_ov)
+  have d6 := d5.next 1 rfl
+  have r7 := r6.dup4 d6.head (by evm_ov)
+  have d7 := d6.next 1 rfl
+  have r8 := r7.dup3 d7.head (by evm_ov)
+  have d8 := d7.next 1 rfl
+  have r9 := r8.add d8.head (by evm_ov)
+  have d9 := d8.next 1 rfl
+  have r10 := r9.push1 (UInt256.ofNat 32) d9.head (by evm_ov)
+  have d10 := d9.next 2 rfl
+  have r11 := r10.add d10.head (by evm_ov)
+  have d11 := d10.next 1 rfl
+  have r12 := r11.dup6 d11.head (by evm_ov)
+  have d12 := d11.next 1 rfl
+  have r13 := r12.lt d12.head (by evm_ov)
+  have d13 := d12.next 1 rfl
+  have r14 := r13.iszero d13.head (by evm_ov)
+  have d14 := d13.next 1 rfl
+  have r15 := r14.push2 (UInt256.ofNat 9351) d14.head (by evm_ov)
+  have d15 := d14.next 3 rfl
+  have r16 := r15.jumpiNT d15.head hcond (by evm_ov)
+  exact RD.normalizeCounters r16 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem safeRuntime_block_9328_fallthrough_packed {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 x2 x3 x4 x5 : UInt256} {R : List UInt256}
@@ -560,9 +738,12 @@ theorem safeRuntime_block_9348 {ee : ExecutionEnv} {g : Sat256} {s0 : State} {me
     (h : RD fork Benchmarks.Safe.V3_77901a5.safeBytecode ee g s0 (UInt256.ofNat 9348) R mem aw rdata σ k C)
     : RDrev fork Benchmarks.Safe.V3_77901a5.safeBytecode g s0 := by
   let r0 := h
-  have r1 := r0.push0 (by native_decide) (by evm_ov)
-  have r2 := r1.push0 (by native_decide) (by evm_ov)
-  exact RD.genRev r2 (by native_decide) (by evm_ov)
+  have d0 := (Benchmarks.Safe.V3_77901a5.Bytecode.decodes_code (t := 9328) rfl).drop 16 9348 rfl
+  have r1 := r0.push0 d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.push0 d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  exact RD.genRev r2 d2.head (by evm_ov)
 
 /-- Final stack for bytecode block summary `safeRuntime_block_9351`. -/
 def safeRuntime_block_9351_stack {x0 : UInt256} {R : List UInt256} : List UInt256 :=
@@ -579,31 +760,56 @@ theorem safeRuntime_block_9351 {ee : ExecutionEnv} {g : Sat256} {s0 : State} {me
     (h : RD fork Benchmarks.Safe.V3_77901a5.safeBytecode ee g s0 (UInt256.ofNat 9351) (x0 :: x1 :: x2 :: x3 :: x4 :: x5 :: R) mem aw rdata σ k C)
     : RD fork Benchmarks.Safe.V3_77901a5.safeBytecode ee g s0 x5 (safeRuntime_block_9351_stack (x0 := x0) (R := R)) (safeRuntime_block_9351_memory (ee := ee) (mem := mem) (x0 := x0) (x1 := x1) (x3 := x3)) (M (M aw (x0 + (UInt256.ofNat 32)) x1) ((UInt256.ofNat 32) + (x0 + x1)) (⟨32⟩ : UInt256)) rdata σ (k + 25) (C + ((71) + (memExpansionCost aw (x0 + (UInt256.ofNat 32)) x1) + (3 + 3 * ((x1.toNat + 31) / 32)) + (memExpansionCost (M aw (x0 + (UInt256.ofNat 32)) x1) ((UInt256.ofNat 32) + (x0 + x1)) (⟨32⟩ : UInt256)))) := by
   let r0 := h
-  have r1 := r0.jumpdest (by native_decide) (by evm_ov)
-  have r2 := r1.dup2 (by native_decide) (by evm_ov)
-  have r3 := r2.push1 (UInt256.ofNat 32) (by native_decide) (by evm_ov)
-  have r4 := r3.dup6 (by native_decide) (by evm_ov)
-  have r5 := r4.add (by native_decide) (by evm_ov)
-  have r6 := r5.push1 (UInt256.ofNat 32) (by native_decide) (by evm_ov)
-  have r7 := r6.dup4 (by native_decide) (by evm_ov)
-  have r8 := r7.add (by native_decide) (by evm_ov)
-  have r9 := RD.genCalldatacopy r8 (by native_decide) (by evm_ov)
-  have r10 := r9.push0 (by native_decide) (by evm_ov)
-  have r11 := r10.swap2 (by native_decide) (by evm_ov)
-  have r12 := r11.dup2 (by native_decide) (by evm_ov)
-  have r13 := r12.add (by native_decide) (by evm_ov)
-  have r14 := r13.push1 (UInt256.ofNat 32) (by native_decide) (by evm_ov)
-  have r15 := r14.add (by native_decide) (by evm_ov)
-  have r16 := r15.swap2 (by native_decide) (by evm_ov)
-  have r17 := r16.swap1 (by native_decide) (by evm_ov)
-  have r18 := r17.swap2 (by native_decide) (by evm_ov)
-  have r19 := RD.genMstore r18 (by native_decide) (by evm_ov)
-  have r20 := r19.swap4 (by native_decide) (by evm_ov)
-  have r21 := r20.swap3 (by native_decide) (by evm_ov)
-  have r22 := r21.pop (by native_decide) (by evm_ov)
-  have r23 := r22.pop (by native_decide) (by evm_ov)
-  have r24 := r23.pop (by native_decide) (by evm_ov)
-  have r25 := r24.jump (by native_decide) hvalid (by evm_ov)
+  have d0 := Benchmarks.Safe.V3_77901a5.Bytecode.decodes_code (t := 9351) rfl
+  have r1 := r0.jumpdest d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.dup2 d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  have r3 := r2.push1 (UInt256.ofNat 32) d2.head (by evm_ov)
+  have d3 := d2.next 2 rfl
+  have r4 := r3.dup6 d3.head (by evm_ov)
+  have d4 := d3.next 1 rfl
+  have r5 := r4.add d4.head (by evm_ov)
+  have d5 := d4.next 1 rfl
+  have r6 := r5.push1 (UInt256.ofNat 32) d5.head (by evm_ov)
+  have d6 := d5.next 2 rfl
+  have r7 := r6.dup4 d6.head (by evm_ov)
+  have d7 := d6.next 1 rfl
+  have r8 := r7.add d7.head (by evm_ov)
+  have d8 := d7.next 1 rfl
+  have r9 := RD.genCalldatacopy r8 d8.head (by evm_ov)
+  have d9 := d8.next 1 rfl
+  have r10 := r9.push0 d9.head (by evm_ov)
+  have d10 := d9.next 1 rfl
+  have r11 := r10.swap2 d10.head (by evm_ov)
+  have d11 := d10.next 1 rfl
+  have r12 := r11.dup2 d11.head (by evm_ov)
+  have d12 := d11.next 1 rfl
+  have r13 := r12.add d12.head (by evm_ov)
+  have d13 := d12.next 1 rfl
+  have r14 := r13.push1 (UInt256.ofNat 32) d13.head (by evm_ov)
+  have d14 := d13.next 2 rfl
+  have r15 := r14.add d14.head (by evm_ov)
+  have d15 := d14.next 1 rfl
+  have r16 := r15.swap2 d15.head (by evm_ov)
+  have d16 := d15.next 1 rfl
+  have r17 := r16.swap1 d16.head (by evm_ov)
+  have d17 := d16.next 1 rfl
+  have r18 := r17.swap2 d17.head (by evm_ov)
+  have d18 := d17.next 1 rfl
+  have r19 := RD.genMstore r18 d18.head (by evm_ov)
+  have d19 := d18.next 1 rfl
+  have r20 := r19.swap4 d19.head (by evm_ov)
+  have d20 := d19.next 1 rfl
+  have r21 := r20.swap3 d20.head (by evm_ov)
+  have d21 := d20.next 1 rfl
+  have r22 := r21.pop d21.head (by evm_ov)
+  have d22 := d21.next 1 rfl
+  have r23 := r22.pop d22.head (by evm_ov)
+  have d23 := d22.next 1 rfl
+  have r24 := r23.pop d23.head (by evm_ov)
+  have d24 := d23.next 1 rfl
+  have r25 := r24.jump d24.head hvalid (by evm_ov)
   exact RD.normalizeCounters r25 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
@@ -623,35 +829,46 @@ def safeRuntime_block_9379_taken_stack {x0 : UInt256} {x1 : UInt256} {R : List U
 theorem safeRuntime_block_9379_taken {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 : UInt256} {R : List UInt256}
     (hstack : R.length + 10 ≤ 1024)
     (hcond : (UInt256.isZero (UInt256.slt (UInt256.sub x1 x0) (UInt256.ofNat 128))) ≠ (UInt256.ofNat 0))
-    (hvalid : (D_J Benchmarks.Safe.V3_77901a5.safeBytecode 0).contains (UInt256.ofNat 9399) = true)
     (h : RD fork Benchmarks.Safe.V3_77901a5.safeBytecode ee g s0 (UInt256.ofNat 9379) (x0 :: x1 :: R) mem aw rdata σ k C)
     : RD fork Benchmarks.Safe.V3_77901a5.safeBytecode ee g s0 (UInt256.ofNat 9399) (safeRuntime_block_9379_taken_stack (x0 := x0) (x1 := x1) (R := R)) mem aw rdata σ (k + 14) (C + ((42))) := by
   let r0 := h
-  have r1 := r0.jumpdest (by native_decide) (by evm_ov)
-  have r2 := r1.push0 (by native_decide) (by evm_ov)
-  have r3 := r2.push0 (by native_decide) (by evm_ov)
-  have r4 := r3.push0 (by native_decide) (by evm_ov)
-  have r5 := r4.push0 (by native_decide) (by evm_ov)
-  have r6 := r5.push0 (by native_decide) (by evm_ov)
-  have r7 := r6.push1 (UInt256.ofNat 128) (by native_decide) (by evm_ov)
-  have r8 := r7.dup7 (by native_decide) (by evm_ov)
-  have r9 := r8.dup9 (by native_decide) (by evm_ov)
-  have r10 := r9.sub (by native_decide) (by evm_ov)
-  have r11 := r10.slt (by native_decide) (by evm_ov)
-  have r12 := r11.iszero (by native_decide) (by evm_ov)
-  have r13 := r12.push2 (UInt256.ofNat 9399) (by native_decide) (by evm_ov)
-  have r14 := r13.jumpiT (by native_decide) hcond hvalid (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 9399)) r14 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := Benchmarks.Safe.V3_77901a5.Bytecode.decodes_code (t := 9379) rfl
+  have r1 := r0.jumpdest d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.push0 d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  have r3 := r2.push0 d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  have r4 := r3.push0 d3.head (by evm_ov)
+  have d4 := d3.next 1 rfl
+  have r5 := r4.push0 d4.head (by evm_ov)
+  have d5 := d4.next 1 rfl
+  have r6 := r5.push0 d5.head (by evm_ov)
+  have d6 := d5.next 1 rfl
+  have r7 := r6.push1 (UInt256.ofNat 128) d6.head (by evm_ov)
+  have d7 := d6.next 2 rfl
+  have r8 := r7.dup7 d7.head (by evm_ov)
+  have d8 := d7.next 1 rfl
+  have r9 := r8.dup9 d8.head (by evm_ov)
+  have d9 := d8.next 1 rfl
+  have r10 := r9.sub d9.head (by evm_ov)
+  have d10 := d9.next 1 rfl
+  have r11 := r10.slt d10.head (by evm_ov)
+  have d11 := d10.next 1 rfl
+  have r12 := r11.iszero d11.head (by evm_ov)
+  have d12 := d11.next 1 rfl
+  have r13 := r12.push2 (UInt256.ofNat 9399) d12.head (by evm_ov)
+  have d13 := d12.next 3 rfl
+  have r14 := r13.jumpiT d13.head hcond (Benchmarks.Safe.V3_77901a5.Bytecode.jumpdest_code (t := 9399) rfl rfl) (by evm_ov)
+  exact RD.normalizeCounters r14 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem safeRuntime_block_9379_taken_packed {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 : UInt256} {R : List UInt256}
     (hstack : R.length + 10 ≤ 1024)
     (hcond : (UInt256.isZero (UInt256.slt (UInt256.sub x1 x0) (UInt256.ofNat 128))) ≠ (UInt256.ofNat 0))
-    (hvalid : (D_J Benchmarks.Safe.V3_77901a5.safeBytecode 0).contains (UInt256.ofNat 9399) = true)
     (h : RD fork Benchmarks.Safe.V3_77901a5.safeBytecode ee g s0 (UInt256.ofNat 9379) (x0 :: x1 :: R) mem aw rdata σ k C)
     : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork Benchmarks.Safe.V3_77901a5.safeBytecode ee g s0 (UInt256.ofNat 9399) (safeRuntime_block_9379_taken_stack (x0 := x0) (x1 := x1) (R := R)) mem aw' rdata σ k' C' := by
-  obtain ⟨k', C', h'⟩ := RD.pack (safeRuntime_block_9379_taken hstack hcond hvalid h)
+  obtain ⟨k', C', h'⟩ := RD.pack (safeRuntime_block_9379_taken hstack hcond h)
   exact ⟨_, k', C', h'⟩
 
 end Benchmarks.Safe.V3_77901a5.RuntimeBlocks

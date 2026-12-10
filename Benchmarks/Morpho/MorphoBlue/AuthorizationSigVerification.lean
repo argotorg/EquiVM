@@ -35,7 +35,7 @@ theorem morphoAuthorizationRecoveryFailed {v : MorphoImmutables} {ee : Execution
       aw out σ k C) : RDrev fork (deployedRuntime v) g s0 := by
   have r := morphoBlocks.morpho_block_6410_taken (immWords := wordsOf (immStore v))
     (by simp [authorizationRecoveryTail]; omega) (by decide)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   exact morphoBlocks.morpho_block_6694 (immWords := wordsOf (immStore v))
     (by change R.length + 11 ≤ 1024; omega)
     (by
@@ -69,10 +69,10 @@ theorem morphoAuthorizationRecoveryCompare {v : MorphoImmutables} {ee : Executio
       rw [isZero_eq_zero_of_ne hz]; decide
     have r := morphoBlocks.morpho_block_6415_taken (immWords := wordsOf (immStore v))
       (by change R.length + 14 ≤ 1024; omega) (by rw [hm']; exact hi)
-      (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     have r1 := morphoBlocks.morpho_block_6681 (immWords := wordsOf (immStore v))
       (by change R.length + 6 + 7 ≤ 1024; omega)
-      (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) r
+      r
     dsimp only [morphoBlocks.morpho_block_6681_stack,
       morphoBlocks.morpho_block_6415_taken_stack] at r1
     rw [hm', ha, hma] at r1
@@ -107,17 +107,17 @@ theorem morphoAuthorizationSignatureMessage {v : MorphoImmutables} {ee : Executi
   have hf := (authorizationRecoveredMem_properties v a ee.calldata out ho).2.2.2
   have r := morphoBlocks.morpho_block_6467 (immWords := wordsOf (immStore v))
     (by change R.length + 10 + 5 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   dsimp only [morphoBlocks.morpho_block_6467_stack] at r
   rw [hf] at r
   obtain ⟨a1, k1, C1, r1⟩ := morphoAlloc64 (v := v) (ret := UInt256.ofNat 6481)
     (R := [authorizationSignatureCheckWord a out, UInt256.ofNat 768, UInt256.ofNat 6527] ++
       authorizationVerifiedTail R)
     (by simp [authorizationVerifiedTail]; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) (by decide) r
+    (morphoJumpdest v rfl rfl) (by decide) r
   have r2 := morphoBlocks.morpho_block_6481 (immWords := wordsOf (immStore v))
     (by change R.length + 3 + 12 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) r1
+    r1
   dsimp only [authorizationVerifiedMem, morphoErrorMem]
   rw [hf]
   exact ⟨_, _, _, r2⟩
@@ -149,7 +149,7 @@ theorem morphoAuthorizationSignatureVerify {v : MorphoImmutables} {ee : Executio
       rw [authorizationSignatureCheckWord, if_neg hv.1, hv.2, uInt256_eq_self]; decide
     obtain ⟨k3, C3, r3⟩ := morphoRequireTrue (v := v) (ret := UInt256.ofNat 6527)
       (R := authorizationVerifiedTail R) (by simp [authorizationVerifiedTail]; omega)
-      (by rw [morphoPatchedValidJumps v]; jump_dest) hcond r2
+      (morphoJumpdest v rfl rfl) hcond r2
     exact ⟨_, _, _, r3⟩
   · rw [if_neg hv]
     have hcond : authorizationSignatureCheckWord a out = UInt256.ofNat 0 := by

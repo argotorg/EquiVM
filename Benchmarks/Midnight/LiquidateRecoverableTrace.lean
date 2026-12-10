@@ -28,7 +28,7 @@ theorem midnightLiquidateRecoverable {I : ExecutionEnv} {g : Sat256} {s0 : State
         (liquidateRecoverable collateral price lif :: cap :: pos :: R) mem aw rdata σ k' C') := by
   dsimp only
   let collateral := healthCollateralWord (fun slot ↦ solcSlotWordAt slot σ I) (pos + ⟨3⟩) index
-  have rd1 := midnightBlocks.midnight_block_7188 (R := R) (by omega) (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_7188 (R := R) (by omega) rd
   have hi' : uInt256OfByteArray (I.calldata.readBytes 36 32) = index := hi
   simp only [midnightBlocks.midnight_block_7188_stack,
     show (UInt256.ofNat 36).toNat = 36 from rfl, hi', uint128Mask_computed] at rd1
@@ -46,13 +46,13 @@ theorem midnightLiquidateRecoverable {I : ExecutionEnv} {g : Sat256} {s0 : State
     · obtain ⟨k4, C4, hc4, rd4⟩ := midnightCheckedMul_mono
         (by simp only [List.length_cons]; omega) hm (by jump_dest) rd3
       have rd5 := midnightBlocks.midnight_block_6687
-        (by simp only [List.length_cons]; omega) (by jump_dest) rd4
+        (by simp only [List.length_cons]; omega) rd4
       simp only [midnightBlocks.midnight_block_6687_stack] at rd5
       rcases midnightMulLifScale (by simp only [List.length_cons]; omega) (by jump_dest) rd5 with
         ⟨hbad, hrev⟩ | ⟨hscaled, k6, C6, hc6, rd6⟩
       · exact Or.inl ⟨fun h ↦ hbad h.2.2.1, hrev⟩
       · have rd7 := midnightBlocks.midnight_block_6721
-          (by simp only [List.length_cons]; omega) (by jump_dest) rd6
+          (by simp only [List.length_cons]; omega) rd6
         by_cases hnz : lif ≠ ⟨0⟩
         · obtain ⟨k8, C8, hc8, rd8⟩ := midnightCheckedDiv_mono
             (by simp only [List.length_cons]; omega) hnz (by jump_dest) rd7

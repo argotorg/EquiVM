@@ -58,7 +58,7 @@ theorem midnightTakeTransfers {I : ExecutionEnv} {g : UInt256} {s0 evm : State}
       RD fork midnightBytecode I (Sat256.ofUInt256 g) s0 ⟨13329⟩
         (sellerCallback :: solcAddrMask :: R) mem' aw' out σ' k' C' := by
   simp only [List.cons_append, List.nil_append] at rd
-  have rd1 := midnightBlocks.midnight_block_13252 (by omega) (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_13252 (by omega) rd
   have ha1 := memoryFundingAt (credit := transferHeapCredit root) rd1 (by memory_fund hh.funding)
   have hloan := offerStoredLoanToken ho hoffer
   have hclean : UInt256.land (UInt256.ofNat offer.market.loanToken.val) solcAddrMask =
@@ -68,7 +68,7 @@ theorem midnightTakeTransfers {I : ExecutionEnv} {g : UInt256} {s0 evm : State}
   obtain ⟨k2, C2, hc2, rd2⟩ := midnightCheckedSub_mono
     (by simp only [List.length_cons]; omega) hle (by jump_dest) rd1
   have rd3 := midnightBlocks.midnight_block_13295
-    (by simp only [List.length_cons]; omega) (by jump_dest) rd2
+    (by simp only [List.length_cons]; omega) rd2
   have ha3 := memoryFundingAt (credit := transferHeapCredit root) rd3 (ha1.mono (by omega))
   have hh3 : TransferHeap mem _ root _ := { hh with
     covered := hh.covered.trans (Nat.mul_le_mul_left 32 (by memory_expands))
@@ -107,7 +107,7 @@ theorem midnightTakeTransfers {I : ExecutionEnv} {g : UInt256} {s0 evm : State}
     have ho1 := ho.preserve (hp1.mono hlimit)
     have hloan1 := offerStoredLoanToken ho1 ((hread _ (by decide) (by decide)).trans hoffer)
     have rd5 := midnightBlocks.midnight_block_13304
-      (by change R.length + 8 ≤ 1024; omega) (by jump_dest) rd4
+      (by change R.length + 8 ≤ 1024; omega) rd4
     have ha5 := memoryFundingAt (credit := transferHeapCredit root1) rd5
       (by memory_fund hh1.funding)
     have hh5 : TransferHeap mem1 _ root1 _ := { hh1 with

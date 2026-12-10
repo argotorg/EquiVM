@@ -48,18 +48,18 @@ theorem cometCollateralPrincipalRead {v : CometWithExtendedAssetListImmutables}
     cases borrow
     · exact ⟨_, _, cometWithExtendedAssetList_block_10805
         (immWords := wordsOf (immStore v)) (by change R.length + 1 + 6 ≤ 1024; omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h⟩
+        h⟩
     · exact ⟨_, _, cometWithExtendedAssetList_block_10164
         (immWords := wordsOf (immStore v)) (by change R.length + 1 + 6 ≤ 1024; omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h⟩
+        h⟩
   obtain ⟨k1, C1, r1⟩ := hstep
   obtain ⟨aw2, k2, C2, r2⟩ := cometMappingHash (v := v)
     (by change R.length + 3 + 6 ≤ 1024; omega) (word_val_addr_canonical account)
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r1
+    (by exact cometJumpdest v rfl rfl) r1
   obtain ⟨k3, C3, r3⟩ := cometWithExtendedAssetList_block_10178
     (immWords := wordsOf (immStore v)) (by change R.length + 2 + 3 ≤ 1024; omega)
     (by cases borrow <;>
-      rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v] <;> jump_dest) r2
+      exact cometJumpdest v rfl rfl) r2
   dsimp only [cometWithExtendedAssetList_block_10178_stack] at r3
   change RD fork _ _ _ _ _ (UInt256.signextend _ (solcSlotWord σ ee (userBasicSlot account)) :: _)
     _ _ _ _ _ _ at r3
@@ -86,13 +86,13 @@ theorem cometCollateralPrincipalSolvent {v : CometWithExtendedAssetListImmutable
   | false =>
       have r1 := cometWithExtendedAssetList_block_10819_taken
         (immWords := wordsOf (immStore v)) (by change R.length + 1 + 6 ≤ 1024; omega) hcond
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+        h
       exact ⟨_, _, cometWithExtendedAssetList_block_11078
         (immWords := wordsOf (immStore v)) (by omega) hret r1⟩
   | true =>
       have r1 := cometWithExtendedAssetList_block_10185_taken
         (immWords := wordsOf (immStore v)) (by change R.length + 1 + 6 ≤ 1024; omega) hcond
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+        h
       exact ⟨_, _, cometWithExtendedAssetList_block_10625
         (immWords := wordsOf (immStore v)) (by omega) hret r1⟩
 

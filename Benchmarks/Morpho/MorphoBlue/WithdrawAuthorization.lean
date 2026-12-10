@@ -49,20 +49,20 @@ theorem morphoWithdrawAuthorization {v : MorphoImmutables} {ee : ExecutionEnv} {
       (withdrawGuardMem p ee account) aw' out σ k' C' := by
   have rd1 := morphoBlocks.morpho_block_7629 (immWords := wordsOf (immStore v))
     (by change R.length + 6 + 9 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   obtain ⟨a2, k2, C2, rd2⟩ := morphoSenderAuthorized (v := v)
     (by change R.length + 12 + 8 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) hc rd1
+    (morphoJumpdest v rfl rfl) hc rd1
   have rd3 := morphoBlocks.morpho_block_5612 (immWords := wordsOf (immStore v))
     (by change R.length + 13 + 2 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd2
+    rd2
   have hm := senderAuthorizedMem_createHeap (supplyGuardHeap p).1 (by decide) ee account
   obtain ⟨a4, k4, C4, rd4⟩ := morphoUnauthorizedMessage (v := v)
     (by change R.length + 13 + 8 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) hm.freePtr (by decide) rd3
+    (morphoJumpdest v rfl rfl) hm.freePtr (by decide) rd3
   have rd5 := morphoBlocks.morpho_block_585 (immWords := wordsOf (immStore v))
     (by change R.length + 12 + 3 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd4
+    rd4
   exact ⟨a4, _, _, rd5⟩
 
 end Benchmarks.Morpho.MorphoBlue

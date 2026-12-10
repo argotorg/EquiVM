@@ -31,7 +31,7 @@ theorem snapshotFinishX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     (hm : HeapMemory mem aw free) (hb : free.toNat + 96 ≤ 2 ^ 200) (hov : R.length + 7 ≤ 1024) :
     RDret fork (deployedRuntime v) g s0 σ (wordBytes (snapshotCleanWords seconds liquidity tick)) := by
   have hr := uniswapV3Pool_block_10448 (immWords := wordsOf (immStore v)) (by evm_ov)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+    (by exact uniswapV3PoolJumpdest v rfl rfl) rd
   simp only [uniswapV3Pool_block_10448_stack] at hr
   exact snapshotReturnX (v := v) hr hm hb hov
 
@@ -50,10 +50,10 @@ theorem snapshotInsideX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       (slot0FieldWord 23 2 σ ee).toNat < 65535) := by
   simp only [snapshotReadyStack, List.cons_append, List.nil_append] at rd
   have rdTimestamp := uniswapV3Pool_block_10336 (immWords := wordsOf (immStore v)) (by evm_ov)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   simp only [uniswapV3Pool_block_10336_stack] at rdTimestamp
   obtain ⟨kt, Ct, rdTime⟩ := blockTimestampX (v := v) rdTimestamp
-    (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest) (by evm_ov)
+    (by exact uniswapV3PoolJumpdest v rfl rfl) (by evm_ov)
   have hpb : p.toNat + 224 < UInt256.size := by change _ < 2 ^ 256; omega
   have h32 := uadd_word_ofNat_toNat p 32 (show p.toNat + 32 < UInt256.size by omega)
   have h64 := uadd_word_ofNat_toNat p 64 (show p.toNat + 64 < UInt256.size by omega)
@@ -61,7 +61,7 @@ theorem snapshotInsideX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   have hmask : UInt256.sub (UInt256.shiftLeft (UInt256.ofNat 1) (UInt256.ofNat 128))
       (UInt256.ofNat 1) = UInt256.ofNat (2 ^ 128 - 1) := by native_decide
   obtain ⟨kc, Cc, rdCall⟩ := uniswapV3Pool_block_10345 (immWords := wordsOf (immStore v))
-    (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdTime
+    (by evm_ov) rdTime
   simp only [uniswapV3Pool_block_10345_stack, hslot.load_tick hpb, hslot.load_index hpb,
     hslot.load_cardinality hpb, hmask, u256_land_comm (UInt256.ofNat (2 ^ 128 - 1))] at rdCall
   have hheap := ((hm.expand32 (p + UInt256.ofNat 32) (by rw [h32]; omega)).expand32
@@ -72,9 +72,9 @@ theorem snapshotInsideX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   · obtain ⟨mem', aw', free', kr, Cr, rdReturn, hh, hf, _⟩ :=
       oracleObserveSingleZeroX (v := v) (time := blockTimestampWord ee) (tick := slot0TickValue σ ee)
         rdCall hheap (by omega) hin rfl (slot0TickWord_idem σ ee) hliq
-        (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest) (by evm_ov)
+        (by exact uniswapV3PoolJumpdest v rfl rfl) (by evm_ov)
     have hr := uniswapV3Pool_block_10399 (immWords := wordsOf (immStore v)) (by evm_ov)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdReturn
+      rdReturn
     simp only [uniswapV3Pool_block_10399_stack] at hr
     have hret := snapshotFinishX (v := v) hr hh (by omega) (by evm_ov)
     rw [snapshotInsideRawTimeWords _ _ (blockTimestampWord ee) _ _ rfl] at hret

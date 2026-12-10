@@ -30,9 +30,9 @@ theorem nextSqrt1OutputX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     by_cases hv : (nextSqrt1Quotient a).toNat < a.price.toNat
     · have r0 := uniswapV3Pool_block_19898_taken (immWords := wordsOf (immStore v))
         (by evm_ov) (by rw [amountDeltaMask160, hp', ugt_one hv]; decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       have r1 := uniswapV3Pool_block_19921 (immWords := wordsOf (immStore v))
-        (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r0
+        (by evm_ov) r0
       have r2 := uniswapV3Pool_block_18117 (immWords := wordsOf (immStore v)) (by evm_ov) hret r1
       refine Or.inr ⟨by simpa only [nextSqrt1OutputValid, ha, Bool.false_eq_true, if_false]
         using hv, ?_⟩
@@ -45,24 +45,24 @@ theorem nextSqrt1OutputX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       simpa only [nextSqrt1OutputValid, ha, Bool.false_eq_true, if_false] using hv
   · simp only [ha, if_true] at rd
     have r0 := uniswapV3Pool_block_19792 (immWords := wordsOf (immStore v))
-      (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by evm_ov) rd
     simp only [uniswapV3Pool_block_19792_stack, amountDeltaMask160, hp] at r0
     rcases safeAddX (v := v) r0
-      (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest) (by evm_ov) with
+      (by exact uniswapV3PoolJumpdest v rfl rfl) (by evm_ov) with
       ⟨hbad, hr⟩ | ⟨hadd, ka, Ca, _, ra⟩
     · refine Or.inl ⟨?_, hr⟩
       simp only [nextSqrt1OutputValid, ha, if_true]
       exact fun h ↦ hbad h.1
     · have r1 := uniswapV3Pool_block_19816 (immWords := wordsOf (immStore v))
-        (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) ra
+        (by evm_ov) ra
       rcases safeCast160X (v := v) (a.price + nextSqrt1Quotient a) r1
-        (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest) (by evm_ov) with
+        (by exact uniswapV3PoolJumpdest v rfl rfl) (by evm_ov) with
         ⟨hr, hbad⟩ | ⟨hcast, kc, Cc, rc⟩
       · refine Or.inl ⟨?_, hr⟩
         simp only [nextSqrt1OutputValid, ha, if_true]
         exact fun h ↦ hbad h.2
       · have r2 := uniswapV3Pool_block_19821 (immWords := wordsOf (immStore v))
-          (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rc
+          (by evm_ov) rc
         have r3 := uniswapV3Pool_block_18117 (immWords := wordsOf (immStore v))
           (by evm_ov) hret r2
         refine Or.inr ⟨?_, ?_⟩

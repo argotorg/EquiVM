@@ -45,9 +45,9 @@ theorem easEncodeRecordArrayStep {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       (recordArrayStepMemory mem head base tail src dataPtr) aw' rdata σ k' C' := by
   have rd1 := easBlocks.eas_block_14292_taken (immWords := wordsOf (immStore v))
     (by simp only [List.length_cons]; omega) (by rw [ult_one hi]; decide)
-    (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   obtain ⟨aw1,k1,C1,rd2⟩ := easBlocks.eas_block_14362_packed (immWords := wordsOf (immStore v))
-    (by omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd1
+    (by omega) rd1
   let mid := Reasoning.Theory.writeWord mem head.toNat (recordArrayOffsetWord base tail)
   have hp : MemoryPrefix mem mid limit := memoryPrefix_sparse_writeWord mem head.toNat limit _ (Or.inl hhead)
   have hv : AttestationMemoryView mid src dataPtr a := hview.preserve hp hsrc hdata (by omega)
@@ -59,9 +59,9 @@ theorem easEncodeRecordArrayStep {ee : ExecutionEnv} {g : Sat256} {s0 : State}
   rw [hm] at rd2
   obtain ⟨aw2,k2,C2,rd3⟩ := easEncodeAttestation v (by simp only [List.length_cons]; omega)
     hv.sourceLow hv.dataLow (by omega) hv.sourceCovered (by omega) hv.dataCovered hv.pointer hv.length hbound
-    (by rw [easPatchedValidJumps v]; jump_dest) rd2
+    (by exact easJumpdest v rfl rfl) rd2
   obtain ⟨aw3,k3,C3,rd4⟩ := easBlocks.eas_block_14421_packed (immWords := wordsOf (immStore v))
-    (by omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd3
+    (by omega) rd3
   simpa only [easBlocks.eas_block_14421_stack, a.encoding_size, Nat.add_assoc] using
     (show ∃ aw' k' C', RD fork (deployedRuntime v) ee g s0 ⟨14292⟩ _
       (attestationEncodedMemory mid src tail dataPtr) aw' rdata σ k' C' from ⟨aw3,k3,C3,rd4⟩)

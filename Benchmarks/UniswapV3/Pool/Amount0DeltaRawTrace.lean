@@ -47,33 +47,33 @@ theorem amount0DeltaRawComputeX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat25
     have r1 := uniswapV3Pool_block_18217_fallthrough (immWords := wordsOf (immStore v))
       (by evm_ov) rfl rd
     have r2 := uniswapV3Pool_block_18223 (immWords := wordsOf (immStore v)) (by evm_ov)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     simp only [uniswapV3Pool_block_18223_stack, ha, hb] at r2
-    rcases fullMathX (v := v) r2 (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest)
+    rcases fullMathX (v := v) r2 (by exact uniswapV3PoolJumpdest v rfl rfl)
       (by evm_ov) with ⟨hbad, _⟩ | ⟨_, kr, Cr, _, rr⟩
     · exact False.elim (hbad hm.1)
     · have r3 := uniswapV3Pool_block_18252_taken (immWords := wordsOf (immStore v))
-        (by evm_ov) hn (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rr
+        (by evm_ov) hn rr
       have r4 := uniswapV3Pool_block_18259 (immWords := wordsOf (immStore v)) (by evm_ov)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r3
+        r3
       have r5 := uniswapV3Pool_block_18303 (immWords := wordsOf (immStore v)) (by evm_ov) hret r4
       simp only [amountDeltaResult, amountDeltaMulResult, amountDeltaFactor, amountDeltaDenominator,
         hr, Bool.false_eq_true, if_false]
       exact ⟨_, _, r5⟩
   · rw [hr] at rd
     have r1 := uniswapV3Pool_block_18217_taken (immWords := wordsOf (immStore v))
-      (by evm_ov) (by decide) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by evm_ov) (by decide) rd
     have r2 := uniswapV3Pool_block_18265 (immWords := wordsOf (immStore v)) (by evm_ov)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     simp only [uniswapV3Pool_block_18265_stack, hb] at r2
-    rcases fullMathRoundX (v := v) r2 (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest)
+    rcases fullMathRoundX (v := v) r2 (by exact uniswapV3PoolJumpdest v rfl rfl)
       (by evm_ov) with ⟨hbad, _⟩ | ⟨_, kr, Cr, _, rr⟩
     · exact False.elim (hbad hm)
     · have r3 := uniswapV3Pool_block_18288 (immWords := wordsOf (immStore v)) (by evm_ov)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rr
+        rr
       simp only [uniswapV3Pool_block_18288_stack, ha] at r3
       obtain ⟨_, _, r4⟩ := unsafeDivRoundX (v := v) r3
-        (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest) (by evm_ov)
+        (by exact uniswapV3PoolJumpdest v rfl rfl) (by evm_ov)
       have r5 := uniswapV3Pool_block_18303 (immWords := wordsOf (immStore v)) (by evm_ov) hret r4
       simp only [amountDeltaResult, amountDeltaMulResult, amountDeltaFactor, amountDeltaDenominator,
         hr, Bool.false_eq_true, if_false, if_true]
@@ -110,7 +110,7 @@ theorem amount0DeltaRawX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       exact Nat.not_lt_zero _ hp
     have r1 := uniswapV3Pool_block_18157_taken (immWords := wordsOf (immStore v))
       (by evm_ov) (by simpa only [hc] using hn)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r0
+      r0
     have hd := amountDeltaRawDifference a _ _ hs.2 hs.1
     simp only [uniswapV3Pool_block_18157_taken_stack, hd,
       amountDeltaRawNumerator a liquidityRaw hL] at r1

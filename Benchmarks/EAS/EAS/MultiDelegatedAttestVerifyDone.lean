@@ -31,16 +31,16 @@ theorem easMultiDelegatedAttestVerifyDone {ee : ExecutionEnv} {g : Sat256} {s0 :
   simp only [multiDelegatedAttestVerifyStack,multiDelegatedAttestVerifyTail,List.cons_append,List.nil_append,u256_ofNat_toNat] at rd
   obtain ⟨a1,k1,C1,r1⟩ := easBlocks.eas_block_2874_taken_packed (immWords := wordsOf (immStore v))
     (by simp only [List.length_cons];omega) (by rw [ult_zero (le_refl _)];decide)
-    (by rw [easPatchedValidJumpsRuntime v];jump_dest) rd
+    rd
   obtain ⟨a2,k2,C2,r2⟩ := easBlocks.eas_block_3076_packed (immWords := wordsOf (immStore v))
-    (by omega) (by rw [easPatchedValidJumpsRuntime v];jump_dest) r1
+    (by omega) r1
   simp only [easBlocks.eas_block_3076_stack] at r2
   have haddr := easCalldataAddress6240 v (by simp only [List.length_cons];omega)
-    (by rw [easPatchedValidJumps v];jump_dest) r2
+    (by exact easJumpdest v rfl rfl) r2
   rw [if_pos (show (calldataWord ee.calldata (root+UInt256.ofNat 96).toNat).toNat<EVM.addressModulus from ha)] at haddr
   obtain ⟨a3,k3,C3,r3⟩ := haddr
   obtain ⟨a4,k4,C4,r4⟩ := easBlocks.eas_block_3117_packed (immWords := wordsOf (immStore v))
-    (by simp only [List.length_cons];omega) (by rw [easPatchedValidJumpsRuntime v];jump_dest) r3
+    (by simp only [List.length_cons];omega) r3
   exact ⟨a4,k4,C4,r4⟩
 
 end Benchmarks.EAS.EAS

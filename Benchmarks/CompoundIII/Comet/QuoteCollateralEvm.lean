@@ -33,7 +33,7 @@ theorem quoteCollateralX {σ σ₀ A I} {g : Sat256}
   obtain ⟨k, C, rd⟩ := cometWithExtendedAssetListReachQuoteCollateralBody
     (σ := σ) (σ₀ := σ₀) (A := A) (g := g) v hcode hsz hsize hsel
   have rd1 := cometWithExtendedAssetList_block_1096 (immWords := wordsOf (immStore v))
-    (by decide) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd
+    (by decide) rd
   by_cases hv : I.weiValue = ⟨0⟩
   · have rd2 := cometWithExtendedAssetList_block_4099_fallthrough
       (immWords := wordsOf (immStore v)) (by decide) hv rd1
@@ -44,21 +44,21 @@ theorem quoteCollateralX {σ σ₀ A I} {g : Sat256}
           (calldataLength_ok (need := 64) (by decide) hlo hhi hsize) rd2
         have rd4 := cometWithExtendedAssetList_block_4118
           (immWords := wordsOf (immStore v)) (by decide)
-          (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd3
+          rd3
         by_cases hc : (calldataWord I.calldata 4).toNat < EVM.addressModulus
         · obtain ⟨k5, C5, rd5⟩ := cometValidateAddress_ok (v := v)
             (ret := UInt256.ofNat 4134) (by change 8 ≤ 1024; decide) hc
-            (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) rd4
+            (by exact cometJumpdest v rfl rfl) rd4
           have rd6 := cometWithExtendedAssetList_block_4134
             (immWords := wordsOf (immStore v)) (by change 5 ≤ 1024; decide)
-            (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd5
+            rd5
           change RD fork _ _ _ _ _ [calldataWord I.calldata 4, calldataWord I.calldata 36,
             UInt256.ofNat 1504, UInt256.ofNat 32] _ _ _ _ _ _ at rd6
           rw [← addressWord_eq_ofNat_address hc] at rd6
           obtain ⟨result, hsearch, hr⟩ := cometQuoteInternal (v := v)
             (by change 23 ≤ 1024; decide) solcFreePtrMem_mload64 (by decide)
             (by have := v.numAssets_lt; change 128 + 832 + 768 * v.numAssets.toNat < 2^64; omega)
-            (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) SourceState.init rd6
+            (by exact cometJumpdest v rfl rfl) SourceState.init rd6
           unfold QuoteCollateralResult
           rw [if_pos ⟨hv, hlo, hhi, hc⟩]
           refine ⟨result, hsearch, ?_⟩
@@ -75,18 +75,18 @@ theorem quoteCollateralX {σ σ₀ A I} {g : Sat256}
         have rd3 := cometWithExtendedAssetList_block_4106_taken
           (immWords := wordsOf (immStore v)) (by decide)
           (calldataLength_huge (need := 64) (by decide) (by omega) hsize)
-          (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd2
+          rd2
         exact cometRevert1410 (by decide) rd3
     · simp only [QuoteCollateralResult, hlo, false_and, and_false, if_false]
       have rd3 := cometWithExtendedAssetList_block_4106_taken
         (immWords := wordsOf (immStore v)) (by decide)
         (calldataLength_short (need := 64) (by decide) hsz (by omega) hsize)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd2
+        rd2
       exact cometRevert1410 (by decide) rd3
   · simp only [QuoteCollateralResult, hv, false_and, if_false]
     have rd2 := cometWithExtendedAssetList_block_4099_taken
       (immWords := wordsOf (immStore v)) (by decide) hv
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     exact cometRevert1410 (by decide) rd2
 
 end Benchmarks.CompoundIII.Comet

@@ -38,7 +38,7 @@ theorem safeDecodeSecondAddressNoncanon {I g s0 σ k C aw mem rdata} {ret : UInt
     intro heq
     have hclean := u256_sub_eq_zero_iff_eq.mp heq
     exact hcanon (hclean ▸ solcAddrMask_result_canonical _))
-    (by jump_dest) h
+    h
   exact safeRuntime_block_111 (by simp [safeRuntime_block_7041_taken_stack]; omega) h111
 
 
@@ -47,7 +47,7 @@ theorem safeDecodeAddressPairStart {I g s0 σ k C aw mem rdata} {R : List UInt25
     (h : RD fork safeBytecode I g s0 ⟨1999⟩ R mem aw rdata σ k C)
     (hov : R.length + 5 ≤ 1024) :
     ∃ k' C', RD fork safeBytecode I g s0 ⟨6952⟩ (⟨2006⟩ :: R) mem aw rdata σ k' C' := by
-  exact ⟨_, _, safeRuntime_block_1999 (by omega) (by jump_dest) h⟩
+  exact ⟨_, _, safeRuntime_block_1999 (by omega) h⟩
 
 set_option maxRecDepth 100000 in
 theorem safeDecodeAddressPairSecond {I g s0 σ k C aw mem rdata} {R : List UInt256}
@@ -57,8 +57,8 @@ theorem safeDecodeAddressPairSecond {I g s0 σ k C aw mem rdata} {R : List UInt2
     ∃ k' C', RD fork safeBytecode I g s0 ⟨7041⟩
       (⟨2014⟩ :: calldataWord I.calldata 4 :: R) mem aw rdata σ k' C' := by
   obtain ⟨_, _, h6952⟩ := safeDecodeAddressPairStart h (by omega)
-  obtain ⟨_, _, h2006⟩ := safeDecodeAddress h6952 (by omega) hc (by jump_dest)
-  exact ⟨_, _, safeRuntime_block_2006 (by simp; omega) (by jump_dest) h2006⟩
+  obtain ⟨_, _, h2006⟩ := safeDecodeAddress h6952 (by omega) hc (by exact safeJumpdest rfl rfl)
+  exact ⟨_, _, safeRuntime_block_2006 (by simp; omega) h2006⟩
 
 set_option maxRecDepth 100000 in
 theorem safeDecodeAddressPair {I g s0 σ k C aw mem rdata} {R : List UInt256}
@@ -69,7 +69,7 @@ theorem safeDecodeAddressPair {I g s0 σ k C aw mem rdata} {R : List UInt256}
     ∃ k' C', RD fork safeBytecode I g s0 ⟨2014⟩
       (calldataWord I.calldata 36 :: calldataWord I.calldata 4 :: R) mem aw rdata σ k' C' := by
   obtain ⟨_, _, h7041⟩ := safeDecodeAddressPairSecond h hov hc0
-  exact safeDecodeSecondAddress h7041 (by simp; omega) hc1 (by jump_dest)
+  exact safeDecodeSecondAddress h7041 (by simp; omega) hc1 (by exact safeJumpdest rfl rfl)
 
 set_option maxRecDepth 100000 in
 theorem safeDecodeAddressPairNoncanon0 {I g s0 σ k C aw mem rdata} {R : List UInt256}

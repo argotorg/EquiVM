@@ -18,7 +18,7 @@ theorem vaultDeposit_uint256BodyCore {σ σ₀ A I} {g : UInt256}
     all_goals first | exact hsel | exact selIs_exclusive (by decide +kernel) hsel
   apply vaultGuardedEntry (t := deposit_uint256Transition) (pc := UInt256.ofNat 2133)
     hcode hsize hd rfl (by decide +kernel) (by decide +kernel)
-    (by decide +kernel : 36 < UInt256.size) (by decide +kernel) (by native_decide)
+    (by decide +kernel : 36 < UInt256.size) (by decide +kernel) (by exact vaultJumpdest rfl rfl)
     decodeCalldataWithMode_vyper_uint256_none_short
     (vaultReachDeposit_uint256Body hcode hsz hsize hsel)
   intro hvalue hargs k C rdBody
@@ -34,7 +34,7 @@ theorem vaultDeposit_uint256BodyCore {σ σ₀ A I} {g : UInt256}
       (deposit_uint256Transition.body.take 2) (.ok {contract := contract, locals := locals} evm) :=
     ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hvalue))
       (ExecBlock.consNormal (ExecStmt.letDecl (by simp [evalExpr?, envValue, evm, initState, pure])) ExecBlock.nil)
-  obtain ⟨aw', k', C', rdLock⟩ := vaultBlocks.vault_block_2133_packed (by simp) (by native_decide) rdBody
+  obtain ⟨aw', k', C', rdLock⟩ := vaultBlocks.vault_block_2133_packed (by simp) rdBody
   have hgap : 576 - (vaultDispatchMemory ⟨3065339685⟩).size < USize.size :=
     lt_of_le_of_lt (Nat.sub_le _ _) (lt_usize 576 (by omega))
   exact vaultCreditEntry true hcode hd hdec rfl rfl hprefix

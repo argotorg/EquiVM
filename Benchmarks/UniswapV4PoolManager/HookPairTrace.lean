@@ -49,9 +49,9 @@ theorem hookPair0Trace {I : ExecutionEnv} {g : Sat256} {s0 : State}
   apply hookPairTraceCore (test := UInt256.ofNat 14786)
   · intro hz
     have rd1 := poolManagerBlocks.poolManager_block_14775_taken (by simp only [List.length_cons]; omega)
-      (by rw [hz]; decide) (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      (by rw [hz]; decide) h
     exact ⟨_, _, poolManagerBlocks.poolManager_block_14953 (by simp only [List.length_cons]; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1⟩
+      rd1⟩
   · intro hn
     have rd1 := poolManagerBlocks.poolManager_block_14775_fallthrough (by simp only [List.length_cons]; omega)
       (isZero_eq_zero_of_ne hn) h
@@ -61,7 +61,7 @@ theorem hookPair0Trace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     exact ⟨_, _, poolManagerBlocks.poolManager_block_14786_fallthrough (by simp only [List.length_cons]; omega) rfl rd1⟩
   · intro k1 C1 rd1
     have rd2 := poolManagerBlocks.poolManager_block_14786_taken (by simp only [List.length_cons]; omega)
-      (by decide) (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+      (by decide) rd1
     exact ⟨_, _, poolManagerBlocks.poolManager_block_14911 (by omega) hret rd2⟩
 
 theorem hookPair1Trace {I : ExecutionEnv} {g : Sat256} {s0 : State}
@@ -75,9 +75,9 @@ theorem hookPair1Trace {I : ExecutionEnv} {g : Sat256} {s0 : State}
   apply hookPairTraceCore (test := UInt256.ofNat 14801)
   · intro hz
     have rd1 := poolManagerBlocks.poolManager_block_14791_taken (by simp only [List.length_cons]; omega)
-      (by rw [hz]; decide) (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      (by rw [hz]; decide) h
     exact ⟨_, _, poolManagerBlocks.poolManager_block_14941 (by simp only [List.length_cons]; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1⟩
+      rd1⟩
   · intro hn
     have rd1 := poolManagerBlocks.poolManager_block_14791_fallthrough (by simp only [List.length_cons]; omega)
       (isZero_eq_zero_of_ne hn) h
@@ -87,7 +87,7 @@ theorem hookPair1Trace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     exact ⟨_, _, poolManagerBlocks.poolManager_block_14801_fallthrough (by simp only [List.length_cons]; omega) rfl rd1⟩
   · intro k1 C1 rd1
     have rd2 := poolManagerBlocks.poolManager_block_14801_taken (by simp only [List.length_cons]; omega)
-      (by decide) (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+      (by decide) rd1
     exact ⟨_, _, poolManagerBlocks.poolManager_block_14911 (by omega) hret rd2⟩
 
 theorem hookPair2Trace {I : ExecutionEnv} {g : Sat256} {s0 : State}
@@ -101,9 +101,9 @@ theorem hookPair2Trace {I : ExecutionEnv} {g : Sat256} {s0 : State}
   apply hookPairTraceCore (test := UInt256.ofNat 14817)
   · intro hz
     have rd1 := poolManagerBlocks.poolManager_block_14806_taken (by simp only [List.length_cons]; omega)
-      (by rw [hz]; decide) (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      (by rw [hz]; decide) h
     exact ⟨_, _, poolManagerBlocks.poolManager_block_14929 (by simp only [List.length_cons]; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1⟩
+      rd1⟩
   · intro hn
     have rd1 := poolManagerBlocks.poolManager_block_14806_fallthrough (by simp only [List.length_cons]; omega)
       (isZero_eq_zero_of_ne hn) h
@@ -113,7 +113,7 @@ theorem hookPair2Trace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     exact ⟨_, _, poolManagerBlocks.poolManager_block_14817_fallthrough (by simp only [List.length_cons]; omega) rfl rd1⟩
   · intro k1 C1 rd1
     have rd2 := poolManagerBlocks.poolManager_block_14817_taken (by simp only [List.length_cons]; omega)
-      (by decide) (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+      (by decide) rd1
     exact ⟨_, _, poolManagerBlocks.poolManager_block_14911 (by omega) hret rd2⟩
 
 theorem hookPair3Trace {I : ExecutionEnv} {g : Sat256} {s0 : State}
@@ -127,9 +127,9 @@ theorem hookPair3Trace {I : ExecutionEnv} {g : Sat256} {s0 : State}
   apply hookPairTraceCore (test := UInt256.ofNat 14833)
   · intro hz
     have rd1 := poolManagerBlocks.poolManager_block_14822_taken (by simp only [List.length_cons]; omega)
-      (by rw [hz]; decide) (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      (by rw [hz]; decide) h
     exact ⟨_, _, poolManagerBlocks.poolManager_block_14917 (by simp only [List.length_cons]; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1⟩
+      rd1⟩
   · intro hn
     have rd1 := poolManagerBlocks.poolManager_block_14822_fallthrough (by simp only [List.length_cons]; omega)
       (isZero_eq_zero_of_ne hn) h
@@ -139,7 +139,7 @@ theorem hookPair3Trace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     exact ⟨_, _, poolManagerBlocks.poolManager_block_14833_fallthrough (by simp only [List.length_cons]; omega) rfl rd1⟩
   · intro k1 C1 rd1
     have rd2 := poolManagerBlocks.poolManager_block_14833_taken (by simp only [List.length_cons]; omega)
-      (by decide) (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+      (by decide) rd1
     exact ⟨_, _, poolManagerBlocks.poolManager_block_14911 (by omega) hret rd2⟩
 
 end Benchmarks.UniswapV4PoolManager

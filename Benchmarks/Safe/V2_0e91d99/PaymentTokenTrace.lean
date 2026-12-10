@@ -25,12 +25,12 @@ theorem safePaymentTokenTrace (p : PaymentInput) (evm : EVM.State)
     (hz : memLoad ⟨96⟩ mem = ⟨0⟩) (hb : ptr < 2 ^ 220)
     (hov : R.length + 24 ≤ 1024) (hret : (D_J safeBytecode 0).contains ret = true) :
     PaymentOutcome fork p evm I g s0 mem ptr ret R := by
-  have h₁ := safeRuntime_block_8042 (by simp; omega) (by jump_dest) h
+  have h₁ := safeRuntime_block_8042 (by simp; omega) h
   simp only [safeRuntime_block_8042_stack] at h₁
   obtain ⟨evm', σ', z, out, aw₂, k₂, C₂, hsource, hee', hacc', hw', h₂,
       hf', hz', hpres, hsize, hout⟩ :=
     safeTokenTransferTrace (p.tokenInput I) evm h₁ hee hacc hworld hf hm hp hz
-      (by change ptr + 100 < 2 ^ 256; omega) (by simp; omega) (by jump_dest)
+      (by change ptr + 100 < 2 ^ 256; omega) (by simp; omega) (by exact safeJumpdest rfl rfl)
   have hcallee : ExecFuncBody fork config (p.tokenInput evm.executionEnv).frame evm
       transferTokenFunction.body
       (.returned ((p.tokenInput I).finalFrame z out) evm'

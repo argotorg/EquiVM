@@ -1,6 +1,7 @@
 import Reasoning.WordArithmetic
 import Reasoning.EVMWord
 import Examples.UniswapV2Pair.Bytecode
+import Examples.UniswapV2Pair.Selectors
 import Reasoning.ABI
 import Reasoning.Dispatch
 import Reasoning.Solc

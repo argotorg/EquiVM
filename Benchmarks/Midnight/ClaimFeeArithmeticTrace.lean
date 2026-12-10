@@ -35,7 +35,7 @@ theorem midnightClaimFeeArithmetic {I : ExecutionEnv} {g : Sat256} {s0 : State}
           (writeWord mem root.toNat amount) aw' rdata
           (claimFeeFinalState evm m.id amount).accountMap k' C') := by
   change RD fork _ _ _ _ _ (_ :: _ :: _ :: _ :: _ :: R) _ _ _ _ _ _ at rd
-  have rd1 := midnightBlocks.midnight_block_15580 (by omega) (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_15580 (by omega) rd
   simp only [midnightBlocks.midnight_block_15580_stack, addressMask_computed] at rd1
   have hb1 := transferBudgetAt (root := root) (credit := credit) rd1 (hb.mono (by omega))
   have hg := claimFeeAlias_get origin m amount receiver
@@ -53,7 +53,7 @@ theorem midnightClaimFeeArithmetic {I : ExecutionEnv} {g : Sat256} {s0 : State}
         obtain ⟨_, _, hb5, rd5⟩ := midnightClaimFeeWriteCredit henv
           (by simp only [List.length_cons]; omega) hperm (hb3.mono hc4) rd4
         have rd6 := midnightBlocks.midnight_block_15658
-          (by simp only [List.length_cons]; omega) (by jump_dest) rd5
+          (by simp only [List.length_cons]; omega) rd5
         simp only [midnightBlocks.midnight_block_15658_stack, uint128Mask_computed] at rd6
         have hb6 := transferBudgetAt (root := root) (credit := credit) rd6 (hb5.mono (by omega))
         obtain ⟨_, _, hc7, rd7⟩ := midnightToUint128_mono

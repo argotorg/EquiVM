@@ -42,7 +42,7 @@ theorem midnightMarketDeploymentConcat {I : ExecutionEnv} {g : Sat256} {s0 : Sta
       UInt256.ofNat (11 + m.encodingSize) := by
     rw [addNot31_ofNat (by omega) (by change _ < 2^256; omega)]
     congr 1
-  obtain ⟨aw1, k1, C1, rd1⟩ := midnightBlocks.midnight_block_21601_packed (by omega) (by jump_dest) rd
+  obtain ⟨aw1, k1, C1, rd1⟩ := midnightBlocks.midnight_block_21601_packed (by omega) rd
   simp only [midnightBlocks.midnight_block_21601_stack,
     midnightBlocks.midnight_block_21601_memory, hfree, hprefix, hp32,
     wordAddNat_add, ha 32 (by omega), ha 43 (by omega),

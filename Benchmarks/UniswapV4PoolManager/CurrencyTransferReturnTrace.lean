@@ -69,7 +69,7 @@ theorem currencyTransferTokenReturnTrace {I : ExecutionEnv} {g : Sat256} {s0 : S
   · rw [if_neg hgood] at hg
     have rd1 := poolManagerBlocks.poolManager_block_13122_taken (by simp; omega)
       (by change transferReturnGuard mem out z ≠ ⟨0⟩; rw [hg]; decide)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     have rd2 := poolManagerBlocks.poolManager_block_13155 (by simp; omega)
       (by rw [UInt256.toNat_ofNat_of_lt ho]; change 0 + out.size ≤ out.size; omega) rd1
     exact .inl ⟨hgood, rd2⟩

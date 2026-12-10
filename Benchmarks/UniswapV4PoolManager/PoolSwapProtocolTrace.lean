@@ -44,7 +44,7 @@ theorem poolSwapProtocolTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     exact ⟨_, _, by omega, rd⟩
   · have rd0 := poolManagerBlocks.poolManager_block_19794_taken
       (by change R.length+3+9 ≤ 1024; omega) (by rwa [hpm])
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     have hshare : ∃ k' C', C ≤ C' ∧ RD fork (deployedRuntime v) I g s0 ⟨20272⟩
         ([amount, poolSwapProtocolShare s fee protocol, x1, params, remaining, calculated,
           fee, protocol, tag, dir, step] ++ R)
@@ -61,16 +61,16 @@ theorem poolSwapProtocolTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       · have rd1 := poolManagerBlocks.poolManager_block_20248_taken
           (by change R.length+2+11 ≤ 1024; omega)
           (by rw [hpm, hfm]; exact fun hzero => he (u256_sub_eq_zero_iff_eq.mp hzero).symm)
-          (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd0
+          rd0
         simp only [poolManagerBlocks.poolManager_block_20248_taken_stack] at rd1
         have rd2 := poolManagerBlocks.poolManager_block_20291 hstack
-          (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+          rd1
         simp only [poolManagerBlocks.poolManager_block_20291_stack, hi, hf, hpm, u256_add_comm s.feeAmount s.amountIn] at rd2
         simp only [poolSwapProtocolShare, poolSwapProtocolActiveAW, if_neg he]
         exact ⟨_, _, by omega, rd2⟩
     obtain ⟨k', C', hC, rd⟩ := hshare
     have rd' := poolManagerBlocks.poolManager_block_20272 (by change R.length+14 ≤ 1024; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     simp only [poolManagerBlocks.poolManager_block_20272_stack, poolManagerBlocks.poolManager_block_20272_memory,
       hf, poolSwapProtocolActiveAW, memoryWords_idem] at rd'
     simp only [poolSwapProtocolAmount, poolSwapProtocolMemory, poolSwapProtocolAW, poolSwapProtocolActiveAW, if_neg hz]

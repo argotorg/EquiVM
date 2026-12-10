@@ -49,11 +49,11 @@ theorem safeExecGuardCallPrepare (p : ExecTransactionInput)
     apply hsig.preserved (by omega) hm
     intro off count hlo hhi
     exact writeWordReadBelow _ _ _ _ _ (by have := hsig.available; omega) (by omega)
-  obtain ⟨_, _, _, h₁⟩ := safeRuntime_block_3553_packed (by simp; omega) (by jump_dest) h
+  obtain ⟨_, _, _, h₁⟩ := safeRuntime_block_3553_packed (by simp; omega) h
   simp only [safeRuntime_block_3553_stack, safeRuntime_block_3553_memory,
     safeAddressMask, hf, ht, h4] at h₁
   obtain ⟨words, aw', k', C', hn, hp, h₂⟩ := safeExecGuardEncode p.tx p.signatures h₁ hsigs
-    (by omega) hin hs (by omega) ho (by simp [execGuardSaved]; omega) (by jump_dest)
+    (by omega) hin hs (by omega) ho (by simp [execGuardSaved]; omega) (by exact safeJumpdest rfl rfl)
   have he : ptr + 4 + 416 + ABI.paddedSize p.tx.payload.size + ABI.paddedSize p.signatures.size =
       ptr + 420 + ABI.paddedSize p.tx.payload.size + ABI.paddedSize p.signatures.size := by omega
   rw [he] at h₂

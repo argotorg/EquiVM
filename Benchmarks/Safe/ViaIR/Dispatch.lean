@@ -40,7 +40,7 @@ theorem safeReachSelectorGroup {σ σ₀ A I} {g : Sat256}
     apply ult_zero
     rw [ulit_toNat' _ hsize, ulit_toNat' _ (lt_size_of_lt256 (by decide))]
     omega
-  have h161 := safeRuntime_block_0_taken (fork := fork) (by decide) (by rw [hlt]; decide) (by jump_dest)
+  have h161 := safeRuntime_block_0_taken (fork := fork) (by decide) (by rw [hlt]; decide)
     (RD.initState (fork := fork) (σ := σ) (σ₀ := σ₀) (g := g) (A := A) hcode)
   have h168 := evm_run h161 with [jumpdest, push0, push0, calldataload, push1 ⟨224⟩, shr]
   exact ⟨_, _, h168⟩

@@ -17,7 +17,7 @@ theorem easOneRequestAllocate_revert {ee : ExecutionEnv} {g : Sat256} {s0 : Stat
   have hn64 : allocateNext heap.toNat 64 = heap.toNat+64 := fixedAllocation_next .bytes64 hh
   have hn : (UInt256.ofNat (heap.toNat+64)).toNat = heap.toNat+64 := ulit_toNat' _ (by change _ < 2^256; omega)
   obtain ⟨a1,k1,C1,r1⟩ := easBlocks.eas_block_6864_packed (immWords := wordsOf (immStore v))
-    (by omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+    (by omega) rd
   simp only [easBlocks.eas_block_6864_stack,hheap] at r1
   by_cases h64 : heap.toNat+64 ≤ 2^64-1
   · have hn256 : allocateNext (UInt256.ofNat (heap.toNat+64)).toNat 192 = heap.toNat+256 := by
@@ -27,7 +27,7 @@ theorem easOneRequestAllocate_revert {ee : ExecutionEnv} {g : Sat256} {s0 : Stat
       exact hi.trans (by omega)
     obtain ⟨a2,k2,C2,r2⟩ := easAllocate_ok v (by simp only [List.length_cons]; omega)
       (by change allocateNext heap.toNat 64 ≤ 2^64-1 ∧ heap.toNat ≤ allocateNext heap.toNat 64; rw [hn64]; exact ⟨h64,by omega⟩)
-      (by rw [easPatchedValidJumps v]; jump_dest) r1
+      (by exact easJumpdest v rfl rfl) r1
     obtain ⟨a3,k3,C3,r3⟩ := easBlocks.eas_block_6881_packed (immWords := wordsOf (immStore v)) (by omega) r2
     change RD fork (deployedRuntime v) ee g s0 ⟨6924⟩ (⟨0⟩::heap::⟨32⟩::ret::heap::R)
       (Reasoning.Theory.writeWord (Reasoning.Theory.writeWord mem 64 (UInt256.ofNat (allocateNext heap.toNat 64))) heap.toNat ⟨1⟩)
@@ -37,9 +37,9 @@ theorem easOneRequestAllocate_revert {ee : ExecutionEnv} {g : Sat256} {s0 : Stat
       (oneRequestHeadMemory mem heap) a3 rdata σ k3 C3 at r3
     obtain ⟨a4,k4,C4,r4⟩ := easBlocks.eas_block_6924_taken_packed (immWords := wordsOf (immStore v))
       (by simp only [List.length_cons]; omega) (by decide)
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r3
+      r3
     obtain ⟨a5,k5,C5,r5⟩ := easBlocks.eas_block_6936_packed (immWords := wordsOf (immStore v))
-      (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r4
+      (by simp only [List.length_cons]; omega) r4
     have hf : memLoad (UInt256.ofNat 64) (oneRequestHeadMemory mem heap) = UInt256.ofNat (heap.toNat+64) := by
       exact writeWordSequence_setFree_load64 mem heap.toNat [⟨1⟩] _ hlo
     simp only [easBlocks.eas_block_6936_stack,hf] at r5

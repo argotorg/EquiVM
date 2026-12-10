@@ -92,7 +92,7 @@ theorem easTimestampBody {σ σ₀ A I} {g : UInt256} (v : EASImmutables)
       · have rd2 := easBlocks.eas_block_3214_fallthrough (immWords := wordsOf (immStore v)) (by simp)
           (by rw [easCalldataSub4 hsz hsize]; exact solcDecodeLenCheckOk_4_32 h36 hbig hsize) rd1
         have rd3 := easBlocks.eas_block_3256 (immWords := wordsOf (immStore v)) (by simp)
-          (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd2
+          rd2
         let word := calldataWord I.calldata 4
         let time := easTimeWord I
         have hdec : config.externalABI.decodeCalldata?
@@ -108,7 +108,7 @@ theorem easTimestampBody {σ σ₀ A I} {g : UInt256} (v : EASImmutables)
           by_cases hp : I.perm = true
           · obtain ⟨aw4, k4, C4, rd4⟩ := easTimestamp_ok v
               (word := word) (time := time) (ret := UInt256.ofNat 771)
-              (by simp) hz hp (by rw [easPatchedValidJumps v]; jump_dest) rd3
+              (by simp) hz hp (by exact easJumpdest v rfl rfl) rd3
             have hr := easReturnWord v (by simp) rd4
             refine RDret.reEquivExecutionGen hcode hr hd hdec
               (timestampPublicSource_ok (fork := fork) (hperm := hp) hv hsz hsize hs (store_get_self _ _ _) hsourcezero) ?_ ?_
@@ -129,19 +129,19 @@ theorem easTimestampBody {σ σ₀ A I} {g : UInt256} (v : EASImmutables)
       · have rd2 := easBlocks.eas_block_3214_taken (immWords := wordsOf (immStore v)) (by simp)
           (by rw [easCalldataSub4 hsz hsize]
               exact ne_of_eq_of_ne (solcDecodeLenCheckHuge_4_32 (by omega) hsize) (by decide))
-          (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd1
+          rd1
         have hr := easBlocks.eas_block_402 (immWords := wordsOf (immStore v)) (by simp) rd2
         exact RDrev.reEquivDecodingFailed hcode hr hd
           (easDecodeScalar_none_huge "data" (.bytes abiBytes32Width) (by omega) hsize)
     · have rd2 := easBlocks.eas_block_3214_taken (immWords := wordsOf (immStore v)) (by simp)
         (by rw [easCalldataSub4 hsz hsize]
             exact ne_of_eq_of_ne (solcDecodeLenCheckShort_4_32 hsz (by omega) hsize) (by decide))
-        (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd1
+        rd1
       have hr := easBlocks.eas_block_402 (immWords := wordsOf (immStore v)) (by simp) rd2
       exact RDrev.reEquivDecodingFailed hcode hr hd
         (easDecodeScalar_none_short "data" (.bytes abiBytes32Width) hsz (by omega) hsize)
   · have rd1 := easBlocks.eas_block_3208_taken (immWords := wordsOf (immStore v)) (by simp) hv
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     have hr := easBlocks.eas_block_402 (immWords := wordsOf (immStore v)) (by simp) rd1
     cases hdec : config.externalABI.decodeCalldata?
         (timestampTransition.params.map Param.name)

@@ -22,9 +22,9 @@ theorem cometAccrueAccountCall {v : CometWithExtendedAssetListImmutables}
     voidOutcomeRun fork (deployedRuntime v) g s0 (accrueAccountOutcome v evm addr) := by
   have r1 := cometWithExtendedAssetList_block_5305 (immWords := wordsOf (immStore v))
     (by change 4 ≤ 1024; decide)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   have hr := cometAccrueInternal (v := v) (by change 39 ≤ 1024; decide) hs
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r1
+    (by exact cometJumpdest v rfl rfl) r1
   cases hx : accrueOutcome v evm with
   | ok evm' =>
       rw [hx] at hr
@@ -52,7 +52,7 @@ theorem accrueAccountX {σ σ₀ A I} {g : Sat256}
   obtain ⟨k, C, rd⟩ := cometWithExtendedAssetListReachAccrueAccountBody
     (σ := σ) (σ₀ := σ₀) (A := A) (g := g) v hcode hsz hsize hsel
   have rd1 := cometWithExtendedAssetList_block_925 (immWords := wordsOf (immStore v))
-    (by decide) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd
+    (by decide) rd
   by_cases hv : I.weiValue = ⟨0⟩
   · have rd2 := cometWithExtendedAssetList_block_5272_fallthrough
       (immWords := wordsOf (immStore v)) (by decide) hv rd1
@@ -63,11 +63,11 @@ theorem accrueAccountX {σ σ₀ A I} {g : Sat256}
           (calldataLength_ok (need := 32) (by decide) hlo hhi hsize) rd2
         have rd4 := cometWithExtendedAssetList_block_5291
           (immWords := wordsOf (immStore v)) (by decide)
-          (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd3
+          rd3
         by_cases hc : (calldataWord I.calldata 4).toNat < EVM.addressModulus
         · obtain ⟨k5, C5, rd5⟩ := cometValidateAddress_ok (v := v)
             (ret := UInt256.ofNat 5305) (by change 7 ≤ 1024; decide) hc
-            (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) rd4
+            (by exact cometJumpdest v rfl rfl) rd4
           unfold AccrueAccountResult
           rw [if_pos ⟨hv, hlo, hhi, hc⟩]
           change RD fork _ _ _ _ _ [calldataWord I.calldata 4, UInt256.ofNat 22] _ _ _ _ _ _ at rd5
@@ -79,18 +79,18 @@ theorem accrueAccountX {σ σ₀ A I} {g : Sat256}
         have rd3 := cometWithExtendedAssetList_block_5279_taken
           (immWords := wordsOf (immStore v)) (by decide)
           (calldataLength_huge (need := 32) (by decide) (by omega) hsize)
-          (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd2
+          rd2
         exact cometRevert1410 (by decide) rd3
     · simp only [AccrueAccountResult, hlo, false_and, and_false, if_false]
       have rd3 := cometWithExtendedAssetList_block_5279_taken
         (immWords := wordsOf (immStore v)) (by decide)
         (calldataLength_short (need := 32) (by decide) hsz (by omega) hsize)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd2
+        rd2
       exact cometRevert1410 (by decide) rd3
   · simp only [AccrueAccountResult, hv, false_and, if_false]
     have rd2 := cometWithExtendedAssetList_block_5272_taken
       (immWords := wordsOf (immStore v)) (by decide) hv
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     exact cometRevert1410 (by decide) rd2
 
 end Benchmarks.CompoundIII.Comet

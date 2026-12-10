@@ -71,8 +71,7 @@ theorem midnightMarketBytesEncode_accounted {I : ExecutionEnv} {g : Sat256} {s0 
       UInt256.ofNat m.encodingSize := by
     rw [addNot31_ofNat (by omega) (by change _ < 2^256; omega)]
     congr 1
-  have rd2 := midnightBlocks.midnight_block_12824 (by omega)
-    (by jump_dest) rd1
+  have rd2 := midnightBlocks.midnight_block_12824 (by omega) rd1
   have ha2 := memoryAccountingAt rd2 (by
     unfold midnightBlocks.midnight_block_12824_memory
     memory_account ha1)

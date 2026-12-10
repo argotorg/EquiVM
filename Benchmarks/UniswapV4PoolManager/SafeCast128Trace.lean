@@ -33,7 +33,7 @@ theorem signedToInt128CostTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     have hs : UInt256.sub (UInt256.signextend (UInt256.ofNat 15) (EVM.wordOfInt n)) (EVM.wordOfInt n) ≠ ⟨0⟩ :=
       fun he => hfit ((signextend128_fixed_iff hn).mp (u256_sub_eq_zero_iff_eq.mp he))
     have rd1 := poolManagerBlocks.poolManager_block_14213_taken hstack hs
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact poolManagerBlocks.poolManager_block_12488 (by change R.length+4 ≤ 1024; exact hstack) rd1
 
 theorem signedToInt128Trace {I : ExecutionEnv} {g : Sat256} {s0 : State}

@@ -48,7 +48,7 @@ theorem currencyTransferMemoryTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : St
       cases z with
       | false =>
         have rd4 := poolManagerBlocks.poolManager_block_12835_taken (by simp; omega) (by decide)
-          (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd3
+          rd3
         have rd5 := poolManagerBlocks.poolManager_block_12842 (by simp; omega)
           (by rw [UInt256.toNat_ofNat_of_lt (lt_trans ho (by decide))]; change 0+out.size ≤ out.size; omega) rd4
         exact ⟨.reverted, hb, rd5⟩
@@ -64,7 +64,7 @@ theorem currencyTransferMemoryTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : St
   · have hnword : accountWord currency ≠ ⟨0⟩ := fun he => hn ((accountWord_eq_iff currency ⟨0⟩ (by decide)).2 he)
     have rd1 := poolManagerBlocks.poolManager_block_12792_taken (by simp; omega)
       (by change UInt256.land (accountWord currency) solcAddrMask ≠ ⟨0⟩; rw [hclean]; exact hnword)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     change RD fork _ _ _ _ _ (accountWord currency :: UInt256.land (accountWord currency) solcAddrMask ::
       amount :: accountWord recipient :: ret :: R) _ _ _ _ _ _ at rd1
     rw [hclean] at rd1

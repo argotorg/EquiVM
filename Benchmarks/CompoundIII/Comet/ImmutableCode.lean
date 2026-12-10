@@ -1,4 +1,3 @@
-import Benchmarks.CompoundIII.Comet.Bytecode
 import Benchmarks.CompoundIII.Comet.Immutables
 import Reasoning.Immutables
 

@@ -10,6 +10,19 @@ set_option maxHeartbeats 0
 
 namespace Benchmarks.Dss.Vat
 
+/-! Bytecode facts used below. -/
+
+theorem vatBytecode_size : vatBytecode.size = 6965 := by
+  decide +kernel
+
+theorem vatBytecode_notAuthorized_extract :
+    vatBytecode.extract 6921 (6921 + 32) =
+      ⟨#[
+        86, 97, 116, 47, 110, 111, 116, 45, 97, 117, 116, 104, 111, 114, 105, 122,
+        101, 100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+      ]⟩ := by
+  decide +kernel
+
 /-! ## `rely(address)` -/
 
 abbrev relyUsr (I : ExecutionEnv) : AccountAddress :=

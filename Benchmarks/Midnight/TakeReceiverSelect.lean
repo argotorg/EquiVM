@@ -44,13 +44,13 @@ theorem midnightTakeReceiverSelect {credit : Nat} {I : ExecutionEnv} {g : Sat256
       UInt256.ofNat offer.receiverIfMakerIsSeller.val :=
     addressWord_val_clean offer.receiverIfMakerIsSeller
   rcases hc.buy with hb | hb
-  · have rd1 := midnight_block_12775_taken (by omega) (by rw [hb]; decide) (by jump_dest) rd
+  · have rd1 := midnight_block_12775_taken (by omega) (by rw [hb]; decide) rd
     have ha1 := memoryFundingAt (credit := credit) rd1 (by
       unfold midnight_block_12775_taken_memory
       memory_fund ha)
     change MemoryFunding credit (writeWord mem 128 ⟨0⟩) _ _ at ha1
     change RD fork _ _ _ _ ⟨14064⟩ R (writeWord mem 128 ⟨0⟩) _ _ _ _ _ at rd1
-    have rd2 := midnight_block_14064 (by omega) (by jump_dest) rd1
+    have rd2 := midnight_block_14064 (by omega) rd1
     have ha2 := memoryFundingAt (credit := credit) rd2 (by
       unfold midnight_block_14064_memory
       memory_fund ha1)

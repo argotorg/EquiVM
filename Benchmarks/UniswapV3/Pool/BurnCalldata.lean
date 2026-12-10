@@ -49,10 +49,10 @@ theorem uniswapV3PoolBurnDecodedX {σ σ₀ A I} {g : Sat256}
     (g := g) (σ := σ) (σ₀ := σ₀) (A := A) v hcode hwv hsz hsize hsel
   have r1 := uniswapV3Pool_block_1852_taken (immWords := wordsOf (immStore v))
     (by simp) (by rw [solcDecodeLenCheckOkUnsigned (by exact hlen) hsize]; decide)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r0
+    r0
   simp only [uniswapV3Pool_block_1852_taken_stack] at r1
   have r2 := uniswapV3Pool_block_1874 (immWords := wordsOf (immStore v)) (by simp)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+    r1
   simp only [uniswapV3Pool_block_1874_stack, solcMask128] at r2
   change RD fork (deployedRuntime v) I g (initState σ σ₀ g A I) ⟨9577⟩
     [uint128Word (calldataWord I.calldata 68), positionTickWord (calldataWord I.calldata 36),

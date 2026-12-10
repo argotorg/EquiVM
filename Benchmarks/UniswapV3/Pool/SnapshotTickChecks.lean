@@ -42,7 +42,7 @@ theorem snapshotTickChecksX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   · have hlt := (tickOutsideInitialized_true lower σ ee).mpr hl
     have rdLower := uniswapV3Pool_block_10065_taken (immWords := wordsOf (immStore v)) (by evm_ov)
       (by rw [← hli]; exact hl)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     simp only [uniswapV3Pool_block_10065_taken_stack, ← hli] at rdLower
     have hui' : tickFieldWord upper 3 31 1 σ ee =
         UInt256.land (UInt256.ofNat 255)
@@ -57,7 +57,7 @@ theorem snapshotTickChecksX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
         (by evm_ov) rdFail, hlt, (tickOutsideInitialized_false upper σ ee).mpr hu⟩)
     · obtain ⟨kr, Cr, rdUpper⟩ := uniswapV3Pool_block_10079_taken (immWords := wordsOf (immStore v))
         (by evm_ov) (by rw [← hui']; exact hu)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdLower
+        rdLower
       simp only [uniswapV3Pool_block_10079_taken_stack, ← hui'] at rdUpper
       change RD fork (deployedRuntime v) ee g s0 ⟨10148⟩
         (tickFieldWord upper 3 31 1 σ ee :: tickFieldWord lower 3 31 1 σ ee ::

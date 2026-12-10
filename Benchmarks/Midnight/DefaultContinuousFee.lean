@@ -77,7 +77,7 @@ theorem midnightDefaultContinuousFeeBody {σ σ₀ A I} {g : UInt256}
     · by_cases h36 : 36 ≤ I.calldata.size
       · have rd2 := midnightBlocks.midnight_block_17995_fallthrough (by simp)
           (entrySizeCheck_ok (bytes := 32) h36 hhi hsize) rd1
-        have rd3 := midnightBlocks.midnight_block_18007 (by simp) (by jump_dest) rd2
+        have rd3 := midnightBlocks.midnight_block_18007 (by simp) rd2
         simp only [midnightBlocks.midnight_block_18007_stack, addressMask_computed] at rd3
         by_cases hcanon : (calldataWord I.calldata 4).toNat < EVM.addressModulus
         · obtain ⟨k4, C4, rd4⟩ := midnightAddress4_ok (by simp) (by jump_dest) hcanon rd3
@@ -99,7 +99,7 @@ theorem midnightDefaultContinuousFeeBody {σ σ₀ A I} {g : UInt256}
                 (UInt256.ofNat 32) = ⟨1⟩ :=
               entrySizeCheck_short hsz (Nat.lt_of_not_ge h36) (by decide) hsize
             rw [hc]
-            decide) (by jump_dest) rd1
+            decide) rd1
         have hr := midnightBlocks.midnight_block_6350 (by simp) rd2
         exact hr.reEquivDecodingFailed hcode hd
           (midnightDecodeScalar_none_short "arg0" .address
@@ -111,12 +111,12 @@ theorem midnightDefaultContinuousFeeBody {σ σ₀ A I} {g : UInt256}
               (UInt256.ofNat 32) = ⟨1⟩ :=
             entrySizeCheck_huge (Nat.le_of_not_lt hhi) hsize (by decide)
           rw [hc]
-          decide) (by jump_dest) rd1
+          decide) rd1
       have hr := midnightBlocks.midnight_block_6350 (by simp) rd2
       exact hr.reEquivDecodingFailed hcode hd
         (midnightDecodeScalar_none_huge "arg0" .address
           (Nat.le_of_not_lt hhi) hsize)
-  · have rd1 := midnightBlocks.midnight_block_17989_taken (by simp) hwv (by jump_dest) rd
+  · have rd1 := midnightBlocks.midnight_block_17989_taken (by simp) hwv rd
     have hr := midnightBlocks.midnight_block_6350 (by simp) rd1
     cases hdec : config.externalABI.decodeCalldata? (defaultContinuousFeeTransition.params.map Param.name)
         (transitionSignature defaultContinuousFeeTransition).paramTypes I.calldata with

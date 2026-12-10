@@ -17,7 +17,7 @@ theorem morphoFlashLoanCallbackFailure {v : MorphoImmutables} {ee : ExecutionEnv
     RDrev fork (deployedRuntime v) g s0 := by
   obtain ⟨a1, k1, C1, rd1⟩ := morphoBlocks.morpho_block_1186_taken_packed
     (immWords := wordsOf (immStore v)) (by change R.length + 5 + 3 ≤ 1024; omega)
-    (by decide) (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    (by decide) h
   exact morphoBlocks.morpho_block_1238 (immWords := wordsOf (immStore v))
     (by change R.length + 3 + 7 ≤ 1024; omega)
     (by rw [UInt256.toNat_ofNat_of_lt hout]; change 0 + out.size ≤ out.size; omega) rd1
@@ -35,20 +35,20 @@ theorem morphoFlashLoanCallbackSuccess {v : MorphoImmutables} {ee : ExecutionEnv
     (immWords := wordsOf (immStore v)) (by change R.length + 5 + 3 ≤ 1024; omega) (by rfl) h
   obtain ⟨a2, k2, C2, rd2⟩ := morphoBlocks.morpho_block_1192_taken_packed
     (immWords := wordsOf (immStore v)) (by change R.length + 5 + 2 ≤ 1024; omega)
-    (by decide) (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd1
+    (by decide) rd1
   obtain ⟨a3, k3, C3, rd3⟩ := morphoBlocks.morpho_block_1214_packed
     (immWords := wordsOf (immStore v)) (by change R.length + 4 + 3 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd2
+    rd2
   obtain ⟨a4, k4, C4, rd4⟩ := morphoFinalizeVoid (v := v)
     (by change R.length + 4 + 4 ≤ 1024; omega) hptr
-    (by rw [morphoPatchedValidJumps v]; jump_dest) rd3
+    (morphoJumpdest v rfl rfl) rd3
   obtain ⟨a5, k5, C5, rd5⟩ := morphoBlocks.morpho_block_1223_fallthrough_packed
     (immWords := wordsOf (immStore v)) (by change R.length + 3 + 2 ≤ 1024; omega) rfl rd4
   obtain ⟨a6, k6, C6, rd6⟩ := morphoBlocks.morpho_block_1228_packed
     (immWords := wordsOf (immStore v)) (by change R.length + 6 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd5
+    rd5
   exact morphoBlocks.morpho_block_1196_packed (immWords := wordsOf (immStore v))
     (by change R.length + 1 + 6 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd6
+    rd6
 
 end Benchmarks.Morpho.MorphoBlue

@@ -59,13 +59,13 @@ theorem easSchemaUIDCheck {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     | at12855 => exact easBlocks.eas_block_12870_fallthrough_packed (immWords := wordsOf (immStore v)) (by omega) hc rd
   · rw [if_neg hz]
     have hc : UInt256.isZero (memLoad record mem) ≠ UInt256.ofNat 0 := by rw [hu,not_ne_iff.mp hz]; decide
-    have hd : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 9765) = true := by rw [easPatchedValidJumps v]; jump_dest
+    have hd : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 9765) = true := by exact easJumpdest v rfl rfl
     have hr : ∃ a j D, RD fork (deployedRuntime v) ee g s0 ⟨9765⟩ (schemaUIDStack site record R) mem a rdata σ j D := by
       cases site with
-      | at7795 a b => exact easBlocks.eas_block_7810_taken_packed (immWords := wordsOf (immStore v)) (by omega) hc hd rd
-      | at10016 a b c d e => exact easBlocks.eas_block_10031_taken_packed (immWords := wordsOf (immStore v)) hstack hc hd rd
-      | at12196 => exact easBlocks.eas_block_12211_taken_packed (immWords := wordsOf (immStore v)) (by omega) hc hd rd
-      | at12855 => exact easBlocks.eas_block_12870_taken_packed (immWords := wordsOf (immStore v)) (by omega) hc hd rd
+      | at7795 a b => exact easBlocks.eas_block_7810_taken_packed (immWords := wordsOf (immStore v)) (by omega) hc rd
+      | at10016 a b c d e => exact easBlocks.eas_block_10031_taken_packed (immWords := wordsOf (immStore v)) hstack hc rd
+      | at12196 => exact easBlocks.eas_block_12211_taken_packed (immWords := wordsOf (immStore v)) (by omega) hc rd
+      | at12855 => exact easBlocks.eas_block_12870_taken_packed (immWords := wordsOf (immStore v)) (by omega) hc rd
     obtain ⟨a,j,D,hr⟩ := hr
     exact easBlocks.eas_block_9765 (immWords := wordsOf (immStore v))
       (by cases site <;> simp only [schemaUIDStack,List.length_cons] <;> omega) hr

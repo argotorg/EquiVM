@@ -46,7 +46,7 @@ theorem uniswapSwapX_offsetHuge {σ σ₀ A I} {g : Sat256} {sel : UInt256}
     (by native_decide) (by native_decide) (by native_decide) (by native_decide)
     (by native_decide) (by native_decide) (by native_decide) (by native_decide)
     (by native_decide) (by native_decide) (by native_decide) (by native_decide)
-    (by native_decide) hlt
+    (by jump_dest) hlt
   have rd490 := evm_run rd452 with [
     jumpdest, dup2, calldataload, swap2, push1 ⟨32⟩, dup2, add, calldataload,
     swap2, push1 ⟨1⟩, push1 ⟨1⟩, push1 ⟨160⟩, shl, sub, push1 ⟨64⟩,
@@ -96,7 +96,7 @@ theorem uniswapSwapX_lengthShort {σ σ₀ A I} {g : Sat256} {sel : UInt256}
     (by native_decide) (by native_decide) (by native_decide) (by native_decide)
     (by native_decide) (by native_decide) (by native_decide) (by native_decide)
     (by native_decide) (by native_decide) (by native_decide) (by native_decide)
-    (by native_decide) hlt
+    (by jump_dest) hlt
   have rd490 := evm_run rd452 with [
     jumpdest, dup2, calldataload, swap2, push1 ⟨32⟩, dup2, add, calldataload,
     swap2, push1 ⟨1⟩, push1 ⟨1⟩, push1 ⟨160⟩, shl, sub, push1 ⟨64⟩,
@@ -125,7 +125,7 @@ theorem uniswapSwapX_lengthShort {σ σ₀ A I} {g : Sat256} {sel : UInt256}
   rw [show UInt256.isZero (⟨0⟩ : UInt256) = ⟨1⟩ from by decide] at rd499
   have rd502 := rd499.push2 ⟨507⟩ (by native_decide) (by evm_ov)
   have rd507 := rd502.jumpiT (by native_decide) (by decide : (⟨1⟩ : UInt256) ≠ ⟨0⟩)
-    (by native_decide) (by evm_ov)
+    (by jump_dest) (by evm_ov)
   have rd516 := evm_run rd507 with [
     jumpdest, dup3, add, dup4, push1 ⟨32⟩, dup3, add, gt]
   have hgtLen :

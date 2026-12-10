@@ -20,7 +20,7 @@ theorem midnightOfferStoreCallbackData {credit : Nat} {I : ExecutionEnv} {g : Sa
       RD fork midnightBytecode I g s0 ⟨18342⟩
         ((rel + UInt256.ofNat 292) :: ⟨10709⟩ :: rel :: R)
         (writeWord mem 1088 value) aw' rdata σ k' C' := by
-  have rd1 := midnightBlocks.midnight_block_10687 hstack (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_10687 hstack rd
   have ha1 := memoryFundingAt (credit := credit) rd1 (by
     unfold midnightBlocks.midnight_block_10687_memory
     memory_fund ha)
@@ -38,7 +38,7 @@ theorem midnightOfferStoreReceiver {credit : Nat} {I : ExecutionEnv} {g : Sat256
       RD fork midnightBytecode I g s0 ⟨18342⟩
         ((rel + UInt256.ofNat 324) :: ⟨10731⟩ :: rel :: R)
         (writeWord mem 1120 value) aw' rdata σ k' C' := by
-  have rd1 := midnightBlocks.midnight_block_10709 hstack (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_10709 hstack rd
   have ha1 := memoryFundingAt (credit := credit) rd1 (by
     unfold midnightBlocks.midnight_block_10709_memory
     memory_fund ha)
@@ -56,7 +56,7 @@ theorem midnightOfferStoreRatifier {credit : Nat} {I : ExecutionEnv} {g : Sat256
       RD fork midnightBytecode I g s0 ⟨19003⟩
         ((rel + UInt256.ofNat 356) :: ⟨10753⟩ :: rel :: R)
         (writeWord mem 1152 value) aw' rdata σ k' C' := by
-  have rd1 := midnightBlocks.midnight_block_10731 hstack (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_10731 hstack rd
   have ha1 := memoryFundingAt (credit := credit) rd1 (by
     unfold midnightBlocks.midnight_block_10731_memory
     memory_fund ha)
@@ -74,7 +74,7 @@ theorem midnightOfferStoreReduceOnly {credit : Nat} {I : ExecutionEnv} {g : Sat2
       RD fork midnightBytecode I g s0 ⟨19113⟩
         ((rel + UInt256.ofNat 388) :: ⟨10775⟩ :: rel :: R)
         (writeWord mem 1184 value) aw' rdata σ k' C' := by
-  have rd1 := midnightBlocks.midnight_block_10753 hstack (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_10753 hstack rd
   have ha1 := memoryFundingAt (credit := credit) rd1 (by
     unfold midnightBlocks.midnight_block_10753_memory
     memory_fund ha)
@@ -92,7 +92,7 @@ theorem midnightOfferStoreMaxUnits {credit : Nat} {I : ExecutionEnv} {g : Sat256
       RD fork midnightBytecode I g s0 ⟨19113⟩
         ((rel + UInt256.ofNat 420) :: ⟨10795⟩ :: rel :: R)
         (writeWord mem 1216 value) aw' rdata σ k' C' := by
-  have rd1 := midnightBlocks.midnight_block_10775 hstack (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_10775 hstack rd
   have ha1 := memoryFundingAt (credit := credit) rd1 (by
     unfold midnightBlocks.midnight_block_10775_memory
     memory_fund ha)

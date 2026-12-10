@@ -44,7 +44,7 @@ theorem morphoHealthyGuard {v : MorphoImmutables} {ee : ExecutionEnv} {g : Sat25
     obtain ⟨a1, k1, C1, rd1⟩ := morphoBlocks.morpho_block_13948_taken_packed (immWords := wordsOf (immStore v))
       (by change R.length + 11 ≤ 1024; omega)
       (by change UInt256.isZero (UInt256.land (solcSlotWordAt _ σ ee) _) ≠ _; rw [hword, hz]; decide)
-      (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     rw [hmem] at rd1
     exact ⟨a1, _, _, morphoBlocks.morpho_block_14178 (immWords := wordsOf (immStore v)) (by omega) hvalid rd1⟩
   · rw [if_neg hz]

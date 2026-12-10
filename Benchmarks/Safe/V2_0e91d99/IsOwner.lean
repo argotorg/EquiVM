@@ -52,8 +52,8 @@ theorem safeIsOwnerTrace {I g s0 σ k C} {key : UInt256} {R : List UInt256}
         by
   by_cases hs : key = ⟨1⟩
   · have h2907 := safeRuntime_block_2859_taken (by simp; omega)
-      (by rw [safeAddressMask, solcAddrMask_clean hcanon, hs]; decide) (by jump_dest) h
-    have h759 := safeRuntime_block_2907 (by omega) (by jump_dest) h2907
+      (by rw [safeAddressMask, solcAddrMask_clean hcanon, hs]; decide) h
+    have h759 := safeRuntime_block_2907 (by omega) (by exact safeJumpdest rfl rfl) h2907
     simp only [safeRuntime_block_2907_stack, hs, safeAddressMask,
       show UInt256.land (⟨1⟩ : UInt256) solcAddrMask = ⟨1⟩ by decide] at h759
     have hret := safeReturnBoolFromScratch (b := false) h759 (by omega)
@@ -63,7 +63,7 @@ theorem safeIsOwnerTrace {I g s0 σ k C} {key : UInt256} {R : List UInt256}
       (by rw [safeAddressMask, solcAddrMask_clean hcanon]
           exact uInt256_eq_zero_of_ne (fun he ↦ hs (uInt256_eq_one_eq he).symm)) h
     obtain ⟨_, _, h2907⟩ := safeRuntime_block_2879 (by simp; omega) h2879
-    have h759 := safeRuntime_block_2907 (by omega) (by jump_dest) h2907
+    have h759 := safeRuntime_block_2907 (by omega) (by exact safeJumpdest rfl rfl) h2907
     simp only [safeRuntime_block_2907_stack, safeRuntime_block_2879_memory,
       safeAddressMask, solcAddrMask_clean_left hcanon] at h759
     change RD fork safeBytecode I g s0 ⟨759⟩
@@ -89,14 +89,14 @@ theorem safeIsownerBodyCore
     (by native_decide)
   by_cases hvalue : I.weiValue = ⟨0⟩
   · have h791 := safeRuntime_block_780_taken (by simp)
-      (by rw [hvalue]; decide) (by jump_dest) h780
-    have h9591 := safeRuntime_block_791 (by simp) (by jump_dest) h791
+      (by rw [hvalue]; decide) h780
+    have h9591 := safeRuntime_block_791 (by simp) h791
     by_cases hbig : I.calldata.size < 2 ^ 255 + 4
     · by_cases hlen : 36 ≤ I.calldata.size
       · have hcheck := solcDecodeLenCheckOk_4_32 hlen hbig hsize
         by_cases hcanon : (calldataWord I.calldata 4).toNat < EVM.addressModulus
-        · obtain ⟨_, _, h806⟩ := safeDecodeAddress h9591 (by simp) hcheck hcanon (by jump_dest)
-          have h2859 := safeRuntime_block_806 (by simp) (by jump_dest) h806
+        · obtain ⟨_, _, h806⟩ := safeDecodeAddress h9591 (by simp) hcheck hcanon (by exact safeJumpdest rfl rfl)
+          have h2859 := safeRuntime_block_806 (by simp) h806
           have hret := safeIsOwnerTrace h2859 (by simp) hcanon
           have hbody := safeIsOwnerSource (fork := fork) (initState σ σ₀ (.ofUInt256 g) A I)
             (calldataWord I.calldata 4) hcanon hvalue

@@ -1,6 +1,7 @@
 import Stele.DiffTest.Harness
 import Tests.Pipeline.VyperVault.Spec
 import Tests.Pipeline.VyperVault.Bytecode
+import Tests.Pipeline.VyperVault.CreationBytecode
 import Tests.Pipeline.VyperVault.ImmutableCode
 
 /-!

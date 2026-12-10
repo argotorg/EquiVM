@@ -28,7 +28,7 @@ theorem poolSwapProtocolLoadTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : Stat
       (fun ac => ac.storage.getD (poolSlot id) ⟨0⟩)) = poolSlot0Word evm id :=
     (storageLoad_codeOwner_eq_solcSlotWordAt evm I (poolSlot id) (by rw [hI])).symm
   obtain ⟨k1, C1, hc1, hp1, rd1⟩ := poolSwapProtocolCostBlock (R := R) (by omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    (by exact poolManagerJumpdest v rfl rfl) h
   simp only [poolManagerBlocks.poolManager_block_18793_taken_stack, hmRaw, hslot] at rd1
   have hfirst : RD fork (deployedRuntime v) I g s0
       (if zeroForOne then ⟨18833⟩ else ⟨22261⟩)

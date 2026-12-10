@@ -18,7 +18,7 @@ theorem midnightCollateralLif_mono {I : ExecutionEnv} {g : Sat256} {s0 : State}
     (¬ CollateralLifSafe lltv cursor ∧ RDrev fork midnightBytecode g s0) ∨
     (CollateralLifSafe lltv cursor ∧ ∃ k' C', C ≤ C' ∧ RD fork midnightBytecode I g s0 ⟨21008⟩ R
       mem aw rdata σ k' C') := by
-  have rd1 := midnightBlocks.midnight_block_20957 (by omega) (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_20957 (by omega) rd
   simp only [midnightBlocks.midnight_block_20957_stack] at rd1
   rcases midnightMaxLif_mono (by simp only [List.length_cons]; omega) (by jump_dest) rd1 with
     ⟨hbad, hr⟩ | ⟨hs, k2, C2, hc2, rd2⟩
@@ -36,13 +36,13 @@ theorem midnightCollateralLif_mono {I : ExecutionEnv} {g : Sat256} {s0 : State}
         exact Or.inr ⟨⟨hs, hb, Or.inl he⟩, _, _, by omega, rd5⟩
       · have hc : UInt256.eq lltv (UInt256.ofNat 1000000000000000000) = ⟨0⟩ := u256_eq_of_ne he
         have rd4 := midnightBlocks.midnight_block_20982_taken (by omega)
-          (by rw [hc]; decide) (by jump_dest) rd3
+          (by rw [hc]; decide) rd3
         simp only [midnightBlocks.midnight_block_20982_taken_stack, hc] at rd4
-        have rd5 := midnightBlocks.midnight_block_21033 (by omega) (by jump_dest) rd4
+        have rd5 := midnightBlocks.midnight_block_21033 (by omega) rd4
         simp only [midnightBlocks.midnight_block_21033_stack] at rd5
         obtain ⟨k6, C6, hc6, rd6⟩ := midnightCheckedMul_mono (by simp only [List.length_cons]; omega)
           (collateralLifProductBound hs hb) (by jump_dest) rd5
-        have rd7 := midnightBlocks.midnight_block_21061 (by omega) (by jump_dest) rd6
+        have rd7 := midnightBlocks.midnight_block_21061 (by omega) rd6
         simp only [midnightBlocks.midnight_block_21061_stack] at rd7
         by_cases hp : (UInt256.mul lltv (maxLif lltv cursor)).toNat ≤
             999000000000000000000000000000000000
@@ -57,7 +57,7 @@ theorem midnightCollateralLif_mono {I : ExecutionEnv} {g : Sat256} {s0 : State}
               (UInt256.ofNat 999000000000000000000000000000000000) = ⟨1⟩ :=
             ugt_one (Nat.lt_of_not_ge hp)
           have rd8 := midnightBlocks.midnight_block_21000_taken (by omega)
-            (by rw [hg]; decide) (by jump_dest) rd7
+            (by rw [hg]; decide) rd7
           exact midnightBlocks.midnight_block_21018 (by
             simp only [midnightBlocks.midnight_block_21000_taken_stack]; omega) rd8
     · left
@@ -65,7 +65,7 @@ theorem midnightCollateralLif_mono {I : ExecutionEnv} {g : Sat256} {s0 : State}
       have hg : UInt256.gt (maxLif lltv cursor) (UInt256.ofNat 2000000000000000000) = ⟨1⟩ :=
         ugt_one (Nat.lt_of_not_ge hb)
       have rd3 := midnightBlocks.midnight_block_20966_taken (by
-        simp only [List.length_cons]; omega) (by rw [hg]; decide) (by jump_dest) rd2
+        simp only [List.length_cons]; omega) (by rw [hg]; decide) rd2
       exact midnightBlocks.midnight_block_21070 (by simp only [List.length_cons]; omega) rd3
 
 

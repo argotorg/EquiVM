@@ -29,14 +29,14 @@ theorem midnightCalldataAddressEncodeStepFunded {credit : Nat} {I : ExecutionEnv
           (output + UInt256.ofNat 32) :: ret :: R)
         (writeWord mem output.toNat (calldataWord I.calldata ptr.toNat)) aw' rdata σ k' C') := by
   have rd1 := midnightBlocks.midnight_block_19574
-    (by simp only [List.length_cons]; omega) (by jump_dest) rd
+    (by simp only [List.length_cons]; omega) rd
   by_cases hc : (calldataWord I.calldata ptr.toNat).toNat < EVM.addressModulus
   · have rd2 := midnightBlocks.midnight_block_18342_fallthrough
       (by simp only [List.length_cons]; omega) (addressCheck_zero hc) rd1
     have rd3 := midnightBlocks.midnight_block_18361
       (by simp only [List.length_cons]; omega) (by jump_dest) rd2
     have rd4 := midnightBlocks.midnight_block_19600
-      (by simp only [List.length_cons]; omega) (by jump_dest) rd3
+      (by simp only [List.length_cons]; omega) rd3
     simp only [midnightBlocks.midnight_block_19600_stack,
       midnightBlocks.midnight_block_19600_memory, addressMask_computed,
       solcAddrMask_clean hc] at rd4

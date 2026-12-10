@@ -27,7 +27,7 @@ theorem vaultControllerBodyCore {σ σ₀ A I} {g : UInt256}
     hcode hsize hsz hd rfl rfl heval
     (returnEquiv_of_encode (vaultAddressReturnEncoding (codeOwnerStorageWord I σ ⟨3⟩)
       (vaultSlotWord_canonical hwf 3 (by decide +kernel))))
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by native_decide)
+    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by exact vaultJumpdest rfl rfl)
     (vaultReachControllerBody hcode hsz hsize hsel)
   intro k C rdBody
   have hret := vaultBlocks.vault_block_134 (by simp) rdBody

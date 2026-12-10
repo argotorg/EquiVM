@@ -67,7 +67,7 @@ theorem morphoLiquidateBadLowReachSupply (hstack : R.length + 40 ≤ 1024)
         liquidateBadLowStoreTail false σ ee id assets seized shares badAssets badShares srcOff len R)
       (twoWordHashMem id (UInt256.ofNat 3) mem) aw' out σ k' C' := by
   obtain ⟨a1, k1, C1, rd1⟩ := morphoBlocks.morpho_block_3077_packed (immWords := wordsOf (immStore v))
-    (by change R.length + 3 + 16 ≤ 1024; omega) (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    (by change R.length + 3 + 16 ≤ 1024; omega) h
   rw [liquidateBadSupplyStack] at rd1
   exact ⟨a1, k1, C1, rd1⟩
 
@@ -79,7 +79,7 @@ theorem morphoLiquidateBadLowReachBorrow (hstack : R.length + 40 ≤ 1024)
         liquidateBadLowStoreTail true σ ee id assets seized shares badAssets badShares srcOff len R)
       (twoWordHashMem id (UInt256.ofNat 3) mem) aw' out σ k' C' := by
   obtain ⟨a1, k1, C1, rd1⟩ := morphoBlocks.morpho_block_3014_packed (immWords := wordsOf (immStore v))
-    (by change R.length + 3 + 16 ≤ 1024; omega) (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    (by change R.length + 3 + 16 ≤ 1024; omega) h
   rw [liquidateBadBorrowStack] at rd1
   exact ⟨a1, k1, C1, rd1⟩
 
@@ -105,7 +105,7 @@ theorem morphoLiquidateBadLowStore (borrow : Bool) (hstack : R.length + 40 ≤ 1
   have hc' : UInt256.land value uint128Mask = value := halfWord_low_clean value hc
   cases borrow
   · obtain ⟨a1, k1, C1, rd1⟩ := morphoBlocks.morpho_block_3122_packed (immWords := wordsOf (immStore v))
-      (by change R.length + 8 + 8 ≤ 1024; omega) hperm (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+      (by change R.length + 8 + 8 ≤ 1024; omega) hperm h
     change RD fork _ _ _ _ _ _ _ _ _
       (sstoreAccountMap ee.codeOwner σ (marketFieldSlot id 0)
         (UInt256.lor (UInt256.land (solcSlotWordAt (marketFieldSlot id 0) σ ee) (UInt256.lnot uint128Mask))
@@ -113,7 +113,7 @@ theorem morphoLiquidateBadLowStore (borrow : Bool) (hstack : R.length + 40 ≤ 1
     rw [hc'] at rd1
     exact ⟨a1, k1, C1, rd1⟩
   · obtain ⟨a1, k1, C1, rd1⟩ := morphoBlocks.morpho_block_3062_packed (immWords := wordsOf (immStore v))
-      (by change R.length + 9 + 7 ≤ 1024; omega) hperm (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+      (by change R.length + 9 + 7 ≤ 1024; omega) hperm h
     change RD fork _ _ _ _ _ _ _ _ _
       (sstoreAccountMap ee.codeOwner σ (marketFieldSlot id 2)
         (UInt256.lor (UInt256.land (solcSlotWordAt (marketFieldSlot id 2) σ ee) (UInt256.lnot uint128Mask))

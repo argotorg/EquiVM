@@ -27,7 +27,7 @@ theorem safeSetupEventStart {I g s0 σ k C aw rdata n len} {R : List UInt256}
         UInt256.ofNat (setupOwnersStart I.calldata) :: ⟨4626⟩ :: setupEventSaved I n len R)
       solcFreePtrMem aw' rdata σ k' C' := by
   obtain ⟨aw', k', C', h₁⟩ := safeRuntime_block_4561_packed
-    (by simp; omega) (by jump_dest) h
+    (by simp; omega) h
   have hf : memLoad (UInt256.ofNat 64) solcFreePtrMem = ⟨128⟩ := solcFreePtrMem_mload64
   simp only [safeRuntime_block_4561_stack, hf, safeAddressMask] at h₁
   exact ⟨aw', k', C', h₁⟩
@@ -49,7 +49,7 @@ theorem safeSetupEventTrace {I g s0 σ k C aw rdata n len} {R : List UInt256}
   exact safeSetupEventEncode h₁ (by rw [solcFreePtrMem_size]; decide) (by omega)
     (by omega) (lt_of_le_of_lt hb.ownersEnd (lt_size_of_lt_sign hb.small)) hc
     hb.target hb.fallbackHandler (by simp [setupEventSaved, setupDecodedStack]; omega)
-    (by jump_dest)
+    (by exact safeJumpdest rfl rfl)
 
 set_option maxRecDepth 100000 in
 theorem safeSetupEventTraceRevert {I g s0 σ k C aw rdata n len} {R : List UInt256}
@@ -97,7 +97,7 @@ theorem safeSetupOwnersAllocate {I g s0 σ k C aw rdata n len} {R : List UInt256
     rw [uadd_toNat, hmul]
     change (160 + 32 * n) % UInt256.size = _
     exact Nat.mod_eq_of_lt (by omega)
-  obtain ⟨aw', k', C', h₁⟩ := safeRuntime_block_4626_packed (by simp; omega) hp (by jump_dest) h
+  obtain ⟨aw', k', C', h₁⟩ := safeRuntime_block_4626_packed (by simp; omega) hp h
   have hf : memLoad (UInt256.ofNat 64) (setupEventInitialMemory I.calldata n) = ⟨128⟩ :=
     setupEventInitialMemory_free _ _
   simp only [safeRuntime_block_4626_stack, safeRuntime_block_4626_memory,

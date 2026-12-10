@@ -63,14 +63,14 @@ theorem easMultiRevokeBody {σ σ₀ A I} {g : UInt256} (v : EASImmutables)
         exact RDrev.reEquivDecodingFailed hcode hhead hd hdec
     · have r1 := easBlocks.eas_block_3280_taken (immWords := wordsOf (immStore v)) (by simp)
         (by rw [easCalldataSub4 hsz hsize]; exact ne_of_eq_of_ne (solcDecodeLenCheckHuge_4_32 (by omega) hsize) (by decide))
-        (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       have hr := easBlocks.eas_block_402 (immWords := wordsOf (immStore v)) (by simp) r1
       exact RDrev.reEquivDecodingFailed hcode hr hd
         (decodeSolc_none_head ["multiRequests"] [.dynamicArray multiRevocationABI] easPlanTable 32 rfl (by native_decide) hsz
           (solcSLT_sub4_of_check (need := ⟨32⟩) (bit := true) (solcDecodeLenCheckHuge_4_32 (by omega) hsize)))
   · have r1 := easBlocks.eas_block_3280_taken (immWords := wordsOf (immStore v)) (by simp)
       (by rw [easCalldataSub4 hsz hsize]; exact ne_of_eq_of_ne (solcDecodeLenCheckShort_4_32 hsz (by omega) hsize) (by decide))
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     have hr := easBlocks.eas_block_402 (immWords := wordsOf (immStore v)) (by simp) r1
     exact RDrev.reEquivDecodingFailed hcode hr hd
       (decodeSolc_none_head ["multiRequests"] [.dynamicArray multiRevocationABI] easPlanTable 32 rfl (by native_decide) hsz

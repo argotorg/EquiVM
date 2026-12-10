@@ -213,7 +213,7 @@ theorem easAllocate_revert {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     RDrev fork (deployedRuntime v) g s0 := by
   have rd1 := easBlocks.eas_block_4883_taken (immWords := wordsOf (immStore v))
     hstack (allocateCheck_revert heap size hguard)
-    (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   exact easBlocks.eas_block_4723 (immWords := wordsOf (immStore v))
     (by simp only [easBlocks.eas_block_4883_taken_stack, List.length_cons]; omega) rd1
 

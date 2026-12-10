@@ -45,9 +45,9 @@ theorem midnightLiquidatePayer {I : ExecutionEnv} {g : Sat256} {s0 : State}
   · have rd1 := midnightBlocks.midnight_block_5480_taken
       (R := [dp, dl, borrower, badDebt, receiver, mode] ++ R)
       (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
-      (by rw [hc, hz]; decide) (by jump_dest) rd
+      (by rw [hc, hz]; decide) rd
     have hb1 := transferBudgetAt (root := root) (credit := credit) rd1 (by transfer_budget hb)
-    have rd2 := midnightBlocks.midnight_block_6470 (R := R) (by omega) (by jump_dest) rd1
+    have rd2 := midnightBlocks.midnight_block_6470 (R := R) (by omega) rd1
     have hb2 := transferBudgetAt (root := root) (credit := credit) rd2 (hb1.mono (by omega))
     exact ⟨_, _, _, hb2, by
       simpa only [midnightBlocks.midnight_block_6470_stack, repayPayer, hz, if_true] using rd2⟩

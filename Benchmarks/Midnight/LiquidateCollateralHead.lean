@@ -70,7 +70,7 @@ theorem midnightLiquidateCollateralHead {I : ExecutionEnv} {g : Sat256} {s0 : St
   have hcount : calldataWord I.calldata (base + calldataWord I.calldata field.toNat).toNat =
       UInt256.ofNat m.collaterals.length := by
     rw [hhead, hl, u256_ofNat_toNat]
-  have rd1 := midnightBlocks.midnight_block_7846 (R := R) (by omega) (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_7846 (R := R) (by omega) rd
   change RD fork midnightBytecode I g s0 ⟨20488⟩
     ([base, field, ⟨7873⟩, ⟨7891⟩, ⟨7896⟩, maxDebt, badDebt, reverseRep, rep, ⟨4⟩,
       price, pos, dp, dl, borrower, debtWord] ++ R) mem aw rdata σ _ _ at rd1
@@ -84,7 +84,7 @@ theorem midnightLiquidateCollateralHead {I : ExecutionEnv} {g : Sat256} {s0 : St
   have rd3 := midnightBlocks.midnight_block_7873
     (R := [⟨7896⟩, maxDebt, badDebt, reverseRep, rep, ⟨4⟩,
       price, pos, dp, dl, borrower, debtWord] ++ R)
-    (by simp only [List.length_append, List.length_cons, List.length_nil, Nat.zero_add]; omega) hfork (by jump_dest) rd2
+    (by simp only [List.length_append, List.length_cons, List.length_nil, Nat.zero_add]; omega) hfork rd2
   have hb2 : TransferBudget budgetRoot credit mem aw C2 := hb.mono (by omega)
   have hb3 := transferBudgetAt (root := budgetRoot) (credit := credit) rd3
     (by transfer_budget hb2)

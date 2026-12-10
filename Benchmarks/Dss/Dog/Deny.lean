@@ -85,7 +85,7 @@ theorem dogReachDenyBody {v : DogImmutables} {code : ByteArray}
       RD.selectorSplitTakenAuto h32 (dogRootSplitWellFormed hpatch) hroot
         (by
           rw [hrootTgt]
-          exact dogPatchedDJumpPrefix1405 ⟨162⟩ hpatch (by native_decide))
+          exact dogPatchedDJumpPrefix1405 ⟨162⟩ hpatch (by jump_dest))
         (by simp)
   have h163 : RD fork code I g (initState σ σ₀ g A I) ⟨163⟩
       [solcSelectorWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
@@ -174,7 +174,7 @@ theorem dogReachDenyBody {v : DogImmutables} {code : ByteArray}
         (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
         (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
         hdeny
-        (dogPatchedDJumpPrefix1405 ⟨466⟩ hpatch (by native_decide))
+        (dogPatchedDJumpPrefix1405 ⟨466⟩ hpatch (by jump_dest))
         (by simp)
   exact ⟨_, _, h466⟩
 
@@ -361,7 +361,7 @@ theorem dogDenyBodyCoreOk
     (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
     (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
     (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
-    (dogPatchedDJumpPrefix1405 ⟨488⟩ hpatch (by native_decide)) hsz36 hsize
+    (dogPatchedDJumpPrefix1405 ⟨488⟩ hpatch (by jump_dest)) hsz36 hsize
   obtain ⟨_, _, hroutine⟩ := RD.solcOneAddressExternalMaskAndJumpMasked
     (code := code) (decoded := ⟨488⟩) (ret := ⟨313⟩) (routine := ⟨1755⟩)
     (R := [sel]) hdecoded
@@ -376,7 +376,7 @@ theorem dogDenyBodyCoreOk
     (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
     (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
     (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
-    (dogPatchedJumpDest hpatch (by native_decide)) (by simp)
+    (dogPatchedJumpDest hpatch (by jump_dest)) (by simp)
   by_cases hauthEvm : solcSlotWordAt callerSlot σ I = ⟨1⟩
   · have hauthStele : solcSlotWordAt callerSlot σ I = ⟨1⟩ := by
       rw [← hcallerWord]
@@ -449,7 +449,7 @@ theorem dogDenyBodyCoreOk
           | apply And.intro
           | rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
             native_decide)
-      hauthSolc (dogPatchedJumpDest hpatch (by native_decide)) (by simp)
+      hauthSolc (dogPatchedJumpDest hpatch (by jump_dest)) (by simp)
     have hmemAuth :
         (twoWordHashMem (solcSourceWord I) ⟨0⟩ solcFreePtrMem).size = 96 :=
       twoWordHashMem_size_96 (solcSourceWord I) ⟨0⟩ solcFreePtrMem_size
@@ -471,7 +471,7 @@ theorem dogDenyBodyCoreOk
           | apply And.intro
           | rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
             native_decide)
-      (dogPatchedDJumpPrefix1405 ⟨313⟩ hpatch (by native_decide))
+      (dogPatchedDJumpPrefix1405 ⟨313⟩ hpatch (by jump_dest))
       hmemAuth hread64 hcanonKey (by simp) with
         ⟨hperm, _, _, hretPc⟩ | ⟨hperm, hstatic⟩
     swap

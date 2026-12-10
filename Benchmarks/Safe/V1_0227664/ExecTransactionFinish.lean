@@ -53,7 +53,7 @@ theorem safeExecTransactionFinish (p : ExecTransactionInput) (evm : EVM.State)
         h₃, hmem⟩ := safeExecAfterGuardTrace z evm h₂ hee hacc hworld hg hh hz hf₂ hm₂ hp hb
           (by simp [execResultSaved]; omega)
     · exact .inl ⟨hr, .consNormal (safeExecEventSource (fork := fork) (hperm := by simpa only [hee] using hperm) hz hh hpaid) (.consRevert hs)⟩
-    have h₄ := safeRuntime_block_4069 (by simp; omega) (by jump_dest) h₃
+    have h₄ := safeRuntime_block_4069 (by simp; omega) (by exact safeJumpdest rfl rfl) h₃
     have hf' : memLoad ⟨64⟩ mem' = ptr := by
       rcases hmem with rfl | rfl
       · exact hf₂

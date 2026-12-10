@@ -42,14 +42,14 @@ theorem morphoExtSloadsDecode {v : MorphoImmutables} {ee : ExecutionEnv} {g : Sa
   · have hc := solcCalldataStaticLenCheckShort (words := 1) hs hshort hsize (by decide)
     have rd := morphoBlocks.morpho_block_6767_taken (immWords := wordsOf (immStore v))
       (by decide) (by simpa only [wordAddNegFour, hc] using (show (⟨1⟩ : UInt256) ≠ ⟨0⟩ by decide))
-      (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact .inl ⟨by intro hb; exact (Nat.not_lt_of_ge hb.1) hshort,
       morphoBlocks.morpho_block_1249 (immWords := wordsOf (immStore v)) (by decide) rd⟩
   by_cases hhuge : 2 ^ 255 + 4 ≤ ee.calldata.size
   · have hc := solcCalldataStaticLenCheckHuge (words := 1) hhuge hsize (by decide)
     have rd := morphoBlocks.morpho_block_6767_taken (immWords := wordsOf (immStore v))
       (by decide) (by simpa only [wordAddNegFour, hc] using (show (⟨1⟩ : UInt256) ≠ ⟨0⟩ by decide))
-      (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact .inl ⟨by intro hb; have := hb.2.1; omega,
       morphoBlocks.morpho_block_1249 (immWords := wordsOf (immStore v)) (by decide) rd⟩
   have hc := solcCalldataStaticLenCheckOk (words := 1) (by omega) (by omega) hsize
@@ -65,7 +65,7 @@ theorem morphoExtSloadsDecode {v : MorphoImmutables} {ee : ExecutionEnv} {g : Sa
         change UInt256.gt off (UInt256.ofNat 18446744073709551615) ≠ UInt256.ofNat 0
         rw [ugt_one (show (UInt256.ofNat 18446744073709551615).toNat < off.toNat from Nat.lt_of_not_ge ho)]
         decide)
-      (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd0
+      rd0
     exact .inl ⟨by intro hb; exact ho hb.2.2.1,
       morphoBlocks.morpho_block_6705 (immWords := wordsOf (immStore v)) (by decide) rd⟩
   have rd1 := morphoBlocks.morpho_block_6810_fallthrough (immWords := wordsOf (immStore v))
@@ -81,14 +81,14 @@ theorem morphoExtSloadsDecode {v : MorphoImmutables} {ee : ExecutionEnv} {g : Sa
   · have hz := slt_zero_low_high hos (by rw [UInt256.toNat_ofNat_of_lt hsize]; omega)
     have rd := morphoBlocks.morpho_block_6831_taken (immWords := wordsOf (immStore v))
       (by decide) (by rw [hz]; decide)
-      (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     exact .inl ⟨fun hb ↦ hh hb.2.1, morphoBlocks.morpho_block_6705 (immWords := wordsOf (immStore v)) (by decide) rd⟩
   by_cases hlw : 4 + off.toNat + 32 ≤ ee.calldata.size
   swap
   · have hz := slt_lit_zero hh (by rw [hof]; omega) hos
     have rd := morphoBlocks.morpho_block_6831_taken (immWords := wordsOf (immStore v))
       (by decide) (by rw [hz]; decide)
-      (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     exact .inl ⟨fun hb ↦ hlw hb.2.2.2.1, morphoBlocks.morpho_block_6705 (immWords := wordsOf (immStore v)) (by decide) rd⟩
   have hone := slt_lit_one_low hh (by rw [hof]; omega)
   have rd2 := morphoBlocks.morpho_block_6831_fallthrough (immWords := wordsOf (immStore v))
@@ -101,7 +101,7 @@ theorem morphoExtSloadsDecode {v : MorphoImmutables} {ee : ExecutionEnv} {g : Sa
   swap
   · have rd := morphoBlocks.morpho_block_6842_taken (immWords := wordsOf (immStore v))
       (by decide) (by rw [hload, ugt_one (show (UInt256.ofNat 18446744073709551615).toNat < len.toNat from Nat.lt_of_not_ge hn)]; decide)
-      (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd2
+      rd2
     exact .inl ⟨fun hb ↦ hn hb.2.2.2.2.1, morphoBlocks.morpho_block_6705 (immWords := wordsOf (immStore v)) (by decide) rd⟩
   have rd3 := morphoBlocks.morpho_block_6842_fallthrough (immWords := wordsOf (immStore v))
     (by decide) (by rw [hload]; exact ugt_zero hn) rd2
@@ -114,7 +114,7 @@ theorem morphoExtSloadsDecode {v : MorphoImmutables} {ee : ExecutionEnv} {g : Sa
   swap
   · have rd := morphoBlocks.morpho_block_6854_taken (immWords := wordsOf (immStore v))
       (by decide) (by rw [ugt_one (by rw [hend, UInt256.toNat_ofNat_of_lt hsize]; omega)]; decide)
-      (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd3
+      rd3
     exact .inl ⟨fun hb ↦ hp hb.2.2.2.2.2, morphoBlocks.morpho_block_7120 (immWords := wordsOf (immStore v)) (by decide) rd⟩
   have rd4 := morphoBlocks.morpho_block_6854_fallthrough (immWords := wordsOf (immStore v))
     (by decide) (ugt_zero (by rw [hend, UInt256.toNat_ofNat_of_lt hsize]; omega)) rd3

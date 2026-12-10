@@ -75,7 +75,7 @@ theorem morphoCheckedSubReverts (hstack : R.length + 6 ≤ 1024) (hunder : a.toN
       mem aw rdata σ k C) : RDrev fork (deployedRuntime v) g s0 := by
   have rd1 := morphoBlocks.morpho_block_12833_taken (immWords := wordsOf (immStore v))
     (by omega) (by rw [checkedSubGuard_underflow a b hunder]; decide)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   exact morphoBlocks.morpho_block_3277 (immWords := wordsOf (immStore v))
     (by simp only [morphoBlocks.morpho_block_12833_taken_stack, List.length_cons]; omega) rd1
 
@@ -100,7 +100,7 @@ theorem morphoCheckedAddReverts (hstack : R.length + 6 ≤ 1024)
   rw [u256_add_comm b a] at hc
   have rd1 := morphoBlocks.morpho_block_12651_taken (immWords := wordsOf (immStore v))
     (by omega) (by rw [hc]; decide)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   exact morphoBlocks.morpho_block_3277 (immWords := wordsOf (immStore v))
     (by simp only [morphoBlocks.morpho_block_12651_taken_stack, List.length_cons]; omega) rd1
 
@@ -121,7 +121,7 @@ theorem morphoCheckedMulReverts (hstack : R.length + 6 ≤ 1024)
       mem aw rdata σ k C) : RDrev fork (deployedRuntime v) g s0 := by
   have rd1 := morphoBlocks.morpho_block_14395_taken (immWords := wordsOf (immStore v))
     hstack (by change checkedMulGuard a b ≠ _; rw [checkedMulGuard_overflow a b hover]; decide)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   exact morphoBlocks.morpho_block_3277 (immWords := wordsOf (immStore v))
     (by simp only [morphoBlocks.morpho_block_14395_taken_stack, List.length_cons]; omega) rd1
 
@@ -140,7 +140,7 @@ theorem morphoCheckedDivReverts (hstack : R.length + 6 ≤ 1024) (hb : b = ⟨0�
       mem aw rdata σ k C) : RDrev fork (deployedRuntime v) g s0 := by
   have rd1 := morphoBlocks.morpho_block_14414_taken (immWords := wordsOf (immStore v))
     (by simp only [List.length_cons]; omega) (by rw [hb]; decide)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   exact morphoBlocks.morpho_block_3572 (immWords := wordsOf (immStore v))
     (by simp only [List.length_cons]; omega) rd1
 

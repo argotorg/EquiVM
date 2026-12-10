@@ -70,7 +70,7 @@ theorem midnightTouchMarketBody {σ σ₀ A I} {g : UInt256}
         exact hr.reEquivExecutionGen hcode hd hdec
           (touchMarketBodyReturns hwv (by change I.calldata.size < 2^255 + 4; omega) hbody)
           hs.accounts (returnEquiv_of_encode (bytes32ReturnEncoding m.id))
-  · have rd1 := midnightBlocks.midnight_block_4303_taken (by simp) hwv (by jump_dest) rd
+  · have rd1 := midnightBlocks.midnight_block_4303_taken (by simp) hwv rd
     have hr := midnightBlocks.midnight_block_712 (by simp) rd1
     cases hdec : config.externalABI.decodeCalldata? (touchMarketTransition.params.map Param.name)
         (transitionSignature touchMarketTransition).paramTypes I.calldata with

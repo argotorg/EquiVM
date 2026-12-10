@@ -29,7 +29,7 @@ theorem cometPresentValue {v : CometWithExtendedAssetListImmutables}
       (presentValueWord index principal :: R) mem aw rdata σ k' C' := by
   have r1 := cometWithExtendedAssetList_block_9318
     (immWords := wordsOf (immStore v)) (by simpa using hstack)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   have hclean : UInt256.land
       (UInt256.sub (UInt256.shiftLeft (UInt256.ofNat 1) (UInt256.ofNat 104))
         (UInt256.ofNat 1)) principal = principal := by
@@ -39,7 +39,7 @@ theorem cometPresentValue {v : CometWithExtendedAssetListImmutables}
   obtain ⟨k2, C2, r2⟩ := cometCheckedMul (v := v)
     (by simp only [List.length_cons]; omega)
     (lt_trans (presentValue_mul_lt hi hp) (by decide))
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r1
+    (by exact cometJumpdest v rfl rfl) r1
   have r3 := cometWithExtendedAssetList_block_9192
     (immWords := wordsOf (immStore v)) (by omega) hret r2
   exact ⟨_, _, r3⟩
@@ -56,13 +56,13 @@ theorem cometUnsignedPresentValue {v : CometWithExtendedAssetListImmutables}
       (presentValueWord index principal :: R) mem aw rdata σ k' C' := by
   obtain ⟨k1, C1, r1⟩ := cometUnsigned104 (v := v)
     (by simp only [List.length_cons]; omega) hp
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) h
+    (by exact cometJumpdest v rfl rfl) h
   have r2 := cometWithExtendedAssetList_block_17536
     (immWords := wordsOf (immStore v)) (by simp only [List.length_cons]; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+    r1
   obtain ⟨k3, C3, r3⟩ := cometPresentValue (v := v)
     (by simpa only [List.length_cons] using hstack) hi (lt_trans hp (by decide))
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r2
+    (by exact cometJumpdest v rfl rfl) r2
   have r4 := cometWithExtendedAssetList_block_2425
     (immWords := wordsOf (immStore v)) (by omega) hret r3
   exact ⟨_, _, r4⟩

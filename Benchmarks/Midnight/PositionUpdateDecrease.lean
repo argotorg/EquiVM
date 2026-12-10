@@ -38,13 +38,12 @@ theorem midnightPositionUpdateDecrease {I : ExecutionEnv} {g : Sat256} {s0 : Sta
   change RD fork midnightBytecode I g s0 ⟨23680⟩
     (fee :: pending :: credit :: updatePositionTopic :: id :: positionSlot id user ::
       solcAddrMask :: ret :: ⟨96⟩ :: user :: R) mem aw rdata σ k C at rd
-  obtain ⟨k1, C1, rd1⟩ := midnightBlocks.midnight_block_23680 (by omega) (by jump_dest) rd
+  obtain ⟨k1, C1, rd1⟩ := midnightBlocks.midnight_block_23680 (by omega) rd
   simp only [midnightBlocks.midnight_block_23680_stack, uint128Mask_computed] at rd1
   by_cases hcredit : credit.toNat ≤ oldCredit.toNat
   · obtain ⟨k2, C2, rd2⟩ := midnightCheckedSub128 (by simp only [List.length_cons]; omega)
       (low128_lt _) hc hcredit (by jump_dest) rd1
-    have rd3 := midnightBlocks.midnight_block_23714 (by simp only [List.length_cons]; omega)
-      (by jump_dest) rd2
+    have rd3 := midnightBlocks.midnight_block_23714 (by simp only [List.length_cons]; omega) rd2
     simp only [midnightBlocks.midnight_block_23714_stack] at rd3
     by_cases hpending : pending.toNat ≤ oldPending.toNat
     · obtain ⟨k4, C4, rd4⟩ := midnightCheckedSub128 (by simp only [List.length_cons]; omega)

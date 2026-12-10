@@ -32,7 +32,7 @@ theorem oracleObserveZeroReturnX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat2
   have ht64 : (ptr + UInt256.ofNat 64).toNat = ptr.toNat + 64 :=
     uadd_word_ofNat_toNat ptr 64 (by change _ < 2 ^ 256; omega)
   have rdLoad := uniswapV3Pool_block_13340 (immWords := wordsOf (immStore v)) (by evm_ov)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   simp only [uniswapV3Pool_block_13340_stack, u256_add_comm (UInt256.ofNat 32) ptr,
     u256_add_comm (UInt256.ofNat 64) ptr, hl, hs] at rdLoad
   have rdReturn := uniswapV3Pool_block_13584 (immWords := wordsOf (immStore v)) (by evm_ov) hret rdLoad
@@ -84,7 +84,7 @@ theorem oracleObserveZeroFinishX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat2
   by_cases heq : last.timestamp = time
   · have rdReady := uniswapV3Pool_block_13311_taken (immWords := wordsOf (immStore v)) (by evm_ov)
       (by rw [ht, heq, uInt256_eq_self]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     simp only [uniswapV3Pool_block_13311_taken_stack, hmem] at rdReady
     obtain ⟨ar, kr, Cr, rdReturn, hhReturn⟩ := oracleObserveZeroReturnX (v := v) rdReady hhRead hmRead
       (by omega) hret (by evm_ov)
@@ -99,11 +99,11 @@ theorem oracleObserveZeroFinishX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat2
       (by evm_ov) (by rw [ht]; exact hne) rd
     simp only [uniswapV3Pool_block_13311_fallthrough_stack, hmemf] at rdTransform
     have rdCall := uniswapV3Pool_block_13326 (immWords := wordsOf (immStore v)) (by evm_ov)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdTransform
+      rdTransform
     simp only [uniswapV3Pool_block_13326_stack] at rdCall
     obtain ⟨atf, kt, Ct, rdUpdated, hhUpdated, hmUpdated, hpreUpdated⟩ := oracleTransformX (v := v)
       rdCall hhRead hmRead (by omega) (by rw [hpn]) (by rw [hpn]; omega) htime htick hliq
-      (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest) (by evm_ov)
+      (by exact uniswapV3PoolJumpdest v rfl rfl) (by evm_ov)
     have rdReady := uniswapV3Pool_block_13337 (immWords := wordsOf (immStore v)) (by evm_ov) rdUpdated
     simp only [uniswapV3Pool_block_13337_stack] at rdReady
     have hptr : ((p + (⟨128⟩ : UInt256)) + ⟨128⟩).toNat = p.toNat + 256 := by
@@ -146,7 +146,7 @@ theorem oracleObserveSingleZeroX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat2
   simp only [uniswapV3Pool_block_13193_fallthrough_stack] at rdBounds
   have rdRead := uniswapV3Pool_block_13208_taken (immWords := wordsOf (immStore v))
     (by evm_ov) (by rw [hindex, ult_one (a := index) (b := UInt256.ofNat 65535) hin]; decide)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdBounds
+    rdBounds
   simp only [uniswapV3Pool_block_13208_taken_stack, hindex] at rdRead
   obtain ⟨ar, kr, Cr, rdFinish, haFinish⟩ := observationReadX (v := v) rdRead hh (by omega) (by evm_ov)
   exact oracleObserveZeroFinishX (v := v) rdFinish haFinish hh.lower hb htime htick hliq hret hov

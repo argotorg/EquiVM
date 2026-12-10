@@ -56,7 +56,7 @@ theorem tickLowerStoreExactTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State
     exact tickLowerStoreStatic hstack hp h
   · rw [if_neg hp]
     obtain ⟨k1, C1, rd1⟩ := poolManagerBlocks.poolManager_block_7038 hstack
-      (Bool.eq_true_of_not_eq_false hp) (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      (Bool.eq_true_of_not_eq_false hp) h
     have ht' : UInt256.signextend (UInt256.ofNat 2) upper = upper := (signextend24_eq_iff upper).mpr ht
     have hd' : UInt256.signextend (UInt256.ofNat 15) (EVM.wordOfInt delta) = EVM.wordOfInt delta :=
       signextend128_wordOfInt hd.1 hd.2

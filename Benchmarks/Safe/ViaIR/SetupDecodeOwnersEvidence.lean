@@ -26,7 +26,7 @@ theorem safeSetupDecodeOwnersEvidence {I g s0 σ k C aw mem rdata} {R : List UIn
   have hfail (hc : UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) (UInt256.ofNat 4))
       (UInt256.ofNat 256) = ⟨1⟩) : RDrev fork safeBytecode g s0 := by
     have h₁ := safeRuntime_block_2980_taken (by simp; omega) (by
-      rw [safeIRArgumentSizeSub hlong hsize, hc]; decide) (by jump_dest) h
+      rw [safeIRArgumentSizeSub hlong hsize, hc]; decide) h
     exact safeRuntime_block_589 (by simp; omega) h₁
   by_cases hh : 260 ≤ I.calldata.size
   swap
@@ -47,7 +47,7 @@ theorem safeSetupDecodeOwnersEvidence {I g s0 σ k C aw mem rdata} {R : List UIn
   · have h₂ := safeRuntime_block_2993_taken (by simp; omega) (by
       rw [hmax]
       change UInt256.gt (calldataWord I.calldata 4) _ ≠ _
-      rw [ugt_one (by rw [hmaxNat]; omega)]; decide) (by jump_dest) h₁
+      rw [ugt_one (by rw [hmaxNat]; omega)]; decide) h₁
     exact Or.inl (safeRuntime_block_3913 (by simp; omega) h₂)
   have h₂ := safeRuntime_block_2993_fallthrough (by simp; omega) (by
     rw [hmax]
@@ -64,7 +64,7 @@ theorem safeSetupDecodeOwnersEvidence {I g s0 σ k C aw mem rdata} {R : List UIn
       (UInt256.ofNat ((calldataWord I.calldata 4).toNat + 35))
       (UInt256.ofNat I.calldata.size) = ⟨0⟩) : RDrev fork safeBytecode g s0 := by
     have h₃ := safeRuntime_block_3010_taken (by simp; omega) (by
-      rw [hoff 35 (by omega), hc]; decide) (by jump_dest) h₂
+      rw [hoff 35 (by omega), hc]; decide) h₂
     exact safeRuntime_block_3913 (by omega) h₃
   by_cases hs : I.calldata.size < 2 ^ 255
   swap
@@ -90,7 +90,7 @@ theorem safeSetupDecodeOwnersEvidence {I g s0 σ k C aw mem rdata} {R : List UIn
       rw [hmax]
       change UInt256.gt (calldataWord I.calldata _) _ ≠ _
       rw [ho4, ugt_one (by rw [hmaxNat]; change 2 ^ 64 - 1 < n; omega)]
-      decide) (by jump_dest) h₃
+      decide) h₃
     exact Or.inl (safeRuntime_block_973 (by simp; omega) h₄)
   by_cases hin : setupOwnersStart I.calldata + 32 * n ≤ I.calldata.size
   · obtain ⟨k', C', hr⟩ := safeSetupDecodeOwnersValid h hh hs ho hw hn hin (by simp; omega)
@@ -118,7 +118,7 @@ theorem safeSetupDecodeOwnersEvidence {I g s0 σ k C aw mem rdata} {R : List UIn
     rw [hend, ugt_one (by
       rw [ulit_toNat' _ hsize, ulit_toNat' _ (by
         dsimp only [setupOwnersStart]; omega)]
-      omega)]; decide) (by jump_dest) h₄
+      omega)]; decide) h₄
   exact Or.inl (safeRuntime_block_3909 (by omega) h₅)
 
 end Benchmarks.Safe.ViaIR

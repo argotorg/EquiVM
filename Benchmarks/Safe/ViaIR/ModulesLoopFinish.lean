@@ -60,7 +60,7 @@ theorem safeModulesFinish {I g s0 σ k C aw mem rdata capacity words next}
   · have hi : 0 < words.length := hg.resolve_left hs
     have h2781 := safeRuntime_block_2710_taken (by simp; omega)
       (by rw [safeAddressMask, solcAddrMask_clean hc, u256_add_lnot_zero_eq_sub_one]
-          exact u256_sub_ne_zero_of_ne hs) (by jump_dest) h
+          exact u256_sub_ne_zero_of_ne hs) h
     simp only [safeRuntime_block_2710_taken_stack] at h2781
     have hlword := ulit_toNat' words.length (by change words.length < 2 ^ 256; omega)
     have hnword := ulit_toNat' capacity (by change capacity < 2 ^ 256; omega)
@@ -72,7 +72,7 @@ theorem safeModulesFinish {I g s0 σ k C aw mem rdata capacity words next}
     have h2795 := safeRuntime_block_2781_fallthrough (by simp; omega)
       (by rw [hsub]; exact ugt_zero (by rw [hlword, hpred]; omega)) h2781
     simp only [safeRuntime_block_2781_fallthrough_stack, hsub] at h2795
-    have h9000 := safeRuntime_block_2795 (by simp; omega) (by jump_dest) h2795
+    have h9000 := safeRuntime_block_2795 (by simp; omega) h2795
     simp only [safeRuntime_block_2795_stack, safeAddressMask] at h9000
     have hcount : memLoad ⟨128⟩ mem = UInt256.ofNat capacity :=
       memLoad_of_wordRead mem _ _ hm.count
@@ -80,10 +80,10 @@ theorem safeModulesFinish {I g s0 σ k C aw mem rdata capacity words next}
       (by rw [hnword, hpred]; omega)
     obtain ⟨_, _, _, h9010⟩ := safeRuntime_block_9000_fallthrough_packed (by simp; omega)
       (by rw [hcount, hlt]; decide) h9000
-    have h2818 := safeRuntime_block_9010 (by simp; omega) (by jump_dest) h9010
+    have h2818 := safeRuntime_block_9010 (by simp; omega) (by exact safeJumpdest rfl rfl) h9010
     simp only [safeRuntime_block_9010_stack] at h2818
     obtain ⟨aw', k', C', h2734⟩ := safeRuntime_block_2818_packed (by simp; omega)
-      (by jump_dest) h2818
+      h2818
     have hlast : (words.getLastD ⟨0⟩).toNat < EVM.addressModulus := by
       have hw := List.getLastD_mem_cons (l := words) (a := (⟨0⟩ : UInt256))
       rcases List.mem_cons.mp hw with hw | hw
@@ -101,9 +101,9 @@ theorem safeModulesFinishEmpty {I g s0 σ k C aw mem rdata capacity next}
     (hs : next ≠ ⟨1⟩) : RDrev fork safeBytecode g s0 := by
   have h2781 := safeRuntime_block_2710_taken (by simp; omega)
     (by rw [safeAddressMask, solcAddrMask_clean hc, u256_add_lnot_zero_eq_sub_one]
-        exact u256_sub_ne_zero_of_ne hs) (by jump_dest) h
+        exact u256_sub_ne_zero_of_ne hs) h
   simp only [safeRuntime_block_2710_taken_stack] at h2781
-  have h2826 := safeRuntime_block_2781_taken (by simp; omega) (by decide) (by jump_dest) h2781
+  have h2826 := safeRuntime_block_2781_taken (by simp; omega) (by decide) h2781
   exact safeRuntime_block_2826 (by simp; omega) h2826
 
 end Benchmarks.Safe.ViaIR

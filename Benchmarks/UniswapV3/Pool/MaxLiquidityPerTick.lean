@@ -40,10 +40,10 @@ theorem uniswapV3PoolMaxLiquidityPerTickX {σ σ₀ A I} {g : Sat256} (v : Unisw
     (A := A) v hcode hwv hsz hsize hsel
   have rdRoutine := uniswapV3PoolBlocks.uniswapV3Pool_block_1478
     (immWords := wordsOf (immStore v)) (by simp)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdEntry
+    rdEntry
   have rdReturn := uniswapV3PoolBlocks.uniswapV3Pool_block_8172
     (immWords := wordsOf (immStore v)) (by simp)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdRoutine
+    (by exact uniswapV3PoolJumpdest v rfl rfl) rdRoutine
   simp only [uniswapV3PoolBlocks.uniswapV3Pool_block_8172_stack,
     wordsOf_immStore_maxLiquidityPerTick, wordOfInt_ofNat_toNat_gen, u256_ofNat_toNat] at rdReturn
   exact RD.poolReturnUint128 (v := v) rdReturn (by simp)

@@ -92,7 +92,7 @@ theorem safeForwardBytesCopy {I g s0 σ k C aw mem rdata src dst len}
   have hlt : UInt256.lt ⟨0⟩ (UInt256.ofNat len) = ⟨1⟩ :=
     ult_one (by rw [ulit_toNat' len (by omega)]; change 0 < len; omega)
   have h₁ := safeRuntime_block_9735_fallthrough (by simp; omega) (by rw [hlt]; decide) h₀
-  obtain ⟨_, _, _, h₂⟩ := safeRuntime_block_9744_packed (by simp; omega) (by jump_dest) h₁
+  obtain ⟨_, _, _, h₂⟩ := safeRuntime_block_9744_packed (by simp; omega) h₁
   simp only [safeRuntime_block_9744_stack, safeRuntime_block_9744_memory,
     u256_zero_add, ulit_toNat' dst (by omega)] at h₂
   change RD fork safeBytecode I g s0 ⟨9735⟩

@@ -46,8 +46,8 @@ theorem safeSetupOwnersPrepare (p : SetupOwnersInput) (evm : EVM.State)
       by_cases hnz : p.threshold.toNat = 0
       · have hw : p.threshold = ⟨0⟩ := u256_inj hnz
         have h₃ := safeRuntime_block_3320_taken (by simp; omega)
-          (by rw [hw]; decide) (by jump_dest) h₂
-        have h₄ := safeRuntime_block_869 (by simp; omega) (by jump_dest) h₃
+          (by rw [hw]; decide) h₂
+        have h₄ := safeRuntime_block_869 (by simp; omega) h₃
         exact .inl ⟨safeRuntime_block_9547 (by simp; omega) h₄,
           safeSetupOwnersThresholdZero p evm hz hle hnz⟩
       · have hw : p.threshold ≠ ⟨0⟩ := fun h ↦ hnz (congrArg UInt256.toNat h)
@@ -60,13 +60,13 @@ theorem safeSetupOwnersPrepare (p : SetupOwnersInput) (evm : EVM.State)
         rw [hlen]
         exact ugt_one (by rw [ulit_toNat' _ hn]; omega)
       have h₂ := safeRuntime_block_3312_taken (by simp; omega)
-        (by rw [hgt]; decide) (by jump_dest) h₁
-      have h₃ := safeRuntime_block_874 (by simp; omega) (by jump_dest) h₂
+        (by rw [hgt]; decide) h₁
+      have h₃ := safeRuntime_block_874 (by simp; omega) h₂
       exact .inl ⟨safeRuntime_block_9502 (by simp; omega) h₃,
         safeSetupOwnersThresholdTooLarge p evm hz hle⟩
   · have hw : storedThreshold evm ≠ ⟨0⟩ := fun h ↦ hz (congrArg UInt256.toNat h)
     obtain ⟨aw₁, k₁, C₁, h₁⟩ := safeRuntime_block_3302_taken_packed (by simp; omega)
-      (by rw [hs]; exact hw) (by jump_dest) h
+      (by rw [hs]; exact hw) h
     exact .inl ⟨safeRuntime_block_3790
       (by simp [safeRuntime_block_3302_taken_stack]; omega) h₁,
       safeSetupOwnersAlreadyInitialized p evm hz⟩

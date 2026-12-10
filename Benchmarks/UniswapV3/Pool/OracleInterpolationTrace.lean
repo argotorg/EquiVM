@@ -50,12 +50,12 @@ theorem oracleInterpolationX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       fun h ↦ hd (congrArg UInt256.toNat h)
     have r1 := uniswapV3Pool_block_13471_taken (immWords := wordsOf (immStore v))
       (by evm_ov) (by simpa only [ha0, hb0] using hn)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     simp only [uniswapV3Pool_block_13471_taken_stack, hb0, hb32, ha0, ha32,
       eb0, eb32, ea0, ea32, memExpansionCost, Nat.sub_self, Nat.add_zero] at r1
     have r2 := uniswapV3Pool_block_13517_taken (immWords := wordsOf (immStore v))
       (by evm_ov) (by rw [u256_land_comm]; exact hn)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     have hmask : UInt256.sub (UInt256.shiftLeft (UInt256.ofNat 1) (UInt256.ofNat 160))
         (UInt256.ofNat 1) = UInt256.ofNat (2 ^ 160 - 1) := by decide
     simp only [uniswapV3Pool_block_13517_taken_stack, hmask,

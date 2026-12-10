@@ -46,7 +46,7 @@ theorem swapTickStoreX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     refine ⟨_, _, _, ?_, rr, hm1, hs0, hd0, hpre, hmono⟩
     dsimp only [memExpansionCost, M, expandedWords]; omega
   · have rr := uniswapV3Pool_block_3917 (immWords := wordsOf (immStore v)) hov
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rd
+      rd
     simp only [uniswapV3Pool_block_3917_stack, uniswapV3Pool_block_3917_memory,
       ht, hclean, hp96] at rr
     refine ⟨_, _, _, ?_, rr, hm1, hs0, hd0, hpre, hmono⟩

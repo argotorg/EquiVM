@@ -33,15 +33,15 @@ theorem midnightTakeBuyerDebtCalculate {I : ExecutionEnv} {g : Sat256} {s0 : Sta
   have hr : (takeBuyerRepayment units buyerDebt).toNat < 2^128 := lt_of_le_of_lt hb.2 hd
   have hcalldata : uInt256OfByteArray (I.calldata.readBytes (UInt256.ofNat 68).toNat 32) =
       units := hunits
-  have rd1 := midnight_block_12316 hstack (by jump_dest) rd
+  have rd1 := midnight_block_12316 hstack rd
   simp only [midnight_block_12316_stack, hcalldata,
     uint128Mask_computed] at rd1
   obtain ⟨k2, C2, hc2, rd2⟩ := midnightCheckedSub_mono
     (by simp only [List.length_cons]; omega) hb.1 (by jump_dest) rd1
-  have rd3 := midnight_block_4204 (by simp only [List.length_cons]; omega) (by jump_dest) rd2
+  have rd3 := midnight_block_4204 (by simp only [List.length_cons]; omega) rd2
   obtain ⟨k4, C4, hc4, rd4⟩ := midnightToUint128_mono
     (by simp only [List.length_cons]; omega) hr (by jump_dest) rd3
-  have rd5 := midnight_block_6795 (by simp only [List.length_cons]; omega) (by jump_dest) rd4
+  have rd5 := midnight_block_6795 (by simp only [List.length_cons]; omega) rd4
   obtain ⟨k6, C6, hc6, rd6⟩ := midnightCheckedSub128_mono
     (by simp only [List.length_cons]; omega) hd hr hb.2 (by jump_dest) rd5
   exact ⟨k6, C6, by omega, rd6⟩

@@ -57,13 +57,13 @@ theorem collectProtocolFactoryX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat25
   | true =>
       have rdSize := uniswapV3Pool_block_8903_taken (immWords := wordsOf (immStore v))
         (by evm_ov) (by decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdAfter
+        rdAfter
       simp only [uniswapV3Pool_block_8903_taken_stack] at rdSize
       by_cases hlen : 32 ≤ out.size
       · have rdOwner := uniswapV3Pool_block_8919_taken (immWords := wordsOf (immStore v))
           (by evm_ov)
           (by rw [ult_zero (by rw [UInt256.toNat_ofNat_of_lt hsize]; exact hlen)]; decide)
-          (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdSize
+          rdSize
         have hload : memLoad (UInt256.ofNat 64) (factoryOwnerOutputMem out) = ⟨128⟩ :=
           factoryOwnerOutputMem_mload64 out hsize
         simp only [uniswapV3Pool_block_8919_taken_stack, hload] at rdOwner
@@ -126,7 +126,7 @@ theorem collectProtocolOwnerX {g : Sat256} {s0 evm : EVM.State} {k C : Nat}
   · obtain ⟨_, _, rdReady⟩ := uniswapV3Pool_block_8790_taken
       (immWords := wordsOf (immStore v)) hov hperm
       (by rw [hfactory, ← hmap, isZero_eq_zero_of_ne hcode]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     simp only [uniswapV3Pool_block_8790_taken_stack, uniswapV3Pool_block_8790_taken_memory,
       hfactory, hfree, show (⟨128⟩ : UInt256).toNat = 128 from rfl, hmem, hload,
       show UInt256.sub (⟨128⟩ : UInt256) ⟨128⟩ + UInt256.ofNat 4 = ⟨4⟩ by native_decide,
@@ -203,7 +203,7 @@ theorem collectProtocolReadLockX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat2
     exact Or.inl ⟨uniswapV3Pool_block_8740 (immWords := wordsOf (immStore v)) (by evm_ov) rdFail, hlocked⟩
   · exact Or.inr ⟨hlocked, uniswapV3Pool_block_8719_taken (immWords := wordsOf (immStore v))
       (by omega) (by rw [hfield]; exact hlocked)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd⟩
+      rd⟩
 
 
 theorem factoryOwnerOutputMem_heap (out : ByteArray) (aw : UInt256)
@@ -247,7 +247,7 @@ theorem collectProtocolOwnerGuardX {σ : AccountMap} {ee : ExecutionEnv} {g : Sa
   · have rdValid := uniswapV3Pool_block_8941_taken (immWords := wordsOf (immStore v))
       hov (by rw [hmask]; change UInt256.eq (EVM.word ee.source.val) _ ≠ ⟨0⟩
               rw [howner, uInt256_eq_self]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     exact Or.inr ⟨howner, _, _, _, activeWords_expand32 ha (by decide), rdValid⟩
   · have hne : EVM.word ee.source.val ≠
         EVM.word (AccountAddress.ofNat (fromByteArrayBigEndian (out.extract 0 32))).val := by

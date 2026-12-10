@@ -19,7 +19,7 @@ theorem poolLiquidityStoreX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       RD fork (deployedRuntime v) ee g s0 ⟨16801⟩ R mem aw rdata σ' k' C' := by
   have hs' := hs.readModifyWrite ⟨4⟩ (fun word ↦ protocolFeeUpdateWord false word value)
   obtain ⟨k', C', rr⟩ := uniswapV3Pool_block_16721 (immWords := wordsOf (immStore v)) hov hperm
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   simp only [uniswapV3Pool_block_16721_stack, solcMask128] at rr
   simp only [protocolFeeUpdateWord, Bool.false_eq_true, if_false, uint128Word,
     u256_land_comm (solcSlotWord σ ee ⟨4⟩)] at hs'

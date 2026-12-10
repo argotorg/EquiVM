@@ -64,7 +64,7 @@ theorem supplyCollateralIf {I : ExecutionEnv} {g : UInt256} {s0 evm : State}
     have hguardTrue : evalExpr? config frame evm supplyNewCollateralGuard = .ok (.bool true) := by
       simpa only [decide_eq_true hyes] using hguard
     have rd1 := midnightBlocks.midnight_block_17119_taken
-      (by simp only [List.length_cons]; omega) hcond (by jump_dest) rd
+      (by simp only [List.length_cons]; omega) hcond rd
     have hb1 := transferBudgetAt (root := root + UInt256.ofNat 32) (credit := credit) rd1
       (by transfer_budget hb32)
     rcases supplyNewCollateral hs hf hcanon hi hindex (by simp only [List.length_cons]; omega)
@@ -75,7 +75,7 @@ theorem supplyCollateralIf {I : ExecutionEnv} {g : UInt256} {s0 evm : State}
     · exact Or.inr (Or.inr (Or.inl ⟨hr, ExecBlock.consStatic (ExecStmt.iteTrue hguardTrue hbody)⟩))
     · have hif : ExecStmt fork config frame evm (supplyCollateralTransition.body[8]!)
           (.ok frame' evm') := ExecStmt.iteTrue hguardTrue hbody
-      have rd3 := midnightBlocks.midnight_block_17462 (R := R) (by omega) (by jump_dest) rd2
+      have rd3 := midnightBlocks.midnight_block_17462 (R := R) (by omega) rd2
       have hb3 := transferBudgetAt (root := root + UInt256.ofNat 32) (credit := credit) rd3
         (by transfer_budget hb2)
       have hn : (root + UInt256.ofNat 32).toNat = root.toNat + 32 :=

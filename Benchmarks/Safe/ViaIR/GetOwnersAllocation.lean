@@ -84,11 +84,11 @@ theorem safeGetOwnersAllocate {I g s0 σ k C aw rdata n} {R : List UInt256}
   have hb : n ≤ 2 ^ 64 - 1 := by omega
   have hnword := ulit_toNat' n (by change n < 2 ^ 256; omega)
   have hp := safeGetOwnersFinalPointer n hb
-  have h8927 := safeRuntime_block_8950 (by simp; omega) (by jump_dest) h
+  have h8927 := safeRuntime_block_8950 (by simp; omega) h
   simp only [safeRuntime_block_8950_stack] at h8927
   obtain ⟨_, _, h8960⟩ := safeGetOwnersCountCheck h8927 (by simp; omega)
-    (by rwa [hnword]) (by jump_dest)
-  obtain ⟨_, _, _, h7128⟩ := safeRuntime_block_8960_packed (by simp; omega) (by jump_dest) h8960
+    (by rwa [hnword]) (by exact safeJumpdest rfl rfl)
+  obtain ⟨_, _, _, h7128⟩ := safeRuntime_block_8960_packed (by simp; omega) h8960
   simp only [safeRuntime_block_8960_stack] at h7128
   rw [show memLoad (UInt256.ofNat 64) solcFreePtrMem = UInt256.ofNat 128 from
     solcFreePtrMem_mload64] at h7128
@@ -102,13 +102,13 @@ theorem safeGetOwnersAllocate {I g s0 σ k C aw rdata n} {R : List UInt256}
       rw [addressArrayFreePtr, hfp]; omega), u256_lor_zero]
     rfl) h7128
   simp only [safeRuntime_block_7128_fallthrough_stack, hp] at h7157
-  obtain ⟨_, _, _, h8973⟩ := safeRuntime_block_7157_packed (by simp; omega) (by jump_dest) h7157
+  obtain ⟨_, _, _, h8973⟩ := safeRuntime_block_7157_packed (by simp; omega) (by exact safeJumpdest rfl rfl) h7157
   simp only [safeRuntime_block_7157_stack] at h8973
-  obtain ⟨_, _, _, hcount⟩ := safeRuntime_block_8973_packed (by simp; omega) (by jump_dest) h8973
+  obtain ⟨_, _, _, hcount⟩ := safeRuntime_block_8973_packed (by simp; omega) h8973
   simp only [safeRuntime_block_8973_stack, safeGetOwnersAllocationMemory] at hcount
   obtain ⟨_, _, h8990⟩ := safeGetOwnersCountCheck hcount (by simp; omega)
-    (by rwa [hnword]) (by jump_dest)
-  obtain ⟨_, _, _, h4076⟩ := safeRuntime_block_8990_packed (by simp; omega) (by jump_dest) h8990
+    (by rwa [hnword]) (by exact safeJumpdest rfl rfl)
+  obtain ⟨_, _, _, h4076⟩ := safeRuntime_block_8990_packed (by simp; omega) (by exact safeJumpdest rfl rfl) h8990
   have hcopy : safeRuntime_block_8990_memory (ee := I) (mem := getOwnersAllocatedMemory n)
       (x0 := UInt256.ofNat 32 + UInt256.shiftLeft (UInt256.ofNat n) (UInt256.ofNat 5))
       (x1 := UInt256.lnot (UInt256.ofNat 31)) (x2 := UInt256.ofNat 128) =
@@ -136,12 +136,12 @@ theorem safeGetOwnersCountFail {I g s0 σ k C aw rdata count ret} {R : List UInt
     (h : RD fork safeBytecode I g s0 ⟨8950⟩ (count :: ret :: R) solcFreePtrMem aw rdata σ k C)
     (hov : R.length + 11 ≤ 1024) (hn : ¬count.toNat ≤ 2 ^ 59 - 6) :
     RDrev fork safeBytecode g s0 := by
-  have h8927 := safeRuntime_block_8950 (by omega) (by jump_dest) h
+  have h8927 := safeRuntime_block_8950 (by omega) h
   simp only [safeRuntime_block_8950_stack] at h8927
   by_cases hb : count.toNat ≤ 2 ^ 64 - 1
-  · obtain ⟨_, _, h8960⟩ := safeGetOwnersCountCheck h8927 (by simp; omega) hb (by jump_dest)
+  · obtain ⟨_, _, h8960⟩ := safeGetOwnersCountCheck h8927 (by simp; omega) hb (by exact safeJumpdest rfl rfl)
     obtain ⟨_, _, _, h7128⟩ := safeRuntime_block_8960_packed
-      (by simp; omega) (by jump_dest) h8960
+      (by simp; omega) h8960
     simp only [safeRuntime_block_8960_stack] at h7128
     rw [show memLoad (UInt256.ofNat 64) solcFreePtrMem = UInt256.ofNat 128 from
       solcFreePtrMem_mload64] at h7128
@@ -156,10 +156,10 @@ theorem safeGetOwnersCountFail {I g s0 σ k C aw rdata count ret} {R : List UInt
       rw [ugt_one (by
         change 2 ^ 64 - 1 < (addressArrayFreePtr count.toNat).toNat
         rw [addressArrayFreePtr, hv]; omega)]
-      exact u256_lor_one_left_ne_zero _) (by jump_dest) h7128
+      exact u256_lor_one_left_ne_zero _) h7128
     exact safeRuntime_block_7161 (by simp [safeRuntime_block_7128_taken_stack]; omega) h7161
   · have h7161 := safeRuntime_block_8927_taken (by simp; omega)
-      (by rw [ugt_one (by simpa using hb)]; decide) (by jump_dest) h8927
+      (by rw [ugt_one (by simpa using hb)]; decide) h8927
     exact safeRuntime_block_7161 (by simp; omega) h7161
 
 end Benchmarks.Safe.ViaIR

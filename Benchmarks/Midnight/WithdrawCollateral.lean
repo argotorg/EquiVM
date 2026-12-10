@@ -86,7 +86,7 @@ theorem midnightWithdrawCollateralBody {σ σ₀ A I} {g : UInt256}
           rw [hp2.load (UInt256.ofNat 800) (by decide) h832 h832, hzero800]
         have hf2 : memLoad (UInt256.ofNat 64) mem2 = root := hfree2.trans hfree
         have hu2 : root.toNat ≤ mem2.size := by rw [hsize2]; exact hused
-        have rd4 := midnightBlocks.midnight_block_4460 (by simp) (by jump_dest) rd3
+        have rd4 := midnightBlocks.midnight_block_4460 (by simp) rd3
         have ha4 := memoryAccountingAt rd4 (by memory_account ha3)
         simp only [midnightBlocks.midnight_block_4460_stack] at rd4
         have rejectTouch (hr : RDrev fork midnightBytecode (Sat256.ofUInt256 g) origin)
@@ -208,7 +208,7 @@ theorem midnightWithdrawCollateralBody {σ σ₀ A I} {g : UInt256}
                 (Or.inr ⟨by rw [hn32, hn]; omega, hfund⟩)
                 (by change 4 * (((free + UInt256.ofNat 4096).toNat + 128 + 31) / 32) ≤ _
                     rw [hn32, hn]; omega) rd5
-  · have rd1 := midnightBlocks.midnight_block_4361_taken (by simp) hwv (by jump_dest) rd
+  · have rd1 := midnightBlocks.midnight_block_4361_taken (by simp) hwv rd
     have hr := midnightBlocks.midnight_block_712 (by simp) rd1
     cases hdec : config.externalABI.decodeCalldata? (withdrawCollateralTransition.params.map Param.name)
         (transitionSignature withdrawCollateralTransition).paramTypes I.calldata with

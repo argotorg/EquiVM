@@ -133,7 +133,7 @@ theorem weth9BalanceOfReachGetter {σ σ₀ A I} {g : Sat256}
   exact RD.solcOneAddressExternalMaskAndJumpMasked (routine := ⟨1553⟩) h607
     (by native_decide) (by native_decide) (by native_decide) (by native_decide)
     (by native_decide) (by native_decide) (by native_decide) (by native_decide)
-    (by native_decide) (by native_decide) (by native_decide) (by native_decide)
+    (by native_decide) (by native_decide) (by native_decide) (by jump_dest)
     (by simp only [List.length_singleton]; omega)
 
 theorem weth9BalanceOfX_ok {σ σ₀ A I} {g : Sat256}

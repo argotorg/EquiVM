@@ -34,8 +34,7 @@ theorem midnightLiquidatePosition {ee : ExecutionEnv} {g : Sat256} {s0 : State}
   · rw [if_pos hr] at rd1
     exact ⟨_, _, _, hb1, by simpa only [hr, if_pos rfl] using rd1⟩
   · rw [if_neg hr] at rd1
-    have rd2 := midnight_block_8453 (by simp only [List.length_cons]; omega)
-      (by jump_dest) rd1
+    have rd2 := midnight_block_8453 (by simp only [List.length_cons]; omega) rd1
     have hb2 := transferBudgetAt rd2 (hb1.mono (by omega))
     refine ⟨aw1, k1 + 7, C1 + 23, hb2, ?_⟩
     simpa only [midnight_block_8453_stack, if_neg hr] using rd2
@@ -73,7 +72,7 @@ theorem midnightLiquidateInputGuard {ee : ExecutionEnv} {g : Sat256} {s0 : State
         else UInt256.isZero (calldataWord ee.calldata 68)) ≠ ⟨0⟩ := by
       rw [if_neg hr, isZero_eq_zero_of_ne hs]; decide
     have rd2 := midnight_block_5248_taken (by simp only [List.length_cons]; omega)
-      hv (by jump_dest) rd1
+      hv rd1
     exact Or.inl ⟨hi, midnight_block_8432 (by
       simp only [midnight_block_5248_taken_stack, List.length_cons]; omega) rd2⟩
 

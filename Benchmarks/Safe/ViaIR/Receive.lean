@@ -48,7 +48,7 @@ theorem safeReceiveBodyCore
   obtain ⟨k, C, h14⟩ := safeReachShort (g := Sat256.ofUInt256 g)
     (σ := σ) (σ₀ := σ₀) (A := A) hcode (by omega)
   have h115 := safeRuntime_block_14_taken (by decide) (by rw [hsize]; decide)
-    (by jump_dest) h14
+    h14
   have hreceive : receiveDispatchMsg contract I.calldata = some receiveTransition := by
     simp only [receiveDispatchMsg, hsize]
     rfl

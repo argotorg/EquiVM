@@ -39,7 +39,7 @@ theorem cometQuoteDiscountMultiplications {v : CometWithExtendedAssetListImmutab
       (R := quoteFactorScale :: price :: ⟨18112⟩ :: quoteFactorScale :: x1 :: x2 ::
         UInt256.sub (UInt256.shiftLeft (UInt256.ofNat 1) (UInt256.ofNat 64)) (UInt256.ofNat 1) ::
         ptr :: R) (by simp only [List.length_cons]; omega)
-      hmul (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) h
+      hmul (by exact cometJumpdest v rfl rfl) h
     apply Classical.byCases (p := (quoteDiscountFactor v out).toNat ≤ quoteFactorScale.toNat)
     all_goals intro hsub2
     · have r4 := cometWithExtendedAssetList_block_18095_fallthrough
@@ -50,7 +50,7 @@ theorem cometQuoteDiscountMultiplications {v : CometWithExtendedAssetListImmutab
       have r5 := cometWithExtendedAssetList_block_18104
         (immWords := wordsOf (immStore v))
         (by simp only [List.length_cons]; omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r4
+        r4
       change RD fork _ _ _ _ _ (price :: UInt256.sub quoteFactorScale (quoteDiscountFactor v out) ::
         ⟨18112⟩ :: quoteFactorScale :: x1 :: x2 :: _ :: ptr :: R) _ _ _ _ _ _ at r5
       apply Classical.byCases (p := price.toNat *
@@ -62,7 +62,7 @@ theorem cometQuoteDiscountMultiplications {v : CometWithExtendedAssetListImmutab
           (x := price) (y := UInt256.sub quoteFactorScale (quoteDiscountFactor v out))
           (ret := ⟨18112⟩)
           (by simp only [List.length_cons]; omega) hmul2
-          (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r5
+          (by exact cometJumpdest v rfl rfl) r5
         exact ⟨_, _, _, r6⟩
       · right; refine ⟨show ¬ QuoteDiscountValid v out price from fun h ↦ hmul2 h.2.2.2, ?_⟩
         exact cometCheckedMul_revert (v := v) (by simp only [List.length_cons]; omega)
@@ -75,11 +75,11 @@ theorem cometQuoteDiscountMultiplications {v : CometWithExtendedAssetListImmutab
         (by simp only [List.length_cons]; omega) (by
           change UInt256.lt quoteFactorScale (quoteDiscountFactor v out) ≠ ⟨0⟩
           rw [ult_one (Nat.lt_of_not_ge hsub2)]; decide)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r3
+        r3
       have r5 := cometWithExtendedAssetList_block_18226
         (immWords := wordsOf (immStore v))
         (by simp only [cometWithExtendedAssetList_block_18095_taken_stack, List.length_cons]; omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r4
+        r4
       exact cometWithExtendedAssetList_block_7730 (immWords := wordsOf (immStore v))
         (by simp only [cometWithExtendedAssetList_block_18226_stack,
           cometWithExtendedAssetList_block_18095_taken_stack, List.length_cons]; omega) r5
@@ -110,7 +110,7 @@ theorem cometQuoteDiscount {v : CometWithExtendedAssetListImmutables}
     simp only [cometWithExtendedAssetList_block_18010_fallthrough_stack, hl, hmask] at r1
     have r2 := cometWithExtendedAssetList_block_18054 (immWords := wordsOf (immStore v))
       (by simp only [List.length_cons]; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     have hd : (UInt256.sub quoteFactorScale (calldataWord out 192)).toNat < 2^64 := by
       rw [usub_toNat hsub]
       have hk : quoteFactorScale.toNat < 2^64 := by decide
@@ -132,11 +132,11 @@ theorem cometQuoteDiscount {v : CometWithExtendedAssetListImmutables}
         rw [hl, hmask]
         change UInt256.lt quoteFactorScale (calldataWord out 192) ≠ ⟨0⟩
         rw [ult_one (Nat.lt_of_not_ge hsub)]; decide)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     have r2 := cometWithExtendedAssetList_block_18239
           (immWords := wordsOf (immStore v))
       (by simp only [cometWithExtendedAssetList_block_18010_taken_stack, List.length_cons]; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     exact cometWithExtendedAssetList_block_7730 (immWords := wordsOf (immStore v))
       (by simp only [cometWithExtendedAssetList_block_18239_stack,
         cometWithExtendedAssetList_block_18010_taken_stack, List.length_cons]; omega) r2

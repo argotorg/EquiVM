@@ -23,7 +23,7 @@ theorem morphoLiquidateBadHighReachSub (hstack : R.length + 40 ≤ 1024)
       (twoWordHashMem id (UInt256.ofNat 3) mem) aw' out σ k' C' := by
   obtain ⟨a1, k1, C1, rd1⟩ := morphoBlocks.morpho_block_3140_packed (immWords := wordsOf (immStore v))
     (by change R.length + 3 + 14 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   change RD fork _ _ _ _ _
     ([UInt256.shiftRight (solcSlotWordAt (keccakWord (UInt256.ofNat 0) (UInt256.ofNat 64)
         (twoWordHashMem id (UInt256.ofNat 3) mem) + UInt256.ofNat 1) σ ee) (UInt256.ofNat 128),
@@ -44,7 +44,7 @@ theorem morphoLiquidateBadClear (hstack : R.length + 40 ≤ 1024) (hperm : ee.pe
       (storePositionPackedAccounts σ ee id account false (UInt256.ofNat 0)) k' C' := by
   obtain ⟨a1, k1, C1, rd1⟩ := morphoBlocks.morpho_block_3169_packed (immWords := wordsOf (immStore v))
     (by change R.length + 3 + 11 ≤ 1024; omega) hperm
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   have haddr : UInt256.land (uInt256OfByteArray (ee.calldata.readBytes (UInt256.ofNat 164).toNat 32))
       (UInt256.ofNat 1461501637330902918203684832716283019655932542975) = account := by
     change UInt256.land (calldataWord ee.calldata 164) solcAddrMask = account

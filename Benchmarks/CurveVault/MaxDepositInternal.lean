@@ -84,7 +84,7 @@ theorem vaultMaxDepositRoutine {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
   · obtain ⟨_, _, rd1977⟩ := vaultBlocks.vault_block_1961_fallthrough (by omega)
       (by change UInt256.lnot (memLoad (UInt256.ofNat 288) mem1) = _
           rw [hread]; exact (u256_lnot_eq_zero_iff limit).mpr hmax) h
-    have rd2054 := vaultBlocks.vault_block_1977 (by omega) (by native_decide) rd1977
+    have rd2054 := vaultBlocks.vault_block_1977 (by omega) rd1977
     have hret := vaultBlocks.vault_block_2054 (by omega) rd2054
     change RDret fork vaultBytecode g s0 σ ((limit.toByteArray.write 0 mem 288 32).readWithPadding 288 32) at hret
     rw [toByteArray_write_read_back_of_gap _ _ _ hgap] at hret
@@ -107,9 +107,9 @@ theorem vaultMaxDepositRoutine {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
       exact Int.ofNat.inj hn
     obtain ⟨_, _, rd1986⟩ := vaultBlocks.vault_block_1961_taken (by omega)
       (by change UInt256.lnot (memLoad (UInt256.ofNat 288) mem1) ≠ _
-          rw [hread]; exact fun hz => hmax ((u256_lnot_eq_zero_iff limit).mp hz)) (by native_decide) h
-    have rd6772 := vaultBlocks.vault_block_1986 (by omega) (by native_decide) rd1986
-    rcases vaultTotalAssetsRoutine hs hstack (by native_decide) rd6772 with
+          rw [hread]; exact fun hz => hmax ((u256_lnot_eq_zero_iff limit).mp hz)) h
+    have rd6772 := vaultBlocks.vault_block_1986 (by omega) rd1986
+    rcases vaultTotalAssetsRoutine hs hstack (by exact vaultJumpdest rfl rfl) rd6772 with
       ⟨evm', σ', calleeLocals, a, b, c, aw', out, k', C', hcallee, hs', rd1997⟩ | ⟨hcallee, hrev⟩
     · let assets := UInt256.sub (a + b) c
       let scratch := vaultTotalAssetsScratch mem1 a b c

@@ -118,10 +118,10 @@ theorem vaultConvertSharesPrepare {I : ExecutionEnv} {g : Sat256} {s0 evm : Stat
     rw [hread]
     exact memLoad_write_back _ _ 416 (by decide +kernel)
       (lt_of_le_of_lt (Nat.sub_le _ _) (lt_usize 416 (by norm_num)))
-  apply vaultConversionPrepare (returnPc := UInt256.ofNat 7136) hs harg hstack (by native_decide) ?_ ?_ ?_ h
+  apply vaultConversionPrepare (returnPc := UInt256.ofNat 7136) hs harg hstack (by exact vaultJumpdest rfl rfl) ?_ ?_ ?_ h
   · intro hne rd
     have rdNext := vaultBlocks.vault_block_7108_taken (by omega)
-      (by rw [hword]; intro hnot; exact hne ((u256_lnot_eq_zero_iff _).mp hnot)) (by native_decide) rd
+      (by rw [hword]; intro hnot; exact hne ((u256_lnot_eq_zero_iff _).mp hnot)) rd
     change RD fork vaultBytecode I g s0 (UInt256.ofNat 7145) R
       ((memLoad (UInt256.ofNat 384) mem).toByteArray.write 0 mem 416 32) _ rdata σ _ _ at rdNext
     rw [hread] at rdNext
@@ -129,7 +129,7 @@ theorem vaultConvertSharesPrepare {I : ExecutionEnv} {g : Sat256} {s0 evm : Stat
   · intro hmax rd
     have rdCall := vaultBlocks.vault_block_7108_fallthrough (by omega)
       (by rw [hword]; exact (u256_lnot_eq_zero_iff _).mpr hmax) rd
-    have rdCallee := vaultBlocks.vault_block_7126 (by omega) (by native_decide) rdCall
+    have rdCallee := vaultBlocks.vault_block_7126 (by omega) rdCall
     change RD fork vaultBytecode I g s0 (UInt256.ofNat 6772)
       (UInt256.ofNat 448 :: UInt256.ofNat 7136 :: R)
       ((memLoad (UInt256.ofNat 384) mem).toByteArray.write 0 mem 416 32) _ rdata σ _ _ at rdCallee
@@ -153,10 +153,10 @@ theorem vaultConvertAssetsPrepare {I : ExecutionEnv} {g : Sat256} {s0 evm : Stat
     rw [hread]
     exact memLoad_write_back _ _ 416 (by decide +kernel)
       (lt_of_le_of_lt (Nat.sub_le _ _) (lt_usize 416 (by norm_num)))
-  apply vaultConversionPrepare (returnPc := UInt256.ofNat 7360) hs harg hstack (by native_decide) ?_ ?_ ?_ h
+  apply vaultConversionPrepare (returnPc := UInt256.ofNat 7360) hs harg hstack (by exact vaultJumpdest rfl rfl) ?_ ?_ ?_ h
   · intro hne rd
     have rdNext := vaultBlocks.vault_block_7332_taken (by omega)
-      (by rw [hword]; intro hnot; exact hne ((u256_lnot_eq_zero_iff _).mp hnot)) (by native_decide) rd
+      (by rw [hword]; intro hnot; exact hne ((u256_lnot_eq_zero_iff _).mp hnot)) rd
     change RD fork vaultBytecode I g s0 (UInt256.ofNat 7369) R
       ((memLoad (UInt256.ofNat 384) mem).toByteArray.write 0 mem 416 32) _ rdata σ _ _ at rdNext
     rw [hread] at rdNext
@@ -164,7 +164,7 @@ theorem vaultConvertAssetsPrepare {I : ExecutionEnv} {g : Sat256} {s0 evm : Stat
   · intro hmax rd
     have rdCall := vaultBlocks.vault_block_7332_fallthrough (by omega)
       (by rw [hword]; exact (u256_lnot_eq_zero_iff _).mpr hmax) rd
-    have rdCallee := vaultBlocks.vault_block_7350 (by omega) (by native_decide) rdCall
+    have rdCallee := vaultBlocks.vault_block_7350 (by omega) rdCall
     change RD fork vaultBytecode I g s0 (UInt256.ofNat 6772)
       (UInt256.ofNat 448 :: UInt256.ofNat 7360 :: R)
       ((memLoad (UInt256.ofNat 384) mem).toByteArray.write 0 mem 416 32) _ rdata σ _ _ at rdCallee

@@ -50,7 +50,7 @@ theorem oracleWriteStoreRawX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   have r1 := uniswapV3Pool_block_15020_taken (immWords := wordsOf (immStore v)) (by evm_ov)
     (by rw [hmask, ult_one (show (oracleWriteIndex a).toNat < (UInt256.ofNat 65535).toNat from hi)]
         decide)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   simp only [uniswapV3Pool_block_15020_taken_stack, hmask] at r1
   obtain ⟨ks, Cs, rs⟩ := uniswapV3Pool_block_15037 (immWords := wordsOf (immStore v))
     (by evm_ov) r1

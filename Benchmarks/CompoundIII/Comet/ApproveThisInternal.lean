@@ -34,7 +34,7 @@ theorem cometApproveThisBody {v : CometWithExtendedAssetListImmutables}
     by_cases hc : extCodeSizeWord σ (EVM.word asset.val) = ⟨0⟩
     · obtain ⟨k2, C2, r2⟩ := cometWithExtendedAssetList_block_5177_taken
         (immWords := wordsOf (immStore v)) (by decide) (by rw [hasset, hc]; decide)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+        r1
       exact ⟨none, .codeMissing (by simpa only [hs.env] using ha)
         (by simpa only [hs.accounts] using hc),
         cometRevert1410 (by change 5 ≤ 1024; decide) r2⟩
@@ -56,7 +56,7 @@ theorem cometApproveThisBody {v : CometWithExtendedAssetListImmutables}
       exact ha (by simpa only [accountAddress_roundtrip] using ht)
     have r1 := cometWithExtendedAssetList_block_5124_taken
       (immWords := wordsOf (immStore v)) (by decide) (by rw [hgov]; exact hn)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact ⟨none, .unauthorized (by simpa only [hs.env] using ha),
       cometWithExtendedAssetList_block_3682 (immWords := wordsOf (immStore v))
         (by change 7 ≤ 1024; decide) r1⟩

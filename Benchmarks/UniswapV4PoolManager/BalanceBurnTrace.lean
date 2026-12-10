@@ -21,9 +21,7 @@ theorem balanceBurnLoadTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     ∃ aw' k' C', RD fork (deployedRuntime v) I g s0 ⟨12269⟩
       (solcSlotWordAt (balanceSlot sender id) σ I :: amount :: ⟨607⟩ :: balanceSlot sender id ::
         balanceBurnStack sender id amount R) (nestedMappingMemory sender id ⟨4⟩ mem) aw' rdata σ k' C' := by
-  have hj : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 12269) = true := by
-    rw [deployedRuntime_jumps]; jump_dest
-  obtain ⟨k', C', hnext⟩ := poolManagerBlocks.poolManager_block_972 (R := R) hstack hj h
+  obtain ⟨k', C', hnext⟩ := poolManagerBlocks.poolManager_block_972 (R := R) hstack h
   let nextMem := nestedMappingMemory sender id ⟨4⟩ mem
   change RD fork (deployedRuntime v) I g s0 ⟨12269⟩
     (solcSlotWordAt (keccakWord ⟨0⟩ ⟨64⟩ nextMem) σ I :: amount :: ⟨607⟩ :: keccakWord ⟨0⟩ ⟨64⟩ nextMem ::
@@ -40,7 +38,7 @@ theorem balanceBurnReturnTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       (value :: slot :: balanceBurnStack sender id amount R) mem aw rdata σ k C) :
     RDret fork (deployedRuntime v) g s0 (sstoreAccountMap I.codeOwner σ slot value) .empty := by
   have hj : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 1005) = true := by
-    rw [deployedRuntime_jumps]; jump_dest
+    exact poolManagerJumpdest _ rfl rfl
   obtain ⟨k', C', hlog⟩ := poolManagerBlocks.poolManager_block_607
     (R := transferEventTopic :: sender :: ⟨0⟩ :: id :: R)
     (by simp only [List.length_cons]; omega) hp hj h
@@ -68,7 +66,7 @@ theorem balanceBurnTrace {I : ExecutionEnv} {g : Sat256} {s0 : State} {evm : EVM
   by_cases hfit : amount.toNat ≤ balance.toNat
   · rw [if_pos hfit]
     have hj : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 607) = true := by
-      rw [deployedRuntime_jumps]; jump_dest
+      exact poolManagerJumpdest _ rfl rfl
     obtain ⟨k'', C'', hstore⟩ := checkedSubPass v (by simp only [balanceBurnStack, List.length_cons]; omega) hfit hj hsub
     by_cases hp : I.perm = false
     · rw [if_pos hp]

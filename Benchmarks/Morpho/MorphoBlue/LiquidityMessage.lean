@@ -22,13 +22,13 @@ theorem morphoLiquidityMessage {v : MorphoImmutables} {ee : ExecutionEnv} {g : S
       (morphoLiquidityMem mem) aw' out σ k' C' := by
   obtain ⟨a0, k0, C0, rd0⟩ := morphoBlocks.morpho_block_12880_packed
     (immWords := wordsOf (immStore v)) (by omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   dsimp only [morphoBlocks.morpho_block_12880_stack] at rd0
   rw [hfree] at rd0
   have hp := uadd_word_ofNat_toNat ptr 64 (by change _ < 2 ^ 256; omega)
   obtain ⟨a1, k1, C1, rd1⟩ := morphoAlloc64 (v := v)
     (by change R.length + 2 + 5 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest)
+    (morphoJumpdest v rfl rfl)
     (by rw [ugt_zero (by rw [hp]; change _ ≤ 18446744073709551615; omega),
       ult_zero (by rw [hp]; omega)]; rfl) rd0
   obtain ⟨a2, k2, C2, rd2⟩ := morphoBlocks.morpho_block_12893_packed

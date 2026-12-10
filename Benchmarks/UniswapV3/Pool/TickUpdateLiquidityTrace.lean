@@ -40,7 +40,7 @@ theorem tickUpdateLiquidityRawX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat25
       (UInt256.ofNat 1) = UInt256.ofNat (2 ^ 128 - 1) := by native_decide
   obtain ⟨kp, Cp, rp⟩ := uniswapV3Pool_block_20795 (immWords := wordsOf (immStore v))
     (by change R.length + 1 + 19 ≤ 1024; omega)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rd
+    rd
   simp only [uniswapV3Pool_block_20795_stack, uniswapV3Pool_block_20795_memory, ht, hmask] at rp
   have hh : keccakWord ⟨0⟩ ⟨64⟩ (twoWordHashMem (EVM.wordOfInt a.tick) ⟨5⟩ mem) =
       tickClearBase a.tick := twoWordHashMem_solcMappingSlot_any _ _ _
@@ -70,7 +70,7 @@ theorem tickUpdateLiquidityRawX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat25
   rcases liquidityDeltaCanonicalX (v := v)
     (Int.ofNat (tickGrossWord σ ee a.tick).toNat) a.delta hrp
     hbefore.1 hbefore.2 hdb.1 hdb.2
-    (by rw [uniswapV3PoolPatchedValidJumps v]; native_decide)
+    (by exact uniswapV3PoolJumpdest v rfl rfl)
     (by simpa only [tickUpdateWords, List.length_cons, List.length_nil, List.length_append]
       using hov) with hb | ⟨hv, kf, Cf, rf⟩
   · exact Or.inl hb

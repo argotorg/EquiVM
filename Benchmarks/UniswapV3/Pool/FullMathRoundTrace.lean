@@ -21,9 +21,9 @@ theorem fullMathRoundX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     (fullMathRoundValid a b d ∧ ∃ k' C', C ≤ C' ∧ RD fork (deployedRuntime v) ee g s0 ret
       (fullMathRoundResult a b d :: R) mem aw rdata σ k' C') := by
   have r0 := uniswapV3Pool_block_16809 (immWords := wordsOf (immStore v)) (by evm_ov)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   rcases fullMathX (v := v) r0
-    (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest) (by evm_ov)
+    (by exact uniswapV3PoolJumpdest v rfl rfl) (by evm_ov)
     with ⟨hbad, rbad⟩ | ⟨hbase, k1, C1, hC1, r1⟩
   · exact Or.inl ⟨fun h ↦ hbad h.1, rbad⟩
   · have hd := fullMath_denominator_pos hbase
@@ -33,7 +33,7 @@ theorem fullMathRoundX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       change d.toNat = 0 at hh
       omega
     have r2 := uniswapV3Pool_block_16822_taken (immWords := wordsOf (immStore v)) (by evm_ov)
-      hdword (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+      hdword r1
     have r2' : RD fork (deployedRuntime v) ee g s0 ⟨16834⟩
         (d :: ⟨0⟩ :: fullMathResult a b d :: d :: b :: a :: ret :: R)
         mem aw rdata σ (k1 + 8) (C1 + 28) := r2
@@ -47,7 +47,7 @@ theorem fullMathRoundX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       · have hv : fullMathRoundValid a b d := ⟨hbase, fun _ ↦ hcap⟩
         have r4 := uniswapV3Pool_block_16844_taken (immWords := wordsOf (immStore v))
           (by evm_ov) (by rw [ult_one (by exact hcap)]; decide)
-          (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r3
+          r3
         have r5 := uniswapV3Pool_block_16857 (immWords := wordsOf (immStore v))
           (by evm_ov) hret r4
         refine Or.inr ⟨hv, k1 + 8 + 8 + 6 + 9, C1 + 28 + 34 + 25 + 27, by omega, ?_⟩
@@ -62,7 +62,7 @@ theorem fullMathRoundX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       have r3 := uniswapV3Pool_block_16834_taken (immWords := wordsOf (immStore v))
         (by evm_ov) (by rw [ugt_zero (a := UInt256.mulMod a b d) (b := ⟨0⟩)
           (by rw [hrem]; exact Nat.le_of_not_gt hr)]; decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r2'
+        r2'
       have r4 := uniswapV3Pool_block_13186 (immWords := wordsOf (immStore v))
         (by evm_ov) hret r3
       refine Or.inr ⟨hv, k1 + 8 + 8 + 7, C1 + 28 + 34 + 21, by omega, ?_⟩

@@ -24,7 +24,7 @@ theorem morphoLiquidateMarketSharesReachSub (hstack : R.length + 30 ≤ 1024)
       (twoWordHashMem id (UInt256.ofNat 3) mem) aw' out σ k' C' := by
   obtain ⟨a1, k1, C1, rd1⟩ := morphoBlocks.morpho_block_2249_packed (immWords := wordsOf (immStore v))
     (by change R.length + 3 + 12 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   change RD fork _ _ _ _ _
     ([UInt256.shiftRight (solcSlotWordAt (keccakWord (UInt256.ofNat 0) (UInt256.ofNat 64)
         (twoWordHashMem id (UInt256.ofNat 3) mem) + UInt256.ofNat 1) σ ee) (UInt256.ofNat 128), shares, UInt256.ofNat 2278,
@@ -42,7 +42,7 @@ theorem morphoLiquidateDebtReachCast (hstack : R.length + 30 ≤ 1024)
       (twoWordHashMem id (UInt256.ofNat 3) mem) aw' out σ k' C' := by
   obtain ⟨a1, k1, C1, rd1⟩ := morphoBlocks.morpho_block_2342_packed (immWords := wordsOf (immStore v))
     (by change R.length + 2 + 12 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   let m1 := twoWordHashMem id (UInt256.ofNat 3) mem
   let old := UInt256.land (solcSlotWordAt
     (keccakWord (UInt256.ofNat 0) (UInt256.ofNat 64) m1 + UInt256.ofNat 1) σ ee) uint128Mask

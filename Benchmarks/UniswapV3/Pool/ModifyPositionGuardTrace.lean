@@ -31,7 +31,7 @@ theorem modifyPositionNonzeroX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256
   by_cases hz : a.delta = 0
   · have rr := uniswapV3Pool_block_16428_taken (immWords := wordsOf (immStore v)) hov
       (by rw [hd, hz]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     simp only [uniswapV3Pool_block_16428_taken_stack, u256_add_comm (UInt256.ofNat 96) q] at rr
     rw [if_pos hz]
     exact ⟨_, _, _, rr, hm'⟩
@@ -109,12 +109,12 @@ theorem modifyPositionRangeX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     cases upper <;> simp only [Bool.false_eq_true, if_false, if_true] at hc hm' rd ⊢
     · have rr := uniswapV3Pool_block_16446_taken (immWords := wordsOf (immStore v)) hov
         (by rw [hc]; decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       simp only [u256_add_comm (UInt256.ofNat 32) q, u256_add_comm (UInt256.ofNat 32) p] at rr
       exact ⟨_, _, _, rr, hm'⟩
     · have rr := uniswapV3Pool_block_16513_taken (immWords := wordsOf (immStore v)) hov
         (by rw [hc]; decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       simp only [u256_add_comm (UInt256.ofNat 64) q, u256_add_comm (UInt256.ofNat 32) p] at rr
       exact ⟨_, _, _, rr, hm'⟩
 

@@ -42,7 +42,7 @@ theorem swapWriteStoreX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   simp only [uniswapV3Pool_block_4077_stack, ht, hp, hclean] at r1
   obtain ⟨k2, C2, r2⟩ := uniswapV3Pool_block_4166
     (immWords := wordsOf (immStore v)) (by change R.length + 4 + 8 ≤ 1024; omega) hperm
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) r1
+    r1
   refine ⟨_, k2, C2, ?_, hm2⟩
   simpa only [uniswapV3Pool_block_4166_stack, swapSlotFieldsWord_reorder,
     swapSlotPriceWord_evm, swapSlotTickWord_evm, slot0ObservationWord_evm, solcSlotWordAt] using r2

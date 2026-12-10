@@ -51,7 +51,7 @@ theorem cometTransferInAfter {v : CometWithExtendedAssetListImmutables}
       have htrace := TransferInAfter.balanceResult (pre := pre) ht hbalance
       obtain ⟨aw2, k2, C2, r2⟩ := hr
       have hsub := cometCheckedSub256 (v := v) (by change R.length + 1 + 5 ≤ 1024; omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r2
+        (by exact cometJumpdest v rfl rfl) r2
       by_cases hle : pre.toNat ≤ (calldataWord out 0).toNat
       · rw [if_pos hle] at htrace hsub
         obtain ⟨k3, C3, r3⟩ := hsub

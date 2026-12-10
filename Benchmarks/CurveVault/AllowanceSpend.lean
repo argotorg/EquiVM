@@ -39,7 +39,7 @@ theorem vaultAllowanceSpend (flow : VaultAllowanceSpendFlow) {I : ExecutionEnv} 
   let spender := UInt256.ofNat I.source.val
   obtain ⟨hargsSize, howner, hspender, hvalue⟩ := vaultApproveArguments_reads mem owner spender (UInt256.sub old value)
   obtain ⟨evm', σ', aw', k', C', hcallee, hs', rdNext⟩ := vaultApproveRoutine hs hargsSize howner hspender hvalue
-    hcanon (addressWord_canonical I.source) hperm (by omega) (by cases flow <;> native_decide) rdApprove
+    hcanon (addressWord_canonical I.source) hperm (by omega) (by cases flow <;> exact vaultJumpdest rfl rfl) rdApprove
   dsimp only [spender] at hcallee
   rw [addressWord_roundtrip] at hcallee
   have hargs : evalExprs? config {contract := contract, locals := locals} evm

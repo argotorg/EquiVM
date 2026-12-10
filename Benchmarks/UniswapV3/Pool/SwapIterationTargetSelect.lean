@@ -35,7 +35,7 @@ theorem swapIterationTargetSelectX {σ : AccountMap} {ee : ExecutionEnv} {g : Sa
       (by rw [he]; rfl) rd
     have r2 := uniswapV3Pool_block_3291 (immWords := wordsOf (immStore v))
       (by change R.length + 13 + 5 ≤ 1024; omega)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     have hload : memLoad (UInt256.ofNat 96 + q) mem = d.priceNext := by
       rw [u256_add_comm]
       exact SwapIterationMemory.load_priceNext hd (by change _ < 2 ^ 256; omega)
@@ -49,7 +49,7 @@ theorem swapIterationTargetSelectX {σ : AccountMap} {ee : ExecutionEnv} {g : Sa
         Bool.false_eq_true, if_false] using r2
   · have r1 := uniswapV3Pool_block_3286_taken (immWords := wordsOf (immStore v)) ho
       (by rw [he]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     have r2 := uniswapV3Pool_block_3300 (immWords := wordsOf (immStore v))
       (by change R.length + 4 + 13 ≤ 1024; omega) r1
     refine ⟨aw, k + 3 + 2, C + 14 + 4, ?_, ?_, hm, Nat.le_refl _⟩

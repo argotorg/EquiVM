@@ -66,7 +66,7 @@ theorem safeDecodeWordPair {I g s0 σ k C aw mem rdata} {head stop ret : UInt256
       (calldataWord I.calldata (head + UInt256.ofNat 32).toNat ::
         calldataWord I.calldata head.toNat :: R) mem aw rdata σ k' C' := by
   have h₁ := safeRuntime_block_12452_taken (by simp; omega) (by rw [hlen]; decide)
-    (by jump_dest) h
+    h
   have h₂ := safeRuntime_block_12469 (by simp; omega) hret h₁
   exact ⟨_, _, h₂⟩
 

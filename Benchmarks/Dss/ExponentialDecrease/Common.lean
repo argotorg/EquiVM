@@ -1,5 +1,6 @@
 import Reasoning.SolcRoutines
 import Benchmarks.Dss.ExponentialDecrease.Bytecode
+import Benchmarks.Dss.ExponentialDecrease.Spec
 import Reasoning.ABI
 import Reasoning.Stepping
 import Reasoning.Reach

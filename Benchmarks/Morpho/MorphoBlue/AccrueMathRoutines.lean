@@ -36,7 +36,7 @@ theorem morphoAccrueReachTaylor (hstack : R.length + 40 ≤ 1024)
       (twoWordHashMem id (UInt256.ofNat 3) mem) aw' rdata σ k' C' := by
   obtain ⟨aw1, k1, C1, rd1⟩ := morphoBlocks.morpho_block_13407_packed
     (immWords := wordsOf (immStore v)) (by simp only [List.append]; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   change RD fork _ _ _ _ _
     ([rate, elapsed, UInt256.ofNat 13488, UInt256.ofNat 13563,
       UInt256.land (solcSlotWordAt (keccakWord (UInt256.ofNat 0) (UInt256.ofNat 64)
@@ -92,10 +92,10 @@ theorem morphoAccrueInterestOk (hstack : R.length + 40 ≤ 1024) (ht : TaylorFit
   obtain ⟨aw1, k1, C1, rd1⟩ := morphoAccrueReachInterestMul (v := v) hstack ht h
   obtain ⟨k2, C2, rd2⟩ := morphoCheckedMulOk (v := v)
     (by simp only [accrueMathTail, List.append, List.length_append, List.length_cons, List.length_nil]; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) hm rd1
+    (morphoJumpdest v rfl rfl) hm rd1
   have rd3 := morphoBlocks.morpho_block_13563 (immWords := wordsOf (immStore v))
     (by simp only [accrueMathTail, List.append, List.length_append, List.length_cons, List.length_nil]; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd2
+    rd2
   exact ⟨aw1, _, _, rd3⟩
 
 end Routines

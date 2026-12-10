@@ -57,7 +57,7 @@ theorem cometBalanceReturn {v : CometWithExtendedAssetListImmutables}
     rw [hhash, hsign] at r1
     have r2 := cometWithExtendedAssetList_block_18328
       (immWords := wordsOf (immStore v)) (by simp only [List.length_cons]; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     obtain ⟨k3, C3, r3⟩ := cometUnsignedPresentValue (v := v)
       (by omega) hi (positivePrincipal_lt basic) hret r2
     exact ⟨_, _, _, r3⟩
@@ -70,7 +70,7 @@ theorem cometBalanceReturn {v : CometWithExtendedAssetListImmutables}
       (by rw [hclean]; change UInt256.isZero (UInt256.sgt (UInt256.signextend _ (solcSlotWordAt
             (keccakWord (UInt256.ofNat 0) (UInt256.ofNat 64) mem₁) σ ee)) _) ≠ _
           rw [hhash, hcmp]; decide)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     unfold cometWithExtendedAssetList_block_18287_taken_stack
       cometWithExtendedAssetList_block_18287_taken_memory at r1
     rw [hclean] at r1
@@ -96,10 +96,10 @@ theorem cometBalance {v : CometWithExtendedAssetListImmutables}
   dsimp only
   have r1 := cometWithExtendedAssetList_block_18252
     (immWords := wordsOf (immStore v)) (by simp only [List.length_cons]; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   have hidx := cometAccountIndices (v := v)
     (by simpa only [List.length_cons] using hstack)
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r1
+    (by exact cometJumpdest v rfl rfl) r1
   dsimp only at hidx
   split at hidx
   · rename_i hv

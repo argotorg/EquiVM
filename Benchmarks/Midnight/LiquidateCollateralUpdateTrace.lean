@@ -34,7 +34,7 @@ theorem midnightLiquidateCollateralUpdate {I : ExecutionEnv} {g : Sat256} {s0 : 
   dsimp only
   let old := collateralWord (fun slot ↦ solcSlotWordAt slot σ I) id borrower index
   have hold : old.toNat < 2^128 := low128_lt _
-  have rd1 := midnightBlocks.midnight_block_6744 (R := R) (by omega) (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_6744 (R := R) (by omega) rd
   have hi' : uInt256OfByteArray (I.calldata.readBytes 36 32) = index := hi
   simp only [midnightBlocks.midnight_block_6744_stack,
     show (UInt256.ofNat 36).toNat = 36 from rfl, hi', uint128Mask_computed] at rd1
@@ -56,13 +56,13 @@ theorem midnightLiquidateCollateralUpdate {I : ExecutionEnv} {g : Sat256} {s0 : 
     · obtain ⟨k4, C4, hc4, rd4⟩ := midnightToUint128_mono
         (by simp only [List.length_cons]; omega) h128 (by jump_dest) rd3
       have rd5 := midnightBlocks.midnight_block_6795
-        (by simp only [List.length_cons]; omega) (by jump_dest) rd4
+        (by simp only [List.length_cons]; omega) rd4
       simp only [midnightBlocks.midnight_block_6795_stack] at rd5
       by_cases hle : seized.toNat ≤ old.toNat
       · obtain ⟨k6, C6, hc6, rd6⟩ := midnightCheckedSub128_mono
           (by simp only [List.length_cons]; omega) hold h128 hle (by jump_dest) rd5
         have rd7 := midnightBlocks.midnight_block_6801
-          (by omega) (by jump_dest) rd6
+          (by omega) rd6
         simp only [midnightBlocks.midnight_block_6801_stack,
           show (UInt256.ofNat 36).toNat = 36 from rfl, hi'] at rd7
         obtain ⟨k8, C8, hc8, rd8⟩ := midnightUint128ArrayLocation_mono

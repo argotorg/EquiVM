@@ -35,31 +35,31 @@ theorem cometAbsorbPointsSpend {v : CometWithExtendedAssetListImmutables}
   let cost := absorbPointsCost gasUsed fee
   have r1 := cometWithExtendedAssetList_block_16812
     (immWords := wordsOf (immStore v)) (by change R.length + 8 + 3 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   by_cases hmul : gasUsed.toNat * fee.toNat < UInt256.size
   · obtain ⟨k2, C2, r2⟩ := cometCheckedMul (v := v)
       (by change R.length + 7 + 5 ≤ 1024; omega) hmul
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r1
+      (by exact cometJumpdest v rfl rfl) r1
     have r3 := cometWithExtendedAssetList_block_13846
       (immWords := wordsOf (immStore v)) (by change R.length + 8 + 1 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r2
+      r2
     obtain ⟨hcost, k4, C4, r4⟩ | ⟨hcost, hr⟩ := cometSafe128 (v := v)
       (by change R.length + 6 + 6 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r3
+      (by exact cometJumpdest v rfl rfl) r3
     · have r5 := cometWithExtendedAssetList_block_16819
         (immWords := wordsOf (immStore v)) (by change R.length + 2 + 10 ≤ 1024; omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r4
+        r4
       simp only [cometWithExtendedAssetList_block_16819_stack, hm.spend] at r5
       have r6 := cometWithExtendedAssetList_block_2451
         (immWords := wordsOf (immStore v)) (by change R.length + 9 + 5 ≤ 1024; omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r5
+        (by exact cometJumpdest v rfl rfl) r5
       simp only [cometWithExtendedAssetList_block_2451_stack, mask128Clean _ hp] at r6
       have r7 := cometWithExtendedAssetList_block_13899
         (immWords := wordsOf (immStore v)) (by change R.length + 10 + 1 ≤ 1024; omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r6
+        r6
       obtain ⟨hsum, k8, C8, r8⟩ | ⟨hsum, hr⟩ := cometCheckedAdd128 (v := v)
         (by change R.length + 7 + 6 ≤ 1024; omega) hp hcost
-        (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r7
+        (by exact cometJumpdest v rfl rfl) r7
       · rw [if_pos (show AbsorbPointsSpendValid p gasUsed fee from ⟨hmul, hcost, hsum⟩)]
         have hs : (p.spend + cost).toNat < 2^128 := by
           change (UInt256.add p.spend cost).toNat < 2^128
@@ -67,7 +67,7 @@ theorem cometAbsorbPointsSpend {v : CometWithExtendedAssetListImmutables}
           exact hsum
         have r9 := cometWithExtendedAssetList_block_16837
           (immWords := wordsOf (immStore v)) (by change R.length + 5 + 6 ≤ 1024; omega)
-          (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r8
+          (by exact cometJumpdest v rfl rfl) r8
         have hmask := mask128Clean (p.spend + cost) hs
         simp only [cometWithExtendedAssetList_block_16837_memory] at r9
         change RD fork _ _ _ _ _ _

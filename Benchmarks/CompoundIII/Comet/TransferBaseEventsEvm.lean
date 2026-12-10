@@ -31,16 +31,16 @@ theorem cometTransferBaseMint {v : CometWithExtendedAssetListImmutables}
   · have r1 := cometWithExtendedAssetList_block_14977_taken
       (immWords := wordsOf (immStore v)) (by change R.length + 2 + 4 ≤ 1024; omega)
       (by rw [u256_land_comm, mask104Clean supplied hS]; exact hz)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     obtain ⟨_, _, r2⟩ := cometWithExtendedAssetList_block_14989
       (immWords := wordsOf (immStore v)) (by change R.length + 2 + 8 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     obtain ⟨_, _, r3⟩ := cometPresentSupplyFromPacked (v := v)
       (by change R.length + 5 + 8 ≤ 1024; omega) hS
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r2
+      (by exact cometJumpdest v rfl rfl) r2
     have r4 := cometWithExtendedAssetList_block_15023
       (immWords := wordsOf (immStore v)) (by change R.length + 1 + 8 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r3
+      (by exact cometJumpdest v rfl rfl) r3
     have r5 := cometWithExtendedAssetList_block_12737
       (immWords := wordsOf (immStore v)) (by omega) hp hret r4
     exact ⟨_, _, _, _, r5⟩
@@ -62,19 +62,19 @@ theorem cometTransferBaseEvents {v : CometWithExtendedAssetListImmutables}
   · have r1 := cometWithExtendedAssetList_block_14959_taken
       (immWords := wordsOf (immStore v)) (by change R.length + 3 + 5 ≤ 1024; omega)
       (by rw [mask104Clean withdrawn hW]; exact hz)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     obtain ⟨_, _, r2⟩ := cometWithExtendedAssetList_block_15051
       (immWords := wordsOf (immStore v)) (by change R.length + 4 + 9 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     obtain ⟨_, _, r3⟩ := cometPresentSupplyFromPacked (v := v)
       (by change R.length + 8 + 8 ≤ 1024; omega) hW
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r2
+      (by exact cometJumpdest v rfl rfl) r2
     have r4 := cometWithExtendedAssetList_block_15085
       (immWords := wordsOf (immStore v)) (by change R.length + 5 + 7 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r3
+      (by exact cometJumpdest v rfl rfl) r3
     have r5 := cometWithExtendedAssetList_block_15113
       (immWords := wordsOf (immStore v)) (by change R.length + 4 + 6 ≤ 1024; omega) hp
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r4
+      r4
     exact cometTransferBaseMint (by omega) hS hp hret r5
 
 end Benchmarks.CompoundIII.Comet

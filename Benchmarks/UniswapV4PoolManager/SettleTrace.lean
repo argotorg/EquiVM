@@ -45,7 +45,7 @@ theorem settleFunctionTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State} {f 
     have rdValue := poolManagerBlocks.poolManager_block_13357_taken (by change R.length+1+5 ≤ 1024; omega)
       (by change UInt256.land (codeOwnerTransientWord I evm.accountMap currencySlot) solcAddrMask ≠ ⟨0⟩
           rw [← transientWord_accountMap hI]; exact hnword)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     change RD fork _ _ _ _ ⟨13442⟩
       (accountWord recipient :: ⟨1954⟩ :: codeOwnerTransientWord I evm.accountMap currencySlot :: ⟨32⟩ :: R)
       _ _ _ _ _ _ at rdValue
@@ -53,7 +53,7 @@ theorem settleFunctionTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State} {f 
     by_cases hv : I.weiValue = ⟨0⟩
     · have rdReserves := poolManagerBlocks.poolManager_block_13442_fallthrough (by simp; omega) hv rdValue
       have rdBalance := poolManagerBlocks.poolManager_block_13448 (by change R.length+1+9 ≤ 1024; omega)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rdReserves
+        rdReserves
       change RD fork _ _ _ _ ⟨14994⟩
         (transientWord evm currencySlot :: ⟨13497⟩ :: codeOwnerTransientWord I evm.accountMap reservesSlot ::
          ⟨13502⟩ :: accountWord recipient :: ⟨12705⟩ :: ⟨1954⟩ :: transientWord evm currencySlot :: ⟨32⟩ :: R)
@@ -61,7 +61,7 @@ theorem settleFunctionTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State} {f 
       rw [← transientWord_accountMap hI] at rdBalance
       obtain ⟨evm', z, out, hcall, hI', _, ho, ht⟩ := currencyBalanceWordTrace v
         (by change R.length+7+10 ≤ 1024; omega) hc hI hσ0 hz hptr hfit hgap hfree
-        (by rw [deployedRuntime_jumps]; jump_dest) rdBalance
+        (by exact poolManagerJumpdest _ rfl rfl) rdBalance
       refine ⟨settleTokenResult f evm evm' recipient z out,
         settleTokenBody hf hr hz (by rw [hI]; exact hv) (lt_trans ho (by decide)) hcall, ?_⟩
       rw [settleTokenResult, hI']
@@ -70,17 +70,17 @@ theorem settleFunctionTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State} {f 
         exact hrev
       · rw [if_pos ⟨hztrue, hout⟩]
         have rdSubtract := poolManagerBlocks.poolManager_block_13497 (by simp; omega)
-          (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rdSub
+          rdSub
         by_cases hsub : (transientWord evm reservesSlot).toNat ≤ (returnedBalanceWord out).toNat
         · rw [if_pos hsub]
           obtain ⟨k2, C2, rdReset⟩ := checkedSubPass v (by change R.length+5+4 ≤ 1024; omega) hsub
-            (by rw [deployedRuntime_jumps]; jump_dest) rdSubtract
+            (by exact poolManagerJumpdest _ rfl rfl) rdSubtract
           by_cases hp : I.perm = false
           · rw [if_pos hp]
             exact settleResetStaticTrace (by change R.length+1+7 ≤ 1024; omega) hp rdReset
           · rw [if_neg hp]
             have rdPaid := poolManagerBlocks.poolManager_block_13502 (by change R.length+1+7 ≤ 1024; omega)
-              (Bool.eq_true_of_not_eq_false hp) (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rdReset
+              (Bool.eq_true_of_not_eq_false hp) rdReset
             have hpostI : (resetCurrencyPost evm').executionEnv = I :=
               (transientStore_executionEnv _ _ _ _).trans hI'
             have hpostMap : (resetCurrencyPost evm').accountMap = tstoreAccountMap I.codeOwner evm'.accountMap currencySlot ⟨0⟩ := by
@@ -94,7 +94,7 @@ theorem settleFunctionTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State} {f 
         · rw [if_neg hsub]
           exact checkedSubReverts v (by change R.length+5+4 ≤ 1024; omega) (Nat.lt_of_not_ge hsub) rdSubtract
     · have rdRevert := poolManagerBlocks.poolManager_block_13442_taken (by simp; omega) hv
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rdValue
+        rdValue
       exact ⟨.reverted, settleValueReverts hf hz (by rw [hI]; exact hv),
         poolManagerBlocks.poolManager_block_13543 (by simp; omega) rdRevert⟩
 

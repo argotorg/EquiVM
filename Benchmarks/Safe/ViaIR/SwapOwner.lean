@@ -38,7 +38,7 @@ theorem safeSwapownerBodyCore
         · by_cases hc1 : (calldataWord I.calldata 36).toNat < EVM.addressModulus
           · by_cases hc2 : (calldataWord I.calldata 68).toNat < EVM.addressModulus
             · obtain ⟨_, _, h1227⟩ := safeDecodeAddressTriple h1203 (by simp) hc0 hc1 hc2
-              have h9325 := safeRuntime_block_1227 (by simp) (by jump_dest) h1227
+              have h9325 := safeRuntime_block_1227 (by simp) h1227
               have hdec : config.externalABI.decodeCalldata?
                   (swapownerTransition.params.map Param.name)
                   (transitionSignature swapownerTransition).paramTypes I.calldata =
@@ -48,8 +48,8 @@ theorem safeSwapownerBodyCore
                   (decodeAddressTriple (x := "prevOwner") (y := "oldOwner") (z := "newOwner")
                     hlen hbig)
               by_cases hauth : I.source = I.codeOwner
-              · obtain ⟨_, _, h1236⟩ := safeAuthorizedTrace h9325 (by simp) hauth (by jump_dest)
-                have h9379 := safeRuntime_block_1236 (by simp) (by jump_dest) h1236
+              · obtain ⟨_, _, h1236⟩ := safeAuthorizedTrace h9325 (by simp) hauth (by exact safeJumpdest rfl rfl)
+                have h9379 := safeRuntime_block_1236 (by simp) h1236
                 let evm := initState σ σ₀ (.ofUInt256 g) A I
                 let prev := calldataWord I.calldata 4
                 let old := calldataWord I.calldata 36
@@ -60,13 +60,13 @@ theorem safeSwapownerBodyCore
                 · by_cases he : ownerLinkAt σ I new = ⟨0⟩
                   · have he' : ownerLink evm new = ⟨0⟩ := by rw [ownerLink_eq_at]; exact he
                     obtain ⟨mem₁, aw₁, k₁, C₁, hm₁, h64₁, h1245⟩ := safeCanAddOwnerTrace h9379
-                      (by simp) hc2 solcFreePtrMem_size solcFreePtrMem_read64 hvn he (by jump_dest)
-                    have h10772 := safeRuntime_block_1245 (by simp) (by jump_dest) h1245
+                      (by simp) hc2 solcFreePtrMem_size solcFreePtrMem_read64 hvn he (by exact safeJumpdest rfl rfl)
+                    have h10772 := safeRuntime_block_1245 (by simp) h1245
                     by_cases hvo : validOwner σ I old
                     · by_cases hl : ownerLinkAt σ I prev = old
                       · have hl' : ownerLink evm prev = old := by rw [ownerLink_eq_at]; exact hl
                         obtain ⟨mem₂, aw₂, k₂, C₂, hm₂, _, h1255⟩ := safeCanRemoveOwnerTrace h10772
-                          (by simp) hc0 hc1 hm₁ h64₁ hvo hl (by jump_dest)
+                          (by simp) hc0 hc1 hm₁ h64₁ hvo hl (by exact safeJumpdest rfl rfl)
                         cases hperm : I.perm with
                         | false =>
                             have hstatic := safeSwapOwnerTraceStatic h1255 (by simp) hperm
@@ -132,7 +132,7 @@ theorem safeSwapownerBodyCore
             change UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩)
               (UInt256.ofNat (32 * 3)) ≠ ⟨0⟩
             rw [solcCalldataStaticLenCheckShort (words := 3) hlong (by omega) hsize (by decide)]
-            decide) (by jump_dest) h1191
+            decide) h1191
         have hrev := safeRuntime_block_589 (by simp) h589
         exact reEquivSelectorDecodingFailed (cfg := config) hcode hdispatch
           (decodeAddressTripleShort hlong (by omega)) hrev
@@ -142,11 +142,11 @@ theorem safeSwapownerBodyCore
           change UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩)
             (UInt256.ofNat (32 * 3)) ≠ ⟨0⟩
           rw [solcCalldataStaticLenCheckHuge (words := 3) (by omega) hsize (by decide)]
-          decide) (by jump_dest) h1191
+          decide) h1191
       have hrev := safeRuntime_block_589 (by simp) h589
       exact reEquivSelectorDecodingFailed (cfg := config) hcode hdispatch
         (decodeAddressTripleHuge (by omega)) hrev
-  · have h589 := safeRuntime_block_1184_taken (by simp) hvalue (by jump_dest) h1184
+  · have h589 := safeRuntime_block_1184_taken (by simp) hvalue h1184
     have hrev := safeRuntime_block_589 (by simp) h589
     exact reEquivSelectorRevert hcode hdispatch hrev fun _ ↦ bodyReverts_nonPayable hvalue
 

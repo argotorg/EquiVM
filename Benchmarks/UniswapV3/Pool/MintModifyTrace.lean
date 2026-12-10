@@ -62,7 +62,7 @@ theorem mintModifyX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       (storeSlot0Unlocked evm false) mintModifyExprs "__c1" rfl
       (evalMintModifyExprs v a _) hs0 r1 (mintModifyArgs_fits a ha hv) hm1 hparams
       (by have h := hm.lower; omega) (by rw [hp]) (by rw [hp]; omega) hperm
-      (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest)
+      (by exact uniswapV3PoolJumpdest v rfl rfl)
       (by change R.length + 10 + 50 ≤ 1024; omega) with
     ⟨hcall, rr⟩ | ⟨hcall, rr⟩ |
     ⟨evm', a0, a1, mem', free, aw', σ', k', C', hcall, ha0, ha1, hs', rr, hm', hfree, hmem⟩

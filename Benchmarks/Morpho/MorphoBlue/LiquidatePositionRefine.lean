@@ -55,7 +55,7 @@ theorem morphoLiquidatePositionRefine {v : MorphoImmutables} {ee : ExecutionEnv}
       evm (liquidateTransition.body.drop 19) { contract := contract, locals := l1, immutables := imms }
       evm (liquidateTransition.body.drop 20) := StateBlock.start.step he1
   obtain ⟨a2, k2, C2, rd2⟩ := morphoToUint128Ok (v := v) (by change R.length + 8 + 16 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) (hm.alloc64Guard (by decide)) hc rd1
+    (morphoJumpdest v rfl rfl) (hm.alloc64Guard (by decide)) hc rd1
   obtain ⟨a3, k3, C3, rd3⟩ := morphoLiquidatePositionReachSub (v := v) (by omega) ha haccount rd2
   have hb : (positionFieldWord σ ee p.id account 1).toNat < 2 ^ 128 := by
     change (halfWord false _).toNat < 2 ^ 128
@@ -81,7 +81,7 @@ theorem morphoLiquidatePositionRefine {v : MorphoImmutables} {ee : ExecutionEnv}
           rw [usub_toNat hf']; omega)
         ha hl1.position (hl1.evalId imms evm) (hl1.evalBorrower imms evm))
   obtain ⟨k4, C4, rd4⟩ := morphoCheckedSub128Ok (v := v) (by change R.length + 11 + 6 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) hb hc hf rd3
+    (morphoJumpdest v rfl rfl) hb hc hf rd3
   by_cases hperm : ee.perm = true
   swap
   · exact .static (ab1.static (execStmt_assign_static hass (by rw [hs.env]; exact Bool.eq_false_iff.mpr hperm)))

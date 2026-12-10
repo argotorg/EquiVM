@@ -27,17 +27,17 @@ theorem nextPriceOutputCoreTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
   | false =>
     simp only [nextPriceCalcFits, nextPriceCalcWord, Bool.not_false, Bool.false_eq_true, if_false, if_true] at h ⊢
     have rd1 := poolManagerBlocks.poolManager_block_20742_taken (by change R.length+17 ≤ 1024; omega)
-      (by decide) (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      (by decide) h
     have rd2 := poolManagerBlocks.poolManager_block_20975 (by change R.length+22 ≤ 1024; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     have hr := nextAmount0SubTrace (price := price) (liquidity := liquidity) (amount := amount) v
       (by change R.length+33 ≤ 1024; exact hstack) hp hl
-      (by rw [deployedRuntime_jumps]; jump_dest) rd2
+      (by exact poolManagerJumpdest _ rfl rfl) rd2
     by_cases hf : nextAmount0Fits price liquidity amount false
     · rw [if_pos hf] at hr ⊢
       obtain ⟨k3, C3, hC3, rd3⟩ := hr
       have rd4 := poolManagerBlocks.poolManager_block_21012 (by change R.length+19 ≤ 1024; omega)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd3
+        rd3
       exact ⟨_, _, by omega, rd4⟩
     · rw [if_neg hf] at hr ⊢
       exact hr

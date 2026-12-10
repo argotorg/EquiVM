@@ -71,7 +71,7 @@ theorem dogReachCageBody {v : DogImmutables} {code : ByteArray}
       RD.selectorSplitTakenAuto h32 (dogRootSplitWellFormed hpatch) hroot
         (by
           rw [hrootTgt]
-          exact dogPatchedDJumpPrefix1405 ⟨162⟩ hpatch (by native_decide))
+          exact dogPatchedDJumpPrefix1405 ⟨162⟩ hpatch (by jump_dest))
         (by simp)
   have h163 : RD fork code I g (initState σ σ₀ g A I) ⟨163⟩
       [solcSelectorWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
@@ -147,7 +147,7 @@ theorem dogReachCageBody {v : DogImmutables} {code : ByteArray}
           rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]
           native_decide)
         hcage
-        (dogPatchedDJumpPrefix1405 ⟨432⟩ hpatch (by native_decide))
+        (dogPatchedDJumpPrefix1405 ⟨432⟩ hpatch (by jump_dest))
         (by simp)
   exact ⟨_, _, h432⟩
 
@@ -286,7 +286,7 @@ theorem dogCageBodyCoreOk {v : DogImmutables} {code : ByteArray}
         | apply And.intro
         | rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]
           native_decide)
-    (dogPatchedJumpDest hpatch (by native_decide))
+    (dogPatchedJumpDest hpatch (by jump_dest))
   have hauthSolc :
       solcSlotWord σ I (solcMappingSlot ⟨0⟩ (solcSourceWord I)) = ⟨1⟩ := by
     simpa [callerSlot, dogCallerWardsSlot, solcSlotWordAt] using hauthEvm
@@ -300,7 +300,7 @@ theorem dogCageBodyCoreOk {v : DogImmutables} {code : ByteArray}
         | apply And.intro
         | rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
           native_decide)
-    hauthSolc (dogPatchedJumpDest hpatch (by native_decide)) (by simp)
+    hauthSolc (dogPatchedJumpDest hpatch (by jump_dest)) (by simp)
   have hmemAuth :
       (twoWordHashMem (solcSourceWord I) ⟨0⟩ solcFreePtrMem).size = 96 :=
     twoWordHashMem_size_96 (solcSourceWord I) ⟨0⟩ solcFreePtrMem_size
@@ -318,7 +318,7 @@ theorem dogCageBodyCoreOk {v : DogImmutables} {code : ByteArray}
         | apply And.intro
         | rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
           native_decide)
-    (dogPatchedDJumpPrefix1405 ⟨313⟩ hpatch (by native_decide))
+    (dogPatchedDJumpPrefix1405 ⟨313⟩ hpatch (by jump_dest))
     hmemAuth hread64 (by simp) with
       ⟨hperm, _, _, hretPc⟩ | ⟨hperm, hstatic⟩
   swap
@@ -389,7 +389,7 @@ theorem dogCageBodyCoreAuthRevert {v : DogImmutables} {code : ByteArray}
         | apply And.intro
         | rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]
           native_decide)
-    (dogPatchedJumpDest hpatch (by native_decide))
+    (dogPatchedJumpDest hpatch (by jump_dest))
   have hauthSolc :
       solcSlotWord σ I (solcMappingSlot ⟨0⟩ (solcSourceWord I)) ≠ ⟨1⟩ := by
     simpa [callerSlot, dogCallerWardsSlot, solcSlotWordAt] using hauthEvm

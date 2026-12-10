@@ -41,12 +41,12 @@ theorem cometAssetPublicReturn {v : CometWithExtendedAssetListImmutables}
     RDret fork (deployedRuntime v) g s0 σ (wordBytes (assetWords out)) := by
   have r1 := cometWithExtendedAssetList_block_3164
     (immWords := wordsOf (immStore v)) (by decide)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   have hf : memLoad (UInt256.ofNat 64) mem = free := hm.freeWord
   simp only [cometWithExtendedAssetList_block_3164_stack, hf] at r1
   obtain ⟨aw2, k2, C2, r2⟩ := cometAssetEncoder (v := v)
     (by change 15 ≤ 1024; decide) hm.lower hm.present hm.separate hm.bounded hv
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) hm.words r1
+    (by exact cometJumpdest v rfl rfl) hm.words r1
   have r3 := cometWithExtendedAssetList_block_2570
     (immWords := wordsOf (immStore v)) (by change 3 ≤ 1024; decide) r2
   rw [word_add_sub_left] at r3

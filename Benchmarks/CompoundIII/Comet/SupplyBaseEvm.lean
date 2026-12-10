@@ -56,10 +56,10 @@ theorem cometSupplyBaseAfterAccrue {v : CometWithExtendedAssetListImmutables}
         · simpa only [hs.env] using he
       have r4 := cometWithExtendedAssetList_block_12598
         (immWords := wordsOf (immStore v)) (by change R.length + 1 + 9 ≤ 1024; omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r3
+        r3
       have hu := cometUpdateBasePrincipal (v := v) dst
         (by change R.length + 5 + 25 ≤ 1024; omega) hm hlo hs'
-        (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r4
+        (by exact cometJumpdest v rfl rfl) r4
       cases he : updateBaseOutcome v evm' dst (withdrawBaseBasic evm dst)
           (supplyBaseNext evm dst amount) with
       | reverted => rw [he] at hu; exact ⟨.reverted, .updateReverted hf ht he, hu⟩
@@ -85,9 +85,9 @@ theorem cometSupplyBaseAfterTransfer {v : CometWithExtendedAssetListImmutables}
       internalDynamicRun fork (deployedRuntime v) ee g s0 ret R result := by
   have r1 := cometWithExtendedAssetList_block_12465
     (immWords := wordsOf (immStore v)) (by change R.length + 5 + 2 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   have hr := cometAccrueInternal (v := v) (by change R.length + 5 + 37 ≤ 1024; omega) hs
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r1
+    (by exact cometJumpdest v rfl rfl) r1
   cases ha : accrueOutcome v evm with
   | reverted => rw [ha] at hr; exact ⟨.reverted, .reverted ha, hr⟩
   | staticViolation => rw [ha] at hr; exact ⟨.staticViolation, .staticViolation ha, hr⟩
@@ -111,11 +111,11 @@ theorem cometSupplyBase {v : CometWithExtendedAssetListImmutables}
       internalDynamicRun fork (deployedRuntime v) ee g s0 ret R result := by
   have r1 := cometWithExtendedAssetList_block_12418
     (immWords := wordsOf (immStore v)) (by change R.length + 1 + 8 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   simp only [cometWithExtendedAssetList_block_12418_stack, wordsOf_immStore_baseToken] at r1
   obtain ⟨result, ht, hr⟩ := cometTransferInInternal (v := v)
     (by change R.length + 4 + 16 ≤ 1024; omega) hfree hlo (by omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) hs r1
+    (by exact cometJumpdest v rfl rfl) hs r1
   cases result with
   | none => exact ⟨.reverted, .transferFailed ht, hr⟩
   | some result =>

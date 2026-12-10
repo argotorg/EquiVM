@@ -92,7 +92,7 @@ theorem safeContractSignaturePrepare (words : List UInt256)
     hf hm hp hn
   have hbufree := contractSignatureBufferMemory_free mem ptr len hash words hn hp
   change memLoad (UInt256.ofNat 64) _ = _ at hfree hbufree
-  have h₂ := safeRuntime_block_8706 (by simp; omega) (by jump_dest) h₁
+  have h₂ := safeRuntime_block_8706 (by simp; omega) h₁
   dsimp only [safeRuntime_block_8706_memory] at hpatch
   simp only [safeRuntime_block_8706_stack, safeRuntime_block_8706_memory] at h₂
   rw [hpatch] at h₂
@@ -105,7 +105,7 @@ theorem safeContractSignaturePrepare (words : List UInt256)
     (contractSignatureBufferMemory_end _ _ _ _ _ hn)
     (by dsimp [contractSignatureCallEnd]; rw [hlen]; omega)
     (by dsimp [contractSignatureCallEnd]; rw [hlen, hn] at *; omega)
-    (by simp; omega) (by jump_dest)
+    (by simp; omega) (by exact safeJumpdest rfl rfl)
   have he : contractSignatureCallEnd ptr len + 32 * (3 + (len + 31) / 32) + 4 =
       contractSignatureCallEnd ptr len + contractSignatureCallLength len := by rw [hlen]; omega
   rw [he] at h₃

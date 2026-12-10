@@ -45,7 +45,7 @@ theorem morphoAccruePrepareCall {v : MorphoImmutables} {ee : ExecutionEnv} {g : 
     (by rw [hms]; omega) (Or.inl hsep)
   obtain ⟨aw1, k1, C1, rd1⟩ := morphoBlocks.morpho_block_13321_packed
     (immWords := wordsOf (immStore v)) (by simp only [List.append]; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   change RD fork _ _ _ _ _
     ([memLoad (UInt256.ofNat 64) hm + UInt256.ofNat 4, ptr,
       keccakWord (UInt256.ofNat 0) (UInt256.ofNat 64) hm, UInt256.ofNat 13389,
@@ -60,7 +60,7 @@ theorem morphoAccruePrepareCall {v : MorphoImmutables} {ee : ExecutionEnv} {g : 
   obtain ⟨aw2, k2, C2, rd2⟩ := morphoBorrowRateArguments (v := v) p hc hcr hpf
     (by rw [h4]; omega) (by rw [hcs]; omega) (by rw [h4]; omega)
     (by rw [h4, hcs]; omega) (by simp only [List.append, List.length_cons]; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) rd1
+    (morphoJumpdest v rfl rfl) rd1
   obtain ⟨aw3, k3, C3, rd3⟩ := morphoBlocks.morpho_block_13389_packed
     (immWords := wordsOf (immStore v)) (by simp only [List.append, List.length_cons]; omega) rd2
   have hlen : UInt256.sub ((fp + UInt256.ofNat 4) + UInt256.ofNat 352) fp = UInt256.ofNat 356 := by

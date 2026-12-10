@@ -50,7 +50,7 @@ theorem cometBorrowNegativePrincipal {v : CometWithExtendedAssetListImmutables}
   rw [hhash] at r1
   have r2 := cometWithExtendedAssetList_block_18398
     (immWords := wordsOf (immStore v)) (by simp only [List.length_cons]; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+    r1
   exact ⟨_, _, _, r2⟩
 
 theorem cometBorrowBalanceReturn {v : CometWithExtendedAssetListImmutables}
@@ -80,10 +80,10 @@ theorem cometBorrowBalanceReturn {v : CometWithExtendedAssetListImmutables}
     rw [if_pos hp]
     obtain ⟨k3, C3, r3⟩ := cometNegate104 (v := v)
       (by simp only [List.length_cons]; omega) (le_of_lt hp) hmin
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r2
+      (by exact cometJumpdest v rfl rfl) r2
     have r4 := cometWithExtendedAssetList_block_18413
       (immWords := wordsOf (immStore v)) (by simp only [List.length_cons]; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r3
+      r3
     obtain ⟨k5, C5, r5⟩ := cometUnsignedPresentValue (v := v)
       (by omega) hi (negativePrincipal_lt hmin) hret r4
     exact ⟨_, _, _, r5⟩
@@ -96,7 +96,7 @@ theorem cometBorrowBalanceReturn {v : CometWithExtendedAssetListImmutables}
       (by rw [hclean]; change UInt256.isZero (UInt256.slt (UInt256.signextend _ (solcSlotWordAt
             (keccakWord (UInt256.ofNat 0) (UInt256.ofNat 64) mem₁) σ ee)) _) ≠ _
           rw [hhash, hcmp]; decide)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     unfold cometWithExtendedAssetList_block_18357_taken_stack
       cometWithExtendedAssetList_block_18357_taken_memory at r1
     rw [hclean] at r1
@@ -137,10 +137,10 @@ theorem cometBorrowBalance {v : CometWithExtendedAssetListImmutables}
   dsimp only
   have r1 := cometWithExtendedAssetList_block_18346
     (immWords := wordsOf (immStore v)) (by simp only [List.length_cons]; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   have hidx := cometAccountIndices (v := v)
     (by simpa only [List.length_cons] using hstack)
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r1
+    (by exact cometJumpdest v rfl rfl) r1
   dsimp only at hidx
   split at hidx
   · rename_i hv

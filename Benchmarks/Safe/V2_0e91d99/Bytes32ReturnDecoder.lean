@@ -38,7 +38,7 @@ theorem safeBytes32DecoderValid {I g s0 σ k C aw mem rdata} {start ret : UInt25
     · rw [ulit_toNat' len (by change len < 2 ^ 256; omega)]; exact hl
     · rw [ulit_toNat' len (by change len < 2 ^ 256; omega)]; exact hb
   have hr := safeRuntime_block_11713_taken (by simp; omega)
-    (by rw [word_add_sub_left, hlt]; decide) (by jump_dest) h
+    (by rw [word_add_sub_left, hlt]; decide) h
   exact safeRuntime_block_11729_packed (by omega) hret hr
 
 -- GENERALIZES decodeReturnValue_bytes32_ok to the modern decoder's signed-size guard.

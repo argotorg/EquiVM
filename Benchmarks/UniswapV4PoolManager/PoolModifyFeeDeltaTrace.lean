@@ -22,14 +22,14 @@ theorem poolModifyFeeDeltaTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
         mem aw rdata post.accountMap k' C') (fun _ _ => False) (poolModifyFeeDeltaResult f evm a b) := by
   by_cases ha : a.toNat < 2^127
   · obtain ⟨k1, C1, rd1⟩ := uintToInt128Trace v (by simp only [List.length_cons]; omega) ha
-      (by rw [deployedRuntime_jumps]; jump_dest) h
+      (by exact poolManagerJumpdest _ rfl rfl) h
     have rd2 := poolManagerBlocks.poolManager_block_5993 (by simp only [List.length_cons]; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     simp only [poolManagerBlocks.poolManager_block_5993_stack] at rd2
     by_cases hb : b.toNat < 2^127
     · rw [poolModifyFeeDeltaResult, if_pos (show a.toNat < 2^127 ∧ b.toNat < 2^127 from ⟨ha, hb⟩)]
       obtain ⟨k3, C3, rd3⟩ := uintToInt128Trace v (by simp only [List.length_cons]; omega) hb
-        (by rw [deployedRuntime_jumps]; jump_dest) rd2
+        (by exact poolManagerJumpdest _ rfl rfl) rd2
       exact ⟨rfl, balanceDeltaFeeTrace v (by omega) hlo hhi rd3⟩
     · rw [poolModifyFeeDeltaResult, if_neg (show ¬(a.toNat < 2^127 ∧ b.toNat < 2^127) from fun hh => hb hh.2)]
       exact uintToInt128TraceReverts v (by simp only [List.length_cons]; omega) hb rd2

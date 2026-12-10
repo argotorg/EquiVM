@@ -50,7 +50,7 @@ theorem midnightCollateralValidationStep {evm : EVM.State} {g : Sat256} {s0 : St
   have rd1 := midnightBlocks.midnight_block_20840_fallthrough (by omega) (by
     rw [hm.arrayPtr, hm.length, hlt]; rfl) rd
   simp only [midnightBlocks.midnight_block_20840_fallthrough_stack, hm.arrayPtr] at rd1
-  have rd2 := midnightBlocks.midnight_block_20852 (by omega) (by jump_dest) rd1
+  have rd2 := midnightBlocks.midnight_block_20852 (by omega) rd1
   simp only [midnightBlocks.midnight_block_20852_stack, addressMask_computed] at rd2
   obtain ⟨aw3, k3, C3, rd3⟩ := midnightMemoryArrayIndex (by simp only [List.length_cons]; omega)
     (by rw [hin]; exact hi64) himem (by jump_dest) rd2
@@ -61,7 +61,7 @@ theorem midnightCollateralValidationStep {evm : EVM.State} {g : Sat256} {s0 : St
     have rd4 := midnightBlocks.midnight_block_20870_fallthrough (by
       simp only [List.length_cons]; omega) (by rw [hcp, htoken, htokMask, hprevMask, hgt]; rfl) rd3
     simp only [midnightBlocks.midnight_block_20870_fallthrough_stack, hcp, htoken, htokMask] at rd4
-    have rd5 := midnightBlocks.midnight_block_20883 (by omega) (by jump_dest) rd4
+    have rd5 := midnightBlocks.midnight_block_20883 (by omega) rd4
     simp only [midnightBlocks.midnight_block_20883_stack, hm.arrayPtr] at rd5
     obtain ⟨aw6, k6, C6, rd6⟩ := midnightMemoryArrayIndex (by simp only [List.length_cons]; omega)
       (by rw [hin]; exact hi64) himem (by jump_dest) rd5
@@ -78,7 +78,7 @@ theorem midnightCollateralValidationStep {evm : EVM.State} {g : Sat256} {s0 : St
           simp only [hcp, hlltv, show (⟨0⟩ : UInt256).toNat = 0 from rfl,
             show (UInt256.ofNat 32).toNat = 32 from rfl, wordAt0_fold, twoWordHash_fold, hh7]
           change UInt256.isZero (collateralEnabledWord evm false c.lltv) ≠ ⟨0⟩
-          rw [hen]; decide) (by jump_dest) rd6
+          rw [hen]; decide) rd6
       exact midnightBlocks.midnight_block_21100 (by
         simp only [midnightBlocks.midnight_block_20895_taken_stack, List.length_cons]; omega) rd7
     · obtain ⟨aw7, k7, C7, rd7⟩ := midnightBlocks.midnight_block_20895_fallthrough_packed (by
@@ -95,7 +95,7 @@ theorem midnightCollateralValidationStep {evm : EVM.State} {g : Sat256} {s0 : St
       rw [hc] at hw1
       have hcursor : memLoad (cp1 + UInt256.ofNat 64) mem1 = c.liquidationCursor :=
         hw1.load_offset ⟨2, by simp [CollateralData.words]⟩ rfl
-      have rd8 := midnightBlocks.midnight_block_20920 (by omega) (by jump_dest) rd7
+      have rd8 := midnightBlocks.midnight_block_20920 (by omega) rd7
       simp only [midnightBlocks.midnight_block_20920_stack, hm1.arrayPtr] at rd8
       obtain ⟨aw9, k9, C9, rd9⟩ := midnightMemoryArrayIndex (by simp only [List.length_cons]; omega)
         (by rw [hin]; exact hi64) (by rw [hm1.length, hin, hlen]; exact hi) (by jump_dest) rd8
@@ -114,7 +114,7 @@ theorem midnightCollateralValidationStep {evm : EVM.State} {g : Sat256} {s0 : St
             simp only [hcp1, hcursor, show (⟨0⟩ : UInt256).toNat = 0 from rfl,
               show (UInt256.ofNat 32).toNat = 32 from rfl, wordAt0_fold, twoWordHash_fold, hh8]
             change UInt256.isZero (collateralEnabledWord evm true c.liquidationCursor) ≠ ⟨0⟩
-            rw [hen2]; decide) (by jump_dest) rd9
+            rw [hen2]; decide) rd9
         exact midnightBlocks.midnight_block_21085 (by
           simp only [midnightBlocks.midnight_block_20932_taken_stack, List.length_cons]; omega) rd10
       · obtain ⟨aw10, k10, C10, rd10⟩ := midnightBlocks.midnight_block_20932_fallthrough_packed (by
@@ -128,7 +128,7 @@ theorem midnightCollateralValidationStep {evm : EVM.State} {g : Sat256} {s0 : St
         rcases midnightCollateralLif (by simp only [List.length_cons]; omega) rd10 with
           ⟨hbad, hr⟩ | ⟨hs, k11, C11, rd11⟩
         · exact Or.inl ⟨fun h ↦ hbad h.2.2.2, hr⟩
-        · have rd12 := midnightBlocks.midnight_block_21008 (by omega) (by jump_dest) rd11
+        · have rd12 := midnightBlocks.midnight_block_21008 (by omega) rd11
           have hinc : UInt256.ofNat i + UInt256.ofNat 1 = UInt256.ofNat (i + 1) := by
             apply u256_inj
             simp only [uadd_toNat, ofNat_toNat_mod, Nat.mod_add_mod, Nat.add_mod_mod]
@@ -140,7 +140,7 @@ theorem midnightCollateralValidationStep {evm : EVM.State} {g : Sat256} {s0 : St
       ugt_zero (by rw [htokNat, hprevNat]; exact Nat.le_of_not_gt horder)
     have rd4 := midnightBlocks.midnight_block_20870_taken (by
       simp only [List.length_cons]; omega) (by
-        rw [hcp, htoken, htokMask, hprevMask, hgt]; decide) (by jump_dest) rd3
+        rw [hcp, htoken, htokMask, hprevMask, hgt]; decide) rd3
     exact midnightBlocks.midnight_block_21115 (by
       simp only [midnightBlocks.midnight_block_20870_taken_stack, List.length_cons]; omega) rd4
 

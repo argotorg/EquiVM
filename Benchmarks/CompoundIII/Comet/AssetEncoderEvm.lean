@@ -77,7 +77,7 @@ theorem cometAssetEncoder {v : CometWithExtendedAssetListImmutables}
   rw [← hmem4] at r1
   have r2 := cometWithExtendedAssetList_block_3055
     (immWords := wordsOf (immStore v)) (by change R.length + 7 + 6 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+    (by exact cometJumpdest v rfl rfl) r1
   simp only [cometWithExtendedAssetList_block_3055_memory,
     show UInt256.sub (UInt256.shiftLeft (UInt256.ofNat 1) (UInt256.ofNat 64))
       (UInt256.ofNat 1) = assetMask64 from rfl, hm4] at r2
@@ -93,7 +93,7 @@ theorem cometAssetEncoder {v : CometWithExtendedAssetListImmutables}
   simp only [Reasoning.Theory.writeWord, Nat.reduceMul] at hw5 hw6 hw7
   have r3 := cometWithExtendedAssetList_block_3067
     (immWords := wordsOf (immStore v)) (by change R.length + 2 + 10 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r2
+    (by exact cometJumpdest v rfl rfl) r2
   simp only [cometWithExtendedAssetList_block_3067_memory,
     u256_add_comm (UInt256.ofNat 160) src, u256_add_comm (UInt256.ofNat 192) src,
     hw5, show UInt256.sub (UInt256.shiftLeft (UInt256.ofNat 1) (UInt256.ofNat 64))

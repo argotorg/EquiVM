@@ -1,4 +1,5 @@
 import Benchmarks.Scaffolds.TimelockController.Bytecode
+import Benchmarks.Scaffolds.TimelockController.Spec
 import Reasoning.ABI
 import Reasoning.Stepping
 import Reasoning.Reach

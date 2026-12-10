@@ -53,13 +53,13 @@ theorem registryRegister_address_uint256Body {σ σ₀ A I} {g : UInt256} (hwf :
     registryDispatch_register_address_uint256 (selIs_exclusive (by native_decide) hsel)
       (selIs_exclusive (by native_decide) hsel) (selIs_exclusive (by native_decide) hsel) hsel
   by_cases hshort : I.calldata.size < 68
-  · have rd1 := registryBlocks.registry_block_776_taken (by simp) (guard68_short hsize hshort) (by jump_dest) rd
+  · have rd1 := registryBlocks.registry_block_776_taken (by simp) (guard68_short hsize hshort) rd
     have rd2 := registryBlocks.registry_block_1661 (by simp) rd1
     exact RDrev.reEquivDecodingFailed hcode rd2 hd (rauDecode_short hsz hshort)
   have hsz68 : 68 ≤ I.calldata.size := by omega
   by_cases hwv : I.weiValue = ⟨0⟩
   swap
-  · have rd1 := registryBlocks.registry_block_776_taken (by simp) (guard_wv hwv) (by jump_dest) rd
+  · have rd1 := registryBlocks.registry_block_776_taken (by simp) (guard_wv hwv) rd
     have rd2 := registryBlocks.registry_block_1661 (by simp) rd1
     exact RDrev.reEquivOfDispatch hcode hd
       (fun _ => by rw [register_address_uint256Body_eq]; exact bodyReverts_nonPayable (by simpa [initState] using hwv)) rd2
@@ -69,7 +69,7 @@ theorem registryRegister_address_uint256Body {σ σ₀ A I} {g : UInt256} (hwf :
   by_cases hcanon : (argWord I).toNat < EVM.addressModulus
   swap
   · have rd3 := registryBlocks.registry_block_793_taken (by simp)
-      (by intro h; exact hcanon (u256_lt_addressModulus_of_shiftRight160_zero _ h)) (by jump_dest) rd2
+      (by intro h; exact hcanon (u256_lt_addressModulus_of_shiftRight160_zero _ h)) rd2
     have rd4 := registryBlocks.registry_block_1661 (by simp [registryBlocks.registry_block_793_taken_stack]) rd3
     exact RDrev.reEquivDecodingFailed hcode rd4 hd (rauDecode_noncanon hsz68 hcanon)
   have rd3 := registryBlocks.registry_block_793_fallthrough (by simp) (u256_shiftRight160_zero_of_lt _ hcanon) rd2

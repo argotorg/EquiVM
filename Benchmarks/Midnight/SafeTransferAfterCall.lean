@@ -28,11 +28,11 @@ theorem safeTransferReturnDataStepCharge (isFrom : Bool) {I : ExecutionEnv} {g :
   have h0 := MemoryCharge.refl aw C
   cases isFrom with
   | false => 
-    have rd1 := midnightBlocks.midnight_block_23312 hstack (by jump_dest) rd
+    have rd1 := midnightBlocks.midnight_block_23312 hstack rd
     have hc1 := memoryChargeAt (work := 0) (aw₀ := aw) (C₀ := C) rd1 (by memory_charge h0)
     exact ⟨_, _, hc1, rd1⟩
   | true => 
-    have rd1 := midnightBlocks.midnight_block_23523 hstack (by jump_dest) rd
+    have rd1 := midnightBlocks.midnight_block_23523 hstack rd
     have hc1 := memoryChargeAt (work := 0) (aw₀ := aw) (C₀ := C) rd1 (by memory_charge h0)
     exact ⟨_, _, hc1, rd1⟩
 

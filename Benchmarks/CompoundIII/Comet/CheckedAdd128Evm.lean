@@ -41,10 +41,10 @@ theorem cometCheckedAdd128 {v : CometWithExtendedAssetListImmutables}
       (immWords := wordsOf (immStore v)) (by simpa only [List.length_cons] using hstack)
       (by rw [mask128Clean x hx, mask128Clean y hy]; change UInt256.gt x (UInt256.sub mask y) ≠ _
           rw [hg]; decide)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     have r2 := cometWithExtendedAssetList_block_7859
       (immWords := wordsOf (immStore v)) (by change R.length + 3 + 2 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     exact Or.inr ⟨hf, cometWithExtendedAssetList_block_7730
       (immWords := wordsOf (immStore v)) (by change R.length + 3 + 2 ≤ 1024; omega) r2⟩
 

@@ -31,7 +31,7 @@ theorem morphoWithdrawCollateralDecode {v : MorphoImmutables} {ee : ExecutionEnv
     have rd := morphoBlocks.morpho_block_5398_taken (immWords := wordsOf (immStore v))
       (by change R.length + 1 + 3 ≤ 1024; omega)
       (by rw [wordAddNegFour, hc]; decide)
-      (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact morphoBlocks.morpho_block_440 (immWords := wordsOf (immStore v)) (by simp; omega) rd
   by_cases hl : 260 ≤ ee.calldata.size
   swap
@@ -44,7 +44,7 @@ theorem morphoWithdrawCollateralDecode {v : MorphoImmutables} {ee : ExecutionEnv
   have rd1 := morphoBlocks.morpho_block_5398_fallthrough (immWords := wordsOf (immStore v))
     (by simp; omega) (by rw [wordAddNegFour]; exact solcCalldataStaticLenCheckOk (words := 8) hl hh hsize) h
   have rd2 := morphoBlocks.morpho_block_5441 (immWords := wordsOf (immStore v))
-    (by simp; omega) (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd1
+    (by simp; omega) rd1
   have hfree : memLoad (UInt256.ofNat 64) solcFreePtrMem = UInt256.ofNat 128 := solcFreePtrMem_mload64
   obtain ⟨a3, k3, C3, rd3⟩ := morphoDecodeMarketParamsPrefix (v := v) (by simp; omega)
     hsize (by omega) hh (by rw [hfree]; decide) rd2
@@ -53,21 +53,21 @@ theorem morphoWithdrawCollateralDecode {v : MorphoImmutables} {ee : ExecutionEnv
   · exact .inl ⟨fun hb => hp hb.2.2.1,
       morphoDecodeMarketParamsNoncanonical (v := v) (by simp; omega) hp rd3⟩
   obtain ⟨a4, k4, C4, rd4⟩ := morphoDecodeMarketParamsOk (v := v) (by simp; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) hp rd3
+    (morphoJumpdest v rfl rfl) hp rd3
   rw [hfree] at rd4
   have rd5 := morphoBlocks.morpho_block_5449 (immWords := wordsOf (immStore v))
-    (by change R.length + 2 + 3 ≤ 1024; omega) (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd4
+    (by change R.length + 2 + 3 ≤ 1024; omega) rd4
   by_cases ha : (calldataWord ee.calldata 196).toNat < EVM.addressModulus
   swap
   · exact .inl ⟨fun hb => ha hb.2.2.2.1,
       morphoDecodeAddress196Revert (v := v) (by change R.length + 3 + 4 ≤ 1024; omega) ha rd5⟩
   obtain ⟨k6, C6, rd6⟩ := morphoDecodeAddress196Ok (v := v)
-    (by change R.length + 3 + 4 ≤ 1024; omega) (by rw [morphoPatchedValidJumps v]; jump_dest) ha rd5
+    (by change R.length + 3 + 4 ≤ 1024; omega) (morphoJumpdest v rfl rfl) ha rd5
   by_cases hr : (calldataWord ee.calldata 228).toNat < EVM.addressModulus
   swap
   · have rd := morphoBlocks.morpho_block_5460_taken (immWords := wordsOf (immStore v))
       (by change R.length + 1 + 8 ≤ 1024; omega) (addressMaskSub_nonzero hr)
-      (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd6
+      rd6
     exact .inl ⟨fun hb ↦ hr hb.2.2.2.2,
       morphoBlocks.morpho_block_712 (immWords := wordsOf (immStore v)) (by change R.length + 7 + 2 ≤ 1024; omega) rd⟩
   have rd7 := morphoBlocks.morpho_block_5460_fallthrough (immWords := wordsOf (immStore v))

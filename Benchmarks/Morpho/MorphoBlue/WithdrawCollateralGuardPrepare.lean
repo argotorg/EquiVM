@@ -31,7 +31,7 @@ theorem morphoWithdrawCollateralCreated (p : MarketParamsWords) (hstack : R.leng
     marketParamsMem_hash p _ _ (by decide) (by native_decide) (by native_decide)
   obtain ⟨a1, k1, C1, rd1⟩ := morphoBlocks.morpho_block_5498_packed
     (immWords := wordsOf (immStore v)) (by simp only [withdrawCollateralGuardTail, List.length_append, List.length_cons, List.length_nil, List.append]; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   simp only [morphoBlocks.morpho_block_5498_stack, morphoBlocks.morpho_block_5498_memory, hid] at rd1
   let mem := twoWordHashMem p.id (UInt256.ofNat 3) (createMarketDecodedMem p)
   have hh : keccakWord (UInt256.ofNat 0) (UInt256.ofNat 64) mem = solcMappingSlot ⟨3⟩ p.id :=
@@ -46,10 +46,10 @@ theorem morphoWithdrawCollateralCreated (p : MarketParamsWords) (hstack : R.leng
     (by decide) 64 (by decide) (lt_usize _ (by decide))
   obtain ⟨a2, k2, C2, rd2⟩ := morphoMarketCreatedMessage (v := v)
     (by simp only [withdrawCollateralGuardTail, List.length_append, List.length_cons, List.length_nil, List.append]; omega) hm (by decide)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) rd1
+    (morphoJumpdest v rfl rfl) rd1
   have rd3 := morphoBlocks.morpho_block_585 (immWords := wordsOf (immStore v))
     (by simp only [withdrawCollateralGuardTail, List.length_append, List.length_cons, List.length_nil, List.append]; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd2
+    rd2
   exact ⟨a2, _, _, rd3⟩
 
 theorem morphoWithdrawCollateralAssets (p : MarketParamsWords) (hstack : R.length + 24 ≤ 1024)
@@ -60,13 +60,13 @@ theorem morphoWithdrawCollateralAssets (p : MarketParamsWords) (hstack : R.lengt
         withdrawCollateralGuardTail p.id assets account receiver R) (supplyCollateralAssetsMem p) aw' out σ k' C' := by
   have rd1 := morphoBlocks.morpho_block_5562 (immWords := wordsOf (immStore v))
     (by simp only [withdrawCollateralGuardTail, List.length_append, List.length_cons, List.length_nil, List.append]; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   obtain ⟨a2, k2, C2, rd2⟩ := morphoZeroAssetsMessage (v := v)
     (by simp only [withdrawCollateralGuardTail, List.length_append, List.length_cons, List.length_nil, List.append]; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) (accruePublicMemory p).1.freePtr (by decide) rd1
+    (morphoJumpdest v rfl rfl) (accruePublicMemory p).1.freePtr (by decide) rd1
   have rd3 := morphoBlocks.morpho_block_5573 (immWords := wordsOf (immStore v))
     (by simp only [withdrawCollateralGuardTail, List.length_append, List.length_cons, List.length_nil, List.append]; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd2
+    rd2
   exact ⟨a2, _, _, rd3⟩
 
 theorem morphoWithdrawCollateralAddress (p : MarketParamsWords) (hstack : R.length + 24 ≤ 1024)
@@ -77,13 +77,13 @@ theorem morphoWithdrawCollateralAddress (p : MarketParamsWords) (hstack : R.leng
         withdrawCollateralGuardTail p.id assets account receiver R) (supplyCollateralGuardMem p) aw' out σ k' C' := by
   have rd1 := morphoBlocks.morpho_block_5581 (immWords := wordsOf (immStore v))
     (by simp only [withdrawCollateralGuardTail, List.length_append, List.length_cons, List.length_nil, List.append]; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   obtain ⟨a2, k2, C2, rd2⟩ := morphoZeroAddressMessage (v := v)
     (by simp only [withdrawCollateralGuardTail, List.length_append, List.length_cons, List.length_nil, List.append]; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) (supplyCollateralAssetsHeap p).1.freePtr (by decide) rd1
+    (morphoJumpdest v rfl rfl) (supplyCollateralAssetsHeap p).1.freePtr (by decide) rd1
   have rd3 := morphoBlocks.morpho_block_5592 (immWords := wordsOf (immStore v))
     (by simp only [withdrawCollateralGuardTail, List.length_append, List.length_cons, List.length_nil, List.append]; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd2
+    rd2
   exact ⟨a2, _, _, rd3⟩
 
 end Guards
@@ -121,20 +121,20 @@ theorem morphoWithdrawCollateralAuthorization {v : MorphoImmutables} {ee : Execu
       (withdrawCollateralGuardMem p ee account) aw' out σ k' C' := by
   have rd1 := morphoBlocks.morpho_block_5600 (immWords := wordsOf (immStore v))
     (by simp only [withdrawCollateralGuardTail, List.length_append, List.length_cons, List.length_nil, List.append]; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   obtain ⟨a2, k2, C2, rd2⟩ := morphoSenderAuthorized (v := v)
     (by simp only [withdrawCollateralGuardTail, List.length_append, List.length_cons, List.length_nil, List.append]; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) hc rd1
+    (morphoJumpdest v rfl rfl) hc rd1
   have rd3 := morphoBlocks.morpho_block_5612 (immWords := wordsOf (immStore v))
     (by simp only [withdrawCollateralGuardTail, List.length_append, List.length_cons, List.length_nil, List.append]; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd2
+    rd2
   have hm := senderAuthorizedMem_createHeap (supplyCollateralGuardHeap p).1 (by decide) ee account
   obtain ⟨a4, k4, C4, rd4⟩ := morphoUnauthorizedMessage (v := v)
     (by simp only [withdrawCollateralGuardTail, List.length_append, List.length_cons, List.length_nil, List.append]; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) hm.freePtr (by decide) rd3
+    (morphoJumpdest v rfl rfl) hm.freePtr (by decide) rd3
   have rd5 := morphoBlocks.morpho_block_585 (immWords := wordsOf (immStore v))
     (by simp only [withdrawCollateralGuardTail, List.length_append, List.length_cons, List.length_nil, List.append]; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd4
+    rd4
   exact ⟨a4, _, _, rd5⟩
 
 

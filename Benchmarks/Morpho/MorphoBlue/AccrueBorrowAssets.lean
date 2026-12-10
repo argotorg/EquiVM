@@ -28,7 +28,7 @@ theorem morphoAccrueBorrowReachAdd (hstack : R.length + 18 ≤ 1024)
       (twoWordHashMem id (UInt256.ofNat 3) mem) aw' rdata σ k' C' := by
   obtain ⟨aw1, k1, C1, rd1⟩ := morphoBlocks.morpho_block_13574_packed
     (immWords := wordsOf (immStore v)) (by simp only [List.append]; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   have hh : keccakWord (UInt256.ofNat 0) (UInt256.ofNat 64)
       (twoWordHashMem id (UInt256.ofNat 3) mem) = solcMappingSlot ⟨3⟩ id :=
     twoWordHashMem_solcMappingSlot_any _ _ _
@@ -59,7 +59,7 @@ theorem morphoAccrueBorrowAddOk (hstack : R.length + 18 ≤ 1024)
   obtain ⟨aw1, k1, C1, rd1⟩ := morphoAccrueBorrowReachAdd (v := v) hstack h
   obtain ⟨k2, C2, rd2⟩ := morphoCheckedAdd128Ok (v := v)
     (by simp only [List.append, List.length_cons]; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) (halfWord_bound _ _) hi hsum rd1
+    (morphoJumpdest v rfl rfl) (halfWord_bound _ _) hi hsum rd1
   exact ⟨aw1, k2, C2, rd2⟩
 
 theorem morphoAccrueBorrowAddReverts (hstack : R.length + 18 ≤ 1024)
@@ -85,7 +85,7 @@ theorem morphoAccrueBorrowStore (hstack : R.length + 13 ≤ 1024) (hp : ee.perm 
       mem aw rdata (accrueBorrowAssetsAccounts σ ee id interest) k' C' := by
   obtain ⟨k1, C1, rd1⟩ := morphoBlocks.morpho_block_13601 (immWords := wordsOf (immStore v))
     (by simp only [List.append, List.length_cons]; omega) hp
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   have hclean : UInt256.land (marketFieldWord σ ee id 2 + interest) uint128Mask =
       marketFieldWord σ ee id 2 + interest := halfWord_low_clean _ hc
   dsimp only [morphoBlocks.morpho_block_13601_stack] at rd1

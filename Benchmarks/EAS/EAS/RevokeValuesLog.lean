@@ -34,12 +34,12 @@ theorem easRevokeValuesLog {ee : ExecutionEnv} {g : Sat256} {s0 : State}
   | single =>
     simp only [revokeValuesStack,hk,RevokeKind.valuesPC,List.cons_append,List.nil_append] at rd
     obtain ⟨aw1,k1,C1,rd1⟩ := easBlocks.eas_block_12595_packed (immWords := wordsOf (immStore v))
-      (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by simp only [List.length_cons]; omega) rd
     simp only [easBlocks.eas_block_12595_stack,hv32] at rd1
     obtain ⟨aw2,k2,C2,rd2⟩ := easMemoryArrayIndex v (by simp only [List.length_cons]; omega) hi (by omega) (by omega) hl
-      (by rw [easPatchedValidJumps v]; jump_dest) rd1
+      (by exact easJumpdest v rfl rfl) rd1
     obtain ⟨aw3,k3,C3,rd3⟩ := easBlocks.eas_block_12610_packed (immWords := wordsOf (immStore v))
-      (by simp only [List.length_cons]; omega) hperm (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd2
+      (by simp only [List.length_cons]; omega) hperm rd2
     have hm : easBlocks.eas_block_12610_memory (mem := mem)
         (x0 := UInt256.ofNat (site.values.toNat+32+32*i)) (x1 := value) (x7 := request) =
         revokeValuesLogMemory mem site heap value word i := by
@@ -51,12 +51,12 @@ theorem easRevokeValuesLog {ee : ExecutionEnv} {g : Sat256} {s0 : State}
   | many =>
     simp only [revokeValuesStack,hk,RevokeKind.valuesPC,List.cons_append,List.nil_append] at rd
     obtain ⟨aw1,k1,C1,rd1⟩ := easBlocks.eas_block_13165_packed (immWords := wordsOf (immStore v))
-      (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by simp only [List.length_cons]; omega) rd
     simp only [easBlocks.eas_block_13165_stack,hv] at rd1
     obtain ⟨aw2,k2,C2,rd2⟩ := easMemoryArrayIndex v (by simp only [List.length_cons]; omega) hi (by omega) (by omega) hl
-      (by rw [easPatchedValidJumps v]; jump_dest) rd1
+      (by exact easJumpdest v rfl rfl) rd1
     obtain ⟨aw3,k3,C3,rd3⟩ := easBlocks.eas_block_13181_packed (immWords := wordsOf (immStore v))
-      (by simp only [List.length_cons]; omega) hperm (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd2
+      (by simp only [List.length_cons]; omega) hperm rd2
     have hm : easBlocks.eas_block_13181_memory (mem := mem)
         (x0 := UInt256.ofNat (site.values.toNat+32+32*i)) (x1 := value) (x3 := request) =
         revokeValuesLogMemory mem site heap value word i := by

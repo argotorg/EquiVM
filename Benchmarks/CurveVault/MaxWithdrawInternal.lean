@@ -41,7 +41,7 @@ theorem vaultMaxWithdrawRoutine {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
       .ok [.int (Int.ofNat balance.toNat), .bool true, .int (Int.ofNat vaultMaxWord.toNat)] := by
     simp only [args, evalExprs?, hbalance, evalExpr?, bind, pure, EvalResult.bind]
     rfl
-  obtain ⟨_, _, rd7332⟩ := vaultBlocks.vault_block_3915 (by omega) (by native_decide) h
+  obtain ⟨_, _, rd7332⟩ := vaultBlocks.vault_block_3915 (by omega) h
   change RD fork vaultBytecode I g s0 (UInt256.ofNat 7332) (UInt256.ofNat 608 :: UInt256.ofNat 3988 :: R)
     (vaultConversionArgsMemory (wordAt0Mem ⟨13⟩ (wordAt32Mem (memLoad (UInt256.ofNat 576) mem) mem))
       (codeOwnerStorageWord I σ (keccakWord ⟨0⟩ (UInt256.ofNat 64)
@@ -50,7 +50,7 @@ theorem vaultMaxWithdrawRoutine {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
   rw [howner, hhash] at rd7332
   have hm := vaultConversionArgsMemory_reads hashMem balance ⟨1⟩ vaultMaxWord
   rcases vaultConvertAssetsRoutine (isFloor := true) hs hm.1 hm.2.1 hm.2.2.1 hm.2.2.2
-    hstack (by native_decide) rd7332 with
+    hstack (by exact vaultJumpdest rfl rfl) rd7332 with
     ⟨evm0, σ0, calleeLocals0, scratch0, assets, aw0, out0, k0, C0, hconvert, hs0, _, rd3988⟩ | ⟨hconvert, hrev⟩
   swap
   · refine Or.inr ⟨ExecFuncBody.execBlockRevert ?_, hrev⟩
@@ -63,11 +63,11 @@ theorem vaultMaxWithdrawRoutine {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
     hargs rfl rfl hconvert
   have hword0 : memLoad (UInt256.ofNat 608) mem0 = assets := memLoad_write_back _ _ 608 (by decide +kernel)
     (lt_of_le_of_lt (Nat.sub_le _ _) (lt_usize 608 (by norm_num)))
-  have rd7819 := vaultBlocks.vault_block_3988 (by omega) (by native_decide) rd3988
+  have rd7819 := vaultBlocks.vault_block_3988 (by omega) rd3988
   change RD fork vaultBytecode I g s0 (UInt256.ofNat 7819)
     (UInt256.ofNat 640 :: UInt256.ofNat 4003 :: memLoad (UInt256.ofNat 608) mem0 :: R) mem0 _ out0 σ0 _ _ at rd7819
   rw [hword0] at rd7819
-  rcases vaultAvailableBalanceRoutine hs0 (by simp only [List.length_cons]; omega) (by native_decide) rd7819 with
+  rcases vaultAvailableBalanceRoutine hs0 (by simp only [List.length_cons]; omega) (by exact vaultJumpdest rfl rfl) rd7819 with
     ⟨evm1, σ1, calleeLocals1, scratch1, available, aw1, out1, k1, C1, havailable, hs1, _, rd4003⟩ | ⟨havailable, hrev⟩
   swap
   · refine Or.inr ⟨ExecFuncBody.execBlockRevert ?_, hrev⟩

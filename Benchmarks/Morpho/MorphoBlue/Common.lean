@@ -1,5 +1,6 @@
-import Benchmarks.Morpho.MorphoBlue.Spec
 import Benchmarks.Morpho.MorphoBlue.Bytecode
+import Benchmarks.Morpho.MorphoBlue.Spec
+import Benchmarks.Morpho.MorphoBlue.CreationBytecode
 import Benchmarks.Morpho.MorphoBlue.Selectors
 import Reasoning.ABI
 import Reasoning.Constructor
@@ -548,14 +549,12 @@ theorem restrictImmutables_of_fit {imms : Store} (h : immutablesFit contract imm
   simp only [restrictImmutables, contract, Syntax.contractSyntax, List.foldl, hv, immStore,
     hbytes]
 
-/-- The patched runtime has the template's jump destinations (patch sites are push payloads). -/
-theorem morphoPatchedValidJumps (v : MorphoImmutables) :
-    D_J (deployedRuntime v) 0 = D_J morphoBytecode 0 :=
-  Layout.D_J_runtime (by native_decide) (by native_decide)
-
-/-- The same fact in the form the block summaries state the code in. -/
-theorem morphoPatchedValidJumpsRuntime (v : MorphoImmutables) :
-    D_J (immutableLayout.runtime morphoBytecode (wordsOf (immStore v))) 0 = D_J morphoBytecode 0 :=
-  morphoPatchedValidJumps v
+/-- The offset of a section that starts with a `JUMPDEST` is a valid jump destination of the
+deployed runtime. For a literal offset both hypotheses are `rfl`. -/
+theorem morphoJumpdest (v : MorphoImmutables) {t : Nat} {s : List EVM.Disassembly.Instr}
+    (h : Bytecode.tree.get? t = some s) (hjd : EVM.Disassembly.startsJD s = true)
+    (ht : t < 2 ^ 256 := by decide) :
+    (D_J (deployedRuntime v) 0).contains (UInt256.ofNat t) = true :=
+  Bytecode.jumpdest_code (wordsOf (immStore v)) h hjd ht
 
 end Benchmarks.Morpho.MorphoBlue

@@ -34,7 +34,9 @@ Generated artifacts and scaffold files:
 - `runtime.hex`: optimized deployed runtime bytecode (6975 bytes).
 - `KlimaToken.abi.json`: ABI emitted by solc (30 functions + implicit constructor).
 - `KlimaToken.storage.json`: storage layout emitted by solc.
-- `Bytecode.lean`: creation/runtime bytecode as Lean `ByteArray`s plus verified `JUMPDEST` sets.
+- `Bytecode.lean`, `CreationBytecode.lean`: runtime / creation bytecode with kernel-checked
+  disassembly (`scripts/gen_bytecode.py`), each with its `JUMPDEST` set (`@[valid_jumps]`, for
+  `jump_dest`).
 - `StringLayout.lean`: per-contract pre-0.8 compact-string read/write hook for `_name`/`_symbol`.
 - `Spec.lean`: Stele AST benchmark spec.
 - `Constructor.lean`: top-level constructor-equivalence theorem (`sorry`).

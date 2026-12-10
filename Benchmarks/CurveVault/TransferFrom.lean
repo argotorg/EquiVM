@@ -18,14 +18,14 @@ theorem vaultTransferFromBodyCore {σ σ₀ A I} {g : UInt256}
     all_goals first | exact hsel | exact selIs_exclusive (by decide +kernel) hsel
   apply vaultGuardedEntry (t := transferFromTransition) (pc := UInt256.ofNat 5688)
     hcode hsize hd rfl (by decide +kernel) (by decide +kernel)
-    (by decide +kernel : 100 < UInt256.size) (by decide +kernel) (by native_decide)
+    (by decide +kernel : 100 < UInt256.size) (by decide +kernel) (by exact vaultJumpdest rfl rfl)
     (decodeCalldataWithMode_vyper_address_address_uint256_none_short hsz)
     (vaultReachTransferFromBody hcode hsz hsize hsel)
   intro hvalue hargs k C rdBody
   by_cases hcanon0 : (calldataWord I.calldata 4).toNat < EVM.addressModulus
   swap
   · have rdRevert := vaultBlocks.vault_block_5688_taken (by simp)
-      (fun h => hcanon0 (u256_lt_addressModulus_of_shiftRight160_zero _ h)) (by native_decide) rdBody
+      (fun h => hcanon0 (u256_lt_addressModulus_of_shiftRight160_zero _ h)) rdBody
     have hrev := vaultBlocks.vault_block_8284 (by simp [vaultBlocks.vault_block_5688_taken_stack]) rdRevert
     exact hrev.reEquivDecodingFailed hcode hd
       (decodeCalldataWithMode_vyper_address_address_uint256_none_noncanon0 hargs hcanon0) rfl rfl
@@ -34,7 +34,7 @@ theorem vaultTransferFromBodyCore {σ σ₀ A I} {g : UInt256}
   by_cases hcanon1 : (calldataWord I.calldata 36).toNat < EVM.addressModulus
   swap
   · have rdRevert := vaultBlocks.vault_block_5700_taken (by simp)
-      (fun h => hcanon1 (u256_lt_addressModulus_of_shiftRight160_zero _ h)) (by native_decide) rd5700
+      (fun h => hcanon1 (u256_lt_addressModulus_of_shiftRight160_zero _ h)) rd5700
     have hrev := vaultBlocks.vault_block_8284 (by simp [vaultBlocks.vault_block_5700_taken_stack]) rdRevert
     exact hrev.reEquivDecodingFailed hcode hd
       (decodeCalldataWithMode_vyper_address_address_uint256_none_noncanon1 hargs hcanon0 hcanon1) rfl rfl
@@ -55,7 +55,7 @@ theorem vaultTransferFromBodyCore {σ σ₀ A I} {g : UInt256}
   by_cases hlocked : codeOwnerTransientWord I σ ⟨0⟩ = ⟨1⟩
   · have rdRevert := vaultBlocks.vault_block_5714_taken (by simp)
       (by change UInt256.eq _ (codeOwnerTransientWord I σ ⟨0⟩) ≠ _; rw [hlocked]; decide +kernel)
-      (by native_decide) rd5714
+      rd5714
     have hrev := vaultBlocks.vault_block_8284 (by simp [vaultBlocks.vault_block_5714_taken_stack]) rdRevert
     have hsource := vaultLockedBodyReverts (fork := fork) evm locals (transferFromTransition.body.drop 2) hvalue
       (by rw [hload]; exact hlocked)

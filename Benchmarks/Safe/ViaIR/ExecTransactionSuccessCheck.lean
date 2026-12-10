@@ -59,16 +59,16 @@ theorem safeExecSuccessRoute (p : ExecTransactionInput)
     exact ⟨⟨0⟩, _, _, by simp [ExecSuccessAllowed], h₂⟩
   | false =>
     have h₁ := safeRuntime_block_4728_taken (by simp; omega)
-      (by decide) (by jump_dest) h
-    have h₂ := safeRuntime_block_5291 (by simp; omega) (by jump_dest) h₁
+      (by decide) h
+    have h₂ := safeRuntime_block_5291 (by simp; omega) h₁
     simp only [safeRuntime_block_5291_stack,
       show uInt256OfByteArray (I.calldata.readBytes (UInt256.ofNat 132).toNat 32) =
         p.tx.safeTxGas from hc.safeTxGas] at h₂
     by_cases hs : p.tx.safeTxGas = ⟨0⟩
     · rw [hs] at h₂
       have h₃ := safeRuntime_block_4738_taken (by simp; omega)
-        (by decide) (by jump_dest) h₂
-      have h₄ := safeRuntime_block_5284 (by simp; omega) (by jump_dest) h₃
+        (by decide) h₂
+      have h₄ := safeRuntime_block_5284 (by simp; omega) h₃
       refine ⟨UInt256.isZero p.tx.gasPrice, _, _, ?_, h₄⟩
       by_cases hp : p.tx.gasPrice = ⟨0⟩
       · simp [ExecSuccessAllowed, hs, hp]; decide
@@ -105,7 +105,7 @@ theorem safeExecSuccessCheck (p : ExecTransactionInput) (evm : EVM.State)
       .requireTrue (by simpa only [hflag.mp hf, decide_true] using he)
     exact .inr ⟨_, _, fun _ ht ↦ .consNormal hs ht, h₂⟩
   · have h₂ := safeRuntime_block_4744_taken (by simp [execPaymentSaved]; omega)
-      hf (by jump_dest) h₁
+      hf h₁
     have hr := safeRuntime_block_5272 (by simp; omega)
       (by
         change 0 + rdata.size % UInt256.size ≤ rdata.size

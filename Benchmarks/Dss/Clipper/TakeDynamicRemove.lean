@@ -124,12 +124,8 @@ theorem RD.clipperTakePostDogLotNonzeroTabNonzeroToEventTailWF {code : ByteArray
           (solcMappingSlot ⟨12⟩ id + ⟨2⟩) lotNew)
       k' C' := by
   have h5222 : (D_J code 0).contains (⟨5222⟩ : UInt256) = true := by
-    apply patchRuntime_D_J_contains_of_patchScanReaches (fuel := 6000) hpatch
-    unfold patches patchesFrom offsets immValues
-    simp only [List.foldrM_cons, List.foldrM_nil, List.lookup_cons]
-    cases hIlk : Reasoning.Theory.wordBytes? v.ilk with
-    | none => simp [hIlk]; native_decide
-    | some bs => simp [hIlk]; native_decide
+    rw [clipperPatchedValidJumps hpatch]
+    jump_dest
   have haw0 := clipperTakeMemoryWF_mstore_aw mem aw (⟨0⟩ : UInt256) hmem (by decide)
   have haw32 := clipperTakeMemoryWF_mstore_aw mem aw (⟨32⟩ : UInt256) hmem (by decide)
   have haw64 : UInt256.ofNat (MachineState.M aw.toNat 0 64) = aw := by

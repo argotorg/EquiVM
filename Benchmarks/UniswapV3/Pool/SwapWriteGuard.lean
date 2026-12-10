@@ -54,7 +54,7 @@ theorem swapWriteGuardX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   by_cases he : s.tick = slot0TickValue initial.accountMap initial.executionEnv
   · have rr := uniswapV3Pool_block_3999_taken (immWords := wordsOf (immStore v)) hov
       (by rw [ht, hsload, hclean, hstart, he, uInt256_eq_self]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rd
+      rd
     simp only [he, if_true]
     refine ⟨_, _, _, ?_, rr, hm2, hmono1.trans hmono2⟩
     dsimp only [memExpansionCost, M, expandedWords]; omega

@@ -32,10 +32,10 @@ theorem poolModifyLiquidityExactTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : 
   have hs : UInt256.signextend (UInt256.ofNat 15) (EVM.wordOfInt delta) = EVM.wordOfInt delta :=
     signextend128_wordOfInt hd.1 hd.2
   obtain ⟨k1, C1, rd1⟩ := poolManagerBlocks.poolManager_block_6461 (by omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   simp only [poolManagerBlocks.poolManager_block_6461_stack, hslot, hread, hs] at rd1
   have hadd := liquidityAddTrace v (by simp only [List.length_cons]; omega) (poolLiquidity_bound evm id)
-    hd.1 hd.2 (by rw [deployedRuntime_jumps]; jump_dest) rd1
+    hd.1 hd.2 (by exact poolManagerJumpdest _ rfl rfl) rd1
   by_cases hf : liquidityAddFits (poolLiquidityWord evm id) delta
   · rw [poolModifyLiquidityResult, if_pos hf]
     rw [if_pos hf] at hadd
@@ -46,7 +46,7 @@ theorem poolModifyLiquidityExactTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : 
     · rw [if_neg hp]
       obtain ⟨k3, C3, rd3⟩ := poolManagerBlocks.poolManager_block_6524
         (by simp only [List.length_cons]; omega) (by rw [← hI]; exact Bool.eq_true_of_not_eq_false hp)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd2
+        rd2
       have hclean := u256LandMaskCleanOfToNat (liquidityAddResultWord (poolLiquidityWord evm id) delta)
         (UInt256.ofNat (2^128-1)) rfl (liquidityAddResultWord_bound hf)
       change UInt256.land (EVM.wordOfInt (Int.ofNat (poolLiquidityWord evm id).toNat+delta))

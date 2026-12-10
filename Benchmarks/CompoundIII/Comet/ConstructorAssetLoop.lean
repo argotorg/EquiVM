@@ -57,7 +57,7 @@ theorem cometConstructorAssetStep {σ σ₀ A I} {g : Sat256} {c : ConstructorCo
         rw [hsrc, constructorAssetsDataEnd_toNat hsize]
         unfold constructorRecordBase
         omega)]
-      decide) (by native_decide) h
+      decide) h
   have hremaining : UInt256.sub ((⟨928⟩ : UInt256) + constructorArgumentSizeWord c)
       (UInt256.ofNat (1664 + 224 * i)) =
       UInt256.ofNat (224 * (c.assetConfigs.length - i)) := by
@@ -75,11 +75,11 @@ theorem cometConstructorAssetStep {σ σ₀ A I} {g : Sat256} {c : ConstructorCo
       exact slt_ofNat_lit_zero (by decide) (by unfold constructorRecordBase at hrecord; omega)
         (by unfold constructorRecordBase at hrecord; omega)) r1
   have r3 := cometWithExtendedAssetListCreation_block_2508
-    (by change 14 ≤ 1024; decide) (by native_decide) r2
+    (by change 14 ≤ 1024; decide) r2
   have hloadFree : memLoad (UInt256.ofNat 64) (constructorAssetLoopMemory c i) =
       UInt256.ofNat (constructorAssetFree c i) := constructorAssetLoopMemory_free (Nat.le_of_lt hi)
   simp only [cometWithExtendedAssetListCreation_block_2508_stack, hloadFree] at r3
-  have r4 := cometCreationAllocate (by change 16 ≤ 1024; decide) (by native_decide) r3
+  have r4 := cometCreationAllocate (by change 16 ≤ 1024; decide) (by exact cometCreationJumpdest rfl rfl) r3
   have hnext : constructorAssetFree c i + 224 = constructorAssetFree c (i + 1) := by
     unfold constructorAssetFree; omega
   simp only [constructorAssetAllocationGuard hfree, hnext] at r4

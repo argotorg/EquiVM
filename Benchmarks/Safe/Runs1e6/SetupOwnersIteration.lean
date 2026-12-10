@@ -41,7 +41,7 @@ theorem safeSetupOwnersIteration (evm : EVM.State) {p locals i current ptr}
     rw [hm.lengthWord (by omega)]
     exact ult_one (by rw [ulit_toNat' i (by omega), ulit_toNat' _ hn]; exact hi)
   have h₁ := safeRuntime_block_9985_taken (by simp; omega)
-    (by rw [hlt]; decide) (by jump_dest) h
+    (by rw [hlt]; decide) h
   simp only [safeRuntime_block_9985_taken_stack] at h₁
   have hword := hm.indexWord i hi hb
   have hmask : UInt256.land
@@ -54,19 +54,19 @@ theorem safeSetupOwnersIteration (evm : EVM.State) {p locals i current ptr}
   · have h₂ := safeRuntime_block_10003_fallthrough (by simp; omega)
       (by rw [hword, hmask, howner, he, u256_sub_self]; rfl) h₁
     simp only [safeRuntime_block_10003_fallthrough_stack, hword] at h₂
-    have h₃ := safeRuntime_block_10065 (by simp; omega) (by jump_dest) h₂
+    have h₃ := safeRuntime_block_10065 (by simp; omega) h₂
     exact .inl ⟨safeRuntime_block_8421 (by simp; omega) h₃,
       safeSetupOwnersRepeated evm hl hi hc he⟩
   have h₂ := safeRuntime_block_10003_taken (by simp; omega)
-    (by rw [hword, hmask, howner]; exact u256_sub_ne_zero_of_ne he) (by jump_dest) h₁
+    (by rw [hword, hmask, howner]; exact u256_sub_ne_zero_of_ne he) h₁
   simp only [safeRuntime_block_10003_taken_stack, hword] at h₂
-  have h₃ := safeRuntime_block_10105 (by simp; omega) (by jump_dest) h₂
+  have h₃ := safeRuntime_block_10105 (by simp; omega) h₂
   simp only [safeRuntime_block_10105_stack] at h₃
   have hsize : 96 ≤ mem.size := by have := hm.size; omega
   by_cases hv : validOwner σ I p.owners[i]
   · by_cases he0 : ownerLinkAt σ I p.owners[i] = ⟨0⟩
     · obtain ⟨mem₄, aw₄, k₄, C₄, hm₄, hr₄, h₄⟩ := safeCanAddOwnerHeapTrace h₃
-        (by simp; omega) ho hsize hv he0 (by jump_dest)
+        (by simp; omega) ho hsize hv he0 (by exact safeJumpdest rfl rfl)
       obtain ⟨aw₅, k₅, C₅, h₅⟩ := safeSetupOwnersStore evm h₄ hee hacc hc
         (by omega) hperm (by omega)
       refine .inr ⟨twoWordHashMem current ⟨2⟩ mem₄, aw₅, k₅, C₅,

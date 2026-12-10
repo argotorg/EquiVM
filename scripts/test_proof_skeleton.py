@@ -16,13 +16,6 @@ from evm_tools import dispatcher  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 
-def needs_converted(test, directory: str) -> None:
-    """Skip the test until ``directory`` has a generated `Bytecode.lean`."""
-    from bytecode_io import is_bytecode_file
-    root = Path(__file__).resolve().parent.parent
-    if not is_bytecode_file(root / directory / "Bytecode.lean"):
-        test.skipTest(f"{directory} is not converted yet")
-
 
 def fake_contract(directory: Path, name: str, prefix: str) -> ps.Contract:
     return ps.Contract(directory, name, "X", "X", prefix, [], False, False, [], (0, 8, 0), [],
@@ -93,7 +86,6 @@ class ImmutableTests(unittest.TestCase):
         self.assertIn("import X.CreationBytecode", ps.render_constructor(c))
 
     def test_blocks_without_hvalid_get_no_argument(self) -> None:
-        needs_converted(self, "Benchmarks/Morpho/MorphoBlue")
         # a literal jump target needs no `hvalid`, so the dispatcher passes none
         directory = ROOT / "Benchmarks/Morpho/MorphoBlue"
         hyps = ps.block_hypotheses(directory)

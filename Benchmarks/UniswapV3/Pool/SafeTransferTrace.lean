@@ -26,7 +26,7 @@ theorem safeTransferRequireTrueX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat2
     (hword : word ≠ ⟨0⟩) (hov : R.length + 2 ≤ 1024) :
     ∃ k' C', RD fork (deployedRuntime v) ee g s0 ⟨15565⟩ R mem aw rdata σ k' C' := by
   have rdReturn := uniswapV3Pool_block_15511_taken (immWords := wordsOf (immStore v)) hov
-    hword (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+    hword rd
   exact ⟨_, _, rdReturn⟩
 
 theorem safeTransferDataX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
@@ -49,7 +49,7 @@ theorem safeTransferDataX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   by_cases hempty : out.size = 0
   · have rdFlag := uniswapV3Pool_block_15478_taken (immWords := wordsOf (immStore v))
       (by evm_ov) (by rw [hlen, hempty]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     simp only [uniswapV3Pool_block_15478_taken_stack, hlen, hempty] at rdFlag
     obtain ⟨k', C', rdReturn⟩ := safeTransferRequireTrueX (v := v) rdFlag (by decide) (by evm_ov)
     exact Or.inr ⟨Or.inl hempty, _, k', C', rdReturn, ha1⟩
@@ -64,7 +64,7 @@ theorem safeTransferDataX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     by_cases hlong : 32 ≤ out.size
     · have rdLoad := uniswapV3Pool_block_15487_taken (immWords := wordsOf (immStore v))
         (by evm_ov) (by rw [hlen, ult_zero (by rw [ulit_toNat' _ hsz]; exact hlong)]; decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdSize
+        rdSize
       simp only [uniswapV3Pool_block_15487_taken_stack] at rdLoad
       have rdFlag := uniswapV3Pool_block_15508 (immWords := wordsOf (immStore v)) (by evm_ov) rdLoad
       simp only [uniswapV3Pool_block_15508_stack, hword hlong] at rdFlag
@@ -115,7 +115,7 @@ theorem safeTransferFinishX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   | false =>
       have rdFlag := uniswapV3Pool_block_15465_taken (immWords := wordsOf (immStore v))
         (by evm_ov) (by decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       simp only [uniswapV3Pool_block_15465_taken_stack, Bool.toUInt256_false] at rdFlag
       exact Or.inl ⟨safeTransferRequireFalseX (v := v) rdFlag (by evm_ov),
         safeTransferRevertsCall imms evm evm' token recipient value out hcall⟩

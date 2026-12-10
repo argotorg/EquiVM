@@ -57,7 +57,7 @@ theorem midnightWithdrawCollateralRead {I : ExecutionEnv} {g : Sat256} {s0 : Sta
   change RD fork midnightBytecode I g s0 ⟨4472⟩
     (id :: user :: UInt256.ofNat 4643 :: user :: index :: receiver :: assets :: market :: R) mem aw rdata σ k C at rd
   have rd1 := midnightBlocks.midnight_block_4472 (R := R)
-    (by omega) (by jump_dest) rd
+    (by omega) rd
   have hb1 := transferBudgetAt (root := root) (credit := credit) rd1 (by transfer_budget hb)
   simp only [midnightBlocks.midnight_block_4472_stack, hm.arrayPtr, addressMask_computed] at rd1
   have hlen : (memLoad array mem).toNat = m.collaterals.length := by
@@ -72,7 +72,7 @@ theorem midnightWithdrawCollateralRead {I : ExecutionEnv} {g : Sat256} {s0 : Sta
     have htoken : memLoad cp mem = UInt256.ofNat m.collaterals[index.toNat].token.val :=
       hcw.load_word ⟨0, by simp [CollateralData.words]⟩ (by simp)
     have rd3 := midnightBlocks.midnight_block_4496 (R := id :: R)
-      (by simp only [List.length_cons]; omega) (by jump_dest) rd2
+      (by simp only [List.length_cons]; omega) rd2
     have hz1 : memLoad (UInt256.ofNat 800) (writeWord mem 0 id) = ⟨0⟩ := by
       rw [memLoad_writeWord_preserved mem 0 (UInt256.ofNat 800) id hmem (Or.inr (by decide)), hz800]
     have hz2 : memLoad (UInt256.ofNat 800) (twoWordHashMem id ⟨0⟩ mem) = ⟨0⟩ := by

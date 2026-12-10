@@ -283,7 +283,7 @@ theorem settlementDefaultTracePrepare {I : ExecutionEnv} {g : Sat256} {s0 : Stat
       (UInt256.ofNat (2 * index.toNat) :: solcMappingSlot ⟨4⟩ token :: value :: UInt256.ofNat 32 ::
         UInt256.ofNat 33574630258737581165192553333308920302038662582617165778577286065939461421092 ::
         token :: index :: R) (twoWordHashMem token ⟨4⟩ mem) aw' rdata σ k' C' := by
-  have rd1 := midnightBlocks.midnight_block_15283 (by omega) (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_15283 (by omega) rd
   simp only [midnightBlocks.midnight_block_15283_stack, midnightBlocks.midnight_block_15283_memory,
     addressMask_computed, solcAddrMask_clean hcanon, show (⟨0⟩ : UInt256).toNat = 0 from rfl,
     show (UInt256.ofNat 32).toNat = 32 from rfl, wordAt0_fold, twoWordHash_fold] at rd1
@@ -337,7 +337,7 @@ theorem midnightSetDefaultSettlementFeeBody {σ σ₀ A I} {g : UInt256}
     · by_cases h100 : 100 ≤ I.calldata.size
       · have rd2 := midnightBlocks.midnight_block_15202_fallthrough (by simp)
           (entrySizeCheck_ok (bytes := 96) h100 hhi hsize) rd1
-        have rd3 := midnightBlocks.midnight_block_15214 (by simp) (by jump_dest) rd2
+        have rd3 := midnightBlocks.midnight_block_15214 (by simp) rd2
         simp only [midnightBlocks.midnight_block_15214_stack] at rd3
         by_cases hcanon : (calldataWord I.calldata 4).toNat < EVM.addressModulus
         · obtain ⟨k4, C4, rd4⟩ := midnightAddress4_ok (by simp) (by jump_dest) hcanon rd3
@@ -355,7 +355,7 @@ theorem midnightSetDefaultSettlementFeeBody {σ σ₀ A I} {g : UInt256}
               calldataWord I.calldata 36, solcSelectorWord I] midnightEntryMemory _ _ _ _ _ at rd5
             by_cases hi : (calldataWord I.calldata 36).toNat ≤ 6
             · have rd6 := midnightBlocks.midnight_block_15248_fallthrough (by simp) (ugt_zero hi) rd5
-              have rd7 := midnightBlocks.midnight_block_15256 (by simp) (by jump_dest) rd6
+              have rd7 := midnightBlocks.midnight_block_15256 (by simp) rd6
               simp only [midnightBlocks.midnight_block_15256_stack] at rd7
               let i : Fin 7 := ⟨(calldataWord I.calldata 36).toNat, by omega⟩
               obtain ⟨aw8, k8, C8, rd8⟩ := midnightMaxSettlementFeeWord (by simp) (by omega)
@@ -392,15 +392,14 @@ theorem midnightSetDefaultSettlementFeeBody {σ σ₀ A I} {g : UInt256}
                         (calldataWord I.calldata 4) (calldataWord I.calldata 68) i
                         hcanon hwv hhi hauth hbound hmultiple hp)
                 · have rd10 := midnightBlocks.midnight_block_15271_taken (by simp)
-                    (fun h ↦ hmultiple ((mod_eq_zero_iff _ _ (by decide)).mp h)) (by jump_dest) rd9
+                    (fun h ↦ hmultiple ((mod_eq_zero_iff _ _ (by decide)).mp h)) rd9
                   have hr := midnightBlocks.midnight_block_15386 (by simp) rd10
                   exact hr.reEquivExecutionRevert hcode hd hdec
                     (settlementDefaultMultipleReverts (initState σ σ₀ (Sat256.ofUInt256 g) A I)
                       (calldataWord I.calldata 4) (calldataWord I.calldata 68) i
                       hwv hhi hauth hbound hmultiple)
               · have rd9 := midnightBlocks.midnight_block_15264_taken (by simp)
-                  (by rw [ugt_one (by rw [hcap]; exact Nat.lt_of_not_ge hbound)]; decide)
-                  (by jump_dest) rd8
+                  (by rw [ugt_one (by rw [hcap]; exact Nat.lt_of_not_ge hbound)]; decide) rd8
                 have hr := midnightBlocks.midnight_block_15401
                   (by simp [midnightBlocks.midnight_block_15264_taken_stack]) rd9
                 exact hr.reEquivExecutionRevert hcode hd hdec
@@ -408,15 +407,14 @@ theorem midnightSetDefaultSettlementFeeBody {σ σ₀ A I} {g : UInt256}
                     (calldataWord I.calldata 4) (calldataWord I.calldata 68) i hwv hhi hauth hbound)
             · have rd6 := midnightBlocks.midnight_block_15248_taken (by simp)
                 (by rw [ugt_one (a := calldataWord I.calldata 36) (b := UInt256.ofNat 6)
-                  (Nat.lt_of_not_ge hi)]; decide) (by jump_dest) rd5
+                  (Nat.lt_of_not_ge hi)]; decide) rd5
               have hr := midnightBlocks.midnight_block_15416 (by simp) rd6
               exact hr.reEquivExecutionRevert hcode hd hdec
                 (settlementDefaultIndexReverts (initState σ σ₀ (Sat256.ofUInt256 g) A I)
                   (calldataWord I.calldata 4) (calldataWord I.calldata 36).toNat
                   (calldataWord I.calldata 68) hwv hhi hauth hi)
           · obtain ⟨k5, C5, rd5⟩ := midnightBlocks.midnight_block_15221_taken (by simp)
-              (by rw [addressMask_computed]; exact fun h ↦ hauth (u256_sub_eq_zero_iff_eq.mp h))
-              (by jump_dest) rd4
+              (by rw [addressMask_computed]; exact fun h ↦ hauth (u256_sub_eq_zero_iff_eq.mp h)) rd4
             have hr := midnightBlocks.midnight_block_15431
               (by simp [midnightBlocks.midnight_block_15221_taken_stack]) rd5
             exact hr.reEquivExecutionRevert hcode hd hdec
@@ -434,7 +432,7 @@ theorem midnightSetDefaultSettlementFeeBody {σ σ₀ A I} {g : UInt256}
                 (UInt256.lnot (UInt256.ofNat 3) + UInt256.ofNat I.calldata.size)
                 (UInt256.ofNat 96) = ⟨1⟩ :=
               entrySizeCheck_short hsz (Nat.lt_of_not_ge h100) (by decide) hsize
-            rw [hc]; decide) (by jump_dest) rd1
+            rw [hc]; decide) rd1
         have hr := midnightBlocks.midnight_block_6350 (by simp) rd2
         exact hr.reEquivDecodingFailed hcode hd
           (midnightDecodeTriple_none_short "loanToken" "index" "newSettlementFee"
@@ -446,13 +444,13 @@ theorem midnightSetDefaultSettlementFeeBody {σ σ₀ A I} {g : UInt256}
               (UInt256.lnot (UInt256.ofNat 3) + UInt256.ofNat I.calldata.size)
               (UInt256.ofNat 96) = ⟨1⟩ :=
             entrySizeCheck_huge (Nat.le_of_not_lt hhi) hsize (by decide)
-          rw [hc]; decide) (by jump_dest) rd1
+          rw [hc]; decide) rd1
       have hr := midnightBlocks.midnight_block_6350 (by simp) rd2
       exact hr.reEquivDecodingFailed hcode hd
         (midnightDecodeTriple_none_huge "loanToken" "index" "newSettlementFee"
           .address (.int (.uint ⟨256, by decide⟩)) (.int (.uint ⟨256, by decide⟩))
           (Nat.le_of_not_lt hhi) hsize)
-  · have rd1 := midnightBlocks.midnight_block_15196_taken (by simp) hwv (by jump_dest) rd
+  · have rd1 := midnightBlocks.midnight_block_15196_taken (by simp) hwv rd
     have hr := midnightBlocks.midnight_block_6350 (by simp) rd1
     cases hdec : config.externalABI.decodeCalldata? (setDefaultSettlementFeeTransition.params.map Param.name)
         (transitionSignature setDefaultSettlementFeeTransition).paramTypes I.calldata with

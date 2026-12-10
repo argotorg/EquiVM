@@ -26,14 +26,14 @@ theorem safeGetmodulespaginatedBodyCore
     (by native_decide)
   by_cases hvalue : I.weiValue = ⟨0⟩
   · have h₁ := safeRuntime_block_1270_taken (by simp)
-      (by rw [hvalue]; decide) (by jump_dest) hentry
-    have hdecode := safeRuntime_block_1281 (by simp) (by jump_dest) h₁
+      (by rw [hvalue]; decide) hentry
+    have hdecode := safeRuntime_block_1281 (by simp) h₁
     by_cases hbig : I.calldata.size < 2 ^ 255 + 4
     · by_cases hlen : 68 ≤ I.calldata.size
       · have hcheck := solcDecodeLenCheckOk_4_64 hlen hbig hsize
         by_cases hc : (calldataWord I.calldata 4).toNat < EVM.addressModulus
-        · obtain ⟨_, _, h₂⟩ := safeDecodeAddressWord hdecode (by simp) hcheck hc (by jump_dest)
-          have h₃ := safeRuntime_block_1296 (by simp) (by jump_dest) h₂
+        · obtain ⟨_, _, h₂⟩ := safeDecodeAddressWord hdecode (by simp) hcheck hc (by exact safeJumpdest rfl rfl)
+          have h₃ := safeRuntime_block_1296 (by simp) h₂
           let evm := initState σ σ₀ (.ofUInt256 g) A I
           let start := calldataWord I.calldata 4
           let pageSize := calldataWord I.calldata 36
@@ -51,7 +51,7 @@ theorem safeGetmodulespaginatedBodyCore
           by_cases hs : start = ⟨1⟩ ∨ moduleLinkAt σ I start ≠ ⟨0⟩
           · have hs' : start = ⟨1⟩ ∨ moduleLink evm start ≠ ⟨0⟩ := by rwa [hlink]
             simp only [hs, not_true_eq_false, decide_false] at h₄
-            have h₅ := safeRuntime_block_4850_taken (by simp) (by decide) (by jump_dest) h₄
+            have h₅ := safeRuntime_block_4850_taken (by simp) (by decide) h₄
             change RD fork safeBytecode I (.ofUInt256 g) evm ⟨4872⟩
               [⟨0⟩, ⟨96⟩, pageSize, start, ⟨1301⟩, selWord I] mem₄ aw₄ _ σ _ _ at h₅
             by_cases hz : pageSize = ⟨0⟩
@@ -77,7 +77,7 @@ theorem safeGetmodulespaginatedBodyCore
                 simp only [List.nil_append] at h₈ hm₈
                 by_cases hg : next = ⟨1⟩ ∨ 0 < words.length
                 · obtain ⟨aw₉, k₉, C₉, h₉⟩ := safeModulesFinish h₈ (by simp) hm₈ hn
-                    hp.length_le hcanon.2 hg (by jump_dest)
+                    hp.length_le hcanon.2 hg (by exact safeJumpdest rfl rfl)
                   have hnext : (modulesPageNext words next).toNat < EVM.addressModulus := by
                     unfold modulesPageNext
                     split

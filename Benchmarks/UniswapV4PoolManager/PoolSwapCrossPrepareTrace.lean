@@ -33,9 +33,9 @@ theorem poolSwapCrossPrepareTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : Stat
   | false =>
     have rd1 := poolManagerBlocks.poolManager_block_19984_taken
       (by change R.length+3+11 ≤ 1024; omega) (by decide)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     obtain ⟨k', C', rd2⟩ := poolManagerBlocks.poolManager_block_20118 hstack
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     simp only [poolManagerBlocks.poolManager_block_20118_stack, hg] at rd2
     exact ⟨k', C', by simpa only [poolSwapCrossGrowth0, poolSwapCrossGrowth1,
       Bool.false_eq_true, if_false, hload, poolFeeGrowthSlot] using rd2⟩

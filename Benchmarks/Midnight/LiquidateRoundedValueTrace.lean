@@ -34,19 +34,19 @@ theorem midnightLiquidateRoundedValue {I : ExecutionEnv} {g : Sat256} {s0 : Stat
         (lltv :: cursor :: ⟨8129⟩ :: liquidateRoundedValue collateral price :: badDebt ::
           reverseRep :: rep :: maxDebt :: savedPrice :: pos :: R)
         mem aw' rdata σ k' C') := by
-  have rd1 := midnight_block_8069 (by simp only [List.length_cons]; omega) (by jump_dest) rd
+  have rd1 := midnight_block_8069 (by simp only [List.length_cons]; omega) rd
   simp only [midnight_block_8069_stack] at rd1
   by_cases hm : collateral.toNat * price.toNat < UInt256.size
   · obtain ⟨k2, C2, hc2, rd2⟩ := midnightCheckedMul_mono
       (by simp only [List.length_cons]; omega) hm (by jump_dest) rd1
     have rd3 := midnight_block_8079
-      (by simp only [List.length_cons]; omega) (by jump_dest) rd2
+      (by simp only [List.length_cons]; omega) rd2
     rcases midnightAddPriceScalePred
       (by simp only [List.length_cons]; omega) (by jump_dest) rd3 with
       ⟨ha, hrev⟩ | ⟨ha, k5, C5, hc5, rd5⟩
     · exact Or.inl ⟨fun h ↦ ha h.2.2, hrev⟩
     · have rd6 := midnight_block_8088
-        (by simp only [List.length_cons]; omega) (by jump_dest) rd5
+        (by simp only [List.length_cons]; omega) rd5
       have hb5 := hb.mono (show C ≤ C5 by omega)
       have hb6 := transferBudgetAt (root := budgetRoot) (credit := credit) rd6
         (by transfer_budget hb5)

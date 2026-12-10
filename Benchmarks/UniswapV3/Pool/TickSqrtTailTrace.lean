@@ -30,13 +30,13 @@ theorem tickSqrtInvertX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   · have r1 := uniswapV3Pool_block_12379_fallthrough (immWords := wordsOf (immStore v))
       (by evm_ov) (by rw [hgt, if_pos hp]; rfl) rd
     have r2 := uniswapV3Pool_block_12392_taken (immWords := wordsOf (immStore v))
-      (by evm_ov) hn (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+      (by evm_ov) hn r1
     simp only [uniswapV3Pool_block_12392_taken_stack] at r2
     have out := uniswapV3Pool_block_12402 (immWords := wordsOf (immStore v)) (by evm_ov) r2
     exact ⟨_, _, by simpa only [uniswapV3Pool_block_12402_stack, tickSqrtInvert, if_pos hp] using out⟩
   · have out := uniswapV3Pool_block_12379_taken (immWords := wordsOf (immStore v))
       (by evm_ov) (by rw [hgt, if_neg hp]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     exact ⟨_, _, by simpa only [tickSqrtInvert, if_neg hp] using out⟩
 
 theorem tickSqrtRoundX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
@@ -55,13 +55,13 @@ theorem tickSqrtRoundX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
         (by evm_ov) (by
           change UInt256.isZero (UInt256.mod ratio (UInt256.ofNat (2 ^ 32))) ≠ ⟨0⟩
           rw [hz]; decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       have out := uniswapV3Pool_block_12426 (immWords := wordsOf (immStore v)) (by evm_ov) r1
       exact ⟨_, _, by simpa only [uniswapV3Pool_block_12426_stack, bit, if_pos hz] using out⟩
     · have r1 := uniswapV3Pool_block_12406_fallthrough (immWords := wordsOf (immStore v))
         (by evm_ov) (isZero_eq_zero_of_ne hz) rd
       have out := uniswapV3Pool_block_12420 (immWords := wordsOf (immStore v)) (by evm_ov)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+        r1
       exact ⟨_, _, by simpa only [uniswapV3Pool_block_12420_stack, bit, if_neg hz] using out⟩
   obtain ⟨k', C', rbit⟩ := hb
   have hclean : UInt256.land (UInt256.ofNat 255) bit = bit := by unfold bit; split <;> decide

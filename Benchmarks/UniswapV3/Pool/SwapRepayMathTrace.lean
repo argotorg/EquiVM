@@ -28,9 +28,9 @@ theorem swapRepayAddEntryX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   cases zeroForOne
   · exact ⟨_, _, uniswapV3Pool_block_5068 (immWords := wordsOf (immStore v))
       (by change R.length + 1 + 11 ≤ 1024; omega)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rd⟩
+      rd⟩
   · exact ⟨_, _, uniswapV3Pool_block_4766 (immWords := wordsOf (immStore v)) hov
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rd⟩
+      rd⟩
 
 theorem swapRepayCompareX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     {s0 : EVM.State} {k C : Nat} {aw required after : UInt256}
@@ -45,10 +45,10 @@ theorem swapRepayCompareX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     cases zeroForOne
     · exact ⟨_, _, uniswapV3Pool_block_5078_taken (immWords := wordsOf (immStore v))
         (by omega) (by rw [ugt_zero hp]; decide +kernel)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rd⟩
+        rd⟩
     · exact ⟨_, _, uniswapV3Pool_block_4776_taken (immWords := wordsOf (immStore v))
         (by omega) (by rw [ugt_zero hp]; decide +kernel)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rd⟩
+        rd⟩
   · refine Or.inl ⟨hp, ?_⟩
     cases zeroForOne
     · have rr := uniswapV3Pool_block_5078_fallthrough (immWords := wordsOf (immStore v))
@@ -67,7 +67,7 @@ theorem swapRepayMergeX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   cases zeroForOne
   · exact ⟨_, _, uniswapV3Pool_block_5135 (immWords := wordsOf (immStore v)) hov rd⟩
   · exact ⟨_, _, uniswapV3Pool_block_4833 (immWords := wordsOf (immStore v)) hov
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rd⟩
+      rd⟩
 
 theorem swapRepayMathX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     {s0 : EVM.State} {k C : Nat} {aw before after p exactWord cache snap amount0 amount1 : UInt256}
@@ -83,7 +83,7 @@ theorem swapRepayMathX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
         ([p, exactWord, cache, snap, amount1, amount0] ++ R) mem aw rdata σ k' C') := by
   obtain ⟨k1, C1, r1⟩ := swapRepayAddEntryX (v := v) zeroForOne rd (by omega)
   rcases safeAddX (v := v) r1
-      (by rw [uniswapV3PoolPatchedValidJumps v]; cases zeroForOne <;> native_decide)
+      (by cases zeroForOne <;> exact uniswapV3PoolJumpdest v rfl rfl)
       (by change R.length + 8 + 6 ≤ 1024; omega) with ⟨hbad, rr⟩ | ⟨hgood, k2, C2, _, r2⟩
   · exact Or.inl ⟨fun h ↦ hbad h.1, rr⟩
   rcases swapRepayCompareX (v := v) zeroForOne r2

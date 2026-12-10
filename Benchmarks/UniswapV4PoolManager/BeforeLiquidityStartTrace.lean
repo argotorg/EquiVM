@@ -29,14 +29,14 @@ theorem beforeLiquidityStartTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
   cases add with
   | false =>
     have hr := poolManager_block_8063 hstack
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     simp only [poolManager_block_8063_stack, poolManager_block_8063_memory, hfree] at hr
     refine ⟨_, _, _, ?_, hr⟩
     dsimp only [memExpansionCost]
     omega
   | true =>
     have hr := poolManager_block_7923 hstack
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     simp only [poolManager_block_7923_stack, poolManager_block_7923_memory, hfree] at hr
     refine ⟨_, _, _, ?_, hr⟩
     dsimp only [memExpansionCost]

@@ -111,14 +111,14 @@ theorem vyperVaultSetPausedBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfi
   have hmemsize : (vyperVaultDispatchMem 10).size = 32 := by native_decide
   by_cases hshort : I.calldata.size < 36
   · have rd1 := vyperVaultBlocks.vyperVault_block_984_taken (by simp) (guard_short hsize hshort)
-      (by apply D_J_contains_append_left; jump_dest) rd
+      rd
     have rd2 := vyperVaultBlocks.vyperVault_block_1403 (by simp) rd1
     exact RDrev.reEquivDecodingFailed hcode' rd2 hd (setPausedDecode_short hsz hshort)
   have hsz36 : 36 ≤ I.calldata.size := by omega
   by_cases hwv : I.weiValue = ⟨0⟩
   swap
   · have rd1 := vyperVaultBlocks.vyperVault_block_984_taken (by simp) (guard_wv hwv)
-      (by apply D_J_contains_append_left; jump_dest) rd
+      rd
     have rd2 := vyperVaultBlocks.vyperVault_block_1403 (by simp) rd1
     exact RDrev.reEquivOfDispatch hcode' hd
       (fun _ => by rw [setPausedBody_eq]; exact bodyReverts_nonPayable (by simpa [initState] using hwv)) rd2
@@ -128,7 +128,7 @@ theorem vyperVaultSetPausedBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfi
   · -- not a bool word: the validation reverts, the spec does not decode
     have rd2 := vyperVaultBlocks.vyperVault_block_994_taken (by simp)
       (by intro h; exact hlt (u256_lt_two_of_shiftRight1_zero _ h))
-      (by apply D_J_contains_append_left; jump_dest) rd1
+      rd1
     have rd3 := vyperVaultBlocks.vyperVault_block_1403
       (by simp [vyperVaultBlocks.vyperVault_block_994_taken_stack]) rd2
     exact RDrev.reEquivDecodingFailed hcode' rd3 hd (setPausedDecode_none hsz36 hlt)
@@ -157,7 +157,7 @@ theorem vyperVaultSetPausedBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfi
   rw [decide_eq_true hown] at hcaller
   have rd3 := vyperVaultBlocks.vyperVault_block_1005_taken (immWords := wordsOf imms) (by simp)
     (by rw [wordsOf_OWNER hget]; exact isZero_xor_ne_zero_of_eq (by rw [hown]; rfl))
-    (by apply D_J_contains_append_left; jump_dest) rd2
+    (Bytecode.jumpdest_code _ rfl rfl) rd2
   simp only [vyperVaultBlocks.vyperVault_block_1005_taken_stack] at rd3
   -- the word stored is the validated argument
   have hmem : memLoad (UInt256.ofNat 64) (vyperVaultBlocks.vyperVault_block_1005_taken_memory

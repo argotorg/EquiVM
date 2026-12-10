@@ -1,4 +1,5 @@
 import Examples.OpenZeppelinBench.ERC6909.Bytecode
+import Examples.OpenZeppelinBench.ERC6909.Spec
 import Stele.Semantics
 
 /-!

@@ -89,7 +89,7 @@ theorem midnightOfferPrepare {I : ExecutionEnv} {g : Sat256} {s0 : State}
           memory_account ha3)
         simp only [midnightBlocks.midnight_block_10493_fallthrough_stack,
           midnightBlocks.midnight_block_10493_fallthrough_memory, hhead] at ha4 rd4
-        have rd5 := midnightBlocks.midnight_block_10515 (by omega) (by jump_dest) rd4
+        have rd5 := midnightBlocks.midnight_block_10515 (by omega) rd4
         have ha5 := memoryAccountingAt rd5 (by memory_account ha4)
         simp only [midnightBlocks.midnight_block_10515_stack] at rd5
         exact Or.inr ⟨ho, hh, hm, _, _, _, ha5, rd5⟩
@@ -106,7 +106,7 @@ theorem midnightOfferPrepare {I : ExecutionEnv} {g : Sat256} {s0 : State}
                 (UInt256.ofNat 1)) ≠ ⟨0⟩ := by
             rw [hhead, ugt_one (by change 2^64 - 1 < _; omega)]
             decide
-          have rr := midnightBlocks.midnight_block_10493_taken (by omega) hc4 (by jump_dest) rd3
+          have rr := midnightBlocks.midnight_block_10493_taken (by omega) hc4 rd3
           exact midnightBlocks.midnight_block_6350 (by
             simp only [midnightBlocks.midnight_block_10493_taken_stack, List.length_cons]; omega) rr
     · left
@@ -114,7 +114,7 @@ theorem midnightOfferPrepare {I : ExecutionEnv} {g : Sat256} {s0 : State}
       · cases hd : decodeCalldataOffer I.calldata 4 with
         | none => rfl
         | some offer => exact False.elim (hh (decodeCalldataOffer_headerCheck hd))
-      · have rr := midnightBlocks.midnight_block_10442_taken (by omega) hh (by jump_dest) rd1
+      · have rr := midnightBlocks.midnight_block_10442_taken (by omega) hh rd1
         exact midnightBlocks.midnight_block_6350 (by simp only [List.length_cons]; omega) rr
   · left
     have hc : solcMaxU64 < (calldataWord I.calldata 4).toNat := by
@@ -126,7 +126,7 @@ theorem midnightOfferPrepare {I : ExecutionEnv} {g : Sat256} {s0 : State}
           (UInt256.ofNat 1)) ≠ ⟨0⟩ := by
       rw [ugt_one (by change 2^64 - 1 < _; omega)]
       decide
-    have rr := midnightBlocks.midnight_block_10425_taken (by omega) hg (by jump_dest) rd
+    have rr := midnightBlocks.midnight_block_10425_taken (by omega) hg rd
     exact midnightBlocks.midnight_block_6350 (by
       simp only [midnightBlocks.midnight_block_10425_taken_stack, List.length_cons]; omega) rr
 

@@ -57,7 +57,7 @@ theorem midnightAddress4_revert {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       mem aw rdata σ k C) :
     RDrev fork midnightBytecode g s0 := by
   have rd1 := midnightBlocks.midnight_block_18254_taken hstack
-    (addressCheck_nonzero hnc) (by jump_dest) rd
+    (addressCheck_nonzero hnc) rd
   exact midnightBlocks.midnight_block_6350 (by
     simp only [midnightBlocks.midnight_block_18254_taken_stack, List.length_cons]; omega) rd1
 
@@ -86,7 +86,7 @@ theorem midnightAddress36_revert {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       mem aw rdata σ k C) :
     RDrev fork midnightBytecode g s0 := by
   have rd1 := midnightBlocks.midnight_block_18232_taken hstack
-    (addressCheck_nonzero hnc) (by jump_dest) rd
+    (addressCheck_nonzero hnc) rd
   exact midnightBlocks.midnight_block_6350 (by
     simp only [midnightBlocks.midnight_block_18232_taken_stack, List.length_cons]; omega) rd1
 
@@ -115,7 +115,7 @@ theorem midnightAddress68_revert {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       mem aw rdata σ k C) :
     RDrev fork midnightBytecode g s0 := by
   have rd1 := midnightBlocks.midnight_block_18276_taken hstack
-    (addressCheck_nonzero hnc) (by jump_dest) rd
+    (addressCheck_nonzero hnc) rd
   exact midnightBlocks.midnight_block_6350 (by
     simp only [midnightBlocks.midnight_block_18276_taken_stack, List.length_cons]; omega) rd1
 

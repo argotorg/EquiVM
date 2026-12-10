@@ -78,7 +78,7 @@ theorem safeContractSignatureTrace (words : List UInt256)
   obtain ⟨_, _, _, h₄⟩ := safeContractSignatureFinish h₃
     (signatureReturnMemory_length _ _ _ hz' (by omega))
     (fun hs ↦ signatureReturnMemory_word _ _ _ hs (by omega))
-    hout (by simp; omega) (by jump_dest)
+    hout (by simp; omega) (by exact safeJumpdest rfl rfl)
   exact safeContractSignatureRequire h₄ (by omega) hret
 
 end Benchmarks.Safe.V3_77901a5

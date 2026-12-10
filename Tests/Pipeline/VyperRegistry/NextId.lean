@@ -52,7 +52,7 @@ theorem registryNextIdBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I)
           (hty := by show storageTypeAt? contract.storage _ = _; decide) (hloc := rfl),
         storageLoad_initState_ofUInt256_solcSlotWordAt]
     exact rd2.reEquivExecution hcode hd hdec hbody (returnEquiv_of_encode (uint256ReturnEncoding _))
-  · have rd1 := registryBlocks.registry_block_748_taken (by simp) (fun h => hwv h) (by jump_dest) rd
+  · have rd1 := registryBlocks.registry_block_748_taken (by simp) (fun h => hwv h) rd
     have rd2 := registryBlocks.registry_block_1661 (by simp) rd1
     exact RDrev.reEquivOfDispatch hcode hd (fun _ => by rw [nextIdBody_eq]; exact bodyReverts_nonPayable (by simpa [initState] using hwv)) rd2
 

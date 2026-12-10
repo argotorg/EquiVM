@@ -68,7 +68,7 @@ theorem vyperVaultPausedBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit :
     · rw [h1]
       exact returnEquiv_of_encode (by simpa [wordToElem] using boolTrueReturnEncoding)
   · have rd1 := vyperVaultBlocks.vyperVault_block_1165_taken (by simp) (by simpa using hwv)
-      (by apply D_J_contains_append_left; jump_dest) rd
+      rd
     have rd2 := vyperVaultBlocks.vyperVault_block_1403 (by simp) rd1
     exact RDrev.reEquivOfDispatch hcode' hd
       (fun _ => by rw [pausedBody_eq]; exact bodyReverts_nonPayable (by simpa [initState] using hwv)) rd2

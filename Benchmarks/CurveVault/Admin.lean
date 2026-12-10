@@ -61,7 +61,7 @@ theorem vaultAdminBodyCore {σ σ₀ A I} {g : UInt256}
     all_goals first | exact hsel | exact selIs_exclusive (by decide +kernel) hsel
   apply vaultGuardedEntry (t := adminTransition) (pc := UInt256.ofNat 6326)
     hcode hsize hd rfl (by decide +kernel) (by decide +kernel)
-    (by decide +kernel : 4 < UInt256.size) (by decide +kernel) (by native_decide)
+    (by decide +kernel : 4 < UInt256.size) (by decide +kernel) (by exact vaultJumpdest rfl rfl)
     (fun h => False.elim (by omega)) (vaultReachAdminBody hcode hsz hsize hsel)
   intro hvalue _ k C rdBody
   have hdec : config.externalABI.decodeCalldata? (adminTransition.params.map Param.name)
@@ -74,7 +74,7 @@ theorem vaultAdminBodyCore {σ σ₀ A I} {g : UInt256}
   by_cases hlocked : codeOwnerTransientWord I σ ⟨0⟩ = ⟨1⟩
   · have rdRevert := vaultBlocks.vault_block_6326_taken (by simp)
       (by change UInt256.eq _ (codeOwnerTransientWord I σ ⟨0⟩) ≠ _
-          rw [hlocked]; decide +kernel) (by native_decide) rdBody
+          rw [hlocked]; decide +kernel) rdBody
     have hrev := vaultBlocks.vault_block_8284 (by simp) rdRevert
     have hsource := vaultLockedBodyReverts (fork := fork) (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
       [.internalCall "admin_body" [] "__r", .return [.var "__r"]] hvalue
@@ -109,7 +109,7 @@ theorem vaultAdminBodyCore {σ σ₀ A I} {g : UInt256}
       exact hrev.reEquivExecutionRevert hcode hd hdec
         (hwrap (vaultAdminFunctionCallFailed (by simp) hcall))
     | true =>
-      have rd6371 := vaultBlocks.vault_block_6360_taken (by simp) (by decide +kernel) (by native_decide) rd6360
+      have rd6371 := vaultBlocks.vault_block_6360_taken (by simp) (by decide +kernel) rd6360
       by_cases h32 : 32 ≤ out.size
       · have rd6394 := vaultBlocks.vault_block_6371_fallthrough (by simp [vaultBlocks.vault_block_6360_taken_stack])
           (rdsCheck_ok 64 96 out.size rfl (by decide +kernel) h32 hout256) rd6371
@@ -141,7 +141,7 @@ theorem vaultAdminBodyCore {σ σ₀ A I} {g : UInt256}
         · have rdRevert := vaultBlocks.vault_block_6394_taken (by simp [vaultBlocks.vault_block_6371_fallthrough_stack, vaultBlocks.vault_block_6360_taken_stack])
             (by change UInt256.shiftRight (memLoad _ (out.write 0 preMem 64 _)) _ ≠ _
                 rw [hword]; exact fun h => hcanon (u256_lt_addressModulus_of_shiftRight160_zero _ h))
-            (by native_decide) rd6394
+            rd6394
           have hrev := vaultBlocks.vault_block_8284 (by simp [vaultBlocks.vault_block_6394_taken_stack, vaultBlocks.vault_block_6371_fallthrough_stack, vaultBlocks.vault_block_6360_taken_stack]) rdRevert
           have hdecode : config.externalABI.decode? "admin" out = none := by
             change (ABI.decodeReturnValueWithMode? .vyper (.elem .address) out).map (fun v => [v]) = _
@@ -150,7 +150,7 @@ theorem vaultAdminBodyCore {σ σ₀ A I} {g : UInt256}
             (hwrap (vaultAdminFunctionDecodeFailed (by simp) hcall hdecode))
       · have hshort : out.size < 32 := by omega
         have rdRevert := vaultBlocks.vault_block_6371_taken (by simp [vaultBlocks.vault_block_6360_taken_stack])
-          (rdsCheck_short 64 96 out.size rfl (by decide +kernel) hshort) (by native_decide) rd6371
+          (rdsCheck_short 64 96 out.size rfl (by decide +kernel) hshort) rd6371
         have hrev := vaultBlocks.vault_block_8284 (by simp [vaultBlocks.vault_block_6371_taken_stack, vaultBlocks.vault_block_6360_taken_stack]) rdRevert
         have hdecode : config.externalABI.decode? "admin" out = none := by
           change (ABI.decodeReturnValueWithMode? .vyper (.elem .address) out).map (fun v => [v]) = _

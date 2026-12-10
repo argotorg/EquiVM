@@ -35,7 +35,7 @@ theorem tickLowerStartExactTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State
   have hd' : UInt256.signextend (UInt256.ofNat 15) (EVM.wordOfInt delta) = EVM.wordOfInt delta :=
     signextend128_wordOfInt hd.1 hd.2
   obtain ⟨k1, C1, rd1⟩ := poolManagerBlocks.poolManager_block_6949 hstack
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   simp only [poolManagerBlocks.poolManager_block_6949_stack, poolManagerBlocks.poolManager_block_6949_memory,
     ht', hd', hm] at rd1
   have hhash : keccakWord ⟨0⟩ (UInt256.ofNat 64)

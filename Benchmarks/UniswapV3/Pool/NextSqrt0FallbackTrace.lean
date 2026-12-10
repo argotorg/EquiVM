@@ -36,20 +36,20 @@ theorem nextSqrt0FallbackX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   · have hw : a.price ≠ UInt256.ofNat 0 := fun h ↦ hz (congrArg UInt256.toNat h)
     have r0 := uniswapV3Pool_block_20066_taken (immWords := wordsOf (immStore v))
       (by evm_ov) (by rw [amountDeltaMask160, hp']; exact hw)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     have r1 := uniswapV3Pool_block_20092 (immWords := wordsOf (immStore v))
-      (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r0
+      (by evm_ov) r0
     simp only [uniswapV3Pool_block_20092_stack, amountDeltaMask160, hp'] at r1
     rcases safeAddX (v := v) r1
-      (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest) (by evm_ov) with
+      (by exact uniswapV3PoolJumpdest v rfl rfl) (by evm_ov) with
       ⟨hb, hr⟩ | ⟨hv, ka, Ca, _, ra⟩
     · exact Or.inl ⟨fun h ↦ hb h.2, Or.inl hr⟩
     · have r2 := uniswapV3Pool_block_20099 (immWords := wordsOf (immStore v))
-        (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) ra
+        (by evm_ov) ra
       obtain ⟨ku, Cu, ru⟩ := unsafeDivRoundX (v := v) r2
-        (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest) (by evm_ov)
+        (by exact uniswapV3PoolJumpdest v rfl rfl) (by evm_ov)
       have r3 := uniswapV3Pool_block_20104 (immWords := wordsOf (immStore v))
-        (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) ru
+        (by evm_ov) ru
       have r4 := uniswapV3Pool_block_18117 (immWords := wordsOf (immStore v)) (by evm_ov) hret r3
       exact Or.inr ⟨⟨hz, hv⟩, RD.pack r4⟩
 

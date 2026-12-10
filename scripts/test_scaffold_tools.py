@@ -21,14 +21,6 @@ from generate_rd_blocks import disassemble  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 
-def needs_converted(test, directory: str) -> None:
-    """Skip the test until ``directory`` has a generated `Bytecode.lean`."""
-    from bytecode_io import is_bytecode_file
-    root = Path(__file__).resolve().parent.parent
-    if not is_bytecode_file(root / directory / "Bytecode.lean"):
-        test.skipTest(f"{directory} is not converted yet")
-
-
 def tiny_runtime() -> bytes:
     from bytecode_io import read_bytecode
     return read_bytecode(ROOT / "Examples/TinyImmutable/runtime.hex")
@@ -40,7 +32,6 @@ class JumpDestTests(unittest.TestCase):
         self.assertEqual(et.jump_dests(bytes.fromhex("615b5b5b")), [3])
 
     def test_matches_checked_in_bytecode_file(self) -> None:
-        needs_converted(self, "Benchmarks/Dss/Pot")
         # the Python scan and the bytecode file cut the same sections
         from bytecode_io import bytecode_file_bytes, read_bytecode, read_bytecode_file
         pot = ROOT / "Benchmarks/Dss/Pot"
@@ -61,7 +52,6 @@ class BytecodeFileTests(unittest.TestCase):
     MODULE = "Tests.Pipeline.VyperRegistry"
 
     def test_lean_writes_the_bytecode_files(self) -> None:
-        needs_converted(self, "Tests/Pipeline/VyperRegistry")
         with tempfile.TemporaryDirectory() as tmp:
             d = Path(tmp)
             for name in ("runtime.hex", "creation.hex", "Registry.build.json", "Registry.abi.json",
@@ -163,7 +153,6 @@ class BytecodeFileTests(unittest.TestCase):
             self.assertEqual(file.names, ("a", "b"))
 
     def test_parse_bytecode_file(self) -> None:
-        needs_converted(self, "Benchmarks/Morpho/MorphoBlue")
         from bytecode_io import (bytecode_file_constants, bytecode_file_namespace,
                                  parse_bytecode_file)
         text = (ROOT / "Benchmarks/Morpho/MorphoBlue/Bytecode.lean").read_text(encoding="utf-8")
@@ -186,7 +175,6 @@ class BytecodeFileTests(unittest.TestCase):
             parse_bytecode_file(text.replace("0x60, 0x80", "0x60, 0xzz", 1))
 
     def test_read_bytecode_of_a_bytecode_file(self) -> None:
-        needs_converted(self, "Tests/Pipeline/VyperRegistry")
         from bytecode_io import is_bytecode_file, read_bytecode
         self.assertTrue(is_bytecode_file(self.DIR / "Bytecode.lean"))
         self.assertFalse(is_bytecode_file(ROOT / "Examples/TinyImmutable/runtime.hex"))
@@ -204,7 +192,6 @@ class BytecodeFileTests(unittest.TestCase):
                             read_bytecode(morpho / "runtime.template.hex"))
 
     def test_hex_file_is_compared(self) -> None:
-        needs_converted(self, "Tests/Pipeline/VyperRegistry")
         # `check_bytecode_hex` compares the bytes with the hex file
         from bytecode_io import check_bytecode_hex, read_bytecode, read_bytecode_file
         with tempfile.TemporaryDirectory() as tmp:
@@ -224,7 +211,6 @@ class BytecodeFileTests(unittest.TestCase):
             self.assertEqual(read_bytecode(d / "Bytecode.lean", "registryBytecode"), code)
 
     def test_check_bytecode_file(self) -> None:
-        needs_converted(self, "Benchmarks/Morpho/MorphoBlue")
         morpho = ROOT / "Benchmarks/Morpho/MorphoBlue"
         build = json.loads((morpho / "Morpho.build.json").read_text())
         ok: list[str] = []

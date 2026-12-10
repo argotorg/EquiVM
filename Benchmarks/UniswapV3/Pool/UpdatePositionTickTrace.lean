@@ -35,7 +35,7 @@ theorem updatePositionTickX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   have hc := tickUpdateMaskedX (v := v) (updatePositionTickArgs v a evm upper)
     (updatePositionTickBefore v a evm upper) (UInt256.ofNat evm.executionEnv.header.timestamp)
     v.maxLiquidityPerTick hs r1 (updatePositionTickArgs_fits v a evm upper ha) rfl rfl hm
-    (by cases upper <;> rw [uniswapV3PoolPatchedValidJumps v] <;> jump_dest)
+    (by cases upper <;> exact uniswapV3PoolJumpdest v rfl rfl)
     (by change R.length + 13 + 25 ≤ 1024; omega)
   rcases hc with ⟨hr, hv⟩ | ⟨hv, hc⟩
   · exact Or.inl ⟨ExecBlock.consRevert (updatePositionTickCallReverts v a evm upper

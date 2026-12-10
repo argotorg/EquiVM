@@ -31,15 +31,15 @@ theorem cometTransferBasePrincipals {v : CometWithExtendedAssetListImmutables}
       RDrev fork (deployedRuntime v) g s0) := by
   have r1 := cometWithExtendedAssetList_block_14798 (immWords := wordsOf (immStore v))
     (by change R.length + 5 + 7 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   rcases cometPrincipalValue (v := v) (by change R.length + 9 + 12 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) hs r1 with
+      (by exact cometJumpdest v rfl rfl) hs r1 with
     ⟨hsf, k2, C2, r2⟩ | ⟨hsf, hr⟩
   · have r3 := cometWithExtendedAssetList_block_14808 (immWords := wordsOf (immStore v))
       (by change R.length + 7 + 6 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r2
+      r2
     rcases cometPrincipalValue (v := v) (by change R.length + 10 + 12 ≤ 1024; omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) hs r3 with
+        (by exact cometJumpdest v rfl rfl) hs r3 with
       ⟨hdf, k4, C4, r4⟩ | ⟨hdf, hr⟩
     · exact Or.inl ⟨⟨hsf, hdf⟩, k4, C4, r4⟩
     · exact Or.inr ⟨fun hf ↦ hdf hf.2, hr⟩
@@ -63,17 +63,17 @@ theorem cometTransferBaseAmounts {v : CometWithExtendedAssetListImmutables}
       RDrev fork (deployedRuntime v) g s0) := by
   have r1 := cometWithExtendedAssetList_block_14818 (immWords := wordsOf (immStore v))
     (by change R.length + 2 + 12 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   rcases cometWithdrawAmounts (v := v) (by change R.length + 10 + 10 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r1 with
+      (by exact cometJumpdest v rfl rfl) r1 with
     ⟨hsf, k2, C2, r2⟩ | ⟨hsf, hr⟩
   · have hsf' : WithdrawAmountsFits srcPrincipal (withdrawBasePrincipal evm srcPrincipal amount) :=
       by simpa only [WithdrawAmountsFits, signed104_signextend] using hsf
     have r3 := cometWithExtendedAssetList_block_14830 (immWords := wordsOf (immStore v))
       (by change R.length + 2 + 12 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r2
+      r2
     rcases cometRepayAmounts (v := v) (by change R.length + 10 + 10 ≤ 1024; omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r3 with
+        (by exact cometJumpdest v rfl rfl) r3 with
       ⟨hdf, k4, C4, r4⟩ | ⟨hdf, hr⟩
     · have hdf' : RepayAmountsFits dstPrincipal (supplyBasePrincipal evm dstPrincipal amount) :=
         by simpa only [RepayAmountsFits, signed104_signextend] using hdf

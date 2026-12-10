@@ -28,7 +28,7 @@ theorem tickPriceTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
         ugt_one (tickPriceGuardWord_gt sqrtPrice hout)
       rw [hg]; decide
     have rd1 := poolManagerBlocks.poolManager_block_17916_taken (by simp only [List.length_cons]; omega) hc
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     have hr := poolManagerBlocks.poolManager_block_18656 (by simp only [List.length_cons]; omega) rd1
     exact .inl ⟨by simp only [tickPriceResult, if_pos hout], hr⟩
   · have hc : UInt256.gt (tickPriceGuardWord sqrtPrice)
@@ -36,11 +36,11 @@ theorem tickPriceTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       ugt_zero (tickPriceGuardWord_le sqrtPrice hout)
     have rd1 := poolManagerBlocks.poolManager_block_17916_fallthrough (by simp only [List.length_cons]; omega) hc h
     have rd2 := poolManagerBlocks.poolManager_block_18000 (by simp only [List.length_cons]; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     simp only [poolManagerBlocks.poolManager_block_18000_stack, tickPriceShiftMask sqrtPrice hs] at rd2
     let price := UInt256.shiftLeft sqrtPrice (UInt256.ofNat 32)
     have hmsb := mostSignificantBitTrace (x := price) v (by simp only [List.length_cons]; omega)
-      (by rw [poolManagerPatchedValidJumps v]; jump_dest) rd2
+      (by exact poolManagerJumpdest v rfl rfl) rd2
     rcases hmsb with ⟨hz, hr⟩ | ⟨hn, rd3⟩
     · have hz' : UInt256.shiftLeft sqrtPrice (UInt256.ofNat 32) = ⟨0⟩ := hz
       exact .inl ⟨by simp only [tickPriceResult, if_neg hout, if_pos hz'], hr⟩

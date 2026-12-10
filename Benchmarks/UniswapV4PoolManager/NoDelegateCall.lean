@@ -71,7 +71,7 @@ theorem noDelegateCallTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
   · rw [if_neg he]
     have rd1 := poolManagerBlocks.poolManager_block_13583_taken
       (by simp only [List.length_cons]; omega) (fun hh => he (hcond.mp hh))
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact poolManagerBlocks.poolManager_block_13646 (by simp only [List.length_cons]; omega) rd1
 
 end Benchmarks.UniswapV4PoolManager

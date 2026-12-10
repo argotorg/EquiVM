@@ -30,16 +30,16 @@ theorem swapStepTailDeltaTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     | false =>
       simp only [swapStepDeltaFits, swapStepDeltaWord, Bool.false_eq_true, if_false, Bool.not_false] at h ⊢
       have rd1 := poolManagerBlocks.poolManager_block_19697_taken (by change R.length+8 ≤ 1024; omega)
-        (by decide) (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+        (by decide) h
       have rd2 := poolManagerBlocks.poolManager_block_20368 (by change R.length+8 ≤ 1024; omega)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+        rd1
       have hc := amountDeltaCostTrace v true false (by change R.length+19 ≤ 1024; exact hstack) hp hn hl
-        (by rw [deployedRuntime_jumps]; jump_dest) rd2
+        (by exact poolManagerJumpdest _ rfl rfl) rd2
       by_cases hf : amountDeltaFits price next liquidity true false
       · rw [if_pos hf] at hc ⊢
         obtain ⟨k3, C3, hC3, rd3⟩ := hc
         have rd4 := poolManagerBlocks.poolManager_block_20377 (by change R.length+5 ≤ 1024; omega)
-          (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd3
+          rd3
         have rd5 := poolManagerBlocks.poolManager_block_19712 (by change R.length+4 ≤ 1024; omega) rd4
         exact ⟨_, _, by omega, rd5⟩
       · rw [if_neg hf] at hc ⊢
@@ -49,9 +49,9 @@ theorem swapStepTailDeltaTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       have rd1 := poolManagerBlocks.poolManager_block_19697_fallthrough (by change R.length+8 ≤ 1024; omega)
         (by decide) h
       have rd2 := poolManagerBlocks.poolManager_block_19703 (by change R.length+8 ≤ 1024; omega)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+        rd1
       have hc := amountDeltaCostTrace v false false (by change R.length+19 ≤ 1024; exact hstack) hn hp hl
-        (by rw [deployedRuntime_jumps]; jump_dest) rd2
+        (by exact poolManagerJumpdest _ rfl rfl) rd2
       by_cases hf : amountDeltaFits next price liquidity false false
       · rw [if_pos hf] at hc ⊢
         obtain ⟨k3, C3, hC3, rd3⟩ := hc
@@ -64,16 +64,16 @@ theorem swapStepTailDeltaTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     | false =>
       simp only [swapStepDeltaFits, swapStepDeltaWord, Bool.false_eq_true, if_false, if_true, Bool.not_true] at h ⊢
       have rd1 := poolManagerBlocks.poolManager_block_20667_taken (by change R.length+8 ≤ 1024; omega)
-        (by decide) (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+        (by decide) h
       have rd2 := poolManagerBlocks.poolManager_block_20712 (by change R.length+8 ≤ 1024; omega)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+        rd1
       have hc := amountDeltaCostTrace v false true (by change R.length+19 ≤ 1024; exact hstack) hp hn hl
-        (by rw [deployedRuntime_jumps]; jump_dest) rd2
+        (by exact poolManagerJumpdest _ rfl rfl) rd2
       by_cases hf : amountDeltaFits price next liquidity false true
       · rw [if_pos hf] at hc ⊢
         obtain ⟨k3, C3, hC3, rd3⟩ := hc
         have rd4 := poolManagerBlocks.poolManager_block_20721 (by change R.length+5 ≤ 1024; omega)
-          (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd3
+          rd3
         exact ⟨_, _, by omega, rd4⟩
       · rw [if_neg hf] at hc ⊢
         exact hc
@@ -82,9 +82,9 @@ theorem swapStepTailDeltaTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       have rd1 := poolManagerBlocks.poolManager_block_20667_fallthrough (by change R.length+8 ≤ 1024; omega)
         (by decide) h
       have rd2 := poolManagerBlocks.poolManager_block_20673 (by change R.length+8 ≤ 1024; omega)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+        rd1
       have hc := amountDeltaCostTrace v true true (by change R.length+19 ≤ 1024; exact hstack) hn hp hl
-        (by rw [deployedRuntime_jumps]; jump_dest) rd2
+        (by exact poolManagerJumpdest _ rfl rfl) rd2
       by_cases hf : amountDeltaFits next price liquidity true true
       · rw [if_pos hf] at hc ⊢
         obtain ⟨k3, C3, hC3, rd3⟩ := hc

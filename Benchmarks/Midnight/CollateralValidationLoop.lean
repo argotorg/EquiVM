@@ -37,7 +37,7 @@ theorem midnightCollateralValidationLoop {evm : EVM.State} {g : Sat256} {s0 : St
     have hc : UInt256.lt (UInt256.ofNat i) (UInt256.ofNat m.collaterals.length) = ⟨0⟩ :=
       ult_zero (by rw [he])
     obtain ⟨aw1, k1, C1, rd1⟩ := midnightBlocks.midnight_block_20840_taken_packed (by omega) (by
-      rw [hm.arrayPtr, hm.length, hc]; decide) (by jump_dest) rd
+      rw [hm.arrayPtr, hm.length, hc]; decide) rd
     right
     refine ⟨previous, frame, mem, aw1, k1, C1, he ▸ hf, .refl _, .refl _ _, rfl, ?_, ?_⟩
     · exact ExecForLoop.falseDone ((evalCollateralLoopCondition hf).trans

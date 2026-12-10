@@ -29,7 +29,7 @@ theorem easArrayAllocationSize {ee : ExecutionEnv} {g : Sat256} {s0 : State}
   · rw [if_neg hl]
     obtain ⟨a1,k1,C1,r1⟩ := easBlocks.eas_block_5069_taken_packed (immWords := wordsOf (immStore v))
       (by simp only [List.length_cons]; omega) (by rw [ugt_one (by change 18446744073709551615 < len.toNat; omega)]; decide)
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     exact easBlocks.eas_block_4723 (immWords := wordsOf (immStore v)) (by simp only [List.length_cons]; omega) r1
 
 end Benchmarks.EAS.EAS

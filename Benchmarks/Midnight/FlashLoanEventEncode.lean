@@ -43,7 +43,7 @@ theorem midnightFlashLoanEventEncode {I : ExecutionEnv} {g : Sat256} {s0 : State
   have ho (n : Nat) (hn : n ≤ 128 + 32 * tn.toNat + 32 * an.toNat) :
       (root + UInt256.ofNat n).toNat = root.toNat + n :=
     uadd_word_ofNat_toNat _ _ (by change _ < 2^256; omega)
-  have rd1 := midnightBlocks.midnight_block_16162 (by omega) (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_16162 (by omega) rd
   simp only [midnightBlocks.midnight_block_16162_stack,
     midnightBlocks.midnight_block_16162_memory, hfree, addressMask_computed,
     solcAddrMask_clean hcallback] at rd1
@@ -60,8 +60,7 @@ theorem midnightFlashLoanEventEncode {I : ExecutionEnv} {g : Sat256} {s0 : State
   simp only [wordAddNat_add, he] at rd2
   have rd3 := midnightBlocks.midnight_block_16237
     (R := ap :: callback :: an :: tp :: tn :: R)
-    (by simp only [List.length_cons]; omega)
-    (by jump_dest) rd2
+    (by simp only [List.length_cons]; omega) rd2
   simp only [midnightBlocks.midnight_block_16237_stack,
     midnightBlocks.midnight_block_16237_memory, word_add_sub_left] at rd3
   have ha3 := memoryAccountingAt rd3 (by memory_account ha2)

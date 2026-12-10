@@ -99,7 +99,7 @@ theorem midnightLiquidateBody {σ σ₀ A I} {g : UInt256}
       have h832 : 832 ≤ mem'.size := by omega
       have halign : root.toNat % 32 = 0 := by rw [hroot]; omega
       rw [← hreceiver] at rd2
-      have rd3 := midnightBlocks.midnight_block_4356 (by simp) (by jump_dest) rd2
+      have rd3 := midnightBlocks.midnight_block_4356 (by simp) rd2
       have ha3 := memoryAccountingAt rd3 (by memory_account ha2)
       have rejectTouch (hr : RDrev fork midnightBytecode (Sat256.ofUInt256 g) origin)
           (ht : ExecFuncBody fork config (touchMarketCallFrame ∅ m) origin
@@ -197,7 +197,7 @@ theorem midnightLiquidateBody {σ σ₀ A I} {g : UInt256}
             (by rw [hfn]; omega) (touchMarketHashMemory_free mem' root m)
             (by rw [hn]; omega) ((touchMarketHashFree_space mem' root m hb).trans (by omega))
             hfund (by rw [hn]; omega) rd4
-  · have rd1 := midnightBlocks.midnight_block_4977_taken (by simp) hwv (by jump_dest) rd
+  · have rd1 := midnightBlocks.midnight_block_4977_taken (by simp) hwv rd
     have hr := midnightBlocks.midnight_block_712 (by simp) rd1
     cases hdec : config.externalABI.decodeCalldata? (liquidateTransition.params.map Param.name)
         (transitionSignature liquidateTransition).paramTypes I.calldata with

@@ -134,8 +134,7 @@ theorem claimFeeBodyCore {σ σ₀ A I} {g : UInt256} {evm : EVM.State} {m : Mar
           ExecBlock.nil
   · obtain ⟨_, _, rd1⟩ := midnightBlocks.midnight_block_15549_taken
       (by simp only [List.length_cons]; omega)
-      (by rw [addressMask_computed]; exact fun h ↦ hauth (hrole.mpr (u256_sub_eq_zero_iff_eq.mp h)))
-      (by jump_dest) rd
+      (by rw [addressMask_computed]; exact fun h ↦ hauth (hrole.mpr (u256_sub_eq_zero_iff_eq.mp h))) rd
     have hr := midnightBlocks.midnight_block_15788
       (by simp only [midnightBlocks.midnight_block_15549_taken_stack, List.length_cons]; omega) rd1
     apply hr.reEquivExecutionRevert hcode hd hdec

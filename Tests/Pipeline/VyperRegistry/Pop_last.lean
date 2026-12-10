@@ -123,12 +123,12 @@ theorem registryPop_lastBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I)
       (decodeCalldataWithMode_empty_ok (mode := DecodeMode.vyper) (cd := I.calldata) hsz)
   by_cases hwv : I.weiValue = ⟨0⟩
   swap
-  · have rd1 := registryBlocks.registry_block_430_taken (by simp) (fun h => hwv h) (by jump_dest) rd
+  · have rd1 := registryBlocks.registry_block_430_taken (by simp) (fun h => hwv h) rd
     have rd2 := registryBlocks.registry_block_1661 (by simp) rd1
     exact RDrev.reEquivOfDispatch hcode hd
       (fun _ => by rw [pop_lastBody_eq]; exact bodyReverts_nonPayable (by simpa [initState] using hwv)) rd2
   have rd1 := registryBlocks.registry_block_430_fallthrough (by simp) (by rw [hwv]; rfl) rd
-  have rd2 := registryBlocks.registry_block_435 (by simp) (by jump_dest) rd1
+  have rd2 := registryBlocks.registry_block_435 (by simp) rd1
   simp only [registryBlocks.registry_block_435_stack] at rd2
   have hcv : evalExpr? config (frame ∅) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
       (.binary .eq (.env .callvalue) (.intLit 0)) = .ok (.bool true) :=
@@ -151,8 +151,8 @@ theorem registryPop_lastBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I)
         (ExecFuncBody.execBlockRevert (ExecBlock.consRevert (ExecStmt.requireFalse
           (by rw [howner, decide_eq_false hown])))))))
   obtain ⟨_, _, rd3⟩ := registryBlocks.registry_block_1537_taken (by simp)
-    (by rw [slotWord_eq]; exact isZero_xor_ne_zero_of_eq hown) (by jump_dest) rd2
-  have rd4 := registryBlocks.registry_block_1659 (by simp) (by jump_dest) rd3
+    (by rw [slotWord_eq]; exact isZero_xor_ne_zero_of_eq hown) rd2
+  have rd4 := registryBlocks.registry_block_1659 (by simp) (by exact Bytecode.jumpdest_code rfl rfl) rd3
   simp only [registryBlocks.registry_block_1659_stack] at rd4
   have hcheck : ExecStmt fork config (frame ∅) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
       (.internalCall "ownable__check_owner" [] "__c0")
@@ -186,7 +186,7 @@ theorem registryPop_lastBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I)
       (.binary .gt (.arrayLength .storage pIds) (.intLit 0)) = .ok (.bool true) := by
     rw [hgt, decide_eq_true hposN]
   obtain ⟨_, _, rd5⟩ := registryBlocks.registry_block_442_taken (by simp) (by rw [slotWord_eq]; exact fun h => hpos h)
-    (by jump_dest) rd4
+    rd4
   obtain ⟨_, _, rd6⟩ := registryBlocks.registry_block_569_fallthrough (by simp)
     (by rw [slotWord_eq]; exact isZero_eq_zero_of_ne hpos) rd5
   simp only [registryBlocks.registry_block_569_fallthrough_stack] at rd6
@@ -312,7 +312,7 @@ theorem registryPop_lastBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I)
       (by
         simp only [ulit_toNat' 32 (by decide), ulit_toNat' 256 (by decide), show (⟨0⟩ : UInt256).toNat = 0 from rfl]
         rw [slotWord_eq, slotWord_eq, hIdE, pM1_load256, pH_kec _ _ (pM1_size σ I), hact]
-        decide) (by jump_dest) rd6
+        decide) rd6
     simp only [registryBlocks.registry_block_581_taken_stack, registryBlocks.registry_block_581_taken_memory,
       ulit_toNat' 32 (by decide), ulit_toNat' 256 (by decide), show (⟨0⟩ : UInt256).toNat = 0 from rfl] at rd7
     rw [slotWord_eq, hIdE, pM1_load256] at rd7
@@ -361,7 +361,7 @@ theorem registryPop_lastBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I)
           have hlt := (pWt σ I).val.isLt
           change (pWt σ I).toNat < UInt256.size at hlt
           omega)]
-        decide) (by jump_dest) rd7
+        decide) rd7
     have rd9 := registryBlocks.registry_block_1661 (by simp [registryBlocks.registry_block_624_taken_stack]) rd8
     refine RDrev.reEquivExecutionRevert hcode rd9 hd hdec ?_
     rw [pop_lastBody_eq]

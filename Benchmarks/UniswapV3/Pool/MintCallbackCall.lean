@@ -53,7 +53,7 @@ theorem mintCallbackCallX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   · obtain ⟨kGuard, CGuard, rdGuard⟩ := uniswapV3Pool_block_6050_taken
       (immWords := wordsOf (immStore v)) hov
       (by rw [isZero_eq_zero_of_ne hc]; decide +kernel)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     simp only [uniswapV3Pool_block_6050_taken_stack, hload, hround, hsub] at rdGuard
     have rdCall := uniswapV3Pool_block_6096 (immWords := wordsOf (immStore v)) (by evm_ov) rdGuard
     simp only [uniswapV3Pool_block_6096_stack] at rdCall
@@ -81,7 +81,7 @@ theorem mintCallbackCallX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
         mintCallbackReverts hs.accounts ht hf0 hf1 hd hc hcall⟩
     · have rdDone := uniswapV3Pool_block_6100_taken (immWords := wordsOf (immStore v))
         (by evm_ov) (by decide +kernel)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdAfter
+        rdAfter
       simp only [uniswapV3Pool_block_6100_taken_stack] at rdDone
       refine Or.inr ⟨evm', σ', out, _, _, _, hs',
         mintCallbackReturns hs.accounts ht hf0 hf1 hd hc hcall, rdDone, ?_⟩

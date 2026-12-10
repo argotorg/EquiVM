@@ -49,10 +49,10 @@ theorem cometSignedSubNonnegRight {v : CometWithExtendedAssetListImmutables}
     have r1 := cometWithExtendedAssetList_block_9713_taken
       (immWords := wordsOf (immStore v)) (by change R.length + 1 + 6 ≤ 1024; omega)
       (by rw [hc, hb0]; decide)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     have r2 := cometWithExtendedAssetList_block_9755
       (immWords := wordsOf (immStore v)) (by change R.length + 4 + 2 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     exact Or.inr ⟨hf, cometWithExtendedAssetList_block_7730
       (immWords := wordsOf (immStore v)) (by change R.length + 4 + 2 ≤ 1024; omega) r2⟩
 

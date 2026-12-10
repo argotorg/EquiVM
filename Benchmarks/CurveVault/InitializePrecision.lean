@@ -58,7 +58,7 @@ theorem vaultInitializePrecision {I : ExecutionEnv} {g : Sat256} {s0 evm : State
     obtain ⟨_, _, _, rdFail⟩ := vaultBlocks.vault_block_294_taken_packed hstack
       (by
         change UInt256.gt (UInt256.sub ⟨18⟩ (memLoad (UInt256.ofNat 288) prepared)) ⟨18⟩ ≠ _
-        rw [hmd, u256_sub_underflow_gt _ _ hover]; decide +kernel) (by native_decide) h
+        rw [hmd, u256_sub_underflow_gt _ _ hover]; decide +kernel) h
     have hrev := vaultBlocks.vault_block_8284
       (by simp only [vaultBlocks.vault_block_294_taken_stack, List.length_cons]; omega) rdFail
     refine Or.inr ⟨ExecStmt.letDeclRevert ?_, hrev⟩

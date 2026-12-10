@@ -40,7 +40,7 @@ theorem safeExecAfterGuardTrace {I g s0 σ k C aw mem rdata}
     simp only [evalExprs?, evalLocalValue hh, evalLocalValue hz, bind, EvalResult.bind, pure]
   by_cases hzero : UInt256.land guard solcAddrMask = ⟨0⟩
   · have h₁ := safeRuntime_block_4144_taken (by simp; omega)
-      (by rw [safeAddressMask, hzero]; decide) (by jump_dest) h
+      (by rw [safeAddressMask, hzero]; decide) h
     have ha : AccountAddress.ofUInt256 guard = 0 := by rw [ht, hzero]; rfl
     exact .inr ⟨frame, evm, σ, mem, _, rdata, _, _,
       optionalCheckedCallZero (ha ▸ he), hz, hee, hacc, hworld, h₁, .inl rfl⟩
@@ -58,7 +58,7 @@ theorem safeExecAfterGuardTrace {I g s0 σ k C aw mem rdata}
     exact .inl ⟨hr, optionalCheckedCallNoCode he hguard ht
       (by simpa only [hacc] using hc)⟩
   obtain ⟨k₂, C₂, h₂⟩ := safeRuntime_block_4162_taken (by simp; omega)
-    (by rw [safeAddressMask, isZero_eq_zero_of_ne hc]; decide) (by jump_dest) h₁
+    (by rw [safeAddressMask, isZero_eq_zero_of_ne hc]; decide) h₁
   have hmem := safeExecAfterGuardMemory (hash := hash) z hf hb
   have hfree : memLoad (UInt256.ofNat 64)
       (safeRuntime_block_4162_taken_memory (mem := mem) (x1 := hash) (x2 := z.toUInt256)) =
@@ -89,7 +89,7 @@ theorem safeExecAfterGuardTrace {I g s0 σ k C aw mem rdata}
       simp only [safeRuntime_block_4236_fallthrough_stack, List.length_cons]; omega) h₅
     exact .inl ⟨hr, optionalCheckedCallFailure he hguard ht
       (by simpa only [hacc] using hc) hargs htyped⟩
-  · have h₅ := safeRuntime_block_4236_taken (by simp; omega) (by decide) (by jump_dest) h₄
+  · have h₅ := safeRuntime_block_4236_taken (by simp; omega) (by decide) h₄
     have h₆ := safeRuntime_block_4250 (by simp; omega) h₅
     refine .inr ⟨_, evm', σ', _, aw', out, _, _,
       optionalCheckedCallSuccess he hguard ht (by simpa only [hacc] using hc) hargs htyped rfl,

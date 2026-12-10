@@ -44,20 +44,20 @@ theorem cometBorrowRate {v : CometWithExtendedAssetListImmutables}
       (by rw [hk]; exact ugt_zero hle) h
     have r2 := cometWithExtendedAssetList_block_8927
       (immWords := wordsOf (immStore v)) (by simp only [List.length_cons]; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     simp only [cometWithExtendedAssetList_block_8927_stack, hl] at r2
     by_cases hm : p.low.toNat * u.toNat < UInt256.size
     · obtain ⟨k3, C3, r3⟩ := cometCheckedMul (v := v)
         (by simp only [List.length_cons]; omega) hm
-        (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r2
+        (by exact cometJumpdest v rfl rfl) r2
       have r4 := cometWithExtendedAssetList_block_8984
         (immWords := wordsOf (immStore v)) (by simp only [List.length_cons]; omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r3
+        r3
       simp only [cometWithExtendedAssetList_block_8984_stack, hb] at r4
       by_cases ha : p.base.toNat + (mulFactorWord p.low u).toNat < UInt256.size
       · obtain ⟨k5, C5, r5⟩ := cometCheckedAdd (v := v)
           (by simp only [List.length_cons]; omega) ha
-          (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r4
+          (by exact cometJumpdest v rfl rfl) r4
         by_cases hs : (p.base + mulFactorWord p.low u).toNat < 2^64
         · simp only [RateValid, hle, hm, ha, hs, and_self, if_true, rateWord]
           exact cometRateFinish (v := v) (by omega) hs hvalid r5
@@ -74,42 +74,42 @@ theorem cometBorrowRate {v : CometWithExtendedAssetListImmutables}
       decide
     have r1 := cometWithExtendedAssetList_block_8886_taken
       (immWords := wordsOf (immStore v)) (by simp only [List.length_cons]; omega) hgt
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     have r2 := cometWithExtendedAssetList_block_9023
       (immWords := wordsOf (immStore v)) (by simp only [List.length_cons]; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     simp only [cometWithExtendedAssetList_block_9023_stack, hl, hk] at r2
     by_cases hm : p.low.toNat * p.kink.toNat < UInt256.size
     · obtain ⟨k3, C3, r3⟩ := cometCheckedMul (v := v)
         (by simp only [List.length_cons]; omega) hm
-        (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r2
+        (by exact cometJumpdest v rfl rfl) r2
       have r4 := cometWithExtendedAssetList_block_8984
         (immWords := wordsOf (immStore v)) (by simp only [List.length_cons]; omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r3
+        r3
       simp only [cometWithExtendedAssetList_block_8984_stack, hb] at r4
       by_cases ha : p.base.toNat + (mulFactorWord p.low p.kink).toNat < UInt256.size
       · obtain ⟨k5, C5, r5⟩ := cometCheckedAdd (v := v)
           (by simp only [List.length_cons]; omega) ha
-          (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r4
+          (by exact cometJumpdest v rfl rfl) r4
         have r6 := cometWithExtendedAssetList_block_9090_fallthrough
           (immWords := wordsOf (immStore v)) (by simp only [List.length_cons]; omega)
           (ult_zero (Nat.le_of_lt (Nat.lt_of_not_ge hle))) r5
         have r7 := cometWithExtendedAssetList_block_9099
           (immWords := wordsOf (immStore v)) (by simp only [List.length_cons]; omega)
-          (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r6
+          r6
         simp only [cometWithExtendedAssetList_block_9099_stack, hhval] at r7
         by_cases hh : p.high.toNat * (UInt256.sub u p.kink).toNat < UInt256.size
         · obtain ⟨k8, C8, r8⟩ := cometCheckedMul (v := v)
             (by simp only [List.length_cons]; omega) hh
-            (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r7
+            (by exact cometJumpdest v rfl rfl) r7
           have r9 := cometWithExtendedAssetList_block_8866
             (immWords := wordsOf (immStore v)) (by simp only [List.length_cons]; omega)
-            (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r8
+            r8
           by_cases ha2 : (p.base + mulFactorWord p.low p.kink).toNat +
               (mulFactorWord p.high (UInt256.sub u p.kink)).toNat < UInt256.size
           · obtain ⟨k10, C10, r10⟩ := cometCheckedAdd (v := v)
               (by simp only [List.length_cons]; omega) ha2
-              (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r9
+              (by exact cometJumpdest v rfl rfl) r9
             by_cases hs : ((p.base + mulFactorWord p.low p.kink) +
                 mulFactorWord p.high (UInt256.sub u p.kink)).toNat < 2^64
             · simp only [RateValid, hle, hm, hh, ha, ha2, hs, and_self, if_false, if_true, rateWord]

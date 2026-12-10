@@ -22,11 +22,11 @@ theorem mintRepayCompareX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     | false =>
       exact ⟨_, _, uniswapV3Pool_block_6147_taken (immWords := wordsOf (immStore v))
         (by omega) (by rw [ugt_zero hp]; decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd⟩
+        rd⟩
     | true =>
       exact ⟨_, _, uniswapV3Pool_block_6227_taken (immWords := wordsOf (immStore v))
         (by omega) (by rw [ugt_zero hp]; decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd⟩
+        rd⟩
   · refine Or.inl ⟨hp, ?_⟩
     cases second with
     | false =>
@@ -52,7 +52,7 @@ theorem mintRepayMathX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
         (mintRepayWords before0 before1 amount0 amount1 R) mem aw rdata σ k' C') := by
   obtain ⟨k1, C1, r1⟩ := mintRepayAddEntryX (v := v) second rd (by omega)
   rcases safeAddX (v := v) r1
-      (by rw [uniswapV3PoolPatchedValidJumps v]; cases second <;> native_decide)
+      (by cases second <;> exact uniswapV3PoolJumpdest v rfl rfl)
       (by change R.length + 7 + 6 ≤ 1024; omega) with ⟨hbad, rr⟩ | ⟨hgood, k2, C2, _, r2⟩
   · exact Or.inl ⟨fun h ↦ hbad h.1, rr⟩
   rcases mintRepayCompareX (v := v) second r2

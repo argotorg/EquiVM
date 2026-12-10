@@ -32,12 +32,12 @@ theorem morphoDecodeMarketParamsPrefix {v : MorphoImmutables} {ee : ExecutionEnv
     (by simpa only [wordAddNegFour] using hcond) h
   have rdAlloc := morphoBlocks.morpho_block_11643
     (immWords := wordsOf (immStore v)) (by omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rdGuard
+    rdGuard
   have rdFit := morphoBlocks.morpho_block_11479_fallthrough
     (immWords := wordsOf (immStore v)) (by simp only [List.length_cons]; omega) hfit rdAlloc
   have rdDecode := morphoBlocks.morpho_block_11503
     (immWords := wordsOf (immStore v)) (by simp only [List.length_cons]; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rdFit
+    (morphoJumpdest v rfl rfl) rdFit
   exact ⟨_, _, _, rdDecode⟩
 
 theorem morphoDecodeMarketParamsOk {v : MorphoImmutables} {ee : ExecutionEnv} {g : Sat256}
@@ -79,8 +79,6 @@ theorem morphoDecodeMarketParamsNoncanonical {v : MorphoImmutables} {ee : Execut
     (h : RD fork (deployedRuntime v) ee g s0 (UInt256.ofNat 11655)
       (ret :: ptr :: R) mem aw rdata σ k C) : RDrev fork (deployedRuntime v) g s0 := by
   dsimp only [MarketParamsWords.Canonical, marketParamsFromCalldata] at hnc
-  have hvalid : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 712) = true := by
-    rw [morphoPatchedValidJumps v]; jump_dest
   by_cases h0 : (calldataWord ee.calldata 4).toNat < EVM.addressModulus
   · have rd0 := morphoBlocks.morpho_block_11655_fallthrough
       (immWords := wordsOf (immStore v)) hstack
@@ -99,21 +97,21 @@ theorem morphoDecodeMarketParamsNoncanonical {v : MorphoImmutables} {ee : Execut
         have h3 : ¬ (calldataWord ee.calldata 100).toNat < EVM.addressModulus := fun hc => hnc ⟨h0, h1, h2, hc⟩
         have rdRev := morphoBlocks.morpho_block_11721_taken
           (immWords := wordsOf (immStore v)) (by simp only [List.length_cons]; omega)
-          (addressMaskSub_nonzero h3) hvalid rd2
+          (addressMaskSub_nonzero h3) rd2
         exact morphoBlocks.morpho_block_712 (immWords := wordsOf (immStore v))
           (by simp only [morphoBlocks.morpho_block_11721_taken_stack, List.length_cons]; omega) rdRev
       · have rdRev := morphoBlocks.morpho_block_11704_taken
           (immWords := wordsOf (immStore v)) (by simp only [List.length_cons]; omega)
-          (addressMaskSub_nonzero h2) hvalid rd1
+          (addressMaskSub_nonzero h2) rd1
         exact morphoBlocks.morpho_block_712 (immWords := wordsOf (immStore v))
           (by simp only [morphoBlocks.morpho_block_11704_taken_stack, List.length_cons]; omega) rdRev
     · have rdRev := morphoBlocks.morpho_block_11690_taken
         (immWords := wordsOf (immStore v)) (by simp only [List.length_cons]; omega)
-        (addressMaskSub_nonzero h1) hvalid rd0
+        (addressMaskSub_nonzero h1) rd0
       exact morphoBlocks.morpho_block_712 (immWords := wordsOf (immStore v))
         (by simp only [morphoBlocks.morpho_block_11690_taken_stack, List.length_cons]; omega) rdRev
   · have rdRev := morphoBlocks.morpho_block_11655_taken
-      (immWords := wordsOf (immStore v)) hstack (addressMaskSub_nonzero h0) hvalid h
+      (immWords := wordsOf (immStore v)) hstack (addressMaskSub_nonzero h0) h
     exact morphoBlocks.morpho_block_712 (immWords := wordsOf (immStore v))
       (by simp only [morphoBlocks.morpho_block_11655_taken_stack, List.length_cons]; omega) rdRev
 

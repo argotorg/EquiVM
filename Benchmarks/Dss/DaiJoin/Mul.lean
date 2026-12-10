@@ -451,7 +451,7 @@ theorem daiJoinMulRoutine_shape :
     (D_J daiJoinBytecode 0).contains ⟨1705⟩ = true ∧
     (D_J daiJoinBytecode 0).contains ⟨1702⟩ = true ∧
     (D_J daiJoinBytecode 0).contains ⟨1714⟩ = true := by
-  and_intros <;> native_decide
+  and_intros <;> first | jump_dest | native_decide
 
 theorem daiJoinMulRoutine_revert_shape :
     decode daiJoinBytecode ⟨1678⟩ = some (.JUMPDEST, .none) ∧
@@ -482,6 +482,6 @@ theorem daiJoinMulRoutine_revert_shape :
     decode daiJoinBytecode ⟨1712⟩ = some (.DUP1, .none) ∧
     decode daiJoinBytecode ⟨1713⟩ = some (.REVERT, .none) ∧
     (D_J daiJoinBytecode 0).contains ⟨1702⟩ = true := by
-  and_intros <;> native_decide
+  and_intros <;> first | jump_dest | native_decide
 
 end Benchmarks.Dss.DaiJoin

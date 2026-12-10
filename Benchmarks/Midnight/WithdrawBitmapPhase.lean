@@ -50,14 +50,14 @@ theorem withdrawBitmapPhase {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
     have rd2 := midnightBlocks.midnight_block_4631_fallthrough
       (by simp only [List.length_cons]; omega) rfl rd1
     have rd3 := midnightBlocks.midnight_block_4636
-      (by simp only [List.length_cons]; omega) (by jump_dest) rd2
+      (by simp only [List.length_cons]; omega) rd2
     exact ⟨frame, evm, k1 + 3 + 5, C1 + 14 + 16, by omega, hs, hf,
       ExecStmt.iteFalse (hg.trans (by rw [decide_eq_false hno])) ExecBlock.nil, rd3⟩
   by_cases hz : newValue = ⟨0⟩
   · have rd1 := midnightBlocks.midnight_block_4624_taken
-      (by simp only [List.length_cons]; omega) (by rw [hz]; decide) (by jump_dest) rd
+      (by simp only [List.length_cons]; omega) (by rw [hz]; decide) rd
     have rd2 := midnightBlocks.midnight_block_4802 (R := id :: extra :: R)
-      (by simp only [List.length_cons]; omega) (by jump_dest) rd1
+      (by simp only [List.length_cons]; omega) rd1
     simp only [midnightBlocks.midnight_block_4802_stack] at rd2
     by_cases ha : assets = ⟨0⟩
     · apply finishFalse (C1 := C + 20 + 23) (by omega)
@@ -65,13 +65,13 @@ theorem withdrawBitmapPhase {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
       simpa only [ha, show UInt256.isZero (UInt256.isZero ⟨0⟩) = ⟨0⟩ from rfl] using rd2
     · have rd3 := midnightBlocks.midnight_block_4631_taken
         (by simp only [List.length_cons]; omega)
-        (by rw [isZero_eq_zero_of_ne ha]; decide) (by jump_dest) rd2
+        (by rw [isZero_eq_zero_of_ne ha]; decide) rd2
       obtain ⟨k4, C4, hc4, rd4⟩ := withdrawBitmapWrite evm hs.env
         (by simp only [List.length_cons]; omega) hperm rd3
       have rd5 := midnightBlocks.midnight_block_4795 (R := R)
-        (by omega) (by jump_dest) rd4
+        (by omega) rd4
       have rd6 := midnightBlocks.midnight_block_4636
-        (by simp only [List.length_cons]; omega) (by jump_dest) rd5
+        (by simp only [List.length_cons]; omega) rd5
       simp only [midnightBlocks.midnight_block_4636_stack,
         midnightBlocks.midnight_block_4795_stack] at rd6
       let bitmap := bitmapClear (positionBitmapWord evm id user) index

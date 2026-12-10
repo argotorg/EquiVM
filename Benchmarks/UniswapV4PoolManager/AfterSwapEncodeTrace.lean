@@ -42,7 +42,7 @@ theorem afterSwapEncodeTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
   obtain ⟨aw2, k2, C2, hc2, rd2⟩ := swapParamsEncodeTrace
     (dest := free) (ret := UInt256.ofNat 16097) v
     (by simp only [List.length_cons]; omega) hp1 hl (by omega) (by omega) (by omega)
-    (by rw [poolManagerPatchedValidJumps v]; jump_dest) rd1
+    (by exact poolManagerJumpdest v rfl rfl) rd1
   have hm3 : poolManager_block_16097_memory
       (mem := wordSequenceMemory (wordCallMemory mem (free.toNat+32) afterSwapSelectorWord
         (accountWord I.source :: poolKeyWordList key)) (free.toNat+228) (swapParamsWordList p))
@@ -54,11 +54,11 @@ theorem afterSwapEncodeTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     simp only [swapHookHeadWords, if_true, poolKeyWordList, swapParamsWordList,
       List.cons_append, List.nil_append, wordCallMemory, wordSequenceMemory, Nat.add_assoc]
   have rd3 := poolManager_block_16097 (by simp only [List.length_cons]; omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd2
+    rd2
   simp only [poolManager_block_16097_stack, hm3] at rd3
   obtain ⟨aw4, k4, C4, hspan, hcost, rd4⟩ := encodeBytesValueTrace v
     (by simp only [List.length_cons]; omega) (by rw [h388]; omega)
-    (by rw [poolManagerPatchedValidJumps v]; jump_dest) rd3
+    (by exact poolManagerJumpdest v rfl rfl) rd3
   have hhead : (swapHookHeadWords true I.source key p delta).length = 11 := rfl
   have hm4 : bytesValueMemory I.calldata
       (wordCallMemory mem (free.toNat+32) afterSwapSelectorWord (swapHookHeadWords true I.source key p delta))

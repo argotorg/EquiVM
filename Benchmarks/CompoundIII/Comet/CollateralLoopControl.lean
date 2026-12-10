@@ -49,24 +49,24 @@ theorem cometCollateralMembership {v : CometWithExtendedAssetListImmutables}
         have r1 := cometWithExtendedAssetList_block_10912_taken
           (immWords := wordsOf (immStore v)) (by change R.length + 3 + 9 ≤ 1024; omega)
           (by rw [hmask, ult_one (by rw [hin]; exact hi)]; decide)
-          (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+          h
         have r2 := cometWithExtendedAssetList_block_10931 (immWords := wordsOf (immStore v))
           (by change R.length + 6 + 8 ≤ 1024; omega)
-          (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+          r1
         exact ⟨_, _, r2⟩
     | true =>
         have r1 := cometWithExtendedAssetList_block_10391_taken
           (immWords := wordsOf (immStore v)) (by change R.length + 3 + 9 ≤ 1024; omega)
           (by rw [hmask, ult_one (by rw [hin]; exact hi)]; decide)
-          (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+          h
         have r2 := cometWithExtendedAssetList_block_10411 (immWords := wordsOf (immStore v))
           (by change R.length + 6 + 8 ≤ 1024; omega)
-          (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+          r1
         exact ⟨_, _, r2⟩
   obtain ⟨k1, C1, r1⟩ := hstep
   exact cometIsInAsset (v := v) (by change R.length + 9 + 7 ≤ 1024; omega)
     ha (by rw [hin]; exact hi8) hr
-    (by cases borrow <;> rw [cometWithExtendedAssetListPatchedValidJumps v] <;> jump_dest) r1
+    (by cases borrow <;> exact cometJumpdest v rfl rfl) r1
 
 theorem cometCollateralIncrement {v : CometWithExtendedAssetListImmutables}
     {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem rdata : ByteArray}
@@ -83,14 +83,14 @@ theorem cometCollateralIncrement {v : CometWithExtendedAssetListImmutables}
   | false =>
       have r1 := cometWithExtendedAssetList_block_10947 (immWords := wordsOf (immStore v))
         (by change R.length + 3 + 7 ≤ 1024; omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+        h
       dsimp only [cometWithExtendedAssetList_block_10947_stack] at r1
       rw [uint8IncrementWord i hi] at r1
       exact ⟨_, _, r1⟩
   | true =>
       have r1 := cometWithExtendedAssetList_block_10427 (immWords := wordsOf (immStore v))
         (by change R.length + 3 + 7 ≤ 1024; omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+        h
       dsimp only [cometWithExtendedAssetList_block_10427_stack] at r1
       rw [uint8IncrementWord i hi] at r1
       exact ⟨_, _, r1⟩
@@ -109,12 +109,12 @@ theorem cometCollateralMemberBranch {v : CometWithExtendedAssetListImmutables}
       (immWords := wordsOf (immStore v)) hstack (by decide) h⟩
   · exact ⟨_, _, cometWithExtendedAssetList_block_10942_taken
       (immWords := wordsOf (immStore v)) hstack (by decide)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h⟩
+      h⟩
   · exact ⟨_, _, cometWithExtendedAssetList_block_10422_fallthrough
       (immWords := wordsOf (immStore v)) hstack (by decide) h⟩
   · exact ⟨_, _, cometWithExtendedAssetList_block_10422_taken
       (immWords := wordsOf (immStore v)) hstack (by decide)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h⟩
+      h⟩
 
 theorem cometCollateralExhausted {v : CometWithExtendedAssetListImmutables}
     {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem rdata : ByteArray}

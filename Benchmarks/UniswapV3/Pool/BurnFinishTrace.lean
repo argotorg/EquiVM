@@ -46,7 +46,7 @@ theorem burnFinishX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   simp only [uniswapV3Pool_block_9833_stack, uniswapV3Pool_block_9833_memory, solcMask128,
     hc, hload, hp32, hp64, hfold, hnewload, u256_sub_self, u256_add_zero, hfirst, hsecond] at r1
   obtain ⟨k2, C2, r2⟩ := uniswapV3Pool_block_9941 (immWords := wordsOf (immStore v))
-    (by evm_ov) hperm (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+    (by evm_ov) hperm (by exact uniswapV3PoolJumpdest v rfl rfl) r1
   have hmap := storeSlot0Unlocked_accountMap evm true
   rw [slot0UnlockedWord_true, ← hs.accounts, hs.env] at hmap
   change (storeSlot0Unlocked evm true).accountMap =

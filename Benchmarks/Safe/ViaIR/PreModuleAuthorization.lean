@@ -16,7 +16,7 @@ theorem safePreModuleUnauthorizedTrace {I g s0 σ k C aw mem rdata}
     {x : UInt256} {R : List UInt256}
     (h : RD fork safeBytecode I g s0 ⟨9869⟩ (x :: R) mem aw rdata σ k C)
     (hx : x ≠ ⟨0⟩) (hov : R.length + 8 ≤ 1024) : RDrev fork safeBytecode g s0 := by
-  have h₁ := safeRuntime_block_9869_taken (by omega) hx (by jump_dest) h
+  have h₁ := safeRuntime_block_9869_taken (by omega) hx h
   exact safeRuntime_block_10064 (by
     simp only [safeRuntime_block_9869_taken_stack]; omega) h₁
 
@@ -43,9 +43,9 @@ theorem safePreModuleAuthorizationTrace {I g s0 σ k C aw mem rdata}
   have hs'' : UInt256.eq (UInt256.ofNat 1) (UInt256.ofNat I.source.val) = ⟨0⟩ :=
     uInt256_eq_zero_of_ne (fun he ↦ hs (uInt256_eq_one_eq he).symm)
   obtain ⟨_, _, h₁⟩ := safeRuntime_block_9817_taken (by simp; omega)
-    (by rw [hs'']; decide) (by jump_dest) h
+    (by rw [hs'']; decide) h
   obtain ⟨_, _, _, h₂⟩ := safeRuntime_block_10109_packed (by
-    simp only [safeRuntime_block_9817_taken_stack, List.length_cons]; omega) (by jump_dest) h₁
+    simp only [safeRuntime_block_9817_taken_stack, List.length_cons]; omega) h₁
   have hh := twoWordHashMem_mapSlot_of_ge64 (mem := mem)
     (UInt256.ofNat I.source.val) ⟨1⟩ hm
   change keccakWord ⟨0⟩ ⟨64⟩ (twoWordHashMem (UInt256.ofNat I.source.val) ⟨1⟩ mem) =

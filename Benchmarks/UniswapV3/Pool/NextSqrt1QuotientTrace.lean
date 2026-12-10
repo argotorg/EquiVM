@@ -33,26 +33,26 @@ theorem nextSqrt1QuotientX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   · by_cases hsmall : nextSqrt1Small a
     · simp only [nextSqrt1QuotientPC, ha, Bool.false_eq_true, if_false, if_pos hsmall] at rd
       have r0 := uniswapV3Pool_block_19875 (immWords := wordsOf (immStore v))
-        (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        (by evm_ov) rd
       simp only [uniswapV3Pool_block_19875_stack, solcMask128, hl] at r0
       obtain ⟨kr, Cr, rr⟩ := unsafeDivRoundX (v := v) r0
-        (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest) (by evm_ov)
+        (by exact uniswapV3PoolJumpdest v rfl rfl) (by evm_ov)
       refine Or.inr ⟨by simp only [nextSqrt1QuotientValid, if_pos hsmall, ha,
         Bool.false_eq_true, false_implies], ?_⟩
       simpa only [nextSqrt1Quotient, if_pos hsmall, ha, Bool.false_eq_true,
         if_false, nextSqrt1ScaledAmount] using RD.pack rr
     · simp only [nextSqrt1QuotientPC, ha, Bool.false_eq_true, if_false, if_neg hsmall] at rd
       have r0 := uniswapV3Pool_block_19847 (immWords := wordsOf (immStore v))
-        (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        (by evm_ov) rd
       simp only [uniswapV3Pool_block_19847_stack, solcMask128, hl', hq] at r0
       rcases fullMathRoundX (v := v) r0
-        (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest) (by evm_ov) with
+        (by exact uniswapV3PoolJumpdest v rfl rfl) (by evm_ov) with
         ⟨hbad, hr⟩ | ⟨hv, kr, Cr, _, rr⟩
       · refine Or.inl ⟨?_, Or.inl hr⟩
         simpa only [nextSqrt1QuotientValid, if_neg hsmall, ha, Bool.false_eq_true, if_false]
           using hbad
       · have r1 := uniswapV3Pool_block_19870 (immWords := wordsOf (immStore v))
-          (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rr
+          (by evm_ov) rr
         refine Or.inr ⟨by simpa only [nextSqrt1QuotientValid, if_neg hsmall, ha,
           Bool.false_eq_true, if_false] using hv, ?_⟩
         simpa only [nextSqrt1Quotient, if_neg hsmall, ha, Bool.false_eq_true, if_false]
@@ -72,7 +72,7 @@ theorem nextSqrt1QuotientX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
           intro he; exact hy (congrArg UInt256.toNat he)
         have r0 := uniswapV3Pool_block_19768_taken (immWords := wordsOf (immStore v))
           (by evm_ov) (by rw [solcMask128, hl]; exact hn)
-          (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+          rd
         have r1 := uniswapV3Pool_block_19790 (immWords := wordsOf (immStore v)) (by evm_ov) r0
         refine Or.inr ⟨by simpa only [nextSqrt1QuotientValid, if_pos hsmall, ha, true_implies]
           using hy, ?_⟩
@@ -80,15 +80,15 @@ theorem nextSqrt1QuotientX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
           nextSqrt1Quotient, if_pos hsmall, ha, if_true, nextSqrt1ScaledAmount] using RD.pack r1
     · simp only [nextSqrt1QuotientPC, ha, if_true, if_neg hsmall] at rd
       have r0 := uniswapV3Pool_block_19740 (immWords := wordsOf (immStore v))
-        (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        (by evm_ov) rd
       simp only [uniswapV3Pool_block_19740_stack, solcMask128, hl', hq] at r0
       rcases fullMathX (v := v) r0
-        (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest) (by evm_ov) with
+        (by exact uniswapV3PoolJumpdest v rfl rfl) (by evm_ov) with
         ⟨hbad, hr⟩ | ⟨hv, kr, Cr, _, rr⟩
       · refine Or.inl ⟨?_, Or.inl hr⟩
         simpa only [nextSqrt1QuotientValid, if_neg hsmall, ha, if_true] using hbad
       · have r1 := uniswapV3Pool_block_19763 (immWords := wordsOf (immStore v))
-          (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rr
+          (by evm_ov) rr
         refine Or.inr ⟨by simpa only [nextSqrt1QuotientValid, if_neg hsmall, ha, if_true]
           using hv, ?_⟩
         simpa only [nextSqrt1Quotient, if_neg hsmall, ha, if_true] using RD.pack r1

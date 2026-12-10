@@ -34,9 +34,9 @@ theorem easCopyRequestFields {ee : ExecutionEnv} {g : Sat256} {s0 : State}
         (requestCopyFieldsMemory mem ee.calldata heap src) aw' rdata σ k' C'
     else RDrev fork (deployedRuntime v) g s0 := by
   obtain ⟨a1,k1,C1,r1⟩ := easBlocks.eas_block_5369_packed (immWords := wordsOf (immStore v)) (by omega)
-    (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   have haddr := easCalldataAddress v (by simp only [List.length_cons]; omega)
-    (by rw [easPatchedValidJumps v]; jump_dest) r1
+    (by exact easJumpdest v rfl rfl) r1
   by_cases ha : (calldataWord ee.calldata src.toNat).toNat < EVM.addressModulus
   · rw [if_pos ha] at haddr
     obtain ⟨a2,k2,C2,r2⟩ := haddr
@@ -60,17 +60,17 @@ theorem easCopyRequestFields {ee : ExecutionEnv} {g : Sat256} {s0 : State}
         · rw [if_neg (fun h => ho h.2.2.2)]
           obtain ⟨a5,k5,C5,r5⟩ := easBlocks.eas_block_5424_taken_packed (immWords := wordsOf (immStore v))
             (by simp only [List.length_cons]; omega) (by rw [ugt_one (by change 18446744073709551615 < (requestCopyWord ee.calldata src 128).toNat; omega)]; decide)
-            (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r4
+            r4
           exact easBlocks.eas_block_402 (immWords := wordsOf (immStore v)) (by simp only [easBlocks.eas_block_5424_taken_stack,List.length_cons]; omega) r5
       · rw [if_neg (fun h => hb h.2.2.1)]
         obtain ⟨a4,k4,C4,r4⟩ := easBlocks.eas_block_5405_taken_packed (immWords := wordsOf (immStore v))
           (by simp only [List.length_cons]; omega) (u256_sub_ne_zero_of_ne hb)
-          (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r3
+          r3
         exact easBlocks.eas_block_402 (immWords := wordsOf (immStore v)) (by simp only [easBlocks.eas_block_5405_taken_stack,List.length_cons]; omega) r4
     · rw [if_neg (fun h => he h.2.1)]
       obtain ⟨a3,k3,C3,r3⟩ := easBlocks.eas_block_5380_taken_packed (immWords := wordsOf (immStore v))
         (by simp only [List.length_cons]; omega) (u256_sub_ne_zero_of_ne he)
-        (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r2
+        r2
       exact easBlocks.eas_block_402 (immWords := wordsOf (immStore v)) (by simp only [easBlocks.eas_block_5380_taken_stack,List.length_cons]; omega) r3
   · rw [if_neg ha] at haddr
     rw [if_neg (fun h => ha h.1)]

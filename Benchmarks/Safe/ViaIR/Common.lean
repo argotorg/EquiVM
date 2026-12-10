@@ -1,4 +1,7 @@
+import Benchmarks.Safe.ViaIR.Spec
 import Benchmarks.Safe.ViaIR.Bytecode
+import Ethereum.Semantics
+import Reasoning.JumpDest
 import Benchmarks.Safe.ViaIR.Selectors
 import Reasoning.ABI
 import Reasoning.Dispatch
@@ -110,5 +113,13 @@ theorem reEquivReturnElim {imms : Store} {cfg c σ σ₀ σ' A I} {g : Sat256}
       simpa [initState, Sat256.ofUInt256, Sat256.toUInt256] using hX)
     rw [hacc] at hxi
     exact next _ _ hxi
+
+/-- The offset of a section that starts with a `JUMPDEST` is a valid jump destination of the
+runtime. For a literal offset both hypotheses are `rfl`. -/
+theorem safeJumpdest {pc : UInt256} {s : List EVM.Disassembly.Instr}
+    (h : Bytecode.tree.get? pc.toNat = some s) (hjd : EVM.Disassembly.startsJD s = true) :
+    (D_J safeBytecode 0).contains pc = true := by
+  have hj := Bytecode.jumpdest_code h hjd pc.val.isLt
+  rwa [u256_ofNat_toNat] at hj
 
 end Benchmarks.Safe.ViaIR

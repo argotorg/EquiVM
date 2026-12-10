@@ -22,11 +22,11 @@ theorem cometAllocatedWordDecode {v : CometWithExtendedAssetListImmutables}
       (writeWord mem 64 (ptr + ⟨32⟩)) aw' out σ k' C' := by
   obtain ⟨aw1, k1, C1, r1⟩ := cometAllocateBounded (v := v) (bound := 1)
     (by change R.length + 3 + 6 ≤ 1024; omega) (by decide) hptr
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) h
+    (by exact cometJumpdest v rfl rfl) h
   rw [show allocationEnd ptr ⟨32⟩ = ptr + ⟨32⟩ from rfl] at r1
   have r2 := cometWithExtendedAssetList_block_9678 (immWords := wordsOf (immStore v))
     (by change R.length + 1 + 3 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+    r1
   have r3 := cometWithExtendedAssetList_block_9546_fallthrough
     (immWords := wordsOf (immStore v)) (by change R.length + 1 + 4 ≤ 1024; omega)
     (by rw [word_add_sub_left]; decide) r2
@@ -45,19 +45,19 @@ theorem cometShortWordDecode {v : CometWithExtendedAssetListImmutables}
   have hsize : out.size < UInt256.size := by change out.size < 2^256; omega
   have r1 := cometWithExtendedAssetList_block_9693 (immWords := wordsOf (immStore v))
     (by change R.length + 1 + 2 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   have r2 := cometWithExtendedAssetList_block_9668 (immWords := wordsOf (immStore v))
-    (by omega) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+    (by omega) r1
   obtain ⟨aw3, k3, C3, r3⟩ := cometAllocateBounded (v := v) (bound := 1)
     (by change R.length + 2 + 6 ≤ 1024; omega)
     (by rw [UInt256.toNat_ofNat_of_lt hsize]; omega) hptr
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r2
+    (by exact cometJumpdest v rfl rfl) r2
   have r4 := cometWithExtendedAssetList_block_9678 (immWords := wordsOf (immStore v))
-    (by omega) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r3
+    (by omega) r3
   have r5 := cometWithExtendedAssetList_block_9546_taken (immWords := wordsOf (immStore v))
     (by omega)
     (by rw [word_add_sub_left, slt_ofNat_lit_one_low (by decide) hshort]; decide)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r4
+    r4
   exact cometRevert1410 (by change R.length + 1 + 2 ≤ 1024; omega) r5
 
 end Benchmarks.CompoundIII.Comet

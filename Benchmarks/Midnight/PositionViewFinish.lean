@@ -26,12 +26,12 @@ theorem midnightPositionViewFinish {I : ExecutionEnv} {g : Sat256} {s0 : State}
         (fee :: UInt256.sub (low128 postPending) fee :: UInt256.sub (low128 postCredit) fee :: R)
         mem aw rdata σ k' C') := by
   have rd1 := midnightBlocks.midnight_block_23063 (by
-    simp only [List.length_cons]; omega) (by jump_dest) rd
+    simp only [List.length_cons]; omega) rd
   simp only [midnightBlocks.midnight_block_23063_stack] at rd1
   by_cases hcredit : fee.toNat ≤ (low128 postCredit).toNat
   · obtain ⟨k2, C2, rd2⟩ := midnightCheckedSub128 (by simp only [List.length_cons]; omega)
       (low128_lt _) hfee hcredit (by jump_dest) rd1
-    have rd3 := midnightBlocks.midnight_block_23069 (by omega) (by jump_dest) rd2
+    have rd3 := midnightBlocks.midnight_block_23069 (by omega) rd2
     simp only [midnightBlocks.midnight_block_23069_stack] at rd3
     by_cases hpending : fee.toNat ≤ (low128 postPending).toNat
     · obtain ⟨k4, C4, rd4⟩ := midnightCheckedSub128 (by simp only [List.length_cons]; omega)

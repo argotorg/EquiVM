@@ -64,14 +64,14 @@ theorem cometMembershipChange {v : CometWithExtendedAssetListImmutables}
     · have r1 := cometWithExtendedAssetList_block_14339_taken
         (immWords := wordsOf (immStore v)) (by change R.length + 1 + 6 ≤ 1024; omega)
         (by rw [hoffset, hleft, ult_zero (show (UInt256.ofNat 16).toNat ≤ offset.toNat by change 16 ≤ offset.toNat; omega)]; decide)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+        h
       dsimp only [cometWithExtendedAssetList_block_14339_taken_stack] at r1
       rw [hoffset, hleft] at r1
       by_cases h24 : offset.toNat < 24
       · have r2 := cometWithExtendedAssetList_block_14411_taken
           (immWords := wordsOf (immStore v)) (by change R.length + 1 + 5 ≤ 1024; omega)
           (by rw [ult_one h24]; decide)
-          (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+          r1
         refine ⟨_, Or.inr rfl, ?_⟩
         rw [assetMembershipWrite_high evm account offset false h16 h24]
         exact cometMembershipReserved (v := v) account false hstack (by omega) h24
@@ -97,14 +97,14 @@ theorem cometMembershipChange {v : CometWithExtendedAssetListImmutables}
     · have r1 := cometWithExtendedAssetList_block_14174_taken
         (immWords := wordsOf (immStore v)) (by change R.length + 3 + 4 ≤ 1024; omega)
         (by rw [hright, ult_zero (show (UInt256.ofNat 16).toNat ≤ offset.toNat by change 16 ≤ offset.toNat; omega)]; decide)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+        h
       dsimp only [cometWithExtendedAssetList_block_14174_taken_stack] at r1
       rw [hright] at r1
       by_cases h24 : offset.toNat < 24
       · have r2 := cometWithExtendedAssetList_block_14256_taken
           (immWords := wordsOf (immStore v)) (by change R.length + 1 + 5 ≤ 1024; omega)
           (by rw [ult_one h24]; decide)
-          (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+          r1
         refine ⟨_, Or.inr rfl, ?_⟩
         rw [assetMembershipWrite_high evm account offset true h16 h24]
         exact cometMembershipReserved (v := v) account true hstack (by omega) h24

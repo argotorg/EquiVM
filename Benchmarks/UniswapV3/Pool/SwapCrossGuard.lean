@@ -67,7 +67,7 @@ theorem swapCrossGuardX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       uInt256_eq_zero_of_ne (fun h ↦ heq (uInt256_eq_one_eq h))
     have r1 := uniswapV3Pool_block_3637_taken (immWords := wordsOf (immStore v)) hov
       (by rw [hlp, hlq, amountDeltaMask160, hc, hn, hcmp]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rd
+      rd
     simp only [heq, if_false]
     refine ⟨_, _, _, ?_, r1, hm2, hmono⟩
     dsimp only [memExpansionCost, M, expandedWords]; omega

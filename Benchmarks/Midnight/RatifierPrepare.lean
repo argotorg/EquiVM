@@ -77,8 +77,7 @@ theorem midnightRatifierPrepare {credit : Nat} {I : ExecutionEnv} {g : Sat256}
       hptr]
   have hratifier : memLoad (ptr + UInt256.ofNat 320) mem = UInt256.ofNat offer.ratifier.val :=
     ho.words.load_offset ⟨10, by change 10 < 15; decide⟩ rfl
-  have rd0 := midnightBlocks.midnight_block_11276 (by simp only [List.length_cons]; omega)
-    (by jump_dest) rd
+  have rd0 := midnightBlocks.midnight_block_11276 (by simp only [List.length_cons]; omega) rd
   have ha0 := memoryFundingAt (credit := credit) rd0 (by
     unfold midnightBlocks.midnight_block_11276_memory
     memory_fund ha)
@@ -107,7 +106,7 @@ theorem midnightRatifierPrepare {credit : Nat} {I : ExecutionEnv} {g : Sat256}
   have hb1 : MemoryByteString encoded ratifierPtr data :=
     hb0.preserve hp1 (by rw [h100]; omega)
   have rd2 := midnightBlocks.midnight_block_11338
-    (by omega) (by jump_dest) rd1
+    (by omega) rd1
   have ha2 := memoryFundingAt
     (credit := credit + 128 * offer.market.collaterals.length +
       3 * ((offer.callbackData.size + 31) / 32)) rd2 (by

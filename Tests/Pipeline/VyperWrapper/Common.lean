@@ -1,5 +1,6 @@
 import Tests.Pipeline.VyperWrapper.Spec
 import Tests.Pipeline.VyperWrapper.Bytecode
+import Tests.Pipeline.VyperWrapper.CreationBytecode
 import Tests.Pipeline.VyperWrapper.Selectors
 import Reasoning.ABI
 import Reasoning.Constructor
@@ -33,7 +34,15 @@ namespace Tests.Pipeline.VyperWrapper
 set_option maxRecDepth 2000000
 
 @[simp] theorem wrapperBytecode_size : wrapperBytecode.size = 1780 := by
-  native_decide +revert
+  decide +kernel
+
+/-- The offset of a section that starts with a `JUMPDEST` is a valid jump destination of the
+runtime template. For a literal offset both hypotheses are `rfl`. -/
+theorem wrapperJumpdest {t : Nat} {s : List EVM.Disassembly.Instr}
+    (h : Bytecode.tree.get? t = some s) (hjd : EVM.Disassembly.startsJD s = true)
+    (ht : t < 2 ^ 256 := by decide) :
+    (D_J wrapperBytecode 0).contains (UInt256.ofNat t) = true := by
+  simpa only [ByteArray.append_empty] using Bytecode.jumpdest_code ByteArray.empty h hjd ht
 
 /-- The transition list as its handles. -/
 theorem transitions_eq : contract.transitions = [totalSharesTransition, setHookTransition, hookTransition, previewUnwrapTransition, sharesTransition, unwrapTransition, wrapTransition, tokenTransition] := by

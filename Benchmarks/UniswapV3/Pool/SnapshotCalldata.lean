@@ -48,10 +48,10 @@ theorem uniswapV3PoolSnapshotDecodedX {σ σ₀ A I} {g : Sat256}
     (g := g) (σ := σ) (σ₀ := σ₀) (A := A) v hcode hwv hsz hsize hsel
   have rdDecode := uniswapV3Pool_block_1910_taken (immWords := wordsOf (immStore v))
     (by simp) (by rw [solcDecodeLenCheckOkUnsigned (by exact hlen) hsize]; decide)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdEntry
+    rdEntry
   simp only [uniswapV3Pool_block_1910_taken_stack] at rdDecode
   have rdRead := uniswapV3Pool_block_1932 (immWords := wordsOf (immStore v)) (by simp)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdDecode
+    rdDecode
   exact ⟨_, _, rdRead⟩
 
 theorem uniswapV3PoolSnapshotShortX {σ σ₀ A I} {g : Sat256}

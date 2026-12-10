@@ -53,7 +53,7 @@ theorem oracleObserveLoopCursorX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat2
         change aw.toNat ≤ (M aw (wordArrayElement agoPtr i) ⟨32⟩).toNat at hmono1
         omega
       rcases oracleObserveSingleCursorX (v := v) r1 hindex hc htime rfl htick hliq hm1 hb1 hallowance
-          hcover1 (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest)
+          hcover1 (by exact uniswapV3PoolJumpdest v rfl rfl)
           (by dsimp only [oracleObserveStack, List.length]; omega) with hoog | (hfail | hout)
       · exact Or.inl hoog
       · refine Or.inr (Or.inl ⟨.failure hin' ?_, hfail.2⟩)

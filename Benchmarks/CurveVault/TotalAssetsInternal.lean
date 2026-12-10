@@ -85,7 +85,7 @@ theorem vaultTotalAssetsRoutine {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
     have rdFail := vaultBlocks.vault_block_6862_taken
       (by simp only [List.length_cons]; omega)
       (by rw [hword1, u256_add_overflow_lt _ _ hover]; decide +kernel)
-      (by native_decide) rd1
+      rd1
     have hrev := vaultBlocks.vault_block_8284
       (by simp only [vaultBlocks.vault_block_6862_taken_stack, List.length_cons]; omega) rdFail
     refine Or.inr ⟨ExecFuncBody.execBlockRevert ?_, hrev⟩
@@ -157,7 +157,7 @@ theorem vaultTotalAssetsRoutine {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
     have rdFail := vaultBlocks.vault_block_6923_taken
       (by simp only [List.length_cons]; omega)
       (by rw [hword2, ugt_one (by rw [usub_toNat_underflow hlt]; have hc := c.val.isLt; change c.toNat < UInt256.size at hc; omega)]; decide +kernel)
-      (by native_decide) rd3
+      rd3
     have hrev := vaultBlocks.vault_block_8284
       (by simp only [vaultBlocks.vault_block_6923_taken_stack, List.length_cons]; omega) rdFail
     refine Or.inr ⟨ExecFuncBody.execBlockRevert ?_, hrev⟩

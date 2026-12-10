@@ -35,7 +35,7 @@ theorem easGetUID {ee : ExecutionEnv} {g : Sat256} {s0 : State}
   · rw [if_pos hg]
     obtain ⟨aw5,k5,C5,rd5⟩ := easAllocate_ok v (by simp only [List.length_cons]; omega)
       (by simpa only [hs] using hg)
-      (by cases site <;> rw [easPatchedValidJumps v] <;> simp only [uidHashPC] <;> jump_dest) rd4
+      (by cases site <;> simp only [uidHashPC] <;> exact easJumpdest v rfl rfl) rd4
     simp only [hs] at rd5
     obtain ⟨aw6,k6,C6,rd6⟩ := easUIDHash v site (by simp only [List.length_cons]; omega) rd5
     rw [uidMemory_hash mem heap dataPtr _ a bump hh hview.dataLow hdisj hview.dataCovered hview.payload] at rd6

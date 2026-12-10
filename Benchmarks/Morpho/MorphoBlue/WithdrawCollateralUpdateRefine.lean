@@ -62,7 +62,7 @@ theorem morphoWithdrawCollateralUpdateRefine {v : MorphoImmutables} {ee : Execut
       evm (withdrawCollateralTransition.body.drop 12) { contract := contract, locals := l1, immutables := imms }
       evm (withdrawCollateralTransition.body.drop 13) := StateBlock.start.step he1
   obtain ⟨a2, k2, C2, rd2⟩ := morphoToUint128Ok (v := v) (by simp only [withdrawCollateralGuardTail, withdrawCollateralUpdateTail, withdrawCollateralHealthTail, List.length_append, List.length_cons, List.length_nil, List.append]; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) (hm.alloc64Guard (by decide)) hc rd1
+    (morphoJumpdest v rfl rfl) (hm.alloc64Guard (by decide)) hc rd1
   obtain ⟨a3, k3, C3, rd3⟩ := morphoWithdrawCollateralReachSub (v := v) (by omega) ha rd2
   have hb : (positionFieldWord σ ee p.id account 2).toNat < 2 ^ 128 := by
     change (halfWord true _).toNat < 2 ^ 128
@@ -86,14 +86,14 @@ theorem morphoWithdrawCollateralUpdateRefine {v : MorphoImmutables} {ee : Execut
       (assignPositionPacked evm l1 imms _ _ p.id account true _ (by rw [usub_toNat hf']; omega)
         ha hl1.position (hl1.evalId imms evm) (hl1.evalAccount imms evm))
   obtain ⟨k4, C4, rd4⟩ := morphoCheckedSub128Ok (v := v) (by simp only [withdrawCollateralGuardTail, withdrawCollateralUpdateTail, withdrawCollateralHealthTail, List.length_append, List.length_cons, List.length_nil, List.append]; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) hb hc hf rd3
+    (morphoJumpdest v rfl rfl) hb hc hf rd3
   by_cases hperm : ee.perm = true
   swap
   · exact .static (ab1.static (execStmt_assign_static hass (by rw [hs.env]; exact Bool.eq_false_iff.mpr hperm)))
       (morphoStoreUint128HighStatic (v := v) (by simp only [withdrawCollateralGuardTail, withdrawCollateralUpdateTail, withdrawCollateralHealthTail, List.length_append, List.length_cons, List.length_nil, List.append]; omega) (Bool.eq_false_iff.mpr hperm) rd4)
   obtain ⟨k5, C5, rd5⟩ := morphoStoreUint128High (v := v)
     (by simp only [withdrawCollateralUpdateTail, withdrawCollateralHealthTail, List.length_append, List.length_cons, List.length_nil, List.append]; omega)
-    hperm (by rw [morphoPatchedValidJumps v]; jump_dest) (by rw [usub_toNat hf]; omega) rd4
+    hperm (morphoJumpdest v rfl rfl) (by rw [usub_toNat hf]; omega) rd4
   have hs' := storePositionPacked_bridge hs p.id account true ((UInt256.sub (positionFieldWord σ ee p.id account 2) assets))
   have hm1 := hm.narrow (by decide : 64 ≤ 416)
   have had := (hm.narrowAdvance.trans (heapAdvance_hash _ _ p.id (UInt256.ofNat 2))).trans

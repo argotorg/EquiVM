@@ -61,8 +61,7 @@ theorem midnightOfferEncoder_funded {credit : Nat} {I : ExecutionEnv} {g : Sat25
   let head := writeWord mem output.toNat (UInt256.ofNat 480)
   have ho0 : OfferStored head ptr marketPtr arrayPtr callbackPtr root offer :=
     ho.preserve (memoryPrefix_writeWord mem output.toNat root.toNat _ (Or.inl hbelow))
-  have rd0 := midnightBlocks.midnight_block_20131 (by simp only [List.length_cons]; omega)
-    (by jump_dest) rd
+  have rd0 := midnightBlocks.midnight_block_20131 (by simp only [List.length_cons]; omega) rd
   have ha0 := memoryFundingAt (credit := credit) rd0 (by
     unfold midnightBlocks.midnight_block_20131_memory
     memory_fund ha)

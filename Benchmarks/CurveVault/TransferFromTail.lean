@@ -45,7 +45,7 @@ theorem vaultTransferFromTail {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
     rw [show memLoad (UInt256.ofNat 96) copied = memLoad (UInt256.ofNat 224) mem from
       memLoad_copyWindow mem mem 192 64 64 32 (by omega) hsize (by omega) (by omega) (by decide +kernel) (by decide +kernel), hmt]
   have hvArgs : memLoad (UInt256.ofNat 128) argsMem = value := memLoad_write_back _ _ 128 (by decide +kernel) hgap
-  have rd8133 := vaultBlocks.vault_block_5845 (by omega) (by native_decide) h
+  have rd8133 := vaultBlocks.vault_block_5845 (by omega) h
   change RD fork vaultBytecode I g s0 (UInt256.ofNat 8133) (UInt256.ofNat 5866 :: R) argsMem _ rdata σ _ _ at rd8133
   have hargs : evalExprs? config {contract := contract, locals := locals} evm
       [.var "_from", .var "_to", .var "_value"] =
@@ -53,7 +53,7 @@ theorem vaultTransferFromTail {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
         .int (Int.ofNat value.toNat)] := by
     simp only [evalExprs?, evalExpr?, hf, ht, hv, EvalResult.ofOption, EvalResult.bind, bind, pure]
     rfl
-  rcases vaultTransferRoutine hs hargsSize hfArgs htArgs hvArgs hcanon0 hcanon1 hperm hstack (by native_decide) rd8133 with
+  rcases vaultTransferRoutine hs hargsSize hfArgs htArgs hvArgs hcanon0 hcanon1 hperm hstack (by exact vaultJumpdest rfl rfl) rd8133 with
     ⟨evm', σ', aw', k', C', hcallee, hs', rd5866⟩ | ⟨hcallee, hrev⟩
   swap
   · exact Or.inr ⟨ExecBlock.consRevert (internalCallFunctionRevert

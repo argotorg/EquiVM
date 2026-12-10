@@ -88,7 +88,7 @@ theorem multiDelegatedAttestCopyRun {L : Store} {evm : EVM.State} {ee : Executio
     have hcopy := copyRequestArrayCallRun (retVar := "allocation$allocation")
       (R := multiDelegatedAttestCopySaved ee.calldata root n i base table available (UInt256.ofNat groups.flatten.length) R)
       v (by simp only [multiDelegatedAttestCopySaved,multiDelegatedAttestSaved,List.length_cons,List.length_append,List.length_nil];omega)
-      hecopy hview (by omega) hlo hh hfree (by rw [easPatchedValidJumps v];jump_dest) r1
+      hecopy hview (by omega) hlo hh hfree (by exact easJumpdest v rfl rfl) r1
     rcases hcopy with ⟨m2,a2,k2,C2,next,hlo2,hh2,hp2,hv2,hf2,hs2,r2⟩ | ⟨hs2,hrev⟩
     · let L2 := multiAttestCopyLocals L1 next
       have hsol2 : ExecBlock fork config {contract := contract,locals := L1,immutables := immStore v} evm multiDelegatedAttestArrayCopy

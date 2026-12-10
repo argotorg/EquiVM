@@ -28,13 +28,13 @@ theorem safeSetupPaymentTrace (evm : EVM.State)
   let p := setupCalldataInput I.calldata n len
   by_cases hpay : p.payment = ⟨0⟩
   · have h₁ := safeRuntime_block_4782_taken (by simp; omega)
-      (by change UInt256.isZero p.payment ≠ _; rw [hpay]; decide) (by jump_dest) h
+      (by change UInt256.isZero p.payment ≠ _; rw [hpay]; decide) h
     have h₂ := safeRuntime_block_2790 (by omega) hret h₁
     rw [← hacc] at h₂
     exact .success (execBlock_singleton (safeSetupPaymentSkip p evm hl hpay)) h₂
   have h₁ := safeRuntime_block_4782_fallthrough (by simp; omega)
     (isZero_eq_zero_of_ne hpay) h
-  have h₂ := safeRuntime_block_4789 (by simp; omega) (by jump_dest) h₁
+  have h₂ := safeRuntime_block_4789 (by simp; omega) h₁
   have ht : UInt256.ofNat p.paymentInput.gasToken.val = p.paymentToken :=
     ((canonicalAddress_eq_address_iff _ _ hb.paymentToken).mp rfl).symm
   have hr : UInt256.ofNat p.paymentInput.refundReceiver.val = p.paymentReceiver :=
@@ -50,7 +50,7 @@ theorem safeSetupPaymentTrace (evm : EVM.State)
   obtain ⟨hrev, hs⟩ | ⟨hstatic, hs⟩ |
       ⟨f', evm', σ', mem', ptr', out, aw', k', C', hs, _, hacc', _, h₃, _⟩ :=
     safePaymentTrace p.paymentInput evm hcall hee hacc hworld hf hm hp hz hptr
-      (by simp [setupDecodedStack]; omega) (by jump_dest)
+      (by simp [setupDecodedStack]; omega) (by exact safeJumpdest rfl rfl)
   · exact .reverted (.consRevert (safeSetupPaymentCall p evm hl hpay hs)) hrev
   · exact .staticHalt (.consStatic (safeSetupPaymentCall p evm hl hpay hs)) hstatic
   · have h₄ := safeRuntime_block_4802 (by omega) hret h₃

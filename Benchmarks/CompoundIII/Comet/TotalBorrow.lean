@@ -33,7 +33,7 @@ theorem totalBorrowX {σ σ₀ A I} {g : Sat256} (v : CometWithExtendedAssetList
   obtain ⟨k, C, rd⟩ := cometWithExtendedAssetListReachTotalBorrowBody
     (σ := σ) (σ₀ := σ₀) (A := A) (g := g) v hcode hsz hsize hsel
   have rd1 := cometWithExtendedAssetList_block_1069 (immWords := wordsOf (immStore v))
-    (by decide) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd
+    (by decide) rd
   by_cases hv : I.weiValue = ⟨0⟩
   · have rd2 := cometWithExtendedAssetList_block_4231_fallthrough
       (immWords := wordsOf (immStore v)) (by decide) hv rd1
@@ -42,7 +42,7 @@ theorem totalBorrowX {σ σ₀ A I} {g : Sat256} (v : CometWithExtendedAssetList
         (immWords := wordsOf (immStore v)) (by decide) (getterLength_ok hsz hhi hsize) rd2
       have rd4 := cometWithExtendedAssetList_block_4250
         (immWords := wordsOf (immStore v)) (by decide)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd3
+        rd3
       have hr := cometCurrentIndices (v := v) true (by change 36 ≤ 1024; decide) rd4
       dsimp only at hr
       by_cases hvalid : CurrentIndicesValid v (solcSlotWordAt ⟨0⟩ σ I)
@@ -58,12 +58,12 @@ theorem totalBorrowX {σ σ₀ A I} {g : Sat256} (v : CometWithExtendedAssetList
     · simp only [CheckedGetterResult, hhi, false_and, and_false, if_false]
       have rd3 := cometWithExtendedAssetList_block_4238_taken
         (immWords := wordsOf (immStore v)) (by decide) (getterLength_huge (by omega) hsize)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd2
+        rd2
       exact cometRevert1410 (by decide) rd3
   · simp only [CheckedGetterResult, hv, false_and, if_false]
     have rd2 := cometWithExtendedAssetList_block_4231_taken
       (immWords := wordsOf (immStore v)) (by decide) hv
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     exact cometRevert1410 (by decide) rd2
 
 /-- `totalBorrow()`: the theorem `Correct.lean` routes selector 35 to. -/

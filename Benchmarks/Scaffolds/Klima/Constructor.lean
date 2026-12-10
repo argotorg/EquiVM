@@ -1,4 +1,6 @@
 import Benchmarks.Scaffolds.Klima.Bytecode
+import Benchmarks.Scaffolds.Klima.Spec
+import Benchmarks.Scaffolds.Klima.CreationBytecode
 import Stele.Refine
 
 /-!

@@ -45,13 +45,13 @@ theorem tickClampPriceTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
   obtain ⟨k1, C1, _, rd1⟩ := tickClampTrace v (by omega) rd
   have rd2 := poolManagerBlocks.poolManager_block_19442
     (by change R.length+8 ≤ 1024; omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+    rd1
   have hc := tickClampWord_canonical tick
   have hclean : UInt256.signextend (UInt256.ofNat 2) (tickClampWord tick) = tickClampWord tick :=
     (signextend24_eq_iff _).mpr hc
   simp only [poolManagerBlocks.poolManager_block_19442_stack, tickClampMemory_tick,
     hclean, memoryWords_idem] at rd2
   exact tickSqrtCanonicalTrace v (by change R.length+12 ≤ 1024; omega) hc (tickClampWord_natAbs tick)
-    (by rw [poolManagerPatchedValidJumps v]; jump_dest) rd2
+    (by exact poolManagerJumpdest v rfl rfl) rd2
 
 end Benchmarks.UniswapV4PoolManager

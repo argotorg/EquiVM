@@ -81,7 +81,7 @@ theorem midnightOfferBytesEncode_funded {credit : Nat} {I : ExecutionEnv} {g : S
       UInt256.ofNat (offerBytesSize offer) := by
     rw [addNot31_ofNat (by omega) (by change _ < 2^256; omega)]
     congr 1
-  have rd2 := midnightBlocks.midnight_block_12824 (by omega) (by jump_dest) rd1
+  have rd2 := midnightBlocks.midnight_block_12824 (by omega) rd1
   have ha2 := memoryFundingAt
     (credit := credit + 128 * offer.market.collaterals.length +
       3 * ((offer.callbackData.size + 31) / 32)) rd2 (by

@@ -47,9 +47,9 @@ theorem positionUpdateLiquidityX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat2
         exact_mod_cast Nat.pos_of_ne_zero (fun hh ↦ hl (u256_inj hh))
       have r2 := uniswapV3Pool_block_21646_taken (immWords := wordsOf (immStore v))
         (by evm_ov) (by rw [hclean]; exact hl)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+        r1
       have r3 := uniswapV3Pool_block_21710 (immWords := wordsOf (immStore v))
-        (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r2
+        (by evm_ov) r2
       apply Or.inr
       refine ⟨hv, ?_⟩
       simp only [positionUpdateLiquidityNext, if_pos hz, positionUpdateLiquidityBefore_word]
@@ -60,14 +60,14 @@ theorem positionUpdateLiquidityX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat2
       ((wordOfInt_zero_iff_signed a.delta (by omega) (by omega)).mp h)
     have r1 := uniswapV3Pool_block_21637_taken (immWords := wordsOf (immStore v))
       (by evm_ov) (by rw [positionUpdateDelta_word a hdlo hdhi]; exact hw)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     have r2 := uniswapV3Pool_block_21718 (immWords := wordsOf (immStore v))
-      (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+      (by evm_ov) r1
     simp only [uniswapV3Pool_block_21718_stack, hload,
       ← positionUpdateLiquidityBefore_word a evm] at r2
     have hl := positionUpdateLiquidityBefore_bounds a evm
     rcases liquidityDeltaCanonicalX (v := v) (positionUpdateLiquidityBefore a evm) a.delta r2
-      hl.1 hl.2 hdlo hdhi (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest)
+      hl.1 hl.2 hdlo hdhi (by exact uniswapV3PoolJumpdest v rfl rfl)
       (by evm_ov) with ⟨hr, hv⟩ | ⟨hv, k3, C3, r3⟩
     · exact Or.inl ⟨hr, by simpa only [positionUpdateLiquidityValid, if_neg hz] using hv⟩
     · have r4 := uniswapV3Pool_block_21730 (immWords := wordsOf (immStore v)) (by evm_ov) r3

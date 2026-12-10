@@ -61,7 +61,7 @@ theorem uniswapV3PoolIncreaseObservationCardinalityNextBody {σ σ₀ A I} {g : 
               dsimp only [current]; rw [henv]
             rw [hf] at rdCall
             rcases oracleGrowX (v := v) rdCall hsLocked hperm hcurrent hnext
-                (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest) (by simp) with
+                (by exact uniswapV3PoolJumpdest v rfl rfl) (by simp) with
               ⟨rdRevert, hzero⟩ | ⟨hpos, _, _, rdGrown⟩
             · exact rdRevert.reEquivExecutionRevert hcode hd hdec
                 (increaseGrowZeroReverts (fork := fork) (hperm := by assumption) v evm next hwv hunlocked hself hzero)

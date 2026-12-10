@@ -54,7 +54,7 @@ theorem liquidityAddTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
   · rw [if_neg hfit]
     have rd1 := poolManagerBlocks.poolManager_block_17774_taken hstack
       (by rw [hclean, hsign]; exact fun he => hfit (hguard.mp he))
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact poolManagerBlocks.poolManager_block_17810 (by change R.length+4 ≤ 1024; omega) rd1
 
 end Benchmarks.UniswapV4PoolManager

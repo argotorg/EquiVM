@@ -61,7 +61,7 @@ theorem safeApprovedHashesTrace {I g s0 σ k C} {owner key : UInt256} {R : List 
     (hov : R.length + 7 ≤ 1024) :
     RDret fork safeBytecode g s0 σ (solcSlotWordAt (mapSlot key (mapSlot owner ⟨8⟩)) σ I).toByteArray
       := by
-  obtain ⟨_, _, h974⟩ := safeRuntime_block_1095 hov (by jump_dest) h
+  obtain ⟨_, _, h974⟩ := safeRuntime_block_1095 hov (by exact safeJumpdest rfl rfl) h
   have hstack : safeRuntime_block_1095_stack (ee := I) (mem := solcFreePtrMem) (σ := σ)
       (x0 := key) (x1 := owner) (x2 := ⟨974⟩) (R := R) =
       solcSlotWordAt (mapSlot key (mapSlot owner ⟨8⟩)) σ I :: ⟨974⟩ :: R := by
@@ -88,13 +88,13 @@ theorem safeApprovedhashesBodyCore
     (by native_decide)
   by_cases hvalue : I.weiValue = ⟨0⟩
   · have h1080 := safeRuntime_block_1069_taken (by simp)
-      (by rw [hvalue]; decide) (by jump_dest) h1069
-    have h9112 := safeRuntime_block_1080 (by simp) (by jump_dest) h1080
+      (by rw [hvalue]; decide) h1069
+    have h9112 := safeRuntime_block_1080 (by simp) h1080
     by_cases hbig : I.calldata.size < 2 ^ 255 + 4
     · by_cases hlen : 68 ≤ I.calldata.size
       · have hcheck := solcDecodeLenCheckOk_4_64 hlen hbig hsize
         by_cases hcanon : (calldataWord I.calldata 4).toNat < EVM.addressModulus
-        · obtain ⟨_, _, h1095⟩ := safeDecodeAddressWord h9112 (by simp) hcheck hcanon (by jump_dest)
+        · obtain ⟨_, _, h1095⟩ := safeDecodeAddressWord h9112 (by simp) hcheck hcanon (by exact safeJumpdest rfl rfl)
           have hret := safeApprovedHashesTrace h1095 (by simp)
           have hbody := safeApprovedHashesSource (fork := fork) (initState σ σ₀ (.ofUInt256 g) A I)
             (calldataWord I.calldata 4) (calldataWord I.calldata 36) hcanon hvalue

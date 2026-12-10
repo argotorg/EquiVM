@@ -65,7 +65,7 @@ theorem swapObservationLoadX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   have hmono4 := expandedWords_mono (off := UInt256.ofNat 32 + cache) (size := ⟨32⟩) hm3.active hb4
   have hmono5 := expandedWords_mono (off := UInt256.ofNat 96 + snap) (size := ⟨32⟩) hm4.active hb5
   have rr := uniswapV3Pool_block_3691 (immWords := wordsOf (immStore v)) hov
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rd
+    (by exact uniswapV3PoolJumpdest v rfl rfl) rd
   have hpc : UInt256.land (UInt256.ofNat 4294967295) (UInt256.ofNat 13193) = ⟨13193⟩ := by
     decide +kernel
   simp only [hpc, uniswapV3Pool_block_3691_stack, ht, hi, hcard, hliq, htime] at rr

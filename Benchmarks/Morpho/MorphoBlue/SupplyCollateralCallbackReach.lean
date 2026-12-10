@@ -21,7 +21,7 @@ theorem morphoSupplyCollateralCallbackNoCode {v : MorphoImmutables} {ee : Execut
     RDrev fork (deployedRuntime v) g s0 := by
   obtain ⟨a, k, C, rd⟩ := morphoBlocks.morpho_block_10307_taken_packed
     (immWords := wordsOf (immStore v)) (by change R.length + 6 + 2 ≤ 1024; omega)
-    (by rw [hc]; decide) (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    (by rw [hc]; decide) h
   exact morphoBlocks.morpho_block_10429 (immWords := wordsOf (immStore v))
     (by change R.length + 1 + 7 ≤ 1024; omega) rd
 
@@ -42,12 +42,12 @@ theorem morphoSupplyCollateralCallbackPrepare {v : MorphoImmutables} {ee : Execu
     (isZero_eq_zero_of_ne hc) h
   obtain ⟨a2, k2, C2, rd2⟩ := morphoBlocks.morpho_block_10315_packed
     (immWords := wordsOf (immStore v)) (by change R.length + 1 + 13 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd1
+    rd1
   dsimp only [morphoBlocks.morpho_block_10315_stack, morphoBlocks.morpho_block_10315_memory] at rd2
   rw [hm.free] at rd2
   obtain ⟨a3, k3, C3, rd3⟩ := morphoWordBytesEncode (v := v) supplyCollateralCallbackSelectorWord
     (by change R.length + 8 + 11 ≤ 1024; omega) (by have hs := hm.space; omega) hlen
-    (by rw [morphoPatchedValidJumps v]; jump_dest) rd2
+    (morphoJumpdest v rfl rfl) rd2
   obtain ⟨a4, k4, C4, rd4⟩ := morphoBlocks.morpho_block_10373_packed
     (immWords := wordsOf (immStore v)) (by change R.length + 5 + 7 ≤ 1024; omega) rd3
   dsimp only [morphoBlocks.morpho_block_10373_stack] at rd4
@@ -63,7 +63,7 @@ theorem morphoSupplyCollateralCallbackFailure {v : MorphoImmutables} {ee : Execu
     RDrev fork (deployedRuntime v) g s0 := by
   obtain ⟨a1, k1, C1, rd1⟩ := morphoBlocks.morpho_block_10380_taken_packed
     (immWords := wordsOf (immStore v)) (by change R.length + 5 + 3 ≤ 1024; omega)
-    (by decide) (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    (by decide) h
   exact morphoBlocks.morpho_block_10418 (immWords := wordsOf (immStore v))
     (by change R.length + 1 + 9 ≤ 1024; omega)
     (by rw [UInt256.toNat_ofNat_of_lt hout]; change 0 + out.size ≤ out.size; omega) rd1
@@ -81,18 +81,18 @@ theorem morphoSupplyCollateralCallbackSuccess {v : MorphoImmutables} {ee : Execu
     (immWords := wordsOf (immStore v)) (by change R.length + 5 + 3 ≤ 1024; omega) (by rfl) h
   obtain ⟨a2, k2, C2, rd2⟩ := morphoBlocks.morpho_block_10386_taken_packed
     (immWords := wordsOf (immStore v)) (by change R.length + 5 + 2 ≤ 1024; omega)
-    (by decide) (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd1
+    (by decide) rd1
   obtain ⟨a3, k3, C3, rd3⟩ := morphoBlocks.morpho_block_10396_packed
     (immWords := wordsOf (immStore v)) (by change R.length + 1 + 8 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd2
+    rd2
   obtain ⟨a4, k4, C4, rd4⟩ := morphoFinalizeVoid (v := v)
     (by change R.length + 6 + 4 ≤ 1024; omega) hptr
-    (by rw [morphoPatchedValidJumps v]; jump_dest) rd3
+    (morphoJumpdest v rfl rfl) rd3
   obtain ⟨a5, k5, C5, rd5⟩ := morphoBlocks.morpho_block_10411_packed
     (immWords := wordsOf (immStore v)) (by change R.length + 1 + 5 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd4
+    rd4
   exact morphoBlocks.morpho_block_10390_packed (immWords := wordsOf (immStore v))
     (by change R.length + 4 + 3 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd5
+    rd5
 
 end Benchmarks.Morpho.MorphoBlue

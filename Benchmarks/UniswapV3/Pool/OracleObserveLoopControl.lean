@@ -49,11 +49,11 @@ theorem oracleObserveLoopCallX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256
     (by dsimp only [oracleObserveStack, List.length]; omega) (by rw [hh, hlt]; decide) rd
   have r2 := uniswapV3Pool_block_17182_taken (immWords := wordsOf (immStore v))
     (by dsimp only [List.length]; omega) (by rw [hh, hlt]; decide)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+    r1
   simp only [hrep] at r2
   have r3 := uniswapV3Pool_block_17198 (immWords := wordsOf (immStore v))
     (by dsimp only [uniswapV3Pool_block_17182_taken_stack, List.length]; omega)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r2
+    r2
   simp only [uniswapV3Pool_block_17198_stack, hr, he, hex] at r3
   refine ⟨_, _, ?_, r3⟩
   dsimp only [memExpansionCost]
@@ -80,7 +80,7 @@ theorem oracleObserveLoopDoneX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256
     ult_zero (by rw [ulit_toNat' i hiw, ulit_toNat' _ hn]; exact hi)
   have r1 := uniswapV3Pool_block_17172_taken (immWords := wordsOf (immStore v))
     (by dsimp only [oracleObserveStack, List.length]; omega) (by rw [hh, hlt]; decide)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   exact uniswapV3Pool_block_17300 (immWords := wordsOf (immStore v)) (by omega) hret r1
 
 end Benchmarks.UniswapV3.Pool

@@ -36,7 +36,7 @@ theorem midnightMarketCalldataPrepare_accounted {I : ExecutionEnv} {g : Sat256} 
   have hp : (ptr + UInt256.ofNat 256).toNat = ptr.toNat + 256 :=
     uadd_word_ofNat_toNat _ _ (by change _ < 2^256; omega)
   have rd1 := midnightBlocks.midnight_block_18589 (by
-    simp only [List.length_cons]; omega) (by jump_dest) rd
+    simp only [List.length_cons]; omega) rd
   simp only [midnightBlocks.midnight_block_18589_stack, hfree] at rd1
   have ha1 := memoryAccountingAt rd1 (by memory_account ha)
   by_cases hfit : ptr.toNat + 256 < 2^64

@@ -4,6 +4,7 @@ import Reasoning.ABIComposite
 import Reasoning.SolcRoutines
 import Reasoning.Reach
 import Benchmarks.Dss.Vat.Bytecode
+import Benchmarks.Dss.Vat.Spec
 import Reasoning.ABI
 import Reasoning.Dispatch
 import Reasoning.Memory

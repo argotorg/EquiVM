@@ -59,7 +59,7 @@ theorem noDelegateCallX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   · have hr := uniswapV3Pool_block_11248_taken (immWords := wordsOf (immStore v)) (by evm_ov)
       (by rw [hclean]; change UInt256.eq (EVM.word v.original.val) (EVM.word ee.codeOwner.val) ≠ ⟨0⟩
           rw [heq, uInt256_eq_self]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     exact Or.inr ⟨heq, _, _, uniswapV3Pool_block_11301 (immWords := wordsOf (immStore v)) (by evm_ov) hret hr⟩
   · have hne : EVM.word v.original.val ≠ EVM.word ee.codeOwner.val := by
       intro hw

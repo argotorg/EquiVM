@@ -34,7 +34,7 @@ theorem cometWithdrawCollateralRead {v : CometWithExtendedAssetListImmutables}
       (userCollateralMemory mem src asset) aw' rdata σ k' C' := by
   have r1 := cometWithExtendedAssetList_block_16281
     (immWords := wordsOf (immStore v)) (by change R.length + 1 + 13 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   dsimp only [cometWithExtendedAssetList_block_16281_stack,
     cometWithExtendedAssetList_block_16281_memory] at r1
   have hsrc : UInt256.land (EVM.word src.val)
@@ -53,10 +53,10 @@ theorem cometWithdrawCollateralRead {v : CometWithExtendedAssetListImmutables}
   rw [hh] at r1
   obtain ⟨aw2, k2, C2, r2⟩ := cometMappingHash (v := v)
     (by change R.length + 10 + 6 ≤ 1024; omega) (word_val_addr_canonical asset)
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r1
+    (by exact cometJumpdest v rfl rfl) r1
   obtain ⟨k3, C3, r3⟩ := cometWithExtendedAssetList_block_16335
     (immWords := wordsOf (immStore v)) (by change R.length + 2 + 12 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r2
+    r2
   change RD fork _ _ _ _ _ (withdrawCollateralBalanceStack src recipient asset amount
     (low128 (solcSlotWord σ ee (userCollateralSlot src asset))) ret R) _ _ _ _ _ _ at r3
   rw [← hs.storageRead] at r3
@@ -87,7 +87,7 @@ theorem cometWithdrawCollateralTotalRead {v : CometWithExtendedAssetListImmutabl
       (withdrawCollateralTotalMemory mem asset) aw' rdata σ k' C' := by
   obtain ⟨k1, C1, r1⟩ := cometWithExtendedAssetList_block_16347
     (immWords := wordsOf (immStore v)) (by change R.length + 1 + 18 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   dsimp only [cometWithExtendedAssetList_block_16347_stack,
     cometWithExtendedAssetList_block_16347_memory] at r1
   have hasset : UInt256.land (EVM.word asset.val) solcAddrMask = EVM.word asset.val :=

@@ -50,10 +50,10 @@ theorem uniswapV3PoolCollectProtocolDecodedX {σ σ₀ A I} {g : Sat256}
     (g := g) (σ := σ) (σ₀ := σ₀) (A := A) v hcode hwv hsz hsize hsel
   have rdDecode := uniswapV3Pool_block_1526_taken (immWords := wordsOf (immStore v))
     (by simp) (by rw [solcDecodeLenCheckOkUnsigned (by exact hlen) hsize]; decide)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdEntry
+    rdEntry
   simp only [uniswapV3Pool_block_1526_taken_stack] at rdDecode
   have rdRead := uniswapV3Pool_block_1548 (immWords := wordsOf (immStore v)) (by simp)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdDecode
+    rdDecode
   have hmask : UInt256.sub (UInt256.shiftLeft (UInt256.ofNat 1) (UInt256.ofNat 160))
       (UInt256.ofNat 1) = solcAddrMask := by native_decide
   simp only [uniswapV3Pool_block_1548_stack, solcMask128, hmask] at rdRead

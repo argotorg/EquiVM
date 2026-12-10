@@ -71,7 +71,7 @@ theorem cometConstructorScale {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256
         have hh := (constructorScale_min hw).not.mpr hlo
         change _ < 1000000
         omega)]
-      decide) (by native_decide) h
+      decide) h
     exact cometWithExtendedAssetListCreation_block_2285 (by
       change R.length + 1 + 3 ≤ 1024
       omega) r

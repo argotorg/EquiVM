@@ -38,7 +38,7 @@ theorem easBytesAllocation {ee : ExecutionEnv} {g : Sat256} {s0 : State}
   · rw [if_neg hb]
     obtain ⟨aw1,k1,C1,rd1⟩ := easBlocks.eas_block_4948_taken_packed (immWords := wordsOf (immStore v))
       (by simp only [List.length_cons]; omega) (by rw [ugt_one (by change 18446744073709551615 < size.toNat; omega)]; decide)
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     exact easBlocks.eas_block_4723 (immWords := wordsOf (immStore v)) (by simp only [List.length_cons]; omega) rd1
 
 end Benchmarks.EAS.EAS

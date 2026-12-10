@@ -64,7 +64,7 @@ theorem midnightSstore2Prefix {I : ExecutionEnv} {g : Sat256} {s0 : State}
   have he : allocationEnd root (UInt256.ofNat 64) = root + UInt256.ofNat 64 := rfl
   have hc : allocationCheck root (allocationEnd root (UInt256.ofNat 64)) = ⟨0⟩ :=
     allocationCheck_bounded (by decide) (by simpa using hbound)
-  have rd1 := midnightBlocks.midnight_block_24347 (by omega) (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_24347 (by omega) rd
   simp only [midnightBlocks.midnight_block_24347_stack, hfree] at rd1
   obtain ⟨aw2, k2, C2, rd2⟩ := midnightAllocate
     (by simp only [List.length_cons]; omega) hc (by jump_dest) rd1

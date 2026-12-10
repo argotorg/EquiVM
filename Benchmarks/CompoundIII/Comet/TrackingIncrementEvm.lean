@@ -24,18 +24,18 @@ theorem cometTrackingIncrement {v : CometWithExtendedAssetListImmutables}
   by_cases hm : (trackingSpeed v borrow).toNat * elapsed.toNat < UInt256.size
   · obtain ⟨k1, C1, r1⟩ := cometCheckedMul (v := v)
       (by simp only [List.length_cons]; omega) hm
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) h
+      (by exact cometJumpdest v rfl rfl) h
     have r2 := cometWithExtendedAssetList_block_8224 (immWords := wordsOf (immStore v))
       (by simp only [List.length_cons]; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     have hd := cometDivBaseWei (v := v) (by simp only [List.length_cons]; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r2
+      (by exact cometJumpdest v rfl rfl) r2
     by_cases hv : DivBaseWeiValid v (UInt256.mul (trackingSpeed v borrow) elapsed) total
     · rw [if_pos hv] at hd
       obtain ⟨k3, C3, r3⟩ := hd
       have r4 := cometWithExtendedAssetList_block_8229 (immWords := wordsOf (immStore v))
         (by simp only [List.length_cons]; omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r3
+        r3
       by_cases hs : (trackingIncrement v borrow total elapsed).toNat < 2^64
       · rw [if_pos (show TrackingIncrementValid v borrow total elapsed from ⟨hm, hv, hs⟩)]
         exact cometSafe64 (v := v) (by omega) hs hvalid r4

@@ -90,7 +90,7 @@ theorem dogReachWardsBody {v : DogImmutables} {code : ByteArray}
       RD.selectorSplitTakenAuto h43 (dogHighSplitWellFormed hpatch) hhigh
         (by
           rw [hhighTgt]
-          exact dogPatchedDJumpPrefix1405 ⟨113⟩ hpatch (by native_decide))
+          exact dogPatchedDJumpPrefix1405 ⟨113⟩ hpatch (by jump_dest))
         (by simp)
   have h114 : RD fork code I g (initState σ σ₀ g A I) ⟨114⟩
       [solcSelectorWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
@@ -150,7 +150,7 @@ theorem dogReachWardsBody {v : DogImmutables} {code : ByteArray}
           rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]
           native_decide)
         hwards
-        (dogPatchedDJumpPrefix1405 ⟨512⟩ hpatch (by native_decide))
+        (dogPatchedDJumpPrefix1405 ⟨512⟩ hpatch (by jump_dest))
         (by simp)
   exact ⟨_, _, h512⟩
 
@@ -210,7 +210,7 @@ theorem dogWardsBodyCoreOk
     (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
     (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
     (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
-    (dogPatchedDJumpPrefix1405 ⟨534⟩ hpatch (by native_decide)) hsz36 hsize
+    (dogPatchedDJumpPrefix1405 ⟨534⟩ hpatch (by jump_dest)) hsz36 hsize
   obtain ⟨_, _, hroutine⟩ := RD.solcOneAddressExternalMaskAndJumpMasked
     (code := code) (decoded := ⟨534⟩) (ret := ⟨448⟩) (routine := ⟨1918⟩)
     (R := [sel]) hdecoded
@@ -225,7 +225,7 @@ theorem dogWardsBodyCoreOk
     (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
     (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
     (by rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]; native_decide)
-    (dogPatchedJumpDest hpatch (by native_decide)) (by simp)
+    (dogPatchedJumpDest hpatch (by jump_dest)) (by simp)
   obtain ⟨_, _, hretPc⟩ := RD.solcZeroSlotMappingGetter
     (code := code) (pc := ⟨1918⟩) (key := key) (ret := ⟨448⟩) (R := [sel])
     (by simpa [key, wardsMappingKey] using hroutine)
@@ -235,7 +235,7 @@ theorem dogWardsBodyCoreOk
         | apply And.intro
         | rw [dogDecodePatchedEqTemplateAway hpatch (by native_decide) (by native_decide)]
           native_decide)
-    (dogPatchedDJumpPrefix1405 ⟨448⟩ hpatch (by native_decide))
+    (dogPatchedDJumpPrefix1405 ⟨448⟩ hpatch (by jump_dest))
     (by simp)
   have hret :
       RDret fork code (Sat256.ofUInt256 g)

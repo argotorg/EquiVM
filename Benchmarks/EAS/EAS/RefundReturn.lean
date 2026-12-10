@@ -42,23 +42,23 @@ theorem refundAllocationEVM {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     rw [if_pos hv, refundMemory, if_pos hz]
     obtain ⟨aw1,k1,C1,rd1⟩ := easBlocks.eas_block_16367_taken_packed (immWords := wordsOf (immStore v))
       (by simp only [List.length_cons]; omega) (by rw [hz]; decide)
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     exact easBlocks.eas_block_16546_packed (immWords := wordsOf (immStore v))
-      (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd1
+      (by simp only [List.length_cons]; omega) rd1
   · obtain ⟨aw1,k1,C1,rd1⟩ := easBlocks.eas_block_16367_fallthrough_packed (immWords := wordsOf (immStore v))
       (by simp only [List.length_cons]; omega) (isZero_eq_zero_of_ne (fun h => hz (by
         have ht := congrArg UInt256.toNat h
         simpa only [hlen] using ht))) rd
     obtain ⟨aw2,k2,C2,rd2⟩ := easBlocks.eas_block_16373_packed (immWords := wordsOf (immStore v))
-      (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd1
+      (by simp only [List.length_cons]; omega) rd1
     have ha := easBytesAllocation v (by simp only [List.length_cons]; omega)
-      (by rw [easPatchedValidJumps v]; jump_dest) rd2
+      (by exact easJumpdest v rfl rfl) rd2
     simp only [hlen] at ha
     by_cases hl : out.size ≤ 2^64-1
     · rw [if_pos hl] at ha
       obtain ⟨aw3,k3,C3,rd3⟩ := ha
       obtain ⟨aw4,k4,C4,rd4⟩ := easBlocks.eas_block_16382_packed (immWords := wordsOf (immStore v))
-        (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd3
+        (by simp only [List.length_cons]; omega) rd3
       simp only [easBlocks.eas_block_16382_stack, hh] at rd4
       have hs : (UInt256.ofNat (bytesAllocation out.size)).toNat = bytesAllocation out.size :=
         ulit_toNat' _ (by unfold bytesAllocation; change 32+(out.size+31)/32*32 < 2^256; omega)
@@ -67,7 +67,7 @@ theorem refundAllocationEVM {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       · have hv : refundAllocationValid ptr.toNat out.size := Or.inr ⟨hl,hg⟩
         rw [if_pos hv, refundMemory, if_neg hz]
         obtain ⟨aw5,k5,C5,rd5⟩ := easAllocate_ok v (by simp only [List.length_cons]; omega)
-          (by simpa only [hs] using hg) (by rw [easPatchedValidJumps v]; jump_dest) rd4
+          (by simpa only [hs] using hg) (by exact easJumpdest v rfl rfl) rd4
         simp only [hs] at rd5
         obtain ⟨aw6,k6,C6,rd6⟩ := easBlocks.eas_block_16396_packed (immWords := wordsOf (immStore v))
           (by simp only [List.length_cons]; omega) (by rw [hlen]; change 0+out.size ≤ out.size; omega) rd5
@@ -97,7 +97,7 @@ theorem refundFinish {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     exact easBlocks.eas_block_16413_packed (immWords := wordsOf (immStore v)) (by omega) hvalid rd1
   | false =>
     obtain ⟨aw1,k1,C1,rd1⟩ := easBlocks.eas_block_16407_taken_packed (immWords := wordsOf (immStore v))
-      (by simp only [List.length_cons]; omega) (by decide) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by simp only [List.length_cons]; omega) (by decide) rd
     exact easBlocks.eas_block_16414 (immWords := wordsOf (immStore v)) (by simp only [easBlocks.eas_block_16407_taken_stack, List.length_cons]; omega) rd1
 
 theorem refundReturnEVM {ee : ExecutionEnv} {g : Sat256} {s0 : State}

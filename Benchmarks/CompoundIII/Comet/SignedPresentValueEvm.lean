@@ -57,7 +57,7 @@ theorem cometSignedPresentValue {v : CometWithExtendedAssetListImmutables}
       (by rw [signextend104_idem]; exact signed104_slt_nonneg hpos) h
     obtain ⟨k2, C2, r2⟩ := cometWithExtendedAssetList_block_10701
       (immWords := wordsOf (immStore v)) (by change R.length + 1 + 8 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     have hpclean : UInt256.land
         (UInt256.sub (UInt256.shiftLeft (UInt256.ofNat 1) (UInt256.ofNat 104))
           (UInt256.ofNat 1)) (UInt256.signextend (UInt256.ofNat 12) principal) =
@@ -80,14 +80,14 @@ theorem cometSignedPresentValue {v : CometWithExtendedAssetListImmutables}
       (by simp only [List.length_cons]; omega)
       (lt_trans (presentValue_mul_lt (totalsIndexWord_lt w0 false)
         (lt_trans (positivePrincipal_lt principal) (by decide))) (by decide))
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r2
+      (by exact cometJumpdest v rfl rfl) r2
     have r4 := cometWithExtendedAssetList_block_10746 (immWords := wordsOf (immStore v))
       (by change R.length + 2 + 2 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r3
+      r3
     obtain ⟨k5, C5, r5⟩ := cometSigned256 (v := v)
       (by change R.length + 1 + 5 ≤ 1024; omega)
       (lt_trans (signedPresentMagnitude_lt evm principal false hmin) (by decide))
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r4
+      (by exact cometJumpdest v rfl rfl) r4
     have r6 := cometWithExtendedAssetList_block_2425 (immWords := wordsOf (immStore v))
       (by omega) hret r5
     exact ⟨_, _, r6⟩
@@ -95,19 +95,19 @@ theorem cometSignedPresentValue {v : CometWithExtendedAssetListImmutables}
     have r1 := cometWithExtendedAssetList_block_10688_taken
       (immWords := wordsOf (immStore v)) (by change R.length + 1 + 4 ≤ 1024; omega)
       (by rw [signextend104_idem]; exact signed104_slt_neg hn)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     obtain ⟨k2, C2, r2⟩ := cometWithExtendedAssetList_block_10752
       (immWords := wordsOf (immStore v)) (by change R.length + 1 + 8 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     by_cases hmin : -(2^103 : Int) < signed104 principal
     · refine Or.inl ⟨hmin, ?_⟩
       rw [signedPresentValueWord, if_neg hpos]
       obtain ⟨k3, C3, r3⟩ := cometNegate104 (v := v)
         (by change R.length + 5 + 5 ≤ 1024; omega) (le_of_lt hn) hmin
-        (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r2
+        (by exact cometJumpdest v rfl rfl) r2
       have r4 := cometWithExtendedAssetList_block_10785 (immWords := wordsOf (immStore v))
         (by change R.length + 4 + 5 ≤ 1024; omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r3
+        r3
       dsimp only [cometWithExtendedAssetList_block_10785_stack] at r4
       have hclean : UInt256.land
           (UInt256.sub (UInt256.shiftLeft (UInt256.ofNat 1) (UInt256.ofNat 104))
@@ -128,21 +128,21 @@ theorem cometSignedPresentValue {v : CometWithExtendedAssetListImmutables}
       obtain ⟨k5, C5, r5⟩ := cometPresentValue (v := v)
         (by change R.length + 3 + 8 ≤ 1024; omega) (totalsIndexWord_lt w0 true)
         (lt_trans (negativePrincipal_lt hmin) (by decide))
-        (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r4
+        (by exact cometJumpdest v rfl rfl) r4
       have r6 := cometWithExtendedAssetList_block_10598 (immWords := wordsOf (immStore v))
         (by change R.length + 4 + 1 ≤ 1024; omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r5
+        r5
       obtain ⟨k7, C7, r7⟩ := cometSigned256 (v := v)
         (by change R.length + 2 + 5 ≤ 1024; omega)
         (lt_trans (signedPresentMagnitude_lt evm principal true hmin) (by decide))
-        (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r6
+        (by exact cometJumpdest v rfl rfl) r6
       have r8 := cometWithExtendedAssetList_block_10800 (immWords := wordsOf (immStore v))
         (by change R.length + 3 + 1 ≤ 1024; omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r7
+        r7
       obtain ⟨k9, C9, r9⟩ := cometNegate256Nonneg (v := v)
         (by change R.length + 1 + 4 ≤ 1024; omega)
         (lt_trans (signedPresentMagnitude_lt evm principal true hmin) (by decide))
-        (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r8
+        (by exact cometJumpdest v rfl rfl) r8
       have r10 := cometWithExtendedAssetList_block_2425 (immWords := wordsOf (immStore v))
         (by omega) hret r9
       exact ⟨_, _, r10⟩

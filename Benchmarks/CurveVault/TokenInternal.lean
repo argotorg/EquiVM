@@ -32,7 +32,7 @@ theorem vaultTokenRoutine {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
       .reverted ∧ RDrev fork vaultBytecode g s0) := by
   by_cases hzero : amount = ⟨0⟩
   · have rd7680 := vaultBlocks.vault_block_7556_taken
-      (by simp only [List.length_cons]; omega) (by rw [hma, hzero]; decide +kernel) (by native_decide) h
+      (by simp only [List.length_cons]; omega) (by rw [hma, hzero]; decide +kernel) h
     obtain ⟨aw', k', C', rdReturn⟩ := vaultBlocks.vault_block_7680_packed (by omega) hvalid rd7680
     refine Or.inl ⟨evm, σ, mem, rdata, locals, aw', k', C', ?_, hs, WordMemoryRange.refl _ _ _, rdReturn⟩
     apply vaultTokenSourceZero
@@ -65,7 +65,7 @@ theorem vaultTokenRoutine {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
       vaultBlocks.vault_block_7599 (by simp only [vaultBlocks.vault_block_7595_fallthrough_stack, List.length_cons]; omega) rd7599⟩
   | true =>
     have rd7606 := vaultBlocks.vault_block_7595_taken
-      (by simp only [List.length_cons]; omega) (by decide +kernel) (by native_decide) rd7595
+      (by simp only [List.length_cons]; omega) (by decide +kernel) rd7595
     have hload (h32 : 32 ≤ out.size) :
         memLoad (UInt256.ofNat 192)
           (callOutputMem (vaultTokenCallMemory mem) out (UInt256.ofNat 192) (UInt256.ofNat 32)) = retWord out := by

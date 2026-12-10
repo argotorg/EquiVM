@@ -55,9 +55,9 @@ theorem morphoNotOwnerMessage {v : MorphoImmutables} {ee : ExecutionEnv} {g : Sa
       (memLoad (UInt256.ofNat 64) mem :: R) (morphoNotOwnerMem mem) aw' rdata σ k' C' := by
   have rd := morphoBlocks.morpho_block_12040
     (immWords := wordsOf (immStore v)) (by omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   obtain ⟨aw', k', C', rdAlloc⟩ := morphoAlloc64 (v := v) (by simp only [List.length_cons]; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) hfit rd
+    (morphoJumpdest v rfl rfl) hfit rd
   have rdRet := morphoBlocks.morpho_block_12053
     (immWords := wordsOf (immStore v)) (by omega) hvalid rdAlloc
   exact ⟨_, _, _, rdRet⟩
@@ -77,9 +77,9 @@ theorem morphoAlreadySetMessage {v : MorphoImmutables} {ee : ExecutionEnv} {g : 
       (memLoad (UInt256.ofNat 64) mem :: R) (morphoAlreadySetMem mem) aw' rdata σ k' C' := by
   have rd := morphoBlocks.morpho_block_12253
     (immWords := wordsOf (immStore v)) (by omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   obtain ⟨aw', k', C', rdAlloc⟩ := morphoAlloc64 (v := v) (by simp only [List.length_cons]; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) hfit rd
+    (morphoJumpdest v rfl rfl) hfit rd
   have rdRet := morphoBlocks.morpho_block_12266
     (immWords := wordsOf (immStore v)) (by omega) hvalid rdAlloc
   exact ⟨_, _, _, rdRet⟩
@@ -116,15 +116,15 @@ theorem morphoRequireFalseShort {v : MorphoImmutables} {ee : ExecutionEnv} {g : 
     RDrev fork (deployedRuntime v) g s0 := by
   have rdBad := morphoBlocks.morpho_block_12097_taken
     (immWords := wordsOf (immStore v)) (by simp only [List.length_cons]; omega)
-    (by rw [hcond]; decide) (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    (by rw [hcond]; decide) h
   have rdLoop := morphoBlocks.morpho_block_12105
     (immWords := wordsOf (immStore v)) (by simp only [List.length_cons]; omega) rdBad
   have rdCopy := morphoBlocks.morpho_block_12165_taken
     (immWords := wordsOf (immStore v)) (by simp only [List.length_cons]; omega)
-    hlenPos (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rdLoop
+    hlenPos rdLoop
   have rdLoopEnd := morphoBlocks.morpho_block_12230
     (immWords := wordsOf (immStore v)) (by simp only [List.length_cons]; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rdCopy
+    rdCopy
   have rdRevert := morphoBlocks.morpho_block_12165_fallthrough
     (immWords := wordsOf (immStore v)) (by simp only [List.length_cons]; omega)
     hlenMax rdLoopEnd

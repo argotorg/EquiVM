@@ -39,13 +39,13 @@ theorem easAttestSecondResultStart {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       (first::attestFirstSaved kind schema data attester available last ret R) mem aw rdata σ k C) :
     ∃ aw' k' C', RD fork (deployedRuntime v) ee g s0 ⟨7214⟩
       (kind.secondReturn::attestSecondSaved kind schema data attester available last ret len R) mem aw' rdata σ k' C' := by
-  have hd : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 7214) = true := by rw [easPatchedValidJumps v]; jump_dest
+  have hd : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 7214) = true := by exact easJumpdest v rfl rfl
   cases kind with
   | single =>
-    obtain ⟨a,j,D,h⟩ := easBlocks.eas_block_7660_packed (immWords := wordsOf (immStore v)) (by simp only [List.length_cons]; omega) hd rd
+    obtain ⟨a,j,D,h⟩ := easBlocks.eas_block_7660_packed (immWords := wordsOf (immStore v)) (by simp only [List.length_cons]; omega) rd
     exact ⟨a,j,D,by simpa only [easBlocks.eas_block_7660_stack,hlen] using h⟩
   | many =>
-    obtain ⟨a,j,D,h⟩ := easBlocks.eas_block_9875_packed (immWords := wordsOf (immStore v)) (by omega) hd rd
+    obtain ⟨a,j,D,h⟩ := easBlocks.eas_block_9875_packed (immWords := wordsOf (immStore v)) (by omega) rd
     exact ⟨a,j,D,by simpa only [easBlocks.eas_block_9875_stack,hreg rfl,hlen] using h⟩
 
 theorem easAttestResultAllocate {ee : ExecutionEnv} {g : Sat256} {s0 : State}
@@ -66,7 +66,7 @@ theorem easAttestResultAllocate {ee : ExecutionEnv} {g : Sat256} {s0 : State}
   have h128 := allocateNext_128 hh
   have hfirst := easDefaultResultAllocate v
     (by cases kind <;> simp only [attestFirstSaved,List.length_cons] <;> omega) hheap
-    (by cases kind <;> simp only [AttestCallKind.firstReturn] <;> rw [easPatchedValidJumps v] <;> jump_dest) rd
+    (by cases kind <;> simp only [AttestCallKind.firstReturn] <;> exact easJumpdest v rfl rfl) rd
   by_cases hg1 : allocateNext heap.toNat 64 ≤ 2^64-1 ∧ heap.toNat ≤ allocateNext heap.toNat 64
   · rw [if_pos hg1] at hfirst
     obtain ⟨a1,k1,C1,r1⟩ := hfirst
@@ -87,7 +87,7 @@ theorem easAttestResultAllocate {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     have hsecond := easDefaultResultAllocate v
       (by cases kind <;> simp only [attestSecondSaved,List.length_cons] <;> omega)
       (defaultResultMemory_heap mem heap (by omega))
-      (by cases kind <;> simp only [AttestCallKind.secondReturn] <;> rw [easPatchedValidJumps v] <;> jump_dest) r2
+      (by cases kind <;> simp only [AttestCallKind.secondReturn] <;> exact easJumpdest v rfl rfl) r2
     rw [hn,hnext] at hsecond
     have hge1 : heap.toNat ≤ allocateNext heap.toNat 128 := by rw [h128]; omega
     have hge2 : allocateNext heap.toNat 64 ≤ allocateNext heap.toNat 128 := by rw [h64,h128]; omega

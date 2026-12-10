@@ -34,9 +34,9 @@ theorem observeCopyLoopX (second : Bool) {σ : AccountMap} {ee : ExecutionEnv} {
       refine ⟨aw, k + 7, C + 26, ha, ?_⟩
       cases second
       · exact uniswapV3Pool_block_1743_taken (immWords := wordsOf (immStore v)) (by omega) hcond
-          (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+          rd
       · exact uniswapV3Pool_block_1806_taken (immWords := wordsOf (immStore v)) (by omega) hcond
-          (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+          rd
   | cons w ws ih =>
       have hi : i < n := by simp only [List.length_cons] at hn; omega
       have hni : i + 1 + ws.length = n := by simp only [List.length_cons] at hn; omega
@@ -77,13 +77,13 @@ theorem observeCopyLoopX (second : Bool) {σ : AccountMap} {ee : ExecutionEnv} {
         cases second
         · have h := uniswapV3Pool_block_1752 (immWords := wordsOf (immStore v))
             (by dsimp only [List.length]; omega)
-            (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+            r1
           simp only [uniswapV3Pool_block_1752_stack, uniswapV3Pool_block_1752_memory, hload,
             hinc, u256_add_comm (UInt256.ofNat (32 * i)), hdest] at h
           exact ⟨_, _, h⟩
         · have h := uniswapV3Pool_block_1815 (immWords := wordsOf (immStore v))
             (by dsimp only [List.length]; omega)
-            (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+            r1
           simp only [uniswapV3Pool_block_1815_stack, uniswapV3Pool_block_1815_memory, hload,
             hinc, u256_add_comm (UInt256.ofNat (32 * i)), hdest] at h
           exact ⟨_, _, h⟩

@@ -51,7 +51,7 @@ theorem safeExecTransactionPrepare (evm : EVM.State)
       (by simp [execHashStack, execHashSaved, execTransactionDecodedStack]; omega) hno,
       safeExecTransactionNonceOverflow p evm hsig ho hno⟩
   obtain ⟨_, _, h₂⟩ := safeIncrementTrace h₁
-    (by simp [execHashStack, execHashSaved, execTransactionDecodedStack]; omega) hno (by jump_dest)
+    (by simp [execHashStack, execHashSaved, execTransactionDecodedStack]; omega) hno (by exact safeJumpdest rfl rfl)
   cases hperm : I.perm with
   | false =>
       exact .inr (.inl ⟨safeExecNonceStatic h₂ hperm
@@ -104,7 +104,7 @@ theorem safeExecTransactionPrepare (evm : EVM.State)
           (by rw [accountAddress_roundtrip]; exact congrArg ExecutionEnv.source hee)
           hee₁ rfl hw₁ hsigs hf hz (by decide) ha (by omega)
           (by change p.signatures.size < 2 ^ 64; omega)
-          (by simp [execSignatureSaved, execTransactionDecodedStack]; omega) (by jump_dest)
+          (by simp [execSignatureSaved, execTransactionDecodedStack]; omega) (by exact safeJumpdest rfl rfl)
       · exact .inl ⟨hrev, safeExecSignatureRevert (hperm := by simpa only [hee] using hperm) p evm hsig ho hno hs⟩
       · rw [← hacc'] at h₆
         have ha' : 128 + 32 + p.signatures.size ≤ ptr' := by omega

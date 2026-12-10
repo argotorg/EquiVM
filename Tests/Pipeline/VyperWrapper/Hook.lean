@@ -54,7 +54,7 @@ theorem wrapperHookBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit : immu
         show some (UInt256.ofNat (AccountAddress.ofNat (solcSlotWordAt ⟨0⟩ σ I).toNat).val).toByteArray = _
         rw [word_roundtrip hwf.1]))
   · have rd1 := wrapperBlocks.wrapper_block_198_taken (by simp) (by simpa using hwv)
-      (by apply D_J_contains_append_left; jump_dest) rd
+      rd
     have rd2 := wrapperBlocks.wrapper_block_1760 (by simp) rd1
     exact RDrev.reEquivOfDispatch hcode' hd
       (fun _ => by rw [hookBody_eq]; exact bodyReverts_nonPayable (by simpa [initState] using hwv)) rd2

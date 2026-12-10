@@ -44,7 +44,7 @@ theorem safeSignedMessagesTrace {I g s0 σ k C} {key : UInt256} {R : List UInt25
       (UInt256.ofNat 3) ByteArray.empty σ k C)
     (hov : R.length + 4 ≤ 1024) :
     RDret fork safeBytecode g s0 σ (solcSlotWordAt (mapSlot key ⟨7⟩) σ I).toByteArray := by
-  obtain ⟨_, _, h974⟩ := safeRuntime_block_957 hov (by jump_dest) h
+  obtain ⟨_, _, h974⟩ := safeRuntime_block_957 hov (by exact safeJumpdest rfl rfl) h
   have hret := safeReturnWordFromScratch h974 (by simp; omega)
     (solcMappingHashMem_size ⟨7⟩ key) (solcMappingHashMem_read64 ⟨7⟩ key)
   change RDret fork safeBytecode g s0 σ (solcSlotWordAt
@@ -66,12 +66,12 @@ theorem safeSignedmessagesBodyCore
     (by native_decide)
   by_cases hvalue : I.weiValue = ⟨0⟩
   · have h942 := safeRuntime_block_931_taken (by simp)
-      (by rw [hvalue]; decide) (by jump_dest) h931
-    have h9894 := safeRuntime_block_942 (by simp) (by jump_dest) h942
+      (by rw [hvalue]; decide) h931
+    have h9894 := safeRuntime_block_942 (by simp) h942
     by_cases hbig : I.calldata.size < 2 ^ 255 + 4
     · by_cases hlen : 36 ≤ I.calldata.size
       · obtain ⟨_, _, h957⟩ := safeDecodeWord h9894 (by simp)
-          (solcDecodeLenCheckOk_4_32 hlen hbig hsize) (by jump_dest)
+          (solcDecodeLenCheckOk_4_32 hlen hbig hsize) (by exact safeJumpdest rfl rfl)
         have hret := safeSignedMessagesTrace h957 (by simp)
         have hbody := safeSignedMessagesSource (fork := fork) (initState σ σ₀ (.ofUInt256 g) A I)
           (calldataWord I.calldata 4) hvalue

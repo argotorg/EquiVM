@@ -66,7 +66,7 @@ theorem midnightToMarketBody {σ σ₀ A I} {g : UInt256}
               (toMarketCodeTooLarge evm id hwv hhi (ht ▸ hinit) hcodesize)
         · have hz : tick = UInt256.ofNat 0 := u256_inj (by change tick.toNat = 0; omega)
           have rd4 := midnightBlocks.midnight_block_846_taken (by simp)
-            (by change UInt256.isZero tick ≠ UInt256.ofNat 0; rw [hz]; decide) (by jump_dest) rd3
+            (by change UInt256.isZero tick ≠ UInt256.ofNat 0; rw [hz]; decide) rd3
           have hr := midnightBlocks.midnight_block_1275 (by simp
             [midnightBlocks.midnight_block_846_taken_stack]) rd4
           exact hr.reEquivExecutionRevert hcode hd hdec
@@ -78,7 +78,7 @@ theorem midnightToMarketBody {σ σ₀ A I} {g : UInt256}
                 (UInt256.ofNat 32) = ⟨1⟩ :=
               entrySizeCheck_short hsz (Nat.lt_of_not_ge h36) (by decide) hsize
             rw [hc]
-            decide) (by jump_dest) rd1
+            decide) rd1
         have hr := midnightBlocks.midnight_block_712 (by simp) rd2
         exact hr.reEquivDecodingFailed hcode hd
           (midnightDecodeScalar_none_short "id" (.bytes abiBytes32Width)
@@ -90,11 +90,11 @@ theorem midnightToMarketBody {σ σ₀ A I} {g : UInt256}
               (UInt256.ofNat 32) = ⟨1⟩ :=
             entrySizeCheck_huge (Nat.le_of_not_lt hhi) hsize (by decide)
           rw [hc]
-          decide) (by jump_dest) rd1
+          decide) rd1
       have hr := midnightBlocks.midnight_block_712 (by simp) rd2
       exact hr.reEquivDecodingFailed hcode hd
         (midnightDecodeScalar_none_huge "id" (.bytes abiBytes32Width) (Nat.le_of_not_lt hhi) hsize)
-  · have rd1 := midnightBlocks.midnight_block_719_taken (by simp) hwv (by jump_dest) rd
+  · have rd1 := midnightBlocks.midnight_block_719_taken (by simp) hwv rd
     have hr := midnightBlocks.midnight_block_712 (by simp) rd1
     cases hdec : config.externalABI.decodeCalldata? (toMarketTransition.params.map Param.name)
         (transitionSignature toMarketTransition).paramTypes I.calldata with

@@ -18,7 +18,7 @@ theorem morphoSetFeeFinish (id fee : UInt256) (hp : ee.perm = true) (hc : fee.to
     RDret fork (deployedRuntime v) g s0 (storeMarketFieldAccounts σ ee id ⟨5, by decide⟩ fee) ByteArray.empty := by
   obtain ⟨aw1, k1, C1, rd1⟩ := morphoBlocks.morpho_block_9884_packed
     (immWords := wordsOf (immStore v)) (by simp) hp
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    (morphoJumpdest v rfl rfl) h
   have hh : keccakWord (UInt256.ofNat 0) (UInt256.ofNat 64) (twoWordHashMem id (UInt256.ofNat 3) mem) =
       solcMappingSlot ⟨3⟩ id := twoWordHashMem_solcMappingSlot_any _ _ _
   change RD fork _ _ _ _ _ [fee, UInt256.ofNat 32, setFeeTopic, id, UInt256.ofNat 0]

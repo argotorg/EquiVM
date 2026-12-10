@@ -25,7 +25,7 @@ theorem safeModulesAllocate {I g s0 σ k C aw mem rdata n start} {R : List UInt2
   have hgt : UInt256.gt (UInt256.ofNat n)
       (UInt256.ofNat 18446744073709551615) = ⟨0⟩ := ugt_zero (by simpa only [hnword] using hn)
   have h₁ := safeRuntime_block_5757_taken (by simp; omega)
-    (by rw [hgt]; decide) (by jump_dest) h
+    (by rw [hgt]; decide) h
   have hfree : memLoad (UInt256.ofNat 64) mem = ⟨128⟩ := memLoad_of_wordRead _ _ _ hread
   have hnz : UInt256.ofNat n ≠ ⟨0⟩ := by
     intro he

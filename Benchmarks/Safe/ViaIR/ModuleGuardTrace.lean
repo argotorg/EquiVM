@@ -27,7 +27,7 @@ theorem safeModuleGuardCallSetup {I g s0 σ k C aw} {guard : UInt256} {R : List 
       (guardCallMemory .moduleGuard) aw' ByteArray.empty σ k' C' := by
   have hr := safeRuntime_block_1750_taken (by omega)
     (by rw [safeAddressMask, solcAddrMask_clean hc, isZero_eq_zero_of_ne hz]; decide)
-    (by jump_dest) h
+    h
   simp only [safeRuntime_block_1750_taken_stack, safeAddressMask, solcAddrMask_clean hc] at hr
   have hd := safeRuntime_block_1892 (by omega) hr
   have hf : memLoad (UInt256.ofNat 64) solcFreePtrMem = UInt256.ofNat 128 :=

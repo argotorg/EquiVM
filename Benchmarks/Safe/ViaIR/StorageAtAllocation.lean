@@ -78,7 +78,7 @@ theorem safeStorageAtAllocate {I g s0 σ k C aw rdata bytes len offset} {R : Lis
       (storageAtAllocatedMemory bytes) aw' rdata σ k' C' := by
   have hb : bytes.toNat ≤ 2 ^ 64 - 1 := by omega
   have hp := safeStorageAtFinalPointer bytes hb ha
-  obtain ⟨_, _, _, h7128⟩ := safeRuntime_block_6127_packed (by omega) (by jump_dest) h
+  obtain ⟨_, _, _, h7128⟩ := safeRuntime_block_6127_packed (by omega) h
   simp only [safeRuntime_block_6127_stack] at h7128
   rw [show memLoad (UInt256.ofNat 64) solcFreePtrMem = UInt256.ofNat 128 from
     solcFreePtrMem_mload64] at h7128
@@ -90,12 +90,12 @@ theorem safeStorageAtAllocate {I g s0 σ k C aw rdata bytes len offset} {R : Lis
       ult_zero (by rw [hv]; change 128 ≤ 160 + bytes.toNat; omega), u256_lor_zero]
     rfl) h7128
   simp only [safeRuntime_block_7128_fallthrough_stack, hp] at h7157
-  obtain ⟨_, _, _, h6141⟩ := safeRuntime_block_7157_packed (by simp; omega) (by jump_dest) h7157
+  obtain ⟨_, _, _, h6141⟩ := safeRuntime_block_7157_packed (by simp; omega) (by exact safeJumpdest rfl rfl) h7157
   simp only [safeRuntime_block_7157_stack] at h6141
-  obtain ⟨_, _, _, h7181⟩ := safeRuntime_block_6141_packed (by simp; omega) (by jump_dest) h6141
+  obtain ⟨_, _, _, h7181⟩ := safeRuntime_block_6141_packed (by simp; omega) h6141
   simp only [safeRuntime_block_6141_stack] at h7181
   change RD fork _ _ _ _ _ _ (storageAtAllocatedMemory bytes) _ _ _ _ _ at h7181
-  obtain ⟨_, _, h6156⟩ := safeStorageAtLengthCheck h7181 (by simp; omega) hb ha (by jump_dest)
+  obtain ⟨_, _, h6156⟩ := safeStorageAtLengthCheck h7181 (by simp; omega) hb ha (by exact safeJumpdest rfl rfl)
   obtain ⟨_, _, _, h6165⟩ := safeRuntime_block_6156_packed (by omega) h6156
   have hcopy : safeRuntime_block_6156_memory (ee := I)
       (mem := storageAtAllocatedMemory bytes) (x0 := UInt256.ofNat 32 + bytes)
@@ -115,8 +115,8 @@ theorem safeStorageAtLengthFail {I g s0 σ k C aw rdata bytes len offset} {R : L
     (hov : R.length + 10 ≤ 1024) (ha : bytes.toNat % 32 = 0)
     (hn : ¬bytes.toNat ≤ 2 ^ 64 - 161) : RDrev fork safeBytecode g s0 := by
   by_cases hb : bytes.toNat ≤ 2 ^ 64 - 1
-  · obtain ⟨_, _, h6127⟩ := safeStorageAtLengthCheck h (by simp; omega) hb ha (by jump_dest)
-    obtain ⟨_, _, _, h7128⟩ := safeRuntime_block_6127_packed (by omega) (by jump_dest) h6127
+  · obtain ⟨_, _, h6127⟩ := safeStorageAtLengthCheck h (by simp; omega) hb ha (by exact safeJumpdest rfl rfl)
+    obtain ⟨_, _, _, h7128⟩ := safeRuntime_block_6127_packed (by omega) h6127
     simp only [safeRuntime_block_6127_stack] at h7128
     rw [show memLoad (UInt256.ofNat 64) solcFreePtrMem = UInt256.ofNat 128 from
       solcFreePtrMem_mload64] at h7128
@@ -125,11 +125,11 @@ theorem safeStorageAtLengthFail {I g s0 σ k C aw rdata bytes len offset} {R : L
       have hv := ulit_toNat' (160 + bytes.toNat)
         (by change 160 + bytes.toNat < 2 ^ 256; omega)
       rw [ugt_one (by rw [hv]; change 2 ^ 64 - 1 < 160 + bytes.toNat; omega)]
-      exact u256_lor_one_left_ne_zero _) (by jump_dest) h7128
+      exact u256_lor_one_left_ne_zero _) h7128
     exact safeRuntime_block_7161
       (by simp [safeRuntime_block_7128_taken_stack]; omega) h7161
   · have h7161 := safeRuntime_block_7181_taken (by simp; omega)
-      (by rw [ugt_one (by simpa using hb)]; decide) (by jump_dest) h
+      (by rw [ugt_one (by simpa using hb)]; decide) h
     exact safeRuntime_block_7161 (by simp; omega) h7161
 
 theorem storageAtAllocatedMemory_wordBuffer (n : Nat) (hn : n ≤ 2 ^ 64 - 1) :

@@ -39,7 +39,7 @@ theorem oracleObserveSingleZeroBoundedX {σ : AccountMap} {ee : ExecutionEnv} {g
   by_cases hin : index.toNat < 65535
   · have r2 := uniswapV3Pool_block_13208_taken (immWords := wordsOf (immStore v))
       (by evm_ov) (by rw [hc, ult_one (a := index) (b := UInt256.ofNat 65535) hin]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     simp only [uniswapV3Pool_block_13208_taken_stack, hc] at r2
     obtain ⟨_, _, _, r3⟩ := observationReadMonoX (v := v) r2 hm (by omega) (by evm_ov)
     exact Or.inr ⟨hin, oracleObserveZeroCanonicalFinishX (v := v) r3 hm hb htime htick hliq hret hov⟩

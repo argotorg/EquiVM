@@ -44,7 +44,7 @@ theorem mintRepaySideX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       evm (.binary .gt (.var (poolAmountName second)) (.intLit 0)) = .ok (.bool true) := by
     simpa only [hp, decide_true] using evalFlashTransferGuard v locals evm second _ hAmount
   rcases balanceX (v := v) second r0 hs hm hsize hzero hb
-      (by rw [uniswapV3PoolPatchedValidJumps v]; cases second <;> native_decide)
+      (by cases second <;> exact uniswapV3PoolJumpdest v rfl rfl)
       (by change R.length + 6 + 18 ≤ 1024; omega) with ⟨rr, hbad⟩ |
       ⟨evm1, σ1, out1, mem1, aw1, p1, k1, C1, hs1, hc, r1, hm1, hmem1, hp1⟩
   · exact Or.inl ⟨ExecStmt.iteTrue hguard (ExecBlock.consRevert

@@ -26,9 +26,9 @@ theorem swapEntryX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256} {s0 : EVM.
         (⟨0⟩ :: ⟨0⟩ :: swapWords a dataStart dataLength ++ ret :: R) mem aw rdata σ k' C') := by
   have r0 := uniswapV3Pool_block_2292 (immWords := wordsOf (immStore v))
     (by change R.length + 7 + 4 ≤ 1024; omega)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   rcases noDelegateCallX (v := v) r0
-      (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest)
+      (by exact uniswapV3PoolJumpdest v rfl rfl)
       (by change R.length + 9 + 5 ≤ 1024; omega) with ⟨rr, hself⟩ | ⟨hself, k1, C1, r1⟩
   · exact Or.inl ⟨Or.inl hself, rr⟩
   · by_cases hn : a.amountSpecified = 0
@@ -42,7 +42,7 @@ theorem swapEntryX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256} {s0 : EVM.
         exact hn ((wordOfInt_zero_iff_signed a.amountSpecified ha.1.1 ha.1.2).mp hz)
       have r2 := uniswapV3Pool_block_2303_taken (immWords := wordsOf (immStore v))
         (by change R.length + 3 + 8 ≤ 1024; omega) hword
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+        r1
       exact Or.inr ⟨hself, hn, _, _, r2⟩
 
 end Benchmarks.UniswapV3.Pool

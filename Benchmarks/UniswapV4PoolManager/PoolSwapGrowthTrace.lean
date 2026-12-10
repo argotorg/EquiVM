@@ -39,7 +39,7 @@ theorem poolSwapGrowthTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     simp only [poolSwapGrowthMemory, poolSwapGrowthAW, if_pos hz]
     exact ⟨_, _, by omega, rd⟩
   · have rd := poolManagerBlocks.poolManager_block_19804_taken hstack (by rwa [hl, hm])
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     simp only [poolManagerBlocks.poolManager_block_19804_taken_stack, hl, hm] at rd
     obtain ⟨k', C', hC, rd'⟩ := simpleMulDivFeeGrowthTrace v (by change R.length+2+13 ≤ 1024; omega) hf hg rd
     exact ⟨k', C', by omega, by simpa only [poolSwapGrowthMemory, poolSwapGrowthAW, poolSwapGrowthStep, if_neg hz] using rd'⟩

@@ -58,7 +58,7 @@ theorem swapAfterCorrect {I : ExecutionEnv} {g : Sat256} {s0 evm : State} {f : F
     (R := [keyPtr, paramsPtr, delta, src, len, before, UInt256.ofNat 1935,
       keyPtr, UInt256.ofNat 1954, keyPtr+UInt256.ofNat 128, UInt256.ofNat 32, junk]++R)
     (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   simp only [poolManagerBlocks.poolManager_block_1930_stack,
     hkey.load (i := 4) rfl, solcAddrMask_clean hcanonical.2.2.2.2] at rd0
   rw [← hw] at rd0
@@ -69,7 +69,7 @@ theorem swapAfterCorrect {I : ExecutionEnv} {g : Sat256} {s0 evm : State} {f : F
       hI hσ0 hc0 (evalStructField hkeyexpr (field := "hooks") rfl) hkeyexpr
       (evalLocalValue hp0) (evalLocalValue hd0) (evalLocalValue hb0) (evalLocalValue hbefore0)
       hkey hparams hcanonical hlimit hkb hpb hplo hfit hroom hsrc hgas (by omega) hfree
-      (by rw [deployedRuntime_jumps]; jump_dest) "__c7" rd0 with hog | ⟨result, hcall, ht⟩
+      (by exact poolManagerJumpdest _ rfl rfl) "__c7" rd0 with hog | ⟨result, hcall, ht⟩
   · exact .inl hog
   cases result with
   | returned cf post values =>

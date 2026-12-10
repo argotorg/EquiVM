@@ -797,7 +797,7 @@ theorem dogX_short {v : DogImmutables} {code : ByteArray}
       change decode code (⟨17⟩ : UInt256) = some (.POP, .none)
       rw [dogDecodePatchedEqTemplate1405 (pc := ⟨17⟩) hpatch (by native_decide)]
       native_decide)
-    (dogPatchedDJumpPrefix1405 ⟨16⟩ hpatch (by native_decide))
+    (dogPatchedDJumpPrefix1405 ⟨16⟩ hpatch (by jump_dest))
   have h267 := h1.push1 ⟨4⟩
     (by
       change decode code (⟨18⟩ : UInt256) = some (.Push .PUSH1, some (⟨4⟩, 1))
@@ -828,7 +828,7 @@ theorem dogX_short {v : DogImmutables} {code : ByteArray}
         rw [dogDecodePatchedEqTemplate1405 (pc := ⟨25⟩) hpatch (by native_decide)]
         native_decide)
       (lt_four_ne_zero_of_lt hsz)
-      (dogPatchedDJumpPrefix1405 ⟨267⟩ hpatch (by native_decide))
+      (dogPatchedDJumpPrefix1405 ⟨267⟩ hpatch (by jump_dest))
       (by simp only [List.length]; omega)
     |>.jumpdest
       (by
@@ -889,7 +889,7 @@ theorem dogReachSelector {v : DogImmutables} {code : ByteArray}
       change decode code (⟨17⟩ : UInt256) = some (.POP, .none)
       rw [dogDecodePatchedEqTemplate1405 (pc := ⟨17⟩) hpatch (by native_decide)]
       native_decide)
-    (dogPatchedDJumpPrefix1405 ⟨16⟩ hpatch (by native_decide))
+    (dogPatchedDJumpPrefix1405 ⟨16⟩ hpatch (by jump_dest))
     (by decide)
     (by
       rw [dogDecodePatchedEqTemplate1405 (pc := ⟨18⟩) hpatch (by native_decide)]
@@ -1059,7 +1059,7 @@ theorem dogJumpToDispatchRevert {v : DogImmutables} {code : ByteArray}
     RDrev fork code g (initState σ σ₀ g A I) := by
   have h267 := h.push2 ⟨267⟩ hpush
     (by simp only [List.length_singleton]; omega)
-    |>.jump hjump (dogPatchedDJumpPrefix1405 ⟨267⟩ hpatch (by native_decide))
+    |>.jump hjump (dogPatchedDJumpPrefix1405 ⟨267⟩ hpatch (by jump_dest))
       (by simp only [List.length_singleton]; omega)
     |>.jumpdest
       (by
@@ -1759,7 +1759,7 @@ theorem dogX_noMatch {v : DogImmutables} {code : ByteArray}
           RD.selectorSplitTakenAuto h43 (dogHighSplitWellFormed hpatch) hhigh
             (by
               rw [hhighTgt]
-              exact dogPatchedDJumpPrefix1405 ⟨113⟩ hpatch (by native_decide))
+              exact dogPatchedDJumpPrefix1405 ⟨113⟩ hpatch (by jump_dest))
             (by simp)
       have h114 := h113.jumpdest
         (by
@@ -1774,7 +1774,7 @@ theorem dogX_noMatch {v : DogImmutables} {code : ByteArray}
         RD.selectorSplitTakenAuto h32 (dogRootSplitWellFormed hpatch) hroot
           (by
             rw [hrootTgt]
-            exact dogPatchedDJumpPrefix1405 ⟨162⟩ hpatch (by native_decide))
+            exact dogPatchedDJumpPrefix1405 ⟨162⟩ hpatch (by jump_dest))
           (by simp)
     have h163 : RD fork code I g (initState σ σ₀ g A I) ⟨163⟩
         [solcSelectorWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
@@ -1800,7 +1800,7 @@ theorem dogX_noMatch {v : DogImmutables} {code : ByteArray}
           RD.selectorSplitTakenAuto h163 (dogLowSplitWellFormed hpatch) hlow
             (by
               rw [hlowTgt]
-              exact dogPatchedDJumpPrefix1405 ⟨222⟩ hpatch (by native_decide))
+              exact dogPatchedDJumpPrefix1405 ⟨222⟩ hpatch (by jump_dest))
             (by simp)
       have h223 := h222.jumpdest
         (by

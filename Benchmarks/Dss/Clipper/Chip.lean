@@ -162,7 +162,7 @@ theorem clipperReachChipBody {σ σ₀ A I} {g : Sat256} (v : ClipperImmutables)
         change decode code (selArmJumpiPc (⟨54⟩ : UInt256) 2) = some (.JUMPI, .none)
         clipper_decode)
     (by rw [hword]; native_decide)
-    (clipperJumpDestBeforeFirstPatch v hpatch (⟨113⟩ : UInt256) (by native_decide))
+    (clipperJumpDestBeforeFirstPatch v hpatch (⟨113⟩ : UInt256) (by jump_dest))
     (by simp)
   have h1258 := RD.selectorArmTakenPush2 (fork := fork) (pc := (⟨114⟩ : UInt256)) (sel := clipperSelNat 3)
     (tgt := (⟨1258⟩ : UInt256))
@@ -190,7 +190,7 @@ theorem clipperReachChipBody {σ σ₀ A I} {g : Sat256} (v : ClipperImmutables)
         change decode code (selArmJumpiPc (⟨114⟩ : UInt256) 2) = some (.JUMPI, .none)
         clipper_decode)
     (by rw [hword]; native_decide)
-    (clipperJumpDestBeforeFirstPatch v hpatch (⟨1258⟩ : UInt256) (by native_decide))
+    (clipperJumpDestBeforeFirstPatch v hpatch (⟨1258⟩ : UInt256) (by jump_dest))
     (by simp)
   exact ⟨_, _, h1258⟩
 
@@ -269,16 +269,8 @@ theorem clipperChipSlotGetterWf (v : ClipperImmutables) {code : ByteArray}
 theorem clipperJumpDest6743 (v : ClipperImmutables) {code : ByteArray}
     (hpatch : patchRuntime clipperBytecode (patches v) = some code) :
     (D_J code 0).contains (⟨6743⟩ : UInt256) = true := by
-  apply patchRuntime_D_J_contains_of_patchScanReaches (fuel := 7000) hpatch
-  unfold patches patchesFrom offsets immValues
-  simp only [List.foldrM_cons, List.foldrM_nil, List.lookup_cons]
-  cases hIlk : Reasoning.Theory.wordBytes? v.ilk with
-  | none =>
-      simp [hIlk]
-      native_decide
-  | some bs =>
-      simp [hIlk]
-      native_decide
+  rw [clipperPatchedValidJumps hpatch]
+  jump_dest
 
 theorem clipperChipBody (v : ClipperImmutables) {code : ByteArray}
     (hpatch : patchRuntime clipperBytecode (patches v) = some code)
@@ -327,7 +319,7 @@ theorem clipperChipBody (v : ClipperImmutables) {code : ByteArray}
     (bits := 64) (width := 8) (op := .PUSH8) hreach
     (clipperChipGetterEntryWf v hpatch) (clipperChipSlotGetterWf v hpatch)
     (by native_decide) (clipperJumpDest6743 v hpatch)
-    (clipperJumpDestBeforeFirstPatch v hpatch (⟨1266⟩ : UInt256) (by native_decide))
+    (clipperJumpDestBeforeFirstPatch v hpatch (⟨1266⟩ : UInt256) (by jump_dest))
     (clipperChipReturnMaskedWf v hpatch)
   exact hret.reEquivExecution hcode (clipperDispatch_chip hsel)
     (clipperDecode_chip hsz) hbody henc

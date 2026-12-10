@@ -44,7 +44,7 @@ theorem midnightFlashLoanEntry {I : ExecutionEnv} {g : Sat256} {s0 : State}
       (solcSLT_sub4_of_check (bit := true) hc), ?_⟩
     have rr := midnightBlocks.midnight_block_16038_taken (by omega)
       (by change UInt256.slt (UInt256.lnot ⟨3⟩ + _) ⟨128⟩ ≠ ⟨0⟩
-          rw [hc]; decide) (by jump_dest) rd
+          rw [hc]; decide) rd
     exact midnightBlocks.midnight_block_6350 (by omega) rr
   by_cases hshort : I.calldata.size < 132
   · exact Or.inl (reject (entrySizeCheck_short h4 hshort (by decide) hsize))
@@ -63,7 +63,7 @@ theorem midnightFlashLoanEntry {I : ExecutionEnv} {g : Sat256} {s0 : State}
     ⟨ha, hr⟩ | ⟨ha, ka, Ca, hCa, rd3⟩
   · exact Or.inl ⟨hdecode.trans (decodeFlashLoanArguments_invalid (.inr (.inl ha))), hr⟩
   have rd4 := midnightBlocks.midnight_block_16112
-    (by simp only [List.length_cons]; omega) (by jump_dest) rd3
+    (by simp only [List.length_cons]; omega) rd3
   by_cases hc : (calldataWord I.calldata 68).toNat < EVM.addressModulus
   · have rd5 := midnightBlocks.midnight_block_18276_fallthrough
       (by simp only [List.length_cons]; omega) (addressCheck_zero hc) rd4
@@ -77,7 +77,7 @@ theorem midnightFlashLoanEntry {I : ExecutionEnv} {g : Sat256} {s0 : State}
         (decodeFlashLoanArguments_invalid (.inr (.inr (.inr hd)))), hr⟩
     · exact Or.inr ⟨h132, ht, ha, hc, hd, hdecode, kd, Cd, by omega, rd7⟩
   · have rr := midnightBlocks.midnight_block_18276_taken
-      (by simp only [List.length_cons]; omega) (addressCheck_nonzero hc) (by jump_dest) rd4
+      (by simp only [List.length_cons]; omega) (addressCheck_nonzero hc) rd4
     exact Or.inl ⟨hdecode.trans
       (decodeFlashLoanArguments_invalid (.inr (.inr (.inl hc)))),
       midnightBlocks.midnight_block_6350

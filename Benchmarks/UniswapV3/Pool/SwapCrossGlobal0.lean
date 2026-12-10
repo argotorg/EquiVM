@@ -42,7 +42,7 @@ theorem swapCrossGlobal0X {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     obtain ⟨k2, C2, hC2, r2⟩ := rdRoutine_return_mono r1 (fun _ _ rr ↦
       uniswapV3Pool_block_3791 (immWords := wordsOf (immStore v))
         (by change R.length + 17 + 2 ≤ 1024; omega)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rr)
+        rr)
     change RD fork (deployedRuntime v) ee g s0 ⟨3804⟩
       ([feeGrowthWord false σ ee, EVM.wordOfInt d.tickNext, ⟨3851⟩, ⟨0⟩, q] ++
         swapLoopWords a p exactWord cache snap dataStart dataLength ret R)
@@ -53,7 +53,7 @@ theorem swapCrossGlobal0X {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     omega
   · have r1 := uniswapV3Pool_block_3775_taken (immWords := wordsOf (immStore v))
       (by change R.length + 2 + 17 ≤ 1024; omega) (by rw [hz]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rd
+      rd
     simp only [uniswapV3Pool_block_3775_taken_stack, ht] at r1
     have hfee : memLoad (UInt256.ofNat 128 + p) mem = s.feeGrowth := by
       rw [u256_add_comm]

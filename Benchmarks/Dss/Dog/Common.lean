@@ -1,6 +1,7 @@
 import Reasoning.BytecodePatching
 import Reasoning.SolcRoutines
 import Benchmarks.Dss.Dog.Bytecode
+import Benchmarks.Dss.Dog.Spec
 import Reasoning.ABI
 import Reasoning.Stepping
 import Reasoning.Reach
@@ -587,15 +588,6 @@ theorem dogPushAtPatchedEqTemplate1405 {v : DogImmutables} {code : ByteArray} {p
   unfold pushAt
   rw [dogDecodePatchedEqTemplate1405 hpatch hwin]
 
-theorem dogPatchedDJumpPrefix1405 {v : DogImmutables} {code : ByteArray} (target : UInt256)
-    (hpatch : patchRuntime dogBytecode (patches v) = some code)
-    (hcontains : (D_J (dogBytecode.extract 0 1405) 0).contains target = true) :
-    (D_J code 0).contains target = true := by
-  let pref := dogBytecode.extract 0 1405
-  obtain ⟨tail, htail⟩ := dogPatchedPrefix1405 hpatch
-  rw [htail]
-  change (D_J (pref ++ tail) 0).contains target = true
-  exact Reasoning.Theory.D_J_contains_append_left pref tail target hcontains
 
 
 theorem dogPatchedSize {v : DogImmutables} {code : ByteArray}
@@ -701,11 +693,41 @@ theorem dogDecodePatchedNoArg {v : DogImmutables} {code : ByteArray}
   simp [harg]
 
 
+/-! ## Jump destinations of the patched runtime
+
+`patchRuntime` only writes inside the immediates of `PUSH32`s, so the patched runtime has the
+`JUMPDEST` set of the template (`EVM.Disassembly.Checked.D_J_of_agree`). -/
+
+/-- `patchRuntime` does not write over any opcode. -/
+theorem dogStartsAvoidPatches :
+    (EVM.Disassembly.starts 0 (EVM.Disassembly.join Benchmarks.Dss.Dog.Bytecode.sections)).all
+      (fun n => dogPatchOffsets.all (fun o => decide (o + 32 ≤ n ∨ n + 1 ≤ o))) = true := by
+  decide +kernel
+
+/-- The patched runtime has the `JUMPDEST` set of the template. -/
+theorem dogPatchedValidJumps {v : DogImmutables} {code : ByteArray}
+    (hpatch : patchRuntime dogBytecode (patches v) = some code) :
+    D_J code 0 = D_J dogBytecode 0 := by
+  apply Benchmarks.Dss.Dog.Bytecode.check.D_J_of_agree (patchRuntime_size_eq hpatch)
+  intro n hn
+  rw [patchRuntime_get?_disjoint hpatch]
+  · exact EVM.Disassembly.get?_eq_getElem? _ _
+  · intro p hp
+    have hall := List.all_eq_true.mp dogStartsAvoidPatches n hn
+    have ho := List.all_eq_true.mp hall p.1 (dogPatchOffsetMem v p hp)
+    simpa [PatchWindowDisjoint32] using ho
+
 theorem dogPatchedJumpDest {v : DogImmutables} {code : ByteArray} {target : UInt256}
     (hpatch : patchRuntime dogBytecode (patches v) = some code)
-    (hscan : D_J_auxPreservesTargetBool dogBytecode dogPatchOffsets target 0 = true) :
+    (hjd : (D_J dogBytecode 0).contains target = true) :
     (D_J code 0).contains target = true := by
-  exact D_J_aux_contains_of_patchRuntime_preservesTarget hpatch
-    (dogPatchOffsetMem v) hscan
+  rw [dogPatchedValidJumps hpatch]
+  exact hjd
+
+theorem dogPatchedDJumpPrefix1405 {v : DogImmutables} {code : ByteArray} (target : UInt256)
+    (hpatch : patchRuntime dogBytecode (patches v) = some code)
+    (hjd : (D_J dogBytecode 0).contains target = true) :
+    (D_J code 0).contains target = true :=
+  dogPatchedJumpDest hpatch hjd
 
 end Benchmarks.Dss.Dog

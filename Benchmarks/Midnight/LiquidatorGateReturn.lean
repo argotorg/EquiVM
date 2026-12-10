@@ -47,7 +47,7 @@ theorem midnightLiquidatorGateReturn {I : ExecutionEnv} {g : Sat256} {s0 : State
   cases success with
   | false =>
     have rd1 := midnight_block_8342_taken (by (try simp only [List.length_cons]); omega)
-      (by decide) (by jump_dest) rd
+      (by decide) rd
     exact Or.inl ⟨Or.inl rfl, midnight_block_6362
       (by simp only [midnight_block_8342_taken_stack, List.length_cons]; omega)
       (by rw [hz, hn]; change 0 + out.size ≤ out.size; omega) rd1⟩
@@ -55,16 +55,16 @@ theorem midnightLiquidatorGateReturn {I : ExecutionEnv} {g : Sat256} {s0 : State
     have rd1 := midnight_block_8342_fallthrough (by (try simp only [List.length_cons]); omega)
       (by decide) rd
     have rd2 := midnight_block_8349_taken (by (try simp only [List.length_cons]); omega)
-      (by decide) (by jump_dest) rd1
+      (by decide) rd1
     by_cases hshort : out.size < 32
     · have rd3 := midnight_block_8364_taken (by (try simp only [List.length_cons]); omega)
-        (by rw [ugt_one (by rw [hn]; exact hshort)]; decide) (by jump_dest) rd2
-      have rd4 := midnight_block_8404 (by (try simp only [List.length_cons]); omega) (by jump_dest) rd3
-      have rd5 := midnight_block_8380 (by (try simp only [List.length_cons]); omega) (by jump_dest) rd4
+        (by rw [ugt_one (by rw [hn]; exact hshort)]; decide) rd2
+      have rd4 := midnight_block_8404 (by (try simp only [List.length_cons]); omega) rd3
+      have rd5 := midnight_block_8380 (by (try simp only [List.length_cons]); omega) rd4
       obtain ⟨aw6, k6, C6, rd6⟩ := midnightAllocate (by (try simp only [List.length_cons]); omega)
         (allocationCheck_bounded (by rw [hn]; change _ < 2^256; omega)
           (by rw [hn]; omega)) (by jump_dest) rd5
-      have rd7 := midnight_block_8390 (by (try simp only [List.length_cons]); omega) (by jump_dest) rd6
+      have rd7 := midnight_block_8390 (by (try simp only [List.length_cons]); omega) rd6
       have hlen : UInt256.slt (UInt256.sub (root + UInt256.ofNat out.size) root) ⟨32⟩ ≠ ⟨0⟩ := by
         rw [word_add_sub_left]
         have hlo : ¬ (UInt256.ofNat out.size).toNat ≥ 2^255 := by rw [hn]; omega
@@ -80,7 +80,7 @@ theorem midnightLiquidatorGateReturn {I : ExecutionEnv} {g : Sat256} {s0 : State
     · have h32 : 32 ≤ out.size := by omega
       have rd3 := midnight_block_8364_fallthrough (by (try simp only [List.length_cons]); omega)
         (ugt_zero (by rw [hn]; exact h32)) rd2
-      have rd4 := midnight_block_8380 (by (try simp only [List.length_cons]); omega) (by jump_dest) rd3
+      have rd4 := midnight_block_8380 (by (try simp only [List.length_cons]); omega) rd3
       have hb4 := transferBudgetAt (root := budgetRoot) (credit := credit) rd4
         (by transfer_budget hb)
       obtain ⟨aw5, k5, C5, hb5, rd5⟩ := midnightAllocate_budget
@@ -88,7 +88,7 @@ theorem midnightLiquidatorGateReturn {I : ExecutionEnv} {g : Sat256} {s0 : State
         (allocationCheck_bounded (by decide) hroot) (by jump_dest) hb4 rd4
       have he : allocationEnd root (UInt256.ofNat 32) = root + UInt256.ofNat 32 := rfl
       rw [he] at rd5 hb5
-      have rd6 := midnight_block_8390 (by (try simp only [List.length_cons]); omega) (by jump_dest) rd5
+      have rd6 := midnight_block_8390 (by (try simp only [List.length_cons]); omega) rd5
       have hlen : UInt256.slt (UInt256.sub (root + UInt256.ofNat 32) root) ⟨32⟩ = ⟨0⟩ := by
         rw [word_add_sub_left]; decide
       by_cases hc : calldataWord out 0 = ⟨0⟩ ∨ calldataWord out 0 = ⟨1⟩

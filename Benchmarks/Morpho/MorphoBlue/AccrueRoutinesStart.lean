@@ -26,7 +26,7 @@ theorem morphoAccrueReachSub (p : MarketParamsWords) (hstack : R.length + 15 ≤
       (twoWordHashMem p.id (UInt256.ofNat 3) mem) aw' rdata σ k' C' := by
   obtain ⟨aw1, k1, C1, rd1⟩ := morphoBlocks.morpho_block_13166_packed
     (immWords := wordsOf (immStore v)) (by omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   change RD fork _ _ _ _ _
     ([UInt256.ofNat ee.header.timestamp,
       UInt256.land (solcSlotWordAt (keccakWord (UInt256.ofNat 0) (UInt256.ofNat 64)
@@ -59,7 +59,7 @@ theorem morphoAccrueReachElapsed (p : MarketParamsWords) (hstack : R.length + 15
   obtain ⟨aw1, k1, C1, rd1⟩ := morphoAccrueReachSub (v := v) p hstack h
   obtain ⟨k2, C2, rd2⟩ := morphoCheckedSubOk (v := v)
     (by simp only [List.append, List.length_cons]; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) htime rd1
+    (morphoJumpdest v rfl rfl) htime rd1
   exact ⟨aw1, k2, C2, rd2⟩
 
 theorem morphoAccrueZeroElapsed (p : MarketParamsWords) (hstack : R.length + 15 ≤ 1024)
@@ -73,7 +73,7 @@ theorem morphoAccrueZeroElapsed (p : MarketParamsWords) (hstack : R.length + 15 
   obtain ⟨aw1, k1, C1, rd1⟩ := morphoAccrueReachElapsed (v := v) p hstack htime h
   have rd2 := morphoBlocks.morpho_block_13222_taken (immWords := wordsOf (immStore v))
     (by simp only [List.append, List.length_cons]; omega) (by rw [hz]; decide)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd1
+    rd1
   exact ⟨aw1, _, _, morphoBlocks.morpho_block_13937 (immWords := wordsOf (immStore v))
     (by omega) hvalid rd2⟩
 
@@ -127,7 +127,7 @@ theorem morphoAccrueHasIrmBranch (p : MarketParamsWords) (hc : p.Canonical)
     solcAddrMask_clean hc.2.2.2
   obtain ⟨aw1, k1, C1, rd1⟩ := morphoBlocks.morpho_block_13229_taken_packed (immWords := wordsOf (immStore v))
     hstack (by rw [hi, hclean]; exact hin)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   refine ⟨aw1, k1, C1, ?_⟩
   simpa only [morphoBlocks.morpho_block_13229_taken_stack, hi,
     hclean] using rd1

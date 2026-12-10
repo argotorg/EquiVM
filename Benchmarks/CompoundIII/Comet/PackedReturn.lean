@@ -20,7 +20,7 @@ theorem cometReturnUint128Pair {v : CometWithExtendedAssetListImmutables}
     RDret fork (deployedRuntime v) g s0 σ (a.toByteArray ++ b.toByteArray) := by
   have rd1 := cometWithExtendedAssetList_block_2463 (immWords := wordsOf (immStore v))
     (by change R.length + 2 + 7 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    (by exact cometJumpdest v rfl rfl) h
   have rd2 := cometWithExtendedAssetList_block_2570 (immWords := wordsOf (immStore v))
     (by omega) rd1
   unfold cometWithExtendedAssetList_block_2463_memory at rd2

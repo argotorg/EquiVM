@@ -37,14 +37,14 @@ theorem safeContractSignatureCopy {I g s0 σ k C aw mem rdata ptr src len}
   have h32 : UInt256.ofNat ptr + UInt256.ofNat 32 = UInt256.ofNat (ptr + 32) := by
     rw [u256_add_comm]
     exact u256_32_add_ofNat ptr
-  have h₁ := safeRuntime_block_14798 (by simp; omega) (by jump_dest) h
+  have h₁ := safeRuntime_block_14798 (by simp; omega) h
   simp only [safeRuntime_block_14798_stack, hlen, h32] at h₁
   obtain ⟨_, _, _, h₂⟩ := safeForwardBytesCopy h₁
     (by dsimp [contractSignatureCallLength]; omega)
     (by rw [contractSignatureEncodedMemory_size _ _ _ _ _ hn]
         dsimp [contractSignatureCallEnd, contractSignatureCallLength, ABI.paddedSize]
-        omega) (le_refl _) hb (by simp; omega) (by jump_dest)
-  have h₃ := safeRuntime_block_14815 (by simp; omega) (by jump_dest) h₂
+        omega) (le_refl _) hb (by simp; omega) (by exact safeJumpdest rfl rfl)
+  have h₃ := safeRuntime_block_14815 (by simp; omega) (by exact safeJumpdest rfl rfl) h₂
   have hadd : UInt256.ofNat (contractSignatureCallLength len) +
       UInt256.ofNat (contractSignatureCallEnd ptr len) =
       UInt256.ofNat (contractSignatureCallEnd ptr len + contractSignatureCallLength len) := by

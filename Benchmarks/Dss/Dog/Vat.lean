@@ -51,7 +51,7 @@ theorem dogReachVatBody {v : DogImmutables} {code : ByteArray}
       RD.selectorSplitTakenAuto h32 (dogRootSplitWellFormed hpatch) hroot
         (by
           rw [hrootTgt]
-          exact dogPatchedDJumpPrefix1405 ⟨162⟩ hpatch (by native_decide))
+          exact dogPatchedDJumpPrefix1405 ⟨162⟩ hpatch (by jump_dest))
         (by simp)
   have h163 : RD fork code I g (initState σ σ₀ g A I) ⟨163⟩
       [solcSelectorWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
@@ -76,7 +76,7 @@ theorem dogReachVatBody {v : DogImmutables} {code : ByteArray}
       RD.selectorSplitTakenAuto h163 (dogLowSplitWellFormed hpatch) hlow
         (by
           rw [hlowTgt]
-          exact dogPatchedDJumpPrefix1405 ⟨222⟩ hpatch (by native_decide))
+          exact dogPatchedDJumpPrefix1405 ⟨222⟩ hpatch (by jump_dest))
         (by simp)
   have h223 : RD fork code I g (initState σ σ₀ g A I) ⟨223⟩
       [solcSelectorWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
@@ -161,7 +161,7 @@ theorem dogReachVatBody {v : DogImmutables} {code : ByteArray}
           rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]
           native_decide)
         hvat
-        (dogPatchedDJumpPrefix1405 ⟨350⟩ hpatch (by native_decide))
+        (dogPatchedDJumpPrefix1405 ⟨350⟩ hpatch (by jump_dest))
         (by simp)
   exact ⟨_, _, h350⟩
 
@@ -314,8 +314,8 @@ theorem dogVatBodyCore {v : DogImmutables} {code : ByteArray}
         | rw [dogDecodePatchedEqTemplate1405 _hpatch (by native_decide)]
           native_decide)
     (dogVatGetterWf _hpatch)
-    (dogPatchedJumpDest _hpatch (by native_decide))
-    (dogPatchedDJumpPrefix1405 ⟨358⟩ _hpatch (by native_decide))
+    (dogPatchedJumpDest _hpatch (by jump_dest))
+    (dogPatchedDJumpPrefix1405 ⟨358⟩ _hpatch (by jump_dest))
     (by
       unfold solcReturnAddressFromMemWf
       repeat' first

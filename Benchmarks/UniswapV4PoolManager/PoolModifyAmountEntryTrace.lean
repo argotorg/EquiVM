@@ -24,7 +24,7 @@ theorem poolModifyAmountGuardTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
   · rw [if_pos hz]
     have rd1 := poolManagerBlocks.poolManager_block_6036_taken hstack
       (by rw [hc]; exact fun hh => hz ((wordOfInt_eq_zero_iff (signedFits128_int256 hd)).mp hh))
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact ⟨_, _, rd1⟩
   · rw [if_neg hz]
     have rd1 := poolManagerBlocks.poolManager_block_6036_fallthrough hstack
@@ -61,7 +61,7 @@ theorem poolModifyPriceExactTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : Stat
       rw [slt_signed, decide_eq_false hb]
       decide
     obtain ⟨k1, C1, rd1⟩ := poolManagerBlocks.poolManager_block_6296_taken hstack (by rw [hs]; exact hg)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     simp only [poolManagerBlocks.poolManager_block_6296_taken_stack, hs] at rd1
     exact ⟨k1, C1, rd1⟩
 
@@ -95,6 +95,6 @@ theorem poolModifyUpperRegionTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
   · rw [if_neg ht]
     exact ⟨_, _, poolManagerBlocks.poolManager_block_6398_taken hstack
       (by rw [slt_signed, decide_eq_false ht]; decide)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h⟩
+      h⟩
 
 end Benchmarks.UniswapV4PoolManager

@@ -58,7 +58,7 @@ theorem midnightLiquidateEntry_decoded {I : ExecutionEnv} {g : Sat256} {s0 : Sta
       decodeMarketData I.calldata (UInt256.ofNat 4 + calldataWord I.calldata 4).toNat := by
     simp only [decodeCalldataMarket, hcap, false_or, not_le_of_gt hsmall, if_false, hh]
   have rd2 := midnightBlocks.midnight_block_5126
-    (by change R.length + 2 + 8 ≤ 1024; omega) (by jump_dest) rd1
+    (by change R.length + 2 + 8 ≤ 1024; omega) rd1
   have ha2 := memoryAccountingAt rd2 (by
     simp only [midnightBlocks.midnight_block_5126_memory]
     memory_account ha1)

@@ -41,7 +41,7 @@ theorem midnightLiquidateTotal {I : ExecutionEnv} {g : Sat256} {s0 : State}
     ([oldWord, reverseRep, rep, maxDebt, price, pos, dp, dl, borrower, badDebt] ++ R)
     mem _ rdata σ' k1 C1 at rd1
   have rd2 := midnightBlocks.midnight_block_7571 (R := R)
-    (by omega) (by jump_dest) rd1
+    (by omega) rd1
   simp only [midnightBlocks.midnight_block_7571_stack, uint128Mask_computed] at rd2
   have hb2 := transferBudgetAt rd2 (hb1.mono (by omega))
   by_cases hfit : badDebt.toNat < 2 ^ 128

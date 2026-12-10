@@ -61,14 +61,14 @@ theorem vaultTransferBodyCore {σ σ₀ A I} {g : UInt256}
     all_goals first | exact hsel | exact selIs_exclusive (by decide +kernel) hsel
   apply vaultGuardedEntry (t := transferTransition) (pc := UInt256.ofNat 5882)
     hcode hsize hd rfl (by decide +kernel) (by decide +kernel)
-    (by decide +kernel : 68 < UInt256.size) (by decide +kernel) (by native_decide)
+    (by decide +kernel : 68 < UInt256.size) (by decide +kernel) (by exact vaultJumpdest rfl rfl)
     (decodeCalldataWithMode_vyper_addr_uint256_none_short hsz)
     (vaultReachTransferBody hcode hsz hsize hsel)
   intro hvalue hargs k C rdBody
   by_cases hcanon : (calldataWord I.calldata 4).toNat < EVM.addressModulus
   swap
   · have rdRevert := vaultBlocks.vault_block_5882_taken (by simp)
-      (fun h => hcanon (u256_lt_addressModulus_of_shiftRight160_zero _ h)) (by native_decide) rdBody
+      (fun h => hcanon (u256_lt_addressModulus_of_shiftRight160_zero _ h)) rdBody
     have hrev := vaultBlocks.vault_block_8284 (by simp [vaultBlocks.vault_block_5882_taken_stack]) rdRevert
     exact hrev.reEquivDecodingFailed hcode hd
       (decodeCalldataWithMode_vyper_addr_uint256_none_noncanon hargs hcanon) rfl rfl
@@ -87,7 +87,7 @@ theorem vaultTransferBodyCore {σ σ₀ A I} {g : UInt256}
   by_cases hlocked : codeOwnerTransientWord I σ ⟨0⟩ = ⟨1⟩
   · have rdRevert := vaultBlocks.vault_block_5894_taken (by simp)
       (by change UInt256.eq _ (codeOwnerTransientWord I σ ⟨0⟩) ≠ _; rw [hlocked]; decide +kernel)
-      (by native_decide) rd5894
+      rd5894
     have hrev := vaultBlocks.vault_block_8284 (by simp [vaultBlocks.vault_block_5894_taken_stack]) rdRevert
     have hsource := vaultLockedBodyReverts (fork := fork) evm locals (transferTransition.body.drop 2) hvalue
       (by rw [hload]; exact hlocked)
@@ -109,7 +109,7 @@ theorem vaultTransferBodyCore {σ σ₀ A I} {g : UInt256}
   have hsLocked : SourceState evm I (tstoreAccountMap I.codeOwner σ ⟨0⟩ ⟨1⟩) (vaultSetLock evm ⟨1⟩) :=
     sourceStateTransientWrite SourceState.init ⟨0⟩ ⟨1⟩
   have rd8133 := vaultBlocks.vault_block_5906 (by simp [vaultBlocks.vault_block_5894_fallthrough_stack])
-    hperm (by native_decide) rd5906
+    hperm rd5906
   let mem := recipient.toByteArray.write 0 (vaultDispatchMemory ⟨2835717307⟩) 192 32
   let sender := UInt256.ofNat I.source.val
   have hgap (d : Nat) (hd : d < 1024) (m : ByteArray) : d - m.size < USize.size :=
@@ -127,7 +127,7 @@ theorem vaultTransferBodyCore {σ σ₀ A I} {g : UInt256}
   obtain ⟨hsizeArgs, hmo, hms, hmv⟩ := vaultApproveArguments_reads mem sender recipient value
   rcases vaultTransferRoutine hsLocked
     hsizeArgs hmo hms hmv hsenderCanon hcanon hperm
-    (by simp [vaultBlocks.vault_block_5894_fallthrough_stack]) (by native_decide) rd8133 with
+    (by simp [vaultBlocks.vault_block_5894_fallthrough_stack]) (by exact vaultJumpdest rfl rfl) rd8133 with
     ⟨evm', σ', aw', k', C', hcallee, hs', rd5933⟩ | ⟨hcallee, hrev⟩
   swap
   · rw [hsenderAddr] at hcallee

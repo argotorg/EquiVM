@@ -62,8 +62,8 @@ theorem safeExecDecodeTargetStart {I g s0 σ k C aw mem rdata} {ret : UInt256}
     ∃ k' C', RD fork safeBytecode I g s0 ⟨8969⟩
       (⟨4⟩ :: ⟨9816⟩ :: execDecodeTargetSaved I.calldata ret R) mem aw rdata σ k' C' := by
   have h₁ := safeRuntime_block_9780_taken (by simp; omega)
-    (by rw [hc]; decide) (by jump_dest) h
-  have h₂ := safeRuntime_block_9807 (by simp; omega) (by jump_dest) h₁
+    (by rw [hc]; decide) h
+  have h₂ := safeRuntime_block_9807 (by simp; omega) h₁
   exact ⟨_, _, h₂⟩
 
 theorem safeExecDecodeDataStart {I g s0 σ k C aw mem rdata} {ret : UInt256}
@@ -80,8 +80,8 @@ theorem safeExecDecodeDataStart {I g s0 σ k C aw mem rdata} {ret : UInt256}
       (UInt256.ofNat 1) = UInt256.ofNat (2 ^ 64 - 1) := by decide +kernel
   have h₁ := safeRuntime_block_9816_taken (by simp; omega) (by
     change UInt256.isZero (UInt256.gt (calldataWord I.calldata 68) _) ≠ _
-    rw [hmax, ugt_zero ho]; decide) (by jump_dest) h
-  have h₂ := safeRuntime_block_9849 (by simp; omega) (by jump_dest) h₁
+    rw [hmax, ugt_zero ho]; decide) h
+  have h₂ := safeRuntime_block_9849 (by simp; omega) h₁
   have hoff : (⟨4⟩ : UInt256) + calldataWord I.calldata 68 =
       UInt256.ofNat (4 + (calldataWord I.calldata 68).toNat) := by
     simpa only [u256_ofNat_toNat] using
@@ -103,7 +103,7 @@ theorem safeExecDecodeOperationStart {I g s0 σ k C aw mem rdata len} {ret : UIn
     ∃ k' C', RD fork safeBytecode I g s0 ⟨9491⟩
       (⟨100⟩ :: ⟨9880⟩ :: execDecodeOperationSaved I.calldata len ret R)
       mem aw rdata σ k' C' := by
-  have h₁ := safeRuntime_block_9861 (by simp; omega) (by jump_dest) h
+  have h₁ := safeRuntime_block_9861 (by simp; omega) h
   exact ⟨_, _, h₁⟩
 
 theorem safeExecDecodeTokenStart {I g s0 σ k C aw mem rdata len} {ret : UInt256}
@@ -115,7 +115,7 @@ theorem safeExecDecodeTokenStart {I g s0 σ k C aw mem rdata len} {ret : UInt256
     ∃ k' C', RD fork safeBytecode I g s0 ⟨8969⟩
       (⟨228⟩ :: ⟨9915⟩ :: execDecodeTokenSaved I.calldata len ret R)
       mem aw rdata σ k' C' := by
-  have h₁ := safeRuntime_block_9880 (by simp; omega) (by jump_dest) h
+  have h₁ := safeRuntime_block_9880 (by simp; omega) h
   exact ⟨_, _, h₁⟩
 
 theorem safeExecDecodeReceiverStart {I g s0 σ k C aw mem rdata len} {ret : UInt256}
@@ -127,7 +127,7 @@ theorem safeExecDecodeReceiverStart {I g s0 σ k C aw mem rdata len} {ret : UInt
     ∃ k' C', RD fork safeBytecode I g s0 ⟨8969⟩
       (⟨260⟩ :: ⟨9930⟩ :: execDecodeReceiverSaved I.calldata len ret R)
       mem aw rdata σ k' C' := by
-  have h₁ := safeRuntime_block_9915 (by simp; omega) (by jump_dest) h
+  have h₁ := safeRuntime_block_9915 (by simp; omega) h
   exact ⟨_, _, h₁⟩
 
 theorem safeExecDecodeSignaturesStart {I g s0 σ k C aw mem rdata len} {ret : UInt256}
@@ -145,8 +145,8 @@ theorem safeExecDecodeSignaturesStart {I g s0 σ k C aw mem rdata len} {ret : UI
       (UInt256.ofNat 1) = UInt256.ofNat (2 ^ 64 - 1) := by decide +kernel
   have h₁ := safeRuntime_block_9930_taken (by simp; omega) (by
     change UInt256.isZero (UInt256.gt (calldataWord I.calldata 292) _) ≠ _
-    rw [hmax, ugt_zero ho]; decide) (by jump_dest) h
-  have h₂ := safeRuntime_block_9957 (by simp; omega) (by jump_dest) h₁
+    rw [hmax, ugt_zero ho]; decide) h
+  have h₂ := safeRuntime_block_9957 (by simp; omega) h₁
   have hoff : (⟨4⟩ : UInt256) + calldataWord I.calldata 292 =
       UInt256.ofNat (4 + (calldataWord I.calldata 292).toNat) := by
     simpa only [u256_ofNat_toNat] using

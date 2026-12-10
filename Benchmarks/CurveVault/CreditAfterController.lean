@@ -40,7 +40,7 @@ theorem vaultCreditAfterController (isDeposit : Bool) {I : ExecutionEnv} {g : Sa
         (vaultCreditFunction isDeposit).body.drop (if isDeposit then 3 else 4) := by cases isDeposit <;> rfl
   have hgap (m : ByteArray) : 672 - m.size < USize.size :=
     lt_of_le_of_lt (Nat.sub_le _ _) (lt_usize 672 (by omega))
-  rcases vaultTotalAssetsRoutine hs (by omega) (by cases isDeposit <;> native_decide) h with
+  rcases vaultTotalAssetsRoutine hs (by omega) (by cases isDeposit <;> exact vaultJumpdest rfl rfl) h with
     ⟨evm1, σ1, calleeLocals, a, b, c, aw1, out, k1, C1, hcallee, hs1, rdNext⟩ | ⟨hcallee, hrev⟩
   swap
   · refine Or.inr ⟨?_, hrev⟩

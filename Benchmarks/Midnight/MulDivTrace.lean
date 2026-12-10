@@ -23,7 +23,7 @@ theorem midnightMulDivUp {I : ExecutionEnv} {g : Sat256} {s0 : State}
     (MulDivUpSafe x y d ∧ ∃ k' C', RD fork midnightBytecode I g s0 ret
       (mulDivUp x y d :: R) mem aw rdata σ k' C') := by
   have rd1 := midnightBlocks.midnight_block_24124 (by
-    simp only [List.length_cons]; omega) (by jump_dest) rd
+    simp only [List.length_cons]; omega) rd
   simp only [midnightBlocks.midnight_block_24124_stack] at rd1
   by_cases hmul : x.toNat * y.toNat < UInt256.size
   · obtain ⟨k2, C2, rd2⟩ := midnightCheckedMul (by simp only [List.length_cons]; omega)
@@ -40,7 +40,7 @@ theorem midnightMulDivUp {I : ExecutionEnv} {g : Sat256} {s0 : State}
       simp only [midnightBlocks.midnight_block_24134_fallthrough_stack,
         u256_add_lnot_zero_eq_sub_one] at rd3
       have rd4 := midnightBlocks.midnight_block_24148 (by
-        simp only [List.length_cons]; omega) (by jump_dest) rd3
+        simp only [List.length_cons]; omega) rd3
       simp only [midnightBlocks.midnight_block_24148_stack] at rd4
       by_cases hadd : (UInt256.mul x y).toNat + (UInt256.sub d ⟨1⟩).toNat < UInt256.size
       · right
@@ -48,7 +48,7 @@ theorem midnightMulDivUp {I : ExecutionEnv} {g : Sat256} {s0 : State}
         obtain ⟨k5, C5, rd5⟩ := midnightCheckedAdd (by simp only [List.length_cons]; omega)
           hadd (by jump_dest) rd4
         have rd6 := midnightBlocks.midnight_block_6721 (by
-          simp only [List.length_cons]; omega) (by jump_dest) rd5
+          simp only [List.length_cons]; omega) rd5
         obtain ⟨k7, C7, rd7⟩ := midnightCheckedDiv (by simp only [List.length_cons]; omega)
           hnz (by jump_dest) rd6
         have rd8 := midnightBlocks.midnight_block_22033 (by omega) hret rd7
@@ -62,7 +62,7 @@ theorem midnightMulDivUp {I : ExecutionEnv} {g : Sat256} {s0 : State}
         rw [hz]
         decide +kernel
       have rd3 := midnightBlocks.midnight_block_24134_taken (by
-        simp only [List.length_cons]; omega) (by rw [hc]; decide) (by jump_dest) rd2
+        simp only [List.length_cons]; omega) (by rw [hc]; decide) rd2
       exact midnightBlocks.midnight_block_7302 (by
         simp only [midnightBlocks.midnight_block_24134_taken_stack, List.length_cons]; omega) rd3
   · exact Or.inl ⟨(fun h ↦ hmul h.1), midnightCheckedMulRevert

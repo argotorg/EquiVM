@@ -61,7 +61,7 @@ theorem midnightTakeBuyerCredit {credit : Nat} {I : ExecutionEnv} {g : Sat256} {
       .ok [.int increase.toNat] := by
     simp only [evalExprs?, evalWordLocal hi, bind, pure, EvalResult.bind]
   simp only [List.cons_append, List.nil_append] at rd
-  have rd1 := midnightBlocks.midnight_block_12386 (by omega) (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_12386 (by omega) rd
   simp only [midnightBlocks.midnight_block_12386_stack] at rd1
   by_cases hi128 : increase.toNat < 2^128
   · have hx0 := callToUint128 (fork := fork) (name := "__c22") hc hargs hi128

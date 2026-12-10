@@ -26,9 +26,9 @@ theorem cometAbsorbAfterAccounts {v : CometWithExtendedAssetListImmutables}
   refine ⟨endGas, ?_⟩
   have r1 := cometWithExtendedAssetList_block_16703
     (immWords := wordsOf (immStore v)) (by omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   have hr := cometCheckedSub256 (v := v) (by change R.length + 8 + 5 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r1
+    (by exact cometJumpdest v rfl rfl) r1
   by_cases hle : endGas.toNat ≤ startGas.toNat
   · rw [if_pos hle] at hr
     rw [absorbAfterAccountsOutcome, if_pos hle]

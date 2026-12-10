@@ -59,7 +59,7 @@ theorem revokeFinishRun {L : Store} {evm : EVM.State} {ee : ExecutionEnv} {g : S
     (by rw [hm.schemaView.resolver]; exact solcAddrMask_clean (word_val_addr_canonical s.resolver))
     (by simpa only [List.length_cons] using hstack) hpv hs (hm.regions.arrayView hm.records) hv hlen hh
     (by simpa only [u256_ofNat_toNat] using hm.heapRead)
-    (by rw [easPatchedValidJumps v]; jump_dest) rd1
+    (by exact easJumpdest v rfl rfl) rd1
   rcases hr with (⟨hbudget,⟨e1,σ1,m1,out,a2,k2,C2,next,hs1,hlo,hhi,hpre,hfree,hcall,rd2⟩ | ⟨hcall,hrev⟩⟩ | ⟨hcall,hrev⟩) | ⟨hcall,hstatic⟩
   · obtain ⟨a3,k3,C3,rd3⟩ := easBlocks.eas_block_4692_packed (immWords := wordsOf (immStore v)) (by omega) hret rd2
     exact Or.inl (Or.inl ⟨hbudget,Or.inl ⟨_,e1,σ1,m1,out,a3,k3,C3,next,hs1,hlo,hhi,hpre,hfree,

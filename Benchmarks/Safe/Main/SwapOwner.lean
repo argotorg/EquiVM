@@ -27,8 +27,8 @@ theorem safeSwapownerBodyCore
     (by native_decide)
   by_cases hvalue : I.weiValue = ⟨0⟩
   · have h1481 := safeRuntime_block_1470_taken (by simp)
-      (by rw [hvalue]; decide) (by jump_dest) h1470
-    have h10923 := safeRuntime_block_1481 (by simp) (by jump_dest) h1481
+      (by rw [hvalue]; decide) h1470
+    have h10923 := safeRuntime_block_1481 (by simp) h1481
     by_cases hbig : I.calldata.size < 2 ^ 255 + 4
     · by_cases hlen : 100 ≤ I.calldata.size
       · have hcheck := solcCalldataStaticLenCheckOk (words := 3) hlen hbig hsize
@@ -36,9 +36,9 @@ theorem safeSwapownerBodyCore
         · by_cases hc1 : (calldataWord I.calldata 36).toNat < EVM.addressModulus
           · by_cases hc2 : (calldataWord I.calldata 68).toNat < EVM.addressModulus
             · obtain ⟨_, _, h1496⟩ := safeDecodeAddressTriple h10923 (by simp)
-                hcheck hc0 hc1 hc2 (by jump_dest)
-              have h6248 := safeRuntime_block_1496 (by simp) (by jump_dest) h1496
-              have h6757 := safeRuntime_block_6248 (by simp) (by jump_dest) h6248
+                hcheck hc0 hc1 hc2 (by exact safeJumpdest rfl rfl)
+              have h6248 := safeRuntime_block_1496 (by simp) h1496
+              have h6757 := safeRuntime_block_6248 (by simp) h6248
               have hdec : config.externalABI.decodeCalldata?
                   (swapownerTransition.params.map Param.name)
                   (transitionSignature swapownerTransition).paramTypes I.calldata =
@@ -48,8 +48,8 @@ theorem safeSwapownerBodyCore
                   (decodeAddressTriple (x := "prevOwner") (y := "oldOwner") (z := "newOwner")
                     hlen hbig)
               by_cases hauth : I.source = I.codeOwner
-              · obtain ⟨_, _, h6256⟩ := safeAuthorizedTrace h6757 (by simp) hauth (by jump_dest)
-                have h6783 := safeRuntime_block_6256 (by simp) (by jump_dest) h6256
+              · obtain ⟨_, _, h6256⟩ := safeAuthorizedTrace h6757 (by simp) hauth (by exact safeJumpdest rfl rfl)
+                have h6783 := safeRuntime_block_6256 (by simp) h6256
                 let evm := initState σ σ₀ (.ofUInt256 g) A I
                 let prev := calldataWord I.calldata 4
                 let old := calldataWord I.calldata 36
@@ -60,13 +60,13 @@ theorem safeSwapownerBodyCore
                 · by_cases he : ownerLinkAt σ I new = ⟨0⟩
                   · have he' : ownerLink evm new = ⟨0⟩ := by rw [ownerLink_eq_at]; exact he
                     obtain ⟨mem₁, aw₁, k₁, C₁, hm₁, h64₁, h6265⟩ := safeCanAddOwnerTrace h6783
-                      (by simp) hc2 solcFreePtrMem_size solcFreePtrMem_read64 hvn he (by jump_dest)
-                    have h8528 := safeRuntime_block_6265 (by simp) (by jump_dest) h6265
+                      (by simp) hc2 solcFreePtrMem_size solcFreePtrMem_read64 hvn he (by exact safeJumpdest rfl rfl)
+                    have h8528 := safeRuntime_block_6265 (by simp) h6265
                     by_cases hvo : validOwner σ I old
                     · by_cases hl : ownerLinkAt σ I prev = old
                       · have hl' : ownerLink evm prev = old := by rw [ownerLink_eq_at]; exact hl
                         obtain ⟨mem₂, aw₂, k₂, C₂, hm₂, _, h6275⟩ := safeCanRemoveOwnerTrace h8528
-                          (by simp) hc0 hc1 hm₁ h64₁ hvo hl (by jump_dest)
+                          (by simp) hc0 hc1 hm₁ h64₁ hvo hl (by exact safeJumpdest rfl rfl)
                         cases hperm : I.perm with
                         | false =>
                             have hstatic := safeSwapOwnerTraceStatic h6275 (by simp) hperm

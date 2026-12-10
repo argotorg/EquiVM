@@ -33,7 +33,7 @@ theorem poolDonateCastTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
   · rw [if_pos hz]
     obtain ⟨k1, C1, rd1⟩ := poolManagerBlocks.poolManager_block_10191_taken
       (by simp only [List.length_cons]; omega)
-      (by rw [hread, hz]; decide) (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      (by rw [hread, hz]; decide) h
     exact poolManagerBlocks.poolManager_block_10523
       (by simp only [poolManagerBlocks.poolManager_block_10191_taken_stack, List.length_cons]; omega) rd1
   rw [if_neg hz]
@@ -43,7 +43,7 @@ theorem poolDonateCastTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
       (by rw [hread]; exact isZero_eq_zero_of_ne hz) hr) h
   simp only [poolManagerBlocks.poolManager_block_10191_fallthrough_stack, hread] at rd1
   have rd2 := poolManagerBlocks.poolManager_block_10224
-    (by simp only [List.length_cons]; omega) (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+    (by simp only [List.length_cons]; omega) rd1
   dsimp only [poolManagerBlocks.poolManager_block_10224_stack] at rd2
   by_cases ha : amount0.toNat < 2^127
   swap
@@ -51,9 +51,9 @@ theorem poolDonateCastTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
     exact uintToInt128TraceReverts v (by simp only [List.length_cons]; omega) ha rd2
   obtain ⟨k3, C3, hc3, rd3⟩ := RD_retainCost (fun budget start hr =>
     uintToInt128Trace v (by simp only [List.length_cons]; omega) ha
-      (by rw [deployedRuntime_jumps]; jump_dest) hr) rd2
+      (by exact poolManagerJumpdest _ rfl rfl) hr) rd2
   have rd4 := poolManagerBlocks.poolManager_block_10235
-    (by simp only [List.length_cons]; omega) (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd3
+    (by simp only [List.length_cons]; omega) rd3
   dsimp only [poolManagerBlocks.poolManager_block_10235_stack] at rd4
   by_cases hb : amount1.toNat < 2^127
   swap
@@ -62,7 +62,7 @@ theorem poolDonateCastTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
   rw [if_pos ⟨ha, hb⟩]
   obtain ⟨k5, C5, hc5, rd5⟩ := RD_retainCost (fun budget start hr =>
     uintToInt128Trace v (by simp only [List.length_cons]; omega) hb
-      (by rw [deployedRuntime_jumps]; jump_dest) hr) rd4
+      (by exact poolManagerJumpdest _ rfl rfl) hr) rd4
   exact ⟨k5, C5, by omega, rd5⟩
 
 end Benchmarks.UniswapV4PoolManager

@@ -141,14 +141,14 @@ theorem midnightFlashLoanBody {σ σ₀ A I} {g : UInt256}
     · have hn : calldataArgumentLength I.calldata 4 ≠ calldataArgumentLength I.calldata 36 :=
         fun h ↦ hlen (congrArg UInt256.toNat h)
       have rd3 := midnightBlocks.midnight_block_16153_taken (by simp)
-        (fun h ↦ hn (u256_sub_eq_zero_iff_eq.mp h)) (by jump_dest) rd2
+        (fun h ↦ hn (u256_sub_eq_zero_iff_eq.mp h)) rd2
       have hr := midnightBlocks.midnight_block_16593 (by simp [midnightBlocks.midnight_block_16153_taken_stack]) rd3
       by_cases hcanon : CanonicalAddressWords (calldataArgumentWords I.calldata 4)
       · exact hr.reEquivExecutionRevert hcode hd (hdecode'.trans (if_pos hcanon))
           (.execBlockRevert (flashLoanLengthRevertSource hwv hlimit
             (by simpa only [calldataArgumentWords_length] using hlen)))
       · exact hr.reEquivDecodingFailed hcode hd (hdecode'.trans (if_neg hcanon))
-  · have rd1 := midnightBlocks.midnight_block_16032_taken (by simp) hwv (by jump_dest) rd
+  · have rd1 := midnightBlocks.midnight_block_16032_taken (by simp) hwv rd
     have hr := midnightBlocks.midnight_block_6350 (by simp) rd1
     cases hdec : config.externalABI.decodeCalldata? (flashLoanTransition.params.map Param.name)
         (transitionSignature flashLoanTransition).paramTypes I.calldata with

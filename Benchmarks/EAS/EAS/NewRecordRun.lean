@@ -45,7 +45,7 @@ theorem newRecordRun {L : Store} {evm : EVM.State} {ee : ExecutionEnv} {g : Sat2
     have hb : heap.toNat+320 < UInt256.size := by have := (allocate320_bounds hg).2; change heap.toNat+320 < 2^256; omega
     obtain ⟨aw2,k2,C2,hr2⟩ := easAllocate320_ok v
       (by cases site <;> simp only [recordCreateStack,List.length_cons] <;> omega) hg
-      (by cases site <;> simp only [recordCreatePC] <;> rw [easPatchedValidJumps v] <;> jump_dest) hr1
+      (by cases site <;> simp only [recordCreatePC] <;> exact easJumpdest v rfl rfl) hr1
     let allocated := Reasoning.Theory.writeWord mem 64 (UInt256.ofNat (allocateNext heap.toNat 320))
     have hp : MemoryPrefix mem allocated heap.toNat := memoryPrefix_sparse_writeWord _ _ _ _ (Or.inr (by decide))
     have hv1 := hv.preserve hp hrend hdend heap.val.isLt

@@ -55,7 +55,7 @@ theorem midnightTakeBuyerUpdate {credit : Nat} {I : ExecutionEnv} {g : Sat256}
     have hm : memLoad (⟨832⟩ : UInt256) mem = marketPtr :=
       ho.words.load_offset ⟨0, by change 0 < 15; decide⟩ rfl
     have rd1 := midnightBlocks.midnight_block_14492
-      (by simp only [List.length_cons]; omega) (by jump_dest) rd
+      (by simp only [List.length_cons]; omega) rd
     have ha1 := memoryFundingAt (credit := credit) rd1 (by memory_fund ha)
     simp only [midnightBlocks.midnight_block_14492_stack, hoffer, hm, hid, hbuyer] at rd1 ha1
     rcases midnightPositionUpdateCall (name := "__c10") (ret := UInt256.ofNat 14513)
@@ -72,7 +72,7 @@ theorem midnightTakeBuyerUpdate {credit : Nat} {I : ExecutionEnv} {g : Sat256}
       rw [takeBuyerUpdate_shape]
       exact ExecBlock.consStatic (ExecStmt.iteTrue he' (ExecBlock.consStatic hx))
     · have rd3 := midnightBlocks.midnight_block_14513
-        (by simp only [List.length_cons]; omega) (by jump_dest) rd2
+        (by simp only [List.length_cons]; omega) rd2
       have ha3 := memoryFundingAt (credit := credit) rd3 (by memory_fund ha2)
       simp only [midnightBlocks.midnight_block_14513_stack] at rd3
       simp only [takeBuyerUpdateFrame, takeBuyerUpdateState, takeBuyerUpdateMemory, if_pos hn]

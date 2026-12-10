@@ -56,7 +56,7 @@ theorem midnightTouchMarketPrefix {evm : EVM.State} {g : Sat256} {s0 : State}
         simp only [hlen, hhash, show (⟨0⟩ : UInt256).toNat = 0 from rfl,
           show (UInt256.ofNat 32).toNat = 32 from rfl, wordAt0_fold, twoWordHash_fold, hh]
         change UInt256.isZero (marketTickSpacing (marketFeeWord evm m.id)) ≠ UInt256.ofNat 0
-        rw [hinit]; decide) (by jump_dest) rd1
+        rw [hinit]; decide) rd1
     simp only [midnightBlocks.midnight_block_20728_taken_stack,
       midnightBlocks.midnight_block_20728_taken_memory, hlen, hhash] at rd2
     exact Or.inr ⟨hinit, _, _, _, rd2⟩

@@ -22,7 +22,7 @@ theorem tickSqrtFactor4X {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   by_cases hz : UInt256.land absTick (UInt256.ofNat 4) = ⟨0⟩
   · have out := uniswapV3Pool_block_11812_taken (immWords := wordsOf (immStore v))
       hov (by rw [hz]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     exact ⟨_, _, by simpa only [tickSqrtStep, if_pos hz] using out⟩
   · have rdCalc := uniswapV3Pool_block_11812_fallthrough (immWords := wordsOf (immStore v))
       hov (isZero_eq_zero_of_ne hz) rd
@@ -40,7 +40,7 @@ theorem tickSqrtFactor8X {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   by_cases hz : UInt256.land absTick (UInt256.ofNat 8) = ⟨0⟩
   · have out := uniswapV3Pool_block_11843_taken (immWords := wordsOf (immStore v))
       hov (by rw [hz]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     exact ⟨_, _, by simpa only [tickSqrtStep, if_pos hz] using out⟩
   · have rdCalc := uniswapV3Pool_block_11843_fallthrough (immWords := wordsOf (immStore v))
       hov (isZero_eq_zero_of_ne hz) rd
@@ -58,7 +58,7 @@ theorem tickSqrtFactor16X {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   by_cases hz : UInt256.land absTick (UInt256.ofNat 16) = ⟨0⟩
   · have out := uniswapV3Pool_block_11874_taken (immWords := wordsOf (immStore v))
       hov (by rw [hz]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     exact ⟨_, _, by simpa only [tickSqrtStep, if_pos hz] using out⟩
   · have rdCalc := uniswapV3Pool_block_11874_fallthrough (immWords := wordsOf (immStore v))
       hov (isZero_eq_zero_of_ne hz) rd
@@ -76,7 +76,7 @@ theorem tickSqrtFactor32X {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   by_cases hz : UInt256.land absTick (UInt256.ofNat 32) = ⟨0⟩
   · have out := uniswapV3Pool_block_11905_taken (immWords := wordsOf (immStore v))
       hov (by rw [hz]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     exact ⟨_, _, by simpa only [tickSqrtStep, if_pos hz] using out⟩
   · have rdCalc := uniswapV3Pool_block_11905_fallthrough (immWords := wordsOf (immStore v))
       hov (isZero_eq_zero_of_ne hz) rd
@@ -94,7 +94,7 @@ theorem tickSqrtFactor64X {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   by_cases hz : UInt256.land absTick (UInt256.ofNat 64) = ⟨0⟩
   · have out := uniswapV3Pool_block_11936_taken (immWords := wordsOf (immStore v))
       hov (by rw [hz]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     exact ⟨_, _, by simpa only [tickSqrtStep, if_pos hz] using out⟩
   · have rdCalc := uniswapV3Pool_block_11936_fallthrough (immWords := wordsOf (immStore v))
       hov (isZero_eq_zero_of_ne hz) rd
@@ -112,7 +112,7 @@ theorem tickSqrtFactor128X {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   by_cases hz : UInt256.land absTick (UInt256.ofNat 128) = ⟨0⟩
   · have out := uniswapV3Pool_block_11967_taken (immWords := wordsOf (immStore v))
       hov (by rw [hz]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     exact ⟨_, _, by simpa only [tickSqrtStep, if_pos hz] using out⟩
   · have rdCalc := uniswapV3Pool_block_11967_fallthrough (immWords := wordsOf (immStore v))
       hov (isZero_eq_zero_of_ne hz) rd
@@ -130,7 +130,7 @@ theorem tickSqrtFactor256X {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   by_cases hz : UInt256.land absTick (UInt256.ofNat 256) = ⟨0⟩
   · have out := uniswapV3Pool_block_11998_taken (immWords := wordsOf (immStore v))
       hov (by rw [hz]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     exact ⟨_, _, by simpa only [tickSqrtStep, if_pos hz] using out⟩
   · have rdCalc := uniswapV3Pool_block_11998_fallthrough (immWords := wordsOf (immStore v))
       hov (isZero_eq_zero_of_ne hz) rd
@@ -148,7 +148,7 @@ theorem tickSqrtFactor512X {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   by_cases hz : UInt256.land absTick (UInt256.ofNat 512) = ⟨0⟩
   · have out := uniswapV3Pool_block_12030_taken (immWords := wordsOf (immStore v))
       hov (by rw [hz]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     exact ⟨_, _, by simpa only [tickSqrtStep, if_pos hz] using out⟩
   · have rdCalc := uniswapV3Pool_block_12030_fallthrough (immWords := wordsOf (immStore v))
       hov (isZero_eq_zero_of_ne hz) rd
@@ -166,7 +166,7 @@ theorem tickSqrtFactor1024X {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   by_cases hz : UInt256.land absTick (UInt256.ofNat 1024) = ⟨0⟩
   · have out := uniswapV3Pool_block_12062_taken (immWords := wordsOf (immStore v))
       hov (by rw [hz]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     exact ⟨_, _, by simpa only [tickSqrtStep, if_pos hz] using out⟩
   · have rdCalc := uniswapV3Pool_block_12062_fallthrough (immWords := wordsOf (immStore v))
       hov (isZero_eq_zero_of_ne hz) rd
@@ -184,7 +184,7 @@ theorem tickSqrtFactor2048X {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   by_cases hz : UInt256.land absTick (UInt256.ofNat 2048) = ⟨0⟩
   · have out := uniswapV3Pool_block_12094_taken (immWords := wordsOf (immStore v))
       hov (by rw [hz]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     exact ⟨_, _, by simpa only [tickSqrtStep, if_pos hz] using out⟩
   · have rdCalc := uniswapV3Pool_block_12094_fallthrough (immWords := wordsOf (immStore v))
       hov (isZero_eq_zero_of_ne hz) rd
@@ -202,7 +202,7 @@ theorem tickSqrtFactor4096X {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   by_cases hz : UInt256.land absTick (UInt256.ofNat 4096) = ⟨0⟩
   · have out := uniswapV3Pool_block_12126_taken (immWords := wordsOf (immStore v))
       hov (by rw [hz]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     exact ⟨_, _, by simpa only [tickSqrtStep, if_pos hz] using out⟩
   · have rdCalc := uniswapV3Pool_block_12126_fallthrough (immWords := wordsOf (immStore v))
       hov (isZero_eq_zero_of_ne hz) rd
@@ -220,7 +220,7 @@ theorem tickSqrtFactor8192X {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   by_cases hz : UInt256.land absTick (UInt256.ofNat 8192) = ⟨0⟩
   · have out := uniswapV3Pool_block_12158_taken (immWords := wordsOf (immStore v))
       hov (by rw [hz]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     exact ⟨_, _, by simpa only [tickSqrtStep, if_pos hz] using out⟩
   · have rdCalc := uniswapV3Pool_block_12158_fallthrough (immWords := wordsOf (immStore v))
       hov (isZero_eq_zero_of_ne hz) rd
@@ -238,7 +238,7 @@ theorem tickSqrtFactor16384X {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   by_cases hz : UInt256.land absTick (UInt256.ofNat 16384) = ⟨0⟩
   · have out := uniswapV3Pool_block_12190_taken (immWords := wordsOf (immStore v))
       hov (by rw [hz]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     exact ⟨_, _, by simpa only [tickSqrtStep, if_pos hz] using out⟩
   · have rdCalc := uniswapV3Pool_block_12190_fallthrough (immWords := wordsOf (immStore v))
       hov (isZero_eq_zero_of_ne hz) rd
@@ -256,7 +256,7 @@ theorem tickSqrtFactor32768X {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   by_cases hz : UInt256.land absTick (UInt256.ofNat 32768) = ⟨0⟩
   · have out := uniswapV3Pool_block_12222_taken (immWords := wordsOf (immStore v))
       hov (by rw [hz]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     exact ⟨_, _, by simpa only [tickSqrtStep, if_pos hz] using out⟩
   · have rdCalc := uniswapV3Pool_block_12222_fallthrough (immWords := wordsOf (immStore v))
       hov (isZero_eq_zero_of_ne hz) rd
@@ -274,7 +274,7 @@ theorem tickSqrtFactor65536X {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   by_cases hz : UInt256.land absTick (UInt256.ofNat 65536) = ⟨0⟩
   · have out := uniswapV3Pool_block_12254_taken (immWords := wordsOf (immStore v))
       hov (by rw [hz]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     exact ⟨_, _, by simpa only [tickSqrtStep, if_pos hz] using out⟩
   · have rdCalc := uniswapV3Pool_block_12254_fallthrough (immWords := wordsOf (immStore v))
       hov (isZero_eq_zero_of_ne hz) rd
@@ -292,7 +292,7 @@ theorem tickSqrtFactor131072X {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   by_cases hz : UInt256.land absTick (UInt256.ofNat 131072) = ⟨0⟩
   · have out := uniswapV3Pool_block_12287_taken (immWords := wordsOf (immStore v))
       hov (by rw [hz]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     exact ⟨_, _, by simpa only [tickSqrtStep, if_pos hz] using out⟩
   · have rdCalc := uniswapV3Pool_block_12287_fallthrough (immWords := wordsOf (immStore v))
       hov (isZero_eq_zero_of_ne hz) rd
@@ -310,7 +310,7 @@ theorem tickSqrtFactor262144X {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   by_cases hz : UInt256.land absTick (UInt256.ofNat 262144) = ⟨0⟩
   · have out := uniswapV3Pool_block_12319_taken (immWords := wordsOf (immStore v))
       hov (by rw [hz]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     exact ⟨_, _, by simpa only [tickSqrtStep, if_pos hz] using out⟩
   · have rdCalc := uniswapV3Pool_block_12319_fallthrough (immWords := wordsOf (immStore v))
       hov (isZero_eq_zero_of_ne hz) rd
@@ -328,7 +328,7 @@ theorem tickSqrtFactor524288X {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   by_cases hz : UInt256.land absTick (UInt256.ofNat 524288) = ⟨0⟩
   · have out := uniswapV3Pool_block_12350_taken (immWords := wordsOf (immStore v))
       hov (by rw [hz]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     exact ⟨_, _, by simpa only [tickSqrtStep, if_pos hz] using out⟩
   · have rdCalc := uniswapV3Pool_block_12350_fallthrough (immWords := wordsOf (immStore v))
       hov (isZero_eq_zero_of_ne hz) rd

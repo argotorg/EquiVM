@@ -47,7 +47,7 @@ theorem midnightTakePricePrepare {credit : Nat} {I : ExecutionEnv} {g : Sat256} 
     simpa only [u256_add_zero] using ho1.words.load_offset ⟨0, by change 0 < 15; decide⟩ rfl
   have htime : memLoad (marketPtr + UInt256.ofNat 128) (writeWord mem 800 ⟨0⟩) =
       offer.market.maturity := ho1.market.words.load_offset ⟨4, by change 4 < 8; decide⟩ rfl
-  have rd1 := midnightBlocks.midnight_block_11514 hstack (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_11514 hstack rd
   simp only [midnightBlocks.midnight_block_11514_memory] at rd1
   have ha1 := memoryFundingAt (credit := credit) rd1 (by memory_fund ha)
   change MemoryFunding credit (writeWord mem 800 ⟨0⟩) _ _ at ha1

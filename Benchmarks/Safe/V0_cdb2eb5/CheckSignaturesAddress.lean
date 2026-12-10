@@ -33,15 +33,15 @@ theorem safeChecksignaturesAddressBytes32BytesBodyCore
     have hr := safeRuntime_block_1634 (by simp [safeRuntime_block_1626_fallthrough_stack]) h₁
     exact reEquivSelectorRevert hcode hdispatch hr fun _ ↦ bodyReverts_nonPayable hvalue
   have h₁ := safeRuntime_block_1626_taken (by simp) (by rw [hvalue]; decide)
-    (by jump_dest) hentry
-  have hdecode := safeRuntime_block_1637 (by simp) (by jump_dest) h₁
+    hentry
+  have hdecode := safeRuntime_block_1637 (by simp) h₁
   let evm := initState σ σ₀ (.ofUInt256 g) A I
   cases hdec : decodeCalldata (signatureAddressNames false) (signatureAddressTypes false)
       I.calldata with
   | none =>
     have hr : RDrev fork safeBytecode (.ofUInt256 g) evm := by
       obtain hr | ⟨len, aw', k', C', hh, hs, hc, hoff, hw, hn, hin, hr⟩ :=
-        safeDecodeSignatureAddressEvidence false hdecode hlong hsize (by simp) (by jump_dest)
+        safeDecodeSignatureAddressEvidence false hdecode hlong hsize (by simp) (by exact safeJumpdest rfl rfl)
       · exact hr
       have hd := decodeSignatureAddressValid false hh hs hc hoff hw (by omega) hin
       rw [hdec] at hd
@@ -67,8 +67,8 @@ theorem safeChecksignaturesAddressBytes32BytesBodyCore
         Bool.false_eq_true, if_false] using hdec
     by_cases hvalid : len ≤ 2 ^ 64 - 192
     · obtain ⟨aw', k', C', h₂⟩ := safeDecodeSignatureAddressValid false hdecode hh hs hc hoff hw
-        hvalid hin (by simp) (by jump_dest)
-      have h₃ := safeRuntime_block_1652 (by simp [signatureDecodedStack]) (by jump_dest) h₂
+        hvalid hin (by simp) (by exact safeJumpdest rfl rfl)
+      have h₃ := safeRuntime_block_1652 (by simp [signatureDecodedStack]) h₂
       have hsmall : p.signatures.size ≤ 2 ^ 64 - 192 := by
         change payload.size ≤ _
         rw [hlen]; exact hvalid
@@ -78,7 +78,7 @@ theorem safeChecksignaturesAddressBytes32BytesBodyCore
           (memoryBytesDecoded_free payload) (memoryBytesDecoded_zero payload) (by decide)
           (memoryBytesInitialEnd_contains payload.size)
           (lt_trans (memoryBytesInitialEnd_bound hsmall) (by decide)) (by omega)
-          (by simp) (by jump_dest)
+          (by simp) (by exact safeJumpdest rfl rfl)
       · have hsource := ExecFuncBody.execBlockRevert
           (safeCheckSignaturesAddressSource (p := p) (evm := evm) hvalue hsmall hbody)
         exact RDrev.reEquivElim hcode hr fun _ _ hΞ ↦
@@ -91,7 +91,7 @@ theorem safeChecksignaturesAddressBytes32BytesBodyCore
           reEquivSelectorExecution hdispatch hdec' hsource
             (.success hΞ rfl hacc.symm (.abi (.fallthrough rfl rfl encodeReturnValues_nil)))
     · have hr := safeDecodeSignatureAddressTooLarge false hdecode hlong hsize hw
-        (by change len < 2 ^ 256; omega) hvalid (by simp) (by jump_dest)
+        (by change len < 2 ^ 256; omega) hvalid (by simp) (by exact safeJumpdest rfl rfl)
       exact RDrev.reEquivElim hcode hr fun _ _ hΞ ↦
         reEquivSelectorExecution hdispatch hdec'
           (signatureCallerInvalid (payload := payload)

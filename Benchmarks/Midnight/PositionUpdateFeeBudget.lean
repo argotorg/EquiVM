@@ -40,7 +40,7 @@ theorem midnightPositionUpdateFee_budget {I : ExecutionEnv} {g : Sat256} {s0 : S
   change RD fork midnightBytecode I g s0 ⟨23855⟩
     (pendingDecrease :: user :: solcAddrMask :: ⟨96⟩ :: updatePositionTopic :: id :: creditDecrease ::
       credit :: ret :: fee :: pending :: R) mem aw rdata σ k C at rd
-  have rd1 := midnightBlocks.midnight_block_23855 (by simp only [List.length_cons]; omega) (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_23855 (by simp only [List.length_cons]; omega) rd
   simp only [midnightBlocks.midnight_block_23855_stack, uint128Mask_computed,
     uint128Mask_clean hfee] at rd1
   obtain ⟨k2, C2, hc2, rd2⟩ := midnightToUint128_mono (by simp only [List.length_cons]; omega) hfee (by jump_dest) rd1

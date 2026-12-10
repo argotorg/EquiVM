@@ -78,7 +78,7 @@ theorem beforeLiquidityHookTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State
     dsimp only [memExpansionCost]
     omega
   · have rd := poolManager_block_5474_taken (by simp only [List.length_cons]; omega)
-      (fun hh => hself (hcond.mp hh)) (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      (fun hh => hself (hcond.mp hh)) h
     simp only [poolManager_block_5474_taken_stack, hload, hclean] at rd
     have hpaid' : Cₘ (M aw (keyPtr+UInt256.ofNat 128) ⟨32⟩) ≤
         C+(46+memExpansionCost aw (keyPtr+UInt256.ofNat 128) ⟨32⟩) := by

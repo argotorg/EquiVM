@@ -44,7 +44,7 @@ theorem midnightPositionUpdateView {I : ExecutionEnv} {g : Sat256} {s0 : State}
       (twoWordHashMem user (solcMappingSlot ⟨0⟩ id) (twoWordHashMem id ⟨0⟩ mem)) = positionSlot id user :=
     twoWordHashMem_mapSlot_of_ge64 user (solcMappingSlot ⟨0⟩ id) (by
       rw [twoWordHashMem_size_of_ge_64 _ _ hs]; exact hs)
-  have rd1 := midnightBlocks.midnight_block_23599 (by omega) (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_23599 (by omega) rd
   simp only [midnightBlocks.midnight_block_23599_stack, midnightBlocks.midnight_block_23599_memory,
     addressMask_computed, solcAddrMask_clean hcanon,
     show (⟨0⟩ : UInt256).toNat = 0 from rfl, show (UInt256.ofNat 32).toNat = 32 from rfl,

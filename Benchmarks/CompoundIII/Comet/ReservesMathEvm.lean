@@ -24,7 +24,7 @@ theorem cometReservesPresentValues {v : CometWithExtendedAssetListImmutables}
         ⟨10042⟩ :: ⟨10054⟩ :: totalReadWord v w0 w1 time true :: R) mem aw rdata σ k' C' := by
   have r1 := cometWithExtendedAssetList_block_9965
     (immWords := wordsOf (immStore v)) (by change R.length + 1 + 16 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   have hsI := currentIndex_lt hv false
   have hbI := currentIndex_lt hv true
   have hsP := totalsPrincipalWord_lt w1 false
@@ -42,18 +42,18 @@ theorem cometReservesPresentValues {v : CometWithExtendedAssetListImmutables}
   obtain ⟨k2, C2, r2⟩ := cometCheckedMul (v := v)
     (by change R.length + 12 + 5 ≤ 1024; omega)
     (lt_trans (presentValue_mul_lt hsI hsP) (by decide))
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r1
+    (by exact cometJumpdest v rfl rfl) r1
   have r3 := cometWithExtendedAssetList_block_10022
     (immWords := wordsOf (immStore v)) (by change R.length + 3 + 10 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r2
+    r2
   simp only [cometWithExtendedAssetList_block_10022_stack, hbE, hclean _ hbI] at r3
   obtain ⟨k4, C4, r4⟩ := cometCheckedMul (v := v)
     (by change R.length + 7 + 5 ≤ 1024; omega)
     (lt_trans (presentValue_mul_lt hbI hbP) (by decide))
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r3
+    (by exact cometJumpdest v rfl rfl) r3
   have r5 := cometWithExtendedAssetList_block_10035
     (immWords := wordsOf (immStore v)) (by omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r4
+    r4
   exact ⟨_, _, r5⟩
 
 theorem cometReservesSigned {v : CometWithExtendedAssetListImmutables}
@@ -72,35 +72,35 @@ theorem cometReservesSigned {v : CometWithExtendedAssetListImmutables}
   by_cases hbal : balance.toNat < 2^255
   · obtain ⟨k1, C1, r1⟩ := cometSigned256 (v := v)
       (by change R.length + 7 + 5 ≤ 1024; omega) hbal
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) h
+      (by exact cometJumpdest v rfl rfl) h
     have r2 := cometWithExtendedAssetList_block_10042
       (immWords := wordsOf (immStore v)) (by change R.length + 5 + 4 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     have hs : (totalReadWord v w0 w1 time false).toNat < 2^255 :=
       lt_trans (totalReadWord_lt hv false) (by decide)
     have hb : (totalReadWord v w0 w1 time true).toNat < 2^255 :=
       lt_trans (totalReadWord_lt hv true) (by decide)
     obtain ⟨k3, C3, r3⟩ := cometSigned256 (v := v)
       (by change R.length + 6 + 5 ≤ 1024; omega) hs
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r2
+      (by exact cometJumpdest v rfl rfl) r2
     have r4 := cometWithExtendedAssetList_block_10048
       (immWords := wordsOf (immStore v)) (by change R.length + 5 + 3 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r3
+      r3
     obtain ⟨k5, C5, r5⟩ := cometSignedSubNonneg (v := v)
       (by change R.length + 4 + 7 ≤ 1024; omega) hbal hs
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r4
+      (by exact cometJumpdest v rfl rfl) r4
     have r6 := cometWithExtendedAssetList_block_10042
       (immWords := wordsOf (immStore v)) (by change R.length + 2 + 4 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r5
+      r5
     obtain ⟨k7, C7, r7⟩ := cometSigned256 (v := v)
       (by change R.length + 3 + 5 ≤ 1024; omega) hb
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r6
+      (by exact cometJumpdest v rfl rfl) r6
     have r8 := cometWithExtendedAssetList_block_10054
       (immWords := wordsOf (immStore v)) (by change R.length + 2 + 3 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r7
+      r7
     have hr := cometSignedAddNonnegRight (v := v)
       (by change R.length + 1 + 8 ≤ 1024; omega) hb
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r8
+      (by exact cometJumpdest v rfl rfl) r8
     rw [signedWord_sub_low hbal hs] at hr
     change if reservesValue v w0 w1 time balance < (2^255 : Int) then
       ∃ k' C', RD fork _ _ _ _ ⟨2425⟩ (reservesWord v w0 w1 time balance :: ret :: R)

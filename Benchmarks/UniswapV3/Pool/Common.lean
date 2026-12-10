@@ -29,8 +29,8 @@ namespace Benchmarks.UniswapV3.Pool
 
 set_option maxRecDepth 2000000
 
-@[simp] theorem uniswapV3PoolBytecode_size : uniswapV3PoolBytecode.size = 22142 := by
-  native_decide +revert
+@[simp] theorem uniswapV3PoolBytecode_size : uniswapV3PoolBytecode.size = 22142 :=
+  uniswapV3PoolBlocks.immutableTemplate_size
 
 /-- The transition list as its handles. -/
 theorem transitions_eq : contract.transitions = [token0Transition, swapTransition, liquidityTransition, protocolFeesTransition, observationsTransition, increaseObservationCardinalityNextTransition, slot0Transition, mintTransition, feeGrowthGlobal1X128Transition, flashTransition, collectTransition, positionsTransition, tickBitmapTransition, maxLiquidityPerTickTransition, setFeeProtocolTransition, collectProtocolTransition, observeTransition, burnTransition, snapshotCumulativesInsideTransition, factoryTransition, tickSpacingTransition, token1Transition, feeTransition, feeGrowthGlobal0X128Transition, ticksTransition, initializeTransition] := by
@@ -643,14 +643,13 @@ theorem restrictImmutables_of_fit {imms : Store} (h : immutablesFit contract imm
   simp only [restrictImmutables, contract, Syntax.contractSyntax, List.foldl,
     hvo, hvf, hv0, hv1, hvfee, hvs, hvm, immStore]
 
-/-- The patched runtime has the template's jump destinations (patch sites are push payloads). -/
-theorem uniswapV3PoolPatchedValidJumps (v : UniswapV3PoolImmutables) :
-    D_J (deployedRuntime v) 0 = D_J uniswapV3PoolBytecode 0 :=
-  Layout.D_J_runtime (by native_decide) (by native_decide)
-
-/-- The same fact in the form the block summaries state the code in. -/
-theorem uniswapV3PoolPatchedValidJumpsRuntime (v : UniswapV3PoolImmutables) :
-    D_J (immutableLayout.runtime uniswapV3PoolBytecode (wordsOf (immStore v))) 0 = D_J uniswapV3PoolBytecode 0 :=
-  uniswapV3PoolPatchedValidJumps v
+/-- The offset of a section that starts with a `JUMPDEST` is a valid jump destination of the
+deployed runtime. For a literal offset both hypotheses are `rfl`. -/
+theorem uniswapV3PoolJumpdest (v : UniswapV3PoolImmutables) {pc : UInt256} {s : List EVM.Disassembly.Instr}
+    (h : Bytecode.tree.get? pc.toNat = some s) (hjd : EVM.Disassembly.startsJD s = true) :
+    (D_J (deployedRuntime v) 0).contains pc = true := by
+  have hj := Bytecode.jumpdest_code (wordsOf (immStore v)) h hjd pc.val.isLt
+  rw [u256_ofNat_toNat] at hj
+  exact hj
 
 end Benchmarks.UniswapV3.Pool

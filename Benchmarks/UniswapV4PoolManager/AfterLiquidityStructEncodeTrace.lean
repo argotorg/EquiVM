@@ -29,7 +29,7 @@ theorem afterLiquidityKeyEncodeTrace {I : ExecutionEnv} {g : Sat256} {s0 : State
   have rd1 := poolManager_block_14227 hstack h
   simp only [poolManager_block_14227_stack] at rd1
   have rd2 := poolManager_block_14351 (by simp only [List.length_cons]; omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+    (by exact poolManagerJumpdest v rfl rfl) rd1
   change RD fork _ _ _ _ _ _ (poolManager_block_14027_memory
     (mem := writeWord mem (free+UInt256.ofNat 32).toNat selector)
     (x0 := free+UInt256.ofNat 36) (x1 := accountWord sender) (x2 := keyPtr)) _ _ _ _ _ at rd2

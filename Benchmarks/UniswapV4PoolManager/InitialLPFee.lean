@@ -81,16 +81,16 @@ theorem initialLPFeeTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     have he : fee = UInt256.ofNat 8388608 := u256_inj hd
     have rd1 := poolManagerBlocks.poolManager_block_14965_taken (by simp only [List.length_cons]; omega)
       (by rw [hclean, he, u256_eq_refl]; decide)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact ⟨_, _, poolManagerBlocks.poolManager_block_14989 (by omega) hret rd1⟩
   · simp only [initialLPFeeAllowed, hd, false_or, initialLPFeeWord, if_neg hd]
     have he : fee ≠ UInt256.ofNat 8388608 := fun he => hd (congrArg UInt256.toNat he)
     have rd1 := poolManagerBlocks.poolManager_block_14965_fallthrough (by simp only [List.length_cons]; omega)
       (by rw [hclean]; exact u256_eq_of_ne he) h
     have rd2 := poolManagerBlocks.poolManager_block_14981 (by simp only [List.length_cons]; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     have hval := lpFeeValidateTrace v (by change R.length+6 ≤ 1024; exact hstack) hc
-      (by rw [poolManagerPatchedValidJumps v]; jump_dest) rd2
+      (by exact poolManagerJumpdest v rfl rfl) rd2
     by_cases hv : fee.toNat ≤ 1000000
     · simp only [if_pos hv] at hval ⊢
       obtain ⟨k3, C3, rd3⟩ := hval

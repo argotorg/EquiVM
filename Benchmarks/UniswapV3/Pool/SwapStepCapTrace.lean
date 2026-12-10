@@ -34,7 +34,7 @@ theorem swapStepCapGuardX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       List.cons_append, List.nil_append, hg] using RD.pack r2
   · have r1 := uniswapV3Pool_block_12827_taken (immWords := wordsOf (immStore v))
       (by change R.length + 10 + 5 ≤ 1024; omega) (by simp only [hi]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     simpa only [uniswapV3Pool_block_12827_taken_stack, swapStepCap, hi, Bool.not_true,
       Bool.false_and, swapStepCalcWords, List.cons_append, List.nil_append] using RD.pack r1
 
@@ -53,7 +53,7 @@ theorem swapStepCapX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   · simp only [hh] at rg
     have rr := uniswapV3Pool_block_12843_taken (immWords := wordsOf (immStore v))
       (by change R.length + 12 + 2 ≤ 1024; omega) (by decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rg
+      rg
     simpa only [swapStepOutput, hh, Bool.false_eq_true, if_false] using RD.pack rr
   · simp only [hh] at rg
     have r1 := uniswapV3Pool_block_12843_fallthrough (immWords := wordsOf (immStore v))

@@ -57,7 +57,7 @@ theorem midnightMaxLif {I : ExecutionEnv} {g : Sat256} {s0 : State}
       simp only [List.length_cons]; omega) (subGuard_of_le hsub) rd
     simp only [midnightBlocks.midnight_block_24250_fallthrough_stack] at rd1
     have rd2 := midnightBlocks.midnight_block_24277 (by
-      simp only [List.length_cons]; omega) (by jump_dest) rd1
+      simp only [List.length_cons]; omega) rd1
     simp only [midnightBlocks.midnight_block_24277_stack] at rd2
     by_cases hmul : cursor.toNat * (UInt256.sub lifScale lltv).toNat < UInt256.size
     · obtain ⟨k3, C3, rd3⟩ := midnightCheckedMul (by simp only [List.length_cons]; omega)
@@ -83,8 +83,7 @@ theorem midnightMaxLif {I : ExecutionEnv} {g : Sat256} {s0 : State}
           have rd5 := midnightBlocks.midnight_block_24322_taken (by
             simp only [List.length_cons]; omega) (by
             change UInt256.isZero (UInt256.sub lifScale (lifDiscount lltv cursor)) ≠ ⟨0⟩
-            rw [hz]; decide)
-              (by jump_dest) rd4
+            rw [hz]; decide) rd4
           exact midnightBlocks.midnight_block_19401 (by
             simp only [midnightBlocks.midnight_block_24322_taken_stack, List.length_cons]; omega) rd5
       · left
@@ -92,7 +91,7 @@ theorem midnightMaxLif {I : ExecutionEnv} {g : Sat256} {s0 : State}
         have rd4 := midnightBlocks.midnight_block_24295_taken (by
           simp only [List.length_cons]; omega) (by
             change UInt256.gt (UInt256.sub lifScale (lifDiscount lltv cursor)) lifScale ≠ ⟨0⟩
-            rw [subGuard_of_lt (Nat.lt_of_not_ge hsub2)]; decide) (by jump_dest) rd3
+            rw [subGuard_of_lt (Nat.lt_of_not_ge hsub2)]; decide) rd3
         exact midnightBlocks.midnight_block_7302 (by
           simp only [midnightBlocks.midnight_block_24295_taken_stack, List.length_cons]; omega) rd4
     · exact Or.inl ⟨fun hs ↦ hmul hs.2.1, midnightCheckedMulRevert
@@ -102,7 +101,7 @@ theorem midnightMaxLif {I : ExecutionEnv} {g : Sat256} {s0 : State}
     have rd1 := midnightBlocks.midnight_block_24250_taken (by
       simp only [List.length_cons]; omega) (by
         change UInt256.gt (UInt256.sub lifScale lltv) lifScale ≠ ⟨0⟩
-        rw [subGuard_of_lt (Nat.lt_of_not_ge hsub)]; decide) (by jump_dest) rd
+        rw [subGuard_of_lt (Nat.lt_of_not_ge hsub)]; decide) rd
     exact midnightBlocks.midnight_block_7302 (by
       simp only [midnightBlocks.midnight_block_24250_taken_stack, List.length_cons]; omega) rd1
 

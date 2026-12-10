@@ -4561,7 +4561,7 @@ theorem flapperTendX_begBidOk {σ σ₀ A I}
   obtain ⟨_, _, rd2298⟩ := RD.flapperCheckedMulReturns
     (R := [tendBidWord I, tendLotWord I, id, ⟨360⟩, sel])
     (hRlen := by simp)
-    (hret := by native_decide)
+    (hret := by jump_dest)
     (hfit := by simpa [id] using hfit)
     rd4894
   exact ⟨_, _, by
@@ -4623,7 +4623,7 @@ theorem flapperTendX_bidOneOk {σ σ₀ A I}
     (R := [tendBegBidWord (initState σ σ₀ g A I) I,
       tendBidWord I, tendLotWord I, tendIdWord I, ⟨360⟩, sel])
     (hRlen := by simp)
-    (hret := by native_decide)
+    (hret := by jump_dest)
     (hfit := by simpa [tendOneWord] using hfit)
     rd4894
   exact ⟨_, _, by

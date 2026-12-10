@@ -48,7 +48,7 @@ theorem hookCallPrefixTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
     refine ⟨evm', false, out, 0, 0, hc', henv, hworld, ho, ?_⟩
     simp only [Bool.false_eq_true, if_false]
     have rd3 := poolManagerBlocks.poolManager_block_16184_taken (by simp only [List.length_cons]; omega)
-      (by decide) (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd2
+      (by decide) rd2
     exact hookFailureTrace v (by omega) rd3
   | true =>
     have rd3 := poolManagerBlocks.poolManager_block_16184_fallthrough

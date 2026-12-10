@@ -57,14 +57,14 @@ theorem afterDonateHookTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
       (by simp only [List.length_cons]; omega) (hcomm.trans hz) h
     have rd2 := poolManagerBlocks.poolManager_block_10399
       (by simp only [List.length_cons]; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     refine .inr ⟨evm, false, .empty, fun he => (hn he).elim, ?_⟩
     simp only [hookInvocationResult, if_neg hn, functionResultTrace]
     exact ⟨True.intro, donateWordReturnTrace v (by simp only [List.length_cons]; omega) rd2⟩
   have hen : hookEnabled I.source hook ⟨16⟩ := ⟨hself, hz⟩
   have rd1 := poolManagerBlocks.poolManager_block_10391_taken
     (by simp only [List.length_cons]; omega) (fun he => hz (hcomm.symm.trans he))
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   rcases donateHookActiveTrace (hookPtr := ⟨0⟩) (R := junk :: R) v true
       (by simp only [List.length_cons]; omega) hI hσ0 hk hc hb hlo hf hsrc hgas
       (by omega) hfree rd1 with hog | ⟨post, z, out, hcall, henv, hworld, ho, hr⟩
@@ -75,10 +75,10 @@ theorem afterDonateHookTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
   · rw [if_pos hv] at hr
     obtain ⟨hm, aw2, k2, C2, hpaid2, rd2⟩ := hr
     have rd3 := poolManagerBlocks.poolManager_block_10470 (by omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd2
+      rd2
     have rd4 := poolManagerBlocks.poolManager_block_10399
       (by simp only [List.length_cons]; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd3
+      rd3
     exact ⟨rfl, donateWordReturnTrace v (by simp only [List.length_cons]; omega) rd4⟩
   · rwa [if_neg hv] at hr
 

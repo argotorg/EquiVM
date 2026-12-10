@@ -45,7 +45,7 @@ theorem midnightMarketCalldataLastFields {I : ExecutionEnv} {g : Sat256} {s0 : S
       padd 128 (by decide), padd 160 (by decide)]
     rfl
   have rd1 := midnightBlocks.midnight_block_18734 (by
-    simp only [List.length_cons]; omega) (by jump_dest) rd
+    simp only [List.length_cons]; omega) rd
   simp only [midnightBlocks.midnight_block_18734_stack, hm3] at rd1
   by_cases he : (calldataWord I.calldata (head.toNat + 192)).toNat < EVM.addressModulus
   · obtain ⟨k2, C2, rd2⟩ := midnightCalldataAddress_ok
@@ -53,7 +53,7 @@ theorem midnightMarketCalldataLastFields {I : ExecutionEnv} {g : Sat256} {s0 : S
       (by rw [hadd 192 (by decide)]; exact he) (by jump_dest) rd1
     rw [hadd 192 (by decide)] at rd2
     have rd3 := midnightBlocks.midnight_block_18782 (by
-      simp only [List.length_cons]; omega) (by jump_dest) rd2
+      simp only [List.length_cons]; omega) rd2
     simp only [midnightBlocks.midnight_block_18782_stack] at rd3
     by_cases hl : (calldataWord I.calldata (head.toNat + 224)).toNat < EVM.addressModulus
     · right

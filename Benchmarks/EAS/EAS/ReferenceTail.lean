@@ -71,7 +71,7 @@ theorem easRequestReference {ee : ExecutionEnv} {g : Sat256} {s0 : State}
   · rw [if_neg hv]
     obtain ⟨a1,k1,C1,r1⟩ := easBlocks.eas_block_6189_taken_packed (immWords := wordsOf (immStore v))
       (by simp only [List.length_cons]; omega) (by rw [hb]; exact hv)
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     exact easBlocks.eas_block_402 (immWords := wordsOf (immStore v))
       (by simp only [easBlocks.eas_block_6189_taken_stack,List.length_cons]; omega) r1
 

@@ -156,7 +156,7 @@ theorem weth9AllowanceReachGetter {σ σ₀ A I} {g : Sat256}
     (by native_decide) (by native_decide) (by native_decide) (by native_decide)
     (by native_decide) (by native_decide) (by native_decide) (by native_decide)
     (by native_decide) (by native_decide) (by native_decide) (by native_decide)
-    (by native_decide) (by native_decide) (by native_decide)
+    (by native_decide) (by native_decide) (by jump_dest)
     (by simp only [List.length_singleton]; omega)
 
 theorem weth9AllowanceX_ok {σ σ₀ A I} {g : Sat256}

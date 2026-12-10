@@ -48,7 +48,7 @@ theorem midnightPositionUpdateView_budget {I : ExecutionEnv} {g : Sat256} {s0 : 
       (twoWordHashMem user (solcMappingSlot ⟨0⟩ id) (twoWordHashMem id ⟨0⟩ mem)) = positionSlot id user :=
     twoWordHashMem_mapSlot_of_ge64 user (solcMappingSlot ⟨0⟩ id) (by
       rw [twoWordHashMem_size_of_ge_64 _ _ hs]; exact hs)
-  have rd1 := midnightBlocks.midnight_block_23599 (by omega) (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_23599 (by omega) rd
   have hb1 := transferBudgetAt (root := budgetRoot) (credit := gasCredit) rd1 (by
     simp only [midnightBlocks.midnight_block_23599_memory]
     transfer_budget hb)

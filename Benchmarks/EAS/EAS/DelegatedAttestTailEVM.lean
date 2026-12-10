@@ -23,21 +23,21 @@ theorem easDelegatedAttestTailAllocate {ee : ExecutionEnv} {g : Sat256} {s0 : St
     else RDrev fork (deployedRuntime v) g s0 := by
   obtain ⟨a1,k1,C1,r1⟩ := easBlocks.eas_block_2122_packed (immWords := wordsOf (immStore v))
     (by simp only [delegatedAttestSavedStack,List.tail_cons,List.length_cons]; omega)
-    (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   simp only [easBlocks.eas_block_2122_stack,delegatedAttestSavedStack,List.tail_cons] at r1
   by_cases hg : heap.toNat+256 ≤ 2^64-1
   · rw [if_pos hg]
     obtain ⟨a2,k2,C2,r2⟩ := easOneRequestAllocate v (by simp only [List.length_cons]; omega)
-      hlo hg hf (by rw [easPatchedValidJumps v]; jump_dest) r1
+      hlo hg hf (by exact easJumpdest v rfl rfl) r1
     obtain ⟨a3,k3,C3,r3⟩ := easBlocks.eas_block_2133_packed (immWords := wordsOf (immStore v))
-      (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r2
+      (by simp only [List.length_cons]; omega) r2
     simp only [easBlocks.eas_block_2133_stack] at r3
     have href := easRequestReference v (by simp only [List.length_cons]; omega)
-      (by rw [easPatchedValidJumps v]; jump_dest) r3
+      (by exact easJumpdest v rfl rfl) r3
     rw [if_pos hr] at href
     obtain ⟨a4,k4,C4,r4⟩ := href
     exact easBlocks.eas_block_552_packed (immWords := wordsOf (immStore v))
-      (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r4
+      (by simp only [List.length_cons]; omega) r4
   · rw [if_neg hg]
     exact easOneRequestAllocate_revert v (by simp only [List.length_cons]; omega) hlo hh hg hf r1
 
@@ -53,27 +53,27 @@ theorem easDelegatedAttestTailSet {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       (schema::array::calldataWord ee.calldata head.toNat::ee.weiValue::R)
       (Reasoning.Theory.writeWord mem (array.toNat+32) ptr) aw' rdata σ k' C' := by
   obtain ⟨a1,k1,C1,r1⟩ := easBlocks.eas_block_2141_packed (immWords := wordsOf (immStore v))
-    (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+    (by simp only [List.length_cons]; omega) rd
   simp only [easBlocks.eas_block_2141_stack] at r1
   obtain ⟨a2,k2,C2,r2⟩ := easMemoryArrayFirst v (by simp only [List.length_cons]; omega) hn
-    (by rw [easPatchedValidJumps v]; jump_dest) r1
+    (by exact easJumpdest v rfl rfl) r1
   obtain ⟨a3,k3,C3,r3⟩ := easBlocks.eas_block_2150_packed (immWords := wordsOf (immStore v))
-    (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r2
+    (by simp only [List.length_cons]; omega) r2
   simp only [easBlocks.eas_block_2150_stack,easBlocks.eas_block_2150_memory,ulit_toNat' _ hfit,← writeWord_as_write] at r3
   have hn' : memLoad array (Reasoning.Theory.writeWord mem (array.toNat+32) ptr) ≠ ⟨0⟩ := by
     rw [memLoad_write_below _ _ _ _ (le_refl _) hc]; exact hn
   obtain ⟨a4,k4,C4,r4⟩ := easMemoryArrayFirst v (by simp only [List.length_cons]; omega) hn'
-    (by rw [easPatchedValidJumps v]; jump_dest) r3
+    (by exact easJumpdest v rfl rfl) r3
   obtain ⟨a5,k5,C5,r5⟩ := easBlocks.eas_block_2160_packed (immWords := wordsOf (immStore v))
-    (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r4
+    (by simp only [List.length_cons]; omega) r4
   simp only [easBlocks.eas_block_2160_stack] at r5
   obtain ⟨a6,k6,C6,r6⟩ := easBlocks.eas_block_6240_fallthrough_packed (immWords := wordsOf (immStore v))
     (by simp only [List.length_cons]; omega) (by
       change UInt256.sub (calldataWord ee.calldata head.toNat) (UInt256.land (calldataWord ee.calldata head.toNat) solcAddrMask) = ⟨0⟩
       rw [solcAddrMask_clean ha,u256_sub_self]) r5
   obtain ⟨a7,k7,C7,r7⟩ := easBlocks.eas_block_6271_packed (immWords := wordsOf (immStore v))
-    (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r6
+    (by simp only [List.length_cons]; omega) (by exact easJumpdest v rfl rfl) r6
   exact easBlocks.eas_block_2166_packed (immWords := wordsOf (immStore v))
-    (by omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r7
+    (by omega) r7
 
 end Benchmarks.EAS.EAS

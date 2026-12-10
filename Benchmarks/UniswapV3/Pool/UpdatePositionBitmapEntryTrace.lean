@@ -47,7 +47,7 @@ theorem updatePositionBitmapGuardX {σ : AccountMap} {ee : ExecutionEnv} {g : Sa
     cases hf : updatePositionFlipped v a evm false
     · have r1 := uniswapV3Pool_block_19386_taken (immWords := wordsOf (immStore v))
         (by evm_ov) (by rw [hf]; decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       refine ⟨k + 7, C + 25, ?_⟩
       simpa only [uniswapV3Pool_block_19386_taken_stack, updatePositionBitmapWords,
         updatePositionBitmapReturnPC, hf, Bool.false_eq_true, if_false,
@@ -63,7 +63,7 @@ theorem updatePositionBitmapGuardX {σ : AccountMap} {ee : ExecutionEnv} {g : Sa
     cases hf : updatePositionFlipped v a evm true
     · have r1 := uniswapV3Pool_block_19438_taken (immWords := wordsOf (immStore v))
         (by evm_ov) (by rw [hf]; decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       refine ⟨k + 5, C + 20, ?_⟩
       simpa only [updatePositionBitmapWords, updatePositionBitmapReturnPC, hf,
         Bool.false_eq_true, if_false, if_true, List.cons_append, List.nil_append] using r1
@@ -89,13 +89,13 @@ theorem updatePositionBitmapCallEntryX {σ : AccountMap} {ee : ExecutionEnv} {g 
     simp only [updatePositionBitmapCallPC, updatePositionBitmapWords, Bool.false_eq_true,
       if_false, if_true, List.cons_append, List.nil_append] at rd
   · have r1 := uniswapV3Pool_block_19395 (immWords := wordsOf (immStore v))
-      (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by evm_ov) rd
     refine ⟨k + 6, C + 23, ?_⟩
     simpa only [uniswapV3Pool_block_19395_stack, wordsOf_immStore_tickSpacing,
       wordOfInt_ofNat_toNat, updatePositionBitmapReturnPC, updatePositionBitmapWords,
       Bool.false_eq_true, if_false, List.cons_append, List.nil_append] using r1
   · have r1 := uniswapV3Pool_block_19445 (immWords := wordsOf (immStore v))
-      (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by evm_ov) rd
     refine ⟨k + 6, C + 23, ?_⟩
     simpa only [uniswapV3Pool_block_19445_stack, wordsOf_immStore_tickSpacing,
       wordOfInt_ofNat_toNat, updatePositionBitmapReturnPC, updatePositionBitmapWords,

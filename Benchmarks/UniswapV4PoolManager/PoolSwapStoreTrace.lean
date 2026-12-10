@@ -30,11 +30,11 @@ theorem poolSwapGrowthStoreTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State
     rw [poolSwapGrowthPost, storageStore_accountMap, hI]
     exact rd2
   · have rd1 := poolManagerBlocks.poolManager_block_21698_taken hstack (by decide)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     simp only [poolManagerBlocks.poolManager_block_21698_taken_stack] at rd1
     obtain ⟨k2, C2, rd2⟩ := poolManagerBlocks.poolManager_block_21798
       (by change R.length+1+4 ≤ 1024; omega) hperm
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     simp only [poolManagerBlocks.poolManager_block_21798_stack, hm] at rd2
     refine ⟨k2, C2, ?_⟩
     rw [poolSwapGrowthPost, storageStore_accountMap, hI]

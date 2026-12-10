@@ -33,10 +33,10 @@ theorem easRecordEvent {ee : ExecutionEnv} {g : Sat256} {s0 : State}
   | single s1 s2 s3 s4 s5 s6 s7 s8 =>
     exact easBlocks.eas_block_9179_packed (immWords := wordsOf (immStore v))
       (by simp only [List.length_cons]; omega) hp
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
   | many s1 s2 s3 s4 s5 s6 =>
     exact easBlocks.eas_block_11459_packed (immWords := wordsOf (immStore v))
       (by omega) hp
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
 
 end Benchmarks.EAS.EAS

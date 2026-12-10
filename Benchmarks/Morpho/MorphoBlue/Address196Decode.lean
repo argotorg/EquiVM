@@ -41,7 +41,7 @@ theorem morphoDecodeAddress196Revert {v : MorphoImmutables} {ee : ExecutionEnv} 
     RDrev fork (deployedRuntime v) g s0 := by
   have rd := morphoBlocks.morpho_block_11389_taken
     (immWords := wordsOf (immStore v)) hstack (addressMaskSub_nonzero hnc)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   exact morphoBlocks.morpho_block_712 (immWords := wordsOf (immStore v))
     (by simp only [morphoBlocks.morpho_block_11389_taken_stack, List.length_cons]; omega) rd
 

@@ -68,7 +68,7 @@ theorem midnightTakeAuthorizationRead_funded {credit : Nat} {I : ExecutionEnv}
       RD fork midnightBytecode I g s0 ⟨10951⟩
         (UInt256.land (solcSlotWordAt (authorizationSlot user (solcSourceWord I)) σ I) ⟨255⟩ :: R)
         (supplyAuthorizationMemory mem I user) aw' rdata σ k' C' := by
-  have rd1 := midnightBlocks.midnight_block_15028 (by omega) (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_15028 (by omega) rd
   have ha1 := memoryFundingAt (credit := credit) rd1 (by
     unfold midnightBlocks.midnight_block_15028_memory
     memory_fund ha)

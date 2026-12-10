@@ -161,7 +161,7 @@ theorem liquidatorPointsX {σ σ₀ A I} {g : Sat256} (v : CometWithExtendedAsse
   obtain ⟨k, C, rd⟩ := cometWithExtendedAssetListReachLiquidatorPointsBody
     (σ := σ) (σ₀ := σ₀) (A := A) (g := g) v hcode hsz hsize hsel
   have rd1 := cometWithExtendedAssetList_block_880 (immWords := wordsOf (immStore v))
-    (by decide) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd
+    (by decide) rd
   by_cases hv : I.weiValue = ⟨0⟩
   · have rd2 := cometWithExtendedAssetList_block_5672_fallthrough
       (immWords := wordsOf (immStore v)) (by decide) hv rd1
@@ -172,12 +172,12 @@ theorem liquidatorPointsX {σ σ₀ A I} {g : Sat256} (v : CometWithExtendedAsse
           (calldataLength_ok (need := 32) (by decide) hlo hhi hsize) rd2
         have rd4 := cometWithExtendedAssetList_block_5691
           (immWords := wordsOf (immStore v)) (by decide)
-          (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd3
+          rd3
         by_cases hc : (calldataWord I.calldata 4).toNat < EVM.addressModulus
         · simp only [AddressGetterResult, hv, hlo, hhi, hc, and_self, if_true]
           obtain ⟨k', C', rd5⟩ := cometValidateAddress_ok (v := v) (ret := UInt256.ofNat 5702)
             (by change 6 ≤ 1024; decide) hc
-            (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) rd4
+            (by exact cometJumpdest v rfl rfl) rd4
           have rd6 := cometWithExtendedAssetList_block_5702
             (immWords := wordsOf (immStore v)) (by decide) rd5
           let w := calldataWord I.calldata 4
@@ -233,18 +233,18 @@ theorem liquidatorPointsX {σ σ₀ A I} {g : Sat256} (v : CometWithExtendedAsse
         have rd3 := cometWithExtendedAssetList_block_5679_taken
           (immWords := wordsOf (immStore v)) (by decide)
           (calldataLength_huge (need := 32) (by decide) (by omega) hsize)
-          (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd2
+          rd2
         exact cometRevert1410 (by decide) rd3
     · simp only [AddressGetterResult, hlo, false_and, and_false, if_false]
       have rd3 := cometWithExtendedAssetList_block_5679_taken
         (immWords := wordsOf (immStore v)) (by decide)
         (calldataLength_short (need := 32) (by decide) hsz (by omega) hsize)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd2
+        rd2
       exact cometRevert1410 (by decide) rd3
   · simp only [AddressGetterResult, hv, false_and, if_false]
     have rd2 := cometWithExtendedAssetList_block_5672_taken
       (immWords := wordsOf (immStore v)) (by decide) hv
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     exact cometRevert1410 (by decide) rd2
 
 /-- `liquidatorPoints(address)`: the theorem `Correct.lean` routes selector 56 to. -/

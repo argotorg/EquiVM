@@ -35,15 +35,15 @@ theorem tickUpdateNetMathX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   have hdb := hfit.2.2.1
   rcases safeSignedMathX (v := v) a.upper (tickUpdateNetBefore a evm) a.delta r1
     (by omega) (by omega) (by omega) (by omega)
-    (by rw [uniswapV3PoolPatchedValidJumps v]; native_decide)
+    (by exact uniswapV3PoolJumpdest v rfl rfl)
     (by change R.length + 17 + 7 ≤ 1024; omega) with ⟨_, hbad⟩ | ⟨_, k2, C2, r2⟩
   · exact False.elim (hbad (tickUpdateNetMathValid a evm a.upper hdb.1 hdb.2))
   · have r3 := uniswapV3Pool_block_21193 (immWords := wordsOf (immStore v))
       (by change R.length + 18 + 1 ≤ 1024; omega)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) r2
+      r2
     have hrb := tickUpdateNetResult_bounds a evm a.upper
     rcases safeCast128X (v := v) (tickUpdateNetResult a evm a.upper) r3 hrb.1 hrb.2
-      (by cases a.upper <;> rw [uniswapV3PoolPatchedValidJumps v] <;> native_decide)
+      (by cases a.upper <;> exact uniswapV3PoolJumpdest v rfl rfl)
       (by change R.length + 16 + 5 ≤ 1024; omega) with hrev | ⟨hv, k4, C4, r4⟩
     · exact Or.inl hrev
     · refine Or.inr ⟨hv, ?_⟩
@@ -51,7 +51,7 @@ theorem tickUpdateNetMathX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       · simp only [tickUpdateNetReturnPC, hu, Bool.false_eq_true, if_false] at r4
         have r5 := uniswapV3Pool_block_21198 (immWords := wordsOf (immStore v))
           (by change R.length + 17 + 1 ≤ 1024; omega)
-          (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) r4
+          r4
         exact ⟨_, _, by simpa only [hu] using r5⟩
       · simp only [tickUpdateNetReturnPC, hu, if_true] at r4
         exact ⟨_, _, by simpa only [hu] using r4⟩

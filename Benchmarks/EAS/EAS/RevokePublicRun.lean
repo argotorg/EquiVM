@@ -42,7 +42,7 @@ theorem revokePublicRun {L : Store} {evm : EVM.State} {ee : ExecutionEnv} {g : S
   obtain ⟨used,hcall⟩ := revokeCallRun (heap := UInt256.ofNat 416) (retVar := "__c0$allocation")
     v .single hstack hs he (revokePublicInputMemory_view ee.calldata).1 (by decide)
     (revokePublicInputMemory_view ee.calldata).2.1 (revokePublicInputMemory_view ee.calldata).2.2
-    (fun _ => rfl) hcd (by rw [easPatchedValidJumps v]; jump_dest) rd
+    (fun _ => rfl) hcd (by exact easJumpdest v rfl rfl) rd
   have hr : HeapCallOrStatic fork config (deployedRuntime v) ee g s0
       {contract := contract,locals := L1,immutables := immStore v} evm "_revoke" attestPublicCallArgs "__c0$allocation"
       (.int (Int.ofNat used.toNat)) (UInt256.ofNat 1180) (used::R) (revokePublicInputMemory ee.calldata) 416 := by

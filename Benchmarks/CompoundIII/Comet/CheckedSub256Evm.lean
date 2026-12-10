@@ -31,10 +31,10 @@ theorem cometCheckedSub256 {v : CometWithExtendedAssetListImmutables}
   · have r1 := cometWithExtendedAssetList_block_8603_taken
       (immWords := wordsOf (immStore v)) (by change R.length + 1 + 4 ≤ 1024; omega)
       (by rw [ult_one (Nat.lt_of_not_ge hle)]; decide)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     have r2 := cometWithExtendedAssetList_block_7775 (immWords := wordsOf (immStore v))
       (by change R.length + 3 + 2 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     exact cometWithExtendedAssetList_block_7730 (immWords := wordsOf (immStore v))
       (by change R.length + 3 + 2 ≤ 1024; omega) r2
 

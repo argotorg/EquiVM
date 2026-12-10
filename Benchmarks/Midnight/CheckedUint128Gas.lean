@@ -58,8 +58,7 @@ theorem midnightToUint128Revert {I : ExecutionEnv} {g : Sat256} {s0 : State}
     omega
   have rd1 := midnightBlocks.midnight_block_23403_taken
     (by simp only [List.length_cons]; omega)
-    (by rw [uint128Mask_computed]; change UInt256.gt value uint128Mask ≠ _; rw [hc]; decide)
-    (by jump_dest) rd
+    (by rw [uint128Mask_computed]; change UInt256.gt value uint128Mask ≠ _; rw [hc]; decide) rd
   exact midnightBlocks.midnight_block_23429 (by simp only [List.length_cons]; omega) rd1
 
 theorem midnightReadLow128Sub {I : ExecutionEnv} {g : Sat256} {s0 : State}

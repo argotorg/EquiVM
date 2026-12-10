@@ -53,7 +53,7 @@ theorem morphoSupplyMarketRefine {v : MorphoImmutables} {ee : ExecutionEnv} {g :
       evm (supplyTransition.body.drop 13) { contract := contract, locals := l1, immutables := imms }
       evm (supplyTransition.body.drop 14) := StateBlock.start.step he1
   obtain ⟨a1, k1, C1, rd1⟩ := morphoToUint128Ok (v := v) (by change R.length + 12 + 16 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) (hm.alloc64Guard (by decide)) hc h
+    (morphoJumpdest v rfl rfl) (hm.alloc64Guard (by decide)) hc h
   have hm1 := hm.narrow (by decide : 64 ≤ 288)
   obtain ⟨a2, k2, C2, rd2⟩ := morphoSupplyMarketSharesReachAdd (v := v) (by omega) rd1
   have hm2 := hm1.hash p.id (UInt256.ofNat 3)
@@ -68,9 +68,9 @@ theorem morphoSupplyMarketRefine {v : MorphoImmutables} {ee : ExecutionEnv} {g :
   simp only [show evm.executionEnv.perm = true from
     (congrArg ExecutionEnv.perm hs.env).trans hperm, if_true] at hass
   obtain ⟨k3, C3, rd3⟩ := morphoCheckedAdd128Ok (v := v) (by change R.length + 13 + 6 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) (halfWord_bound _ _) hc hf rd2
+    (morphoJumpdest v rfl rfl) (halfWord_bound _ _) hc hf rd2
   obtain ⟨k4, C4, rd4⟩ := morphoStoreUint128High (v := v) (by change R.length + 11 + 7 ≤ 1024; omega)
-    hperm (by rw [morphoPatchedValidJumps v]; jump_dest) (accrueAssetSumClean hf) rd3
+    hperm (morphoJumpdest v rfl rfl) (accrueAssetSumClean hf) rd3
   let e1 := storeMarketField evm p.id ⟨1, by decide⟩ (marketFieldWord evm.accountMap evm.executionEnv p.id 1 + shares)
   let σ1 := storeMarketFieldAccounts σ ee p.id ⟨1, by decide⟩ (marketFieldWord σ ee p.id 1 + shares)
   have heq : SourceState s0 ee σ1 e1 := by
@@ -81,7 +81,7 @@ theorem morphoSupplyMarketRefine {v : MorphoImmutables} {ee : ExecutionEnv} {g :
       e1 (supplyTransition.body.drop 15) := ab1.step hass
   have rd5 := morphoBlocks.morpho_block_4056 (immWords := wordsOf (immStore v))
     (by change R.length + 1 + 13 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd4
+    rd4
   by_cases hca : assets.toNat < 2 ^ 128
   swap
   · exact .reverted (ab2.reverts (morphoToUint128CallReverts assets e1 l1 imms (.var "assets") "__c6"
@@ -98,7 +98,7 @@ theorem morphoSupplyMarketRefine {v : MorphoImmutables} {ee : ExecutionEnv} {g :
       evm (supplyTransition.body.drop 13) { contract := contract, locals := l2, immutables := imms }
       e1 (supplyTransition.body.drop 16) := ab2.step he2
   obtain ⟨a6, k6, C6, rd6⟩ := morphoToUint128Ok (v := v) (by change R.length + 11 + 16 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) (hm2.alloc64Guard (by decide)) hca rd5
+    (morphoJumpdest v rfl rfl) (hm2.alloc64Guard (by decide)) hca rd5
   have hm6 := hm2.narrow (by decide : 64 ≤ 288 - 64)
   obtain ⟨a7, k7, C7, rd7⟩ := morphoSupplyMarketAssetsReachAdd (v := v) (by omega) rd6
   by_cases hfa : (marketFieldWord σ1 ee p.id 0).toNat + assets.toNat < 2 ^ 128
@@ -108,7 +108,7 @@ theorem morphoSupplyMarketRefine {v : MorphoImmutables} {ee : ExecutionEnv} {g :
       (morphoCheckedAdd128Reverts (v := v) (by change R.length + 14 + 6 ≤ 1024; omega)
         (halfWord_bound _ _) hca (Nat.le_of_not_gt hfa) rd7)
   obtain ⟨k8, C8, rd8⟩ := morphoCheckedAdd128Ok (v := v) (by change R.length + 14 + 6 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) (halfWord_bound _ _) hca hfa rd7
+    (morphoJumpdest v rfl rfl) (halfWord_bound _ _) hca hfa rd7
   have had := ((hm.narrowAdvance.trans (heapAdvance_hash _ _ p.id (UInt256.ofNat 3))).trans
     hm2.narrowAdvance).trans (heapAdvance_hash _ _ p.id (UInt256.ofNat 3))
   refine .ok ab3 hl2 ?_ (store_get_self _ _ _) heq (hm6.hash p.id (UInt256.ofNat 3)) ?_ hfa rd8

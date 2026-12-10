@@ -28,7 +28,9 @@ Artifacts:
 - `sources.sha256`: sha256 manifest for the vendored Solidity source tree
 - `Spec.lean`: Stele AST with ABI surface, solc 0.8.35 decoding, and physical storage layout
 - `SpecSyntax.lean`: syntax-side wrapper checked definitionally against the AST scaffold
-- `Bytecode.lean`: optimized bytecode embedded as `ByteArray`, with `valid_jumps` facts
+- `Bytecode.lean`, `CreationBytecode.lean`: the runtime and creation bytecode as kernel-checked
+  tables of decoded instructions (`scripts/gen_bytecode.py`); they define `safeBytecode` and
+  `safeCreationBytecode`, and the block summaries are proved from them
 - `Constructor.lean`: proved constructor equivalence
 - `Correct.lean`: proved runtime and whole-contract refinement
 - `CorrectProofAudit.lean`: checks the constructor, runtime, and whole-contract axiom footprints

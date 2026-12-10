@@ -10,6 +10,13 @@ set_option maxHeartbeats 0
 
 namespace Benchmarks.Dss.Cure
 
+/-! ## Keccak data-slot value -/
+
+/-- `keccak256(bytes32(2))` — the dynamic-array data base slot for storage slot 2 (`srcs`). -/
+theorem cureSrcsDataSlot_trusted :
+    (⟨29102676481673041902632991033461445430619272659676223336789171408008386403022⟩ :
+      UInt256) = srcsDataSlot := by decide +kernel
+
 /-! ## `lift(address)` -/
 
 abbrev liftSrc (I : ExecutionEnv) : AccountAddress :=

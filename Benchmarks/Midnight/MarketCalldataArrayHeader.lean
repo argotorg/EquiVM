@@ -50,7 +50,7 @@ theorem midnightMarketCalldataArrayHeader {I : ExecutionEnv} {g : Sat256} {s0 : 
       (by change UInt256.isZero (UInt256.slt (target + UInt256.ofNat 31) _) = _;
           rw [hs]; rfl) rd
     have rd2 := midnightBlocks.midnight_block_18674 (by
-      simp only [List.length_cons]; omega) (by jump_dest) rd1
+      simp only [List.length_cons]; omega) rd1
     change RD fork midnightBytecode I g s0 ⟨18477⟩
       (calldataWord I.calldata target.toNat :: ⟨18684⟩ :: calldataWord I.calldata target.toNat ::
         target :: UInt256.ofNat I.calldata.size :: head :: R) mem aw rdata σ _ _ at rd2
@@ -86,7 +86,7 @@ theorem midnightMarketCalldataArrayHeader {I : ExecutionEnv} {g : Sat256} {s0 : 
           (by rw [ht31]; change relative.toNat < 2^64 at hoff; omega)
       have rd1 := midnightBlocks.midnight_block_18661_taken (by omega)
         (by change UInt256.isZero (UInt256.slt (target + UInt256.ofNat 31) _) ≠ _;
-            rw [hs]; decide) (by jump_dest) rd
+            rw [hs]; decide) rd
       exact midnightBlocks.midnight_block_6350 (by
         simp only [midnightBlocks.midnight_block_18661_taken_stack, List.length_cons]; omega) rd1
 

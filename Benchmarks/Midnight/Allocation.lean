@@ -96,7 +96,7 @@ theorem midnightAllocate128Revert {I : ExecutionEnv} {g : Sat256} {s0 : State}
     (hc : allocationCheck ptr (ptr + UInt256.ofNat 128) ≠ ⟨0⟩)
     (rd : RD fork midnightBytecode I g s0 ⟨18417⟩ (ptr :: R) mem aw rdata σ k C) :
     RDrev fork midnightBytecode g s0 := by
-  have rd1 := midnightBlocks.midnight_block_18417_taken hstack hc (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_18417_taken hstack hc rd
   exact midnightBlocks.midnight_block_15087 (by
     simp only [midnightBlocks.midnight_block_18417_taken_stack, List.length_cons]; omega) rd1
 
@@ -108,7 +108,7 @@ theorem midnightAllocate256Revert {I : ExecutionEnv} {g : Sat256} {s0 : State}
     (hc : allocationCheck ptr (ptr + UInt256.ofNat 256) ≠ ⟨0⟩)
     (rd : RD fork midnightBytecode I g s0 ⟨18389⟩ (ptr :: R) mem aw rdata σ k C) :
     RDrev fork midnightBytecode g s0 := by
-  have rd1 := midnightBlocks.midnight_block_18389_taken hstack hc (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_18389_taken hstack hc rd
   exact midnightBlocks.midnight_block_15087 (by
     simp only [midnightBlocks.midnight_block_18389_taken_stack, List.length_cons]; omega) rd1
 
@@ -120,7 +120,7 @@ theorem midnightAllocateRevert {I : ExecutionEnv} {g : Sat256} {s0 : State}
     (hc : allocationCheck ptr (allocationEnd ptr size) ≠ ⟨0⟩)
     (rd : RD fork midnightBytecode I g s0 ⟨18444⟩ (ptr :: size :: R) mem aw rdata σ k C) :
     RDrev fork midnightBytecode g s0 := by
-  have rd1 := midnightBlocks.midnight_block_18444_taken hstack hc (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_18444_taken hstack hc rd
   simp only [midnightBlocks.midnight_block_18444_taken_stack] at rd1
   exact midnightBlocks.midnight_block_15087 (by simp only [List.length_cons]; omega) rd1
 

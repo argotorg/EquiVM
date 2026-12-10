@@ -66,7 +66,7 @@ theorem midnightToMarketGetTick {I : ExecutionEnv} {g : Sat256} {s0 : State}
       (marketTickSpacing (solcSlotWordAt (solcMappingSlot ⟨1⟩ (calldataWord I.calldata 4) + ⟨2⟩)
         σ I) :: calldataWord I.calldata 4 :: R)
       (toMarketInitialMemory (calldataWord I.calldata 4)) aw' rdata σ k' C' := by
-  have rd1 := midnightBlocks.midnight_block_737 (by omega) (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_737 (by omega) rd
   have hf : memLoad (UInt256.ofNat 64) midnightEntryMemory = ⟨832⟩ := midnightEntryMemory_freePtr
   simp only [midnightBlocks.midnight_block_737_stack, hf] at rd1
   obtain ⟨aw2, k2, C2, rd2⟩ := midnightAllocate256
@@ -80,7 +80,7 @@ theorem midnightToMarketCodeSize {I : ExecutionEnv} {g : Sat256} {s0 : State}
     ∃ k' C', RD fork midnightBytecode I g s0 ⟨19016⟩
       (extCodeSizeWord σ id :: ⟨870⟩ :: extCodeSizeWord σ id ::
         UInt256.land solcAddrMask id :: R) mem aw rdata σ k' C' := by
-  obtain ⟨k1, C1, rd1⟩ := midnightBlocks.midnight_block_851 hstack (by jump_dest) rd
+  obtain ⟨k1, C1, rd1⟩ := midnightBlocks.midnight_block_851 hstack rd
   simp only [midnightBlocks.midnight_block_851_stack, addressMask_computed,
     extCodeSizeWord_mask] at rd1
   exact ⟨k1, C1, rd1⟩
@@ -96,8 +96,7 @@ theorem midnightToMarketCodeTooLarge {I : ExecutionEnv} {g : Sat256} {s0 : State
   by_cases hs : (extCodeSizeWord σ id).toNat < 2^64
   · obtain ⟨k2, C2, rd2⟩ := midnightBytesAllocationSize hs
       (by simp only [List.length_cons]; omega) (by jump_dest) rd1
-    have rd3 := midnightBlocks.midnight_block_870 (by simp only [List.length_cons]; omega)
-      (by jump_dest) rd2
+    have rd3 := midnightBlocks.midnight_block_870 (by simp only [List.length_cons]; omega) rd2
     simp only [midnightBlocks.midnight_block_870_stack,
       (toMarketInitialMemory_properties id).2.2.1] at rd3
     exact midnightAllocateRevert (by simp only [List.length_cons]; omega)
@@ -116,8 +115,7 @@ theorem midnightToMarketCodeCopy {I : ExecutionEnv} {g : Sat256} {s0 : State}
   obtain ⟨k1, C1, rd1⟩ := midnightToMarketCodeSize (by omega) rd
   obtain ⟨k2, C2, rd2⟩ := midnightBytesAllocationSize hs
     (by simp only [List.length_cons]; omega) (by jump_dest) rd1
-  have rd3 := midnightBlocks.midnight_block_870 (by simp only [List.length_cons]; omega)
-    (by jump_dest) rd2
+  have rd3 := midnightBlocks.midnight_block_870 (by simp only [List.length_cons]; omega) rd2
   simp only [midnightBlocks.midnight_block_870_stack,
     (toMarketInitialMemory_properties id).2.2.1] at rd3
   obtain ⟨aw4, k4, C4, rd4⟩ := midnightAllocate (by simp only [List.length_cons]; omega)

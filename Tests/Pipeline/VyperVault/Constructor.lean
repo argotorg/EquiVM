@@ -100,7 +100,7 @@ theorem vyperVaultConstructorCorrect :
           rfl))
         (ctorImms_fit I)
   · have rd1 := vyperVaultCreationBlocks.vyperVaultCreation_block_0_taken (by simp) (fun h => hwv h)
-      (by apply D_J_contains_append_left; native_decide) rd0
+      rd0
     have rd2 := vyperVaultCreationBlocks.vyperVaultCreation_block_32
       (show ([] : List UInt256).length + 2 ≤ 1024 by decide) rd1
     rcases rd2.xiResult hcode' with hoog | ⟨g', o, hxi⟩

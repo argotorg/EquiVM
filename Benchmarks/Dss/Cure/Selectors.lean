@@ -1,4 +1,5 @@
 import Benchmarks.Dss.Cure.Bytecode
+import Benchmarks.Dss.Cure.Spec
 import Stele.Semantics
 import Reasoning.Solc
 

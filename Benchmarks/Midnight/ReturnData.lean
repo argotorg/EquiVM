@@ -55,7 +55,7 @@ theorem midnightReturnDataEmptyCharge {I : ExecutionEnv} {g : Sat256} {s0 : Stat
     (rd : RD fork midnightBytecode I g s0 ⟨22728⟩ (ret :: R) mem aw out σ k C) :
     ∃ k' C', MemoryCharge 0 aw aw C C' ∧ RD fork midnightBytecode I g s0 ret (UInt256.ofNat 96 :: R) mem aw out σ k' C' := by
   have rd1 := midnightBlocks.midnight_block_22728_taken
-    (by simp only [List.length_cons]; omega) (by rw [hout]; decide) (by jump_dest) rd
+    (by simp only [List.length_cons]; omega) (by rw [hout]; decide) rd
   have rd2 := midnightBlocks.midnight_block_22770 (by omega) hret rd1
   have h0 := MemoryCharge.refl aw C
   have hc2 := memoryChargeAt (work := 0) (aw₀ := aw) (C₀ := C) rd2 (by memory_charge h0)
@@ -83,7 +83,7 @@ theorem midnightReturnDataOversize {I : ExecutionEnv} {g : Sat256} {s0 : State}
     omega
   have rd1 := midnightBlocks.midnight_block_22728_fallthrough
     (by simp only [List.length_cons]; omega) (isZero_eq_zero_of_ne hn) rd
-  have rd2 := midnightBlocks.midnight_block_22735 (by omega) (by jump_dest) rd1
+  have rd2 := midnightBlocks.midnight_block_22735 (by omega) rd1
   simp only [midnightBlocks.midnight_block_22735_stack] at rd2
   have hmask : UInt256.sub (UInt256.shiftLeft (UInt256.ofNat 1) (UInt256.ofNat 64))
       (UInt256.ofNat 1) = UInt256.ofNat (2 ^ 64 - 1) := by decide +kernel
@@ -94,8 +94,7 @@ theorem midnightReturnDataOversize {I : ExecutionEnv} {g : Sat256} {s0 : State}
     omega
   have rd3 := midnightBlocks.midnight_block_19016_taken
     (by simp only [List.length_cons]; omega)
-    (by rw [hmask, hlarge]; decide)
-    (by jump_dest) rd2
+    (by rw [hmask, hlarge]; decide) rd2
   exact midnightBlocks.midnight_block_15087 (by simp only [List.length_cons]; omega) rd3
 
 theorem midnightReturnDataPrepareCharge {I : ExecutionEnv} {g : Sat256} {s0 : State}
@@ -114,7 +113,7 @@ theorem midnightReturnDataPrepareCharge {I : ExecutionEnv} {g : Sat256} {s0 : St
     exact hn he
   have rd1 := midnightBlocks.midnight_block_22728_fallthrough
     (by simp only [List.length_cons]; omega) (isZero_eq_zero_of_ne hnw) rd
-  have rd2 := midnightBlocks.midnight_block_22735 (by omega) (by jump_dest) rd1
+  have rd2 := midnightBlocks.midnight_block_22735 (by omega) rd1
   simp only [midnightBlocks.midnight_block_22735_stack] at rd2
   have hmask : UInt256.sub (UInt256.shiftLeft (UInt256.ofNat 1) (UInt256.ofNat 64))
       (UInt256.ofNat 1) = UInt256.ofNat (2 ^ 64 - 1) := by decide +kernel
@@ -130,7 +129,7 @@ theorem midnightReturnDataPrepareCharge {I : ExecutionEnv} {g : Sat256} {s0 : St
     (by simp only [List.length_cons]; omega) (by jump_dest) rd3
   simp only [midnightBlocks.midnight_block_19031_stack,
     returnDataAllocation_word (by change out.size + 94 < 2 ^ 256; omega)] at rd4
-  have rd5 := midnightBlocks.midnight_block_22745 (by omega) (by jump_dest) rd4
+  have rd5 := midnightBlocks.midnight_block_22745 (by omega) rd4
   simp only [midnightBlocks.midnight_block_22745_stack, hfree] at rd5
   have h0 := MemoryCharge.refl aw C
   have hc5 := memoryChargeAt (work := 0) (aw₀ := aw) (C₀ := C) rd5 (by memory_charge h0)

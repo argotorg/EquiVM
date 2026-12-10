@@ -37,11 +37,11 @@ theorem vaultStringEntryRevert {I : ExecutionEnv} {g : Sat256} {s0 : State}
     RDrev fork vaultBytecode g s0 := by
   cases isName with
   | false =>
-      obtain ⟨_, _, rdFail⟩ := vaultBlocks.vault_block_6544_taken hstack hcond (by native_decide) h
+      obtain ⟨_, _, rdFail⟩ := vaultBlocks.vault_block_6544_taken hstack hcond h
       exact vaultBlocks.vault_block_8284
         (by simp only [vaultBlocks.vault_block_6544_taken_stack, List.length_cons]; omega) rdFail
   | true =>
-      obtain ⟨_, _, rdFail⟩ := vaultBlocks.vault_block_6437_taken hstack hcond (by native_decide) h
+      obtain ⟨_, _, rdFail⟩ := vaultBlocks.vault_block_6437_taken hstack hcond h
       exact vaultBlocks.vault_block_8284
         (by simp only [vaultBlocks.vault_block_6437_taken_stack, List.length_cons]; omega) rdFail
 
@@ -56,10 +56,10 @@ theorem vaultStringCopySkip {I : ExecutionEnv} {g : Sat256} {s0 : State}
   cases isName with
   | false =>
       exact vaultBlocks.vault_block_6577_taken_packed
-        (by simp only [List.length_cons]; omega) (by decide +kernel) (by native_decide) h
+        (by simp only [List.length_cons]; omega) (by decide +kernel) h
   | true =>
       exact vaultBlocks.vault_block_6470_taken_packed
-        (by simp only [List.length_cons]; omega) (by decide +kernel) (by native_decide) h
+        (by simp only [List.length_cons]; omega) (by decide +kernel) h
 
 theorem vaultStringCopyStart {I : ExecutionEnv} {g : Sat256} {s0 : State}
     {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap}
@@ -91,10 +91,10 @@ theorem vaultStringCopyStep {I : ExecutionEnv} {g : Sat256} {s0 : State}
   cases isName with
   | false =>
       exact vaultBlocks.vault_block_6584_taken_packed
-        (by simp only [List.length_cons]; omega) (u256_xor_ne_zero_of_ne hmore) (by native_decide) h
+        (by simp only [List.length_cons]; omega) (u256_xor_ne_zero_of_ne hmore) h
   | true =>
       exact vaultBlocks.vault_block_6477_taken_packed
-        (by simp only [List.length_cons]; omega) (u256_xor_ne_zero_of_ne hmore) (by native_decide) h
+        (by simp only [List.length_cons]; omega) (u256_xor_ne_zero_of_ne hmore) h
 
 theorem vaultStringCopyLast {I : ExecutionEnv} {g : Sat256} {s0 : State}
     {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap}

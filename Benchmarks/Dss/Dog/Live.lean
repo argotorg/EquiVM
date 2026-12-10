@@ -51,7 +51,7 @@ theorem dogReachLiveBody {v : DogImmutables} {code : ByteArray}
       RD.selectorSplitTakenAuto h32 (dogRootSplitWellFormed hpatch) hroot
         (by
           rw [hrootTgt]
-          exact dogPatchedDJumpPrefix1405 ⟨162⟩ hpatch (by native_decide))
+          exact dogPatchedDJumpPrefix1405 ⟨162⟩ hpatch (by jump_dest))
         (by simp)
   have h163 : RD fork code I g (initState σ σ₀ g A I) ⟨163⟩
       [solcSelectorWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
@@ -155,7 +155,7 @@ theorem dogReachLiveBody {v : DogImmutables} {code : ByteArray}
           rw [dogDecodePatchedEqTemplate1405 hpatch (by native_decide)]
           native_decide)
         hlive
-        (dogPatchedDJumpPrefix1405 ⟨440⟩ hpatch (by native_decide))
+        (dogPatchedDJumpPrefix1405 ⟨440⟩ hpatch (by jump_dest))
         (by simp)
   exact ⟨_, _, h440⟩
 
@@ -212,8 +212,8 @@ theorem dogLiveBodyCore {v : DogImmutables} {code : ByteArray}
             · rw [h]
               native_decide)]
           native_decide)
-    (dogPatchedJumpDest _hpatch (by native_decide))
-    (dogPatchedDJumpPrefix1405 ⟨448⟩ _hpatch (by native_decide))
+    (dogPatchedJumpDest _hpatch (by jump_dest))
+    (dogPatchedDJumpPrefix1405 ⟨448⟩ _hpatch (by jump_dest))
     (by
       unfold solcReturnWordFromMemWf
       repeat' first

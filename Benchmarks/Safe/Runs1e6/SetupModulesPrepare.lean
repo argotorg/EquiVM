@@ -53,7 +53,7 @@ theorem safeSetupModulesInitStore (p : SetupModulesInput) (evm : EVM.State)
     rw [setupModulesState_accounts, hee, hacc]
   by_cases hz : p.target = ⟨0⟩
   · obtain ⟨aw', k', C', h'⟩ := safeRuntime_block_10510_taken_packed (by simp; omega) hperm
-      (by rw [safeAddressMaskLiteral, solcAddrMask_clean hc, hz]; decide) (by jump_dest) h
+      (by rw [safeAddressMaskLiteral, solcAddrMask_clean hc, hz]; decide) h
     simp only [safeRuntime_block_10510_taken_memory, safeAddressMaskLiteral,
       safeAddressComplementLiteral,
       ← safeModuleSentinelSlot, hw] at h'
@@ -91,7 +91,7 @@ theorem safeSetupModulesPrepare (p : SetupModulesInput) (evm : EVM.State)
       (by
         rw [safeAddressMaskLiteral, ← safeModuleSentinelSlot, u256_land_comm]
         change UInt256.isZero (moduleLinkAt σ I ⟨1⟩) ≠ UInt256.ofNat 0
-        rw [hs, he]; decide) (by jump_dest) h
+        rw [hs, he]; decide) h
     obtain ⟨aw₂, k₂, C₂, h₂⟩ := safeSetupModulesInitStore p evm h₁ hee hacc hc hperm (by omega)
     exact .inr ⟨aw₂, k₂, C₂, he, h₂⟩
   · obtain ⟨aw₁, k₁, C₁, h₁⟩ := safeRuntime_block_10399_fallthrough_packed (by simp; omega)
@@ -99,7 +99,7 @@ theorem safeSetupModulesPrepare (p : SetupModulesInput) (evm : EVM.State)
         rw [safeAddressMaskLiteral, ← safeModuleSentinelSlot, u256_land_comm]
         change UInt256.isZero (moduleLinkAt σ I ⟨1⟩) = UInt256.ofNat 0
         rw [hs]; exact isZero_eq_zero_of_ne he) h
-    have h₂ := safeRuntime_block_10470 (by simp; omega) (by jump_dest) h₁
+    have h₂ := safeRuntime_block_10470 (by simp; omega) h₁
     exact .inl ⟨safeRuntime_block_8421 (by simp; omega) h₂,
       safeSetupModulesAlreadyInitialized p evm he⟩
 

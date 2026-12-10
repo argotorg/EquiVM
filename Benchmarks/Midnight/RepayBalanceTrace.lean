@@ -41,7 +41,7 @@ theorem midnightRepayBalances {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
         (repayDebtState evm id user units).accountMap k' C') := by
   simp only [List.cons_append, List.nil_append] at rd
   have rd1 := midnightBlocks.midnight_block_9861
-    (by simp only [List.length_cons]; omega) (by jump_dest) rd
+    (by simp only [List.length_cons]; omega) rd
   simp only [midnightBlocks.midnight_block_9861_stack] at rd1
   by_cases h128 : units.toNat < 2^128
   · obtain ⟨k2, C2, hc2, rd2⟩ := midnightToUint128_mono

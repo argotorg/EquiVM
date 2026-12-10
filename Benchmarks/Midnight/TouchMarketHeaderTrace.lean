@@ -72,14 +72,14 @@ theorem midnightTouchMarketHeader {I : ExecutionEnv} {g : Sat256} {s0 : State}
                   (UInt256.ofNat 128) = ⟨1⟩ := ugt_one (by rw [hlen]; exact Nat.lt_of_not_ge hcount)
               have rd6 := midnightBlocks.midnight_block_20827_taken (by
                 simp only [List.length_cons]; omega) (by
-                  rw [hm.arrayPtr, hm.length, hgt]; decide) (by jump_dest) rd5
+                  rw [hm.arrayPtr, hm.length, hgt]; decide) rd5
               exact midnightBlocks.midnight_block_21760 (by simp only [List.length_cons]; omega) rd6
           · left
             refine ⟨fun hs ↦ hn hs.2.2.2.2.1, ?_⟩
             have he : m.collaterals.length = 0 := by omega
             have rd5 := midnightBlocks.midnight_block_20814_taken (by
               simp only [List.length_cons]; omega) (by
-                rw [hm.arrayPtr, hm.length, he]; decide) (by jump_dest) rd4
+                rw [hm.arrayPtr, hm.length, he]; decide) rd4
             exact midnightBlocks.midnight_block_21775 (by
               simp only [midnightBlocks.midnight_block_20814_taken_stack, List.length_cons]; omega) rd5
         · left
@@ -88,7 +88,7 @@ theorem midnightTouchMarketHeader {I : ExecutionEnv} {g : Sat256} {s0 : State}
               (UInt256.ofNat I.header.timestamp + UInt256.ofNat 3153600000) = ⟨1⟩ :=
             ugt_one (by rw [hsum]; exact Nat.lt_of_not_ge hmat)
           have rd4 := midnightBlocks.midnight_block_20809_taken (by
-            simp only [List.length_cons]; omega) (by rw [hgt]; decide) (by jump_dest) rd3
+            simp only [List.length_cons]; omega) (by rw [hgt]; decide) rd3
           exact midnightBlocks.midnight_block_21790 (by
             simp only [midnightBlocks.midnight_block_20809_taken_stack, List.length_cons]; omega) rd4
       · left
@@ -98,7 +98,7 @@ theorem midnightTouchMarketHeader {I : ExecutionEnv} {g : Sat256} {s0 : State}
           rw [u256_add_comm]
           exact u256_gt_add_right_of_overflow _ _ (Nat.le_of_not_gt ht)
         have rd3 := midnightBlocks.midnight_block_20789_taken (by
-          simp only [List.length_cons]; omega) (by rw [hgt]; decide) (by jump_dest) rd2
+          simp only [List.length_cons]; omega) (by rw [hgt]; decide) rd2
         exact midnightBlocks.midnight_block_7302 (by
           simp only [midnightBlocks.midnight_block_20789_taken_stack, List.length_cons]; omega) rd3
     · left
@@ -106,8 +106,7 @@ theorem midnightTouchMarketHeader {I : ExecutionEnv} {g : Sat256} {s0 : State}
       have rd2 := midnightBlocks.midnight_block_20773_taken (by
         simp only [List.length_cons]; omega) (by
           rw [hm.midnight, addressMask_computed, haddress]
-          exact u256_sub_ne_zero_of_ne (fun he ↦ ha (Reasoning.VyperDispatch.ofNat_addr_inj he).symm))
-            (by jump_dest) rd1
+          exact u256_sub_ne_zero_of_ne (fun he ↦ ha (Reasoning.VyperDispatch.ofNat_addr_inj he).symm)) rd1
       exact midnightBlocks.midnight_block_21805 (by
         simp only [midnightBlocks.midnight_block_20773_taken_stack, List.length_cons]; omega) rd2
   · left
@@ -118,7 +117,7 @@ theorem midnightTouchMarketHeader {I : ExecutionEnv} {g : Sat256} {s0 : State}
         apply u256_sub_ne_zero_of_ne
         intro he
         apply hc
-        rw [← he, hchain]) (by jump_dest) rd
+        rw [← he, hchain]) rd
     exact midnightBlocks.midnight_block_21820 (by simp only [List.length_cons]; omega) rd1
 
 end Benchmarks.Midnight

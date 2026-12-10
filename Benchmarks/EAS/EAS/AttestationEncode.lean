@@ -61,7 +61,7 @@ theorem easEncodeAttestation {ee : ExecutionEnv} {g : Sat256} {s0 : State}
   have hh' := attestationEncodeHead_dataLength mem src dst dataPtr len hdlo (by omega) (by omega) hh
   obtain ⟨aw2,k2,C2,rd2⟩ := easEncodeBytes v (by simp only [List.length_cons]; omega)
     (by rw [hh', ulit_toNat' _ (by omega)]; omega)
-    (by rw [easPatchedValidJumps v]; jump_dest) rd1
+    (by exact easJumpdest v rfl rfl) rd1
   rw [hh', attestationEncoded_end dst len hbound] at rd2
   obtain ⟨aw3,k3,C3,rd3⟩ := easBlocks.eas_block_4692_packed (immWords := wordsOf (immStore v))
     (by omega) hvalid rd2

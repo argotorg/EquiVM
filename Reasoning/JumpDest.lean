@@ -20,11 +20,7 @@ register_simp_attr valid_jumps
 /-- Discharge a `(D_J …Bytecode ⟨0⟩).contains pc = true` JUMPDEST obligation.
 
 The tactic rewrites by the contract's `@[valid_jumps]` theorem, then decides the tree lookup.
-Contracts that still state their `JUMPDEST` set as an array fall back to `native_decide`.
 This handles both literal targets and bytecode-derived targets such as `solcGuardTgt code`,
 avoiding call-site `change` boilerplate. -/
 macro "jump_dest" : tactic =>
-  `(tactic| (simp only [valid_jumps]
-             first
-               | (with_reducible (show Option.getD _ false = true)); decide +kernel
-               | native_decide))
+  `(tactic| (simp only [valid_jumps]; decide +kernel))

@@ -39,10 +39,10 @@ theorem morphoMarketLiquidity {v : MorphoImmutables} {ee : ExecutionEnv} {g : Sa
       HeapAdvance mem ptr (morphoLiquidityMem mem) (ptr + UInt256.ofNat 64) 64) := by
   obtain ⟨a1, k1, C1, rd1⟩ := morphoLiquidityMessage (v := v)
     (by change R.length + 2 + 8 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) hm.free hfit h
+    (morphoJumpdest v rfl rfl) hm.free hfit h
   have rd2 := morphoBlocks.morpho_block_585 (immWords := wordsOf (immStore v))
     (by change R.length + 1 + 3 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd1
+    rd1
   have hh := morphoErrorMem_properties_general (UInt256.ofNat 22)
     (UInt256.ofNat 47687999144296217495830161024901027589677182894640623885992664163599792472064)
     ptr mem hm.lower hm.free hm.size (by have hg := hm.gap; omega) (by change _ < 2 ^ 256; omega)

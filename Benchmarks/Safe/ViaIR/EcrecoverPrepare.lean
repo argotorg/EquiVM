@@ -40,7 +40,7 @@ theorem safeEcrecoverEthSignPrepare {I g s0 σ k C aw mem rdata ptr} {p : Ecreco
     ∃ gasArg aw' k' C', RD fork safeBytecode I g s0 ⟨8678⟩
       (gasArg :: ⟨1⟩ :: UInt256.ofNat ptr :: ⟨128⟩ :: ⟨0⟩ :: ⟨32⟩ :: R)
       (ecrecoverInputMemory mem ptr p) aw' rdata σ k' C' := by
-  obtain ⟨aw', k', C', h₁⟩ := safeRuntime_block_8619_packed hov (by jump_dest) h
+  obtain ⟨aw', k', C', h₁⟩ := safeRuntime_block_8619_packed hov h
   obtain ⟨aw'', k'', C'', h₂⟩ := safeRuntime_block_8669_packed (by simp; omega) h₁
   rw [safeEcrecoverInputMemory (p := p) hf hb hv] at h₂
   change memLoad (UInt256.ofNat 64) mem = UInt256.ofNat ptr at hf
@@ -56,7 +56,7 @@ theorem safeEcrecoverPlainPrepare {I g s0 σ k C aw mem rdata ptr} {p : Ecrecove
     ∃ gasArg aw' k' C', RD fork safeBytecode I g s0 ⟨8678⟩
       (gasArg :: ⟨1⟩ :: UInt256.ofNat ptr :: ⟨128⟩ :: ⟨0⟩ :: ⟨32⟩ ::
         last :: src :: p.digest :: R) (ecrecoverInputMemory mem ptr p) aw' rdata σ k' C' := by
-  obtain ⟨aw', k', C', h₁⟩ := safeRuntime_block_8691_packed hov (by jump_dest) h
+  obtain ⟨aw', k', C', h₁⟩ := safeRuntime_block_8691_packed hov h
   obtain ⟨aw'', k'', C'', h₂⟩ := safeRuntime_block_8669_packed (by simp; omega) h₁
   have hmemory : safeRuntime_block_8669_memory
       (mem := safeRuntime_block_8691_memory (mem := mem) (x0 := p.r) (x1 := p.s)

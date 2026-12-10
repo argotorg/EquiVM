@@ -181,8 +181,8 @@ macro "simple_ctor_decode" : tactic =>
 macro "simple_ctor_jd" : tactic =>
   `(tactic|
     (first
-      | (apply Reasoning.Theory.D_J_contains_append_left; native_decide)
-      | (unfold simpleAuctionCtorCode; apply Reasoning.Theory.D_J_contains_append_left; native_decide)))
+      | (apply Reasoning.Theory.D_J_contains_append_left; unfold simpleAuctionInitcode; apply Reasoning.Theory.D_J_contains_append_left; decide +kernel)
+      | (unfold simpleAuctionCtorCode; apply Reasoning.Theory.D_J_contains_append_left; unfold simpleAuctionInitcode; apply Reasoning.Theory.D_J_contains_append_left; decide +kernel)))
 
 open Lean in
 macro "simple_ctor_run " base:term " with " "[" steps:evmStep,* "]" : term => do

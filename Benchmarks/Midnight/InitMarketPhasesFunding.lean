@@ -97,7 +97,7 @@ theorem midnightInitMarketFeeCopy_funded {credit : Nat} {I : ExecutionEnv} {g : 
       (initMarketFeeMemory mem root word) aw' rdata σ k' C' := by
   have hp (n : Nat) (hn : n ≤ 224) : (root + UInt256.ofNat n).toNat = root.toNat + n :=
     uadd_word_ofNat_toNat _ _ (by change _ < 2^256; omega)
-  have rd1 := midnightBlocks.midnight_block_21213 (by omega) (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_21213 (by omega) rd
   have hfund1 := memoryFundingAt (credit := credit) rd1 (by
     unfold midnightBlocks.midnight_block_21213_memory
     memory_fund hfund)

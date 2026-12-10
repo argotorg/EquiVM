@@ -23,7 +23,10 @@ theorem uniswapConstructorEntryCases {σ σ₀ A I} {g : Sat256}
   have rd16 := evm_run rd10 with [callvalue, dup1, iszero, push2 ⟨21⟩]
   by_cases hz : I.weiValue = ⟨0⟩
   · have hc : I.weiValue.isZero ≠ ⟨0⟩ := by rw [hz]; native_decide
-    exact Or.inr ⟨hz, _, _, evm_run rd16 with [jumpiT hc (by native_decide), jumpdest, pop]⟩
+    exact Or.inr ⟨hz, _, _, evm_run rd16 with [jumpiT hc (by
+      unfold uniswapV2PairInitcode
+      apply D_J_contains_append_left; apply D_J_contains_append_left; decide +kernel),
+      jumpdest, pop]⟩
   · have hc : I.weiValue.isZero = ⟨0⟩ := isZero_eq_zero_of_ne hz
     have rd20 := evm_run rd16 with [jumpiNT hc, push1 ⟨0⟩, dup1]
     exact Or.inl ⟨hz, RD.revAny rd20 (by native_decide) (by evm_ov)⟩

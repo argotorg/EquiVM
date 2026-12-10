@@ -27,10 +27,7 @@ private theorem clipperGetFeedPriceSuccessJumpDest
     (D_J code 0).contains (UInt256.ofNat pc) = true := by
   simp at hpc
   rcases hpc with hpc | hpc | hpc | hpc | hpc <;> subst pc <;>
-    apply patchRuntime_D_J_contains_of_patchScanReaches (fuel := 9400) hpatch <;>
-    unfold patches patchesFrom offsets immValues <;>
-    simp only [List.foldrM_cons, List.foldrM_nil, List.lookup_cons] <;>
-    cases hIlk : Reasoning.Theory.wordBytes? v.ilk <;> simp [hIlk] <;> native_decide
+    rw [clipperPatchedValidJumps hpatch] <;> jump_dest
 
 theorem clipperGetFeedPriceJumpDest9096 (v : ClipperImmutables) {code : ByteArray}
     (hpatch : patchRuntime clipperBytecode (patches v) = some code) :

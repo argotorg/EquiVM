@@ -63,7 +63,7 @@ theorem donateHookActiveTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
       omega)
     (by omega) (by rw [donateHookPayload_size, hsize, he]; omega)
     hfit (donateHookMemory_free _ _ _ _ _ _ _ _ _ _)
-    hgas hpay1 (by cases after <;> rw [poolManagerPatchedValidJumps v] <;> jump_dest) rd1 with
+    hgas hpay1 (by cases after <;> exact poolManagerJumpdest v rfl rfl) rd1 with
       hog | ⟨post, z, out, hcall, henv, hworld, ho, hr⟩
   · exact .inl hog
   refine .inr ⟨post, z, out, hcall, henv, hworld, ho, ?_⟩

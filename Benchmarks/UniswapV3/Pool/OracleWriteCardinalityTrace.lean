@@ -57,7 +57,7 @@ theorem oracleWriteGrowsRawX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       ugt_zero (Nat.le_of_not_gt hg)
     have r1 := uniswapV3Pool_block_14935_taken (immWords := wordsOf (immStore v))
       (by evm_ov) (by rw [hn, hc, hgt]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     refine ⟨k + 12, C + 41, ?_⟩
     simpa only [uniswapV3Pool_block_14935_taken_stack, hn, hc, hgt,
       oracleWriteGrows, decide_eq_false hg, Bool.false_and] using r1
@@ -88,7 +88,7 @@ theorem oracleWriteCardinalityChoiceRawX {σ : AccountMap} {ee : ExecutionEnv} {
   cases hg : oracleWriteGrows a
   · rw [hg] at rd
     have r1 := uniswapV3Pool_block_14968_taken (immWords := wordsOf (immStore v))
-      (by evm_ov) (by decide) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by evm_ov) (by decide) rd
     have r2 := uniswapV3Pool_block_14981 (immWords := wordsOf (immStore v)) (by evm_ov) r1
     refine ⟨k + 4 + 4, C + 17 + 9, ?_⟩
     simpa only [uniswapV3Pool_block_14981_stack, uniswapV3Pool_block_14968_taken_stack,
@@ -99,7 +99,7 @@ theorem oracleWriteCardinalityChoiceRawX {σ : AccountMap} {ee : ExecutionEnv} {
     have r1 := uniswapV3Pool_block_14968_fallthrough (immWords := wordsOf (immStore v))
       (by evm_ov) (by decide) rd
     have r2 := uniswapV3Pool_block_14974 (immWords := wordsOf (immStore v)) (by evm_ov)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     refine ⟨k + 4 + 5, C + 17 + 19, ?_⟩
     simpa only [uniswapV3Pool_block_14974_stack, uniswapV3Pool_block_14968_fallthrough_stack,
       oracleWriteCardinalityWords, oracleWriteCardinality, oracleWriteGrows_setTime, hg, if_true,

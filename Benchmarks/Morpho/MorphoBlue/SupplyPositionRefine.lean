@@ -22,7 +22,7 @@ theorem morphoSupplyPositionReachAdd {v : MorphoImmutables} {ee : ExecutionEnv} 
       (supplyPositionMem id account mem) aw' out σ k' C' := by
   obtain ⟨a1, k1, C1, rd1⟩ := morphoBlocks.morpho_block_3984_packed (immWords := wordsOf (immStore v))
     (by change R.length + 2 + 14 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   let m1 := twoWordHashMem id (UInt256.ofNat 2) mem
   have hh1 : keccakWord (UInt256.ofNat 0) (UInt256.ofNat 64) m1 = solcMappingSlot ⟨2⟩ id :=
     twoWordHashMem_solcMappingSlot_any _ _ _
@@ -101,7 +101,7 @@ theorem morphoSupplyPositionRefine {v : MorphoImmutables} {ee : ExecutionEnv} {g
     exact .reverted (ExecBlock.consRevert (ExecStmt.assignExprRevert (checkedAddSourceOverflow hp hsh hf')))
       (morphoCheckedAddReverts (v := v) (by change R.length + 12 + 6 ≤ 1024; omega) (Nat.le_of_not_gt hf) rd1)
   obtain ⟨k2, C2, rd2⟩ := morphoCheckedAddOk (v := v) (by change R.length + 12 + 6 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) hf rd1
+    (morphoJumpdest v rfl rfl) hf rd1
   have hf' : (solcSlotWordAt (positionSlot p.id account) evm.accountMap evm.executionEnv).toNat + shares.toNat < UInt256.size := by
     simpa only [hs.env, ← hs.accounts] using hf
   have hass : ExecStmt fork config { contract := contract, locals := locals, immutables := imms }
@@ -114,7 +114,7 @@ theorem morphoSupplyPositionRefine {v : MorphoImmutables} {ee : ExecutionEnv} {g
   by_cases hperm : ee.perm = true
   · obtain ⟨k3, C3, rd3⟩ := morphoBlocks.morpho_block_4017 (immWords := wordsOf (immStore v))
       (by change R.length + 2 + 13 ≤ 1024; omega) hperm
-      (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd2
+      rd2
     have hs' := storePositionSupplyShares_bridge hs p.id account
       (solcSlotWordAt (positionSlot p.id account) evm.accountMap evm.executionEnv + shares)
     exact .ok (StateBlock.start.step (by simpa only [hs.env, hperm, if_true] using hass)) (by simpa only [hs.env, ← hs.accounts] using hs') hperm rd3

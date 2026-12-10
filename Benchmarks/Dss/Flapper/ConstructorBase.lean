@@ -1,6 +1,7 @@
 import Reasoning.WordArithmetic
 import Reasoning.Memory
 import Benchmarks.Dss.Flapper.Common
+import Benchmarks.Dss.Flapper.CreationBytecode
 import Reasoning.Initcode
 import Stele.Refine
 

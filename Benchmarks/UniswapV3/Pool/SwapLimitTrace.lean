@@ -41,7 +41,7 @@ theorem swapLimitCondX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
         (by change R.length + 2 + 10 ≤ 1024; omega) r2
       have r4 := uniswapV3Pool_block_2613 (immWords := wordsOf (immStore v))
         (by change R.length + 9 + 1 ≤ 1024; omega)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r3
+        r3
       have hg' : UInt256.lt a.priceLimit
           (UInt256.ofNat 1461446703485210103287273052203988822378723970342) =
           (decide (swapLimitForPrice a price)).toUInt256 := by
@@ -53,16 +53,16 @@ theorem swapLimitCondX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       have r2 := uniswapV3Pool_block_2549_taken (immWords := wordsOf (immStore v))
         (by change R.length + 2 + 11 ≤ 1024; omega)
         (by rw [amountDeltaMask160, hmask', hzero, hp, hg]; decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+        r1
       have r3 := uniswapV3Pool_block_2613 (immWords := wordsOf (immStore v))
         (by change R.length + 9 + 1 ≤ 1024; omega)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r2
+        r2
       simpa only [uniswapV3Pool_block_2549_taken_stack, amountDeltaMask160, hmask',
         hzero, hp, hg, swapLimitForPrice, hz, Bool.false_eq_true, if_false,
         hc, false_and, decide_false] using RD.pack r3
   · have r1 := uniswapV3Pool_block_2543_taken (immWords := wordsOf (immStore v))
       (by omega) (by simp only [hz]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     by_cases hc : a.priceLimit.toNat < price.toNat
     · have hg : UInt256.lt a.priceLimit price = ⟨1⟩ := ult_one hc
       have r2 := uniswapV3Pool_block_2618_fallthrough (immWords := wordsOf (immStore v))
@@ -81,7 +81,7 @@ theorem swapLimitCondX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       have r2 := uniswapV3Pool_block_2618_taken (immWords := wordsOf (immStore v))
         (by change R.length + 2 + 11 ≤ 1024; omega)
         (by rw [amountDeltaMask160, hmask', hzero, hp, hg]; decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+        r1
       simpa only [uniswapV3Pool_block_2618_taken_stack, amountDeltaMask160, hmask',
         hzero, hp, hg, swapLimitForPrice, hz, if_true, hc, false_and,
         decide_false] using RD.pack r2
@@ -105,7 +105,7 @@ theorem swapLimitX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   · simp only [hv, decide_true] at rr
     have r1 := uniswapV3Pool_block_2668_taken (immWords := wordsOf (immStore v))
       (by change R.length + 8 + 2 ≤ 1024; omega) (by decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rr
+      rr
     exact Or.inr ⟨hv, _, _, r1⟩
   · simp only [hv, decide_false] at rr
     have r1 := uniswapV3Pool_block_2668_fallthrough (immWords := wordsOf (immStore v))

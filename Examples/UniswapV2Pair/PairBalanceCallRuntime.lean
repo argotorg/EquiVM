@@ -44,7 +44,7 @@ theorem RD.uniswapPairBalanceCallMade
         (balanceDynamicCalldataWords aw ptr) out σ' k' C' ∧ out.size < UInt256.size := by
   obtain ⟨_, _, _, rd4712⟩ := RD.solcExtcodesizeGuardOkGas (okPc := (site.pc + ⟨12⟩)) rd4697 hcode
     (by cases site <;> native_decide) (by cases site <;> native_decide) (by cases site <;> native_decide) (by cases site <;> native_decide)
-    (by cases site <;> native_decide) (by cases site <;> native_decide) (by cases site <;> native_decide) (by cases site <;> native_decide)
+    (by cases site <;> native_decide) (by cases site <;> native_decide) (by cases site <;> jump_dest) (by cases site <;> native_decide)
     (by cases site <;> native_decide) (by cases site <;> native_decide) (by simp only [List.length_cons]; omega)
   obtain ⟨σ', z, out, A_in, callGas, k', C', hTheta, rd4713, hout⟩ :=
     RD.solcStaticcall rd4712 (by cases site <;> native_decide) hdepth (by simp only [List.length_cons]; omega)
@@ -88,7 +88,7 @@ theorem RD.uniswapPairBalanceCallResultCases
   | true =>
     obtain ⟨_, _, rd4731⟩ := RD.solcCallSuccessGuardOk (okPc := (site.pc + ⟨32⟩)) rd4713 (by decide)
       (by cases site <;> native_decide) (by cases site <;> native_decide) (by cases site <;> native_decide) (by cases site <;> native_decide)
-      (by cases site <;> native_decide) (by cases site <;> native_decide) (by cases site <;> native_decide) (by cases site <;> native_decide)
+      (by cases site <;> native_decide) (by cases site <;> jump_dest) (by cases site <;> native_decide) (by cases site <;> native_decide)
       (by simp only [List.length_cons]; omega)
     obtain ⟨hm64, hw64⟩ := balanceDynamicReturnMem_mload64 aw ptr (UInt256.ofNat I.codeOwner.val) out
       hin hlo hgap hfit haw hread hout
@@ -107,7 +107,7 @@ theorem RD.uniswapPairBalanceCallResultCases
         (by cases site <;> native_decide) (by cases site <;> native_decide) (by cases site <;> native_decide) (by cases site <;> native_decide)
         (by cases site <;> native_decide) (by cases site <;> native_decide) (by cases site <;> native_decide) (by cases site <;> native_decide)
         (by cases site <;> native_decide) (by cases site <;> native_decide) (by cases site <;> native_decide) (by cases site <;> native_decide)
-        (by cases site <;> native_decide) (by cases site <;> native_decide) (by cases site <;> native_decide) (by cases site <;> native_decide) (by omega)
+        (by cases site <;> jump_dest) (by cases site <;> native_decide) (by cases site <;> native_decide) (by cases site <;> native_decide) (by omega)
       exact Or.inr ⟨rfl, ho32, k', C', by cases site <;> exact rd4754⟩
 
 theorem RD.uniswapPairBalanceNoCodeReverts

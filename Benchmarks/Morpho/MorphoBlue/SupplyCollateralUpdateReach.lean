@@ -30,7 +30,7 @@ theorem morphoSupplyCollateralReachCast (p : MarketParamsWords) (hstack : R.leng
       (supplyCollateralGuardMem p) aw' out σ k' C' := by
   obtain ⟨a1, k1, C1, rd1⟩ := morphoBlocks.morpho_block_10184_packed
     (immWords := wordsOf (immStore v)) (by change R.length + 2 + 10 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   exact ⟨a1, k1, C1, rd1⟩
 
 theorem morphoSupplyCollateralReachAdd (p : MarketParamsWords) (hstack : R.length + 28 ≤ 1024)
@@ -43,7 +43,7 @@ theorem morphoSupplyCollateralReachAdd (p : MarketParamsWords) (hstack : R.lengt
       (supplyCollateralPositionMem p account) aw' out σ k' C' := by
   obtain ⟨a1, k1, C1, rd1⟩ := morphoBlocks.morpho_block_10196_packed
     (immWords := wordsOf (immStore v)) (by change R.length + 1 + 13 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   let mem := supplyCollateralCastMem p
   have hh1 : keccakWord (UInt256.ofNat 0) (UInt256.ofNat 64) (twoWordHashMem p.id (UInt256.ofNat 2) mem) =
       solcMappingSlot ⟨2⟩ p.id := twoWordHashMem_solcMappingSlot_any _ _ _

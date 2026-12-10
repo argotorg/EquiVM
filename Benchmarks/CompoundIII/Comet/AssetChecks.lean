@@ -33,7 +33,7 @@ theorem cometAssetChecks {v : CometWithExtendedAssetListImmutables}
       (by rw [ha]; omega) (by rw [ha]; omega) (by rw [ha]; omega)).trans (hword off ho)
   have r0 := cometWithExtendedAssetList_block_7335
     (immWords := wordsOf (immStore v)) (by change R.length + 4 + 4 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   have hw0 := hr 0 (by decide) 0 (by decide)
   simp only [assetStore_zero, show UInt256.ofNat 0 = (⟨0⟩ : UInt256) from rfl,
     uint256_add_zero_right] at hw0
@@ -45,7 +45,7 @@ theorem cometAssetChecks {v : CometWithExtendedAssetListImmutables}
   obtain ⟨aw1, k1, C1, d1⟩ := cometRead8_ok (v := v)
     (by change R.length + 5 + 6 ≤ 1024; omega)
     (by rw [hw0]; exact hc0)
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r0
+    (by exact cometJumpdest v rfl rfl) r0
   change RD fork _ _ _ _ _ (memLoad ptr (assetStore mem dest out 0) ::
     ptr :: ⟨224⟩ :: ⟨7454⟩ :: dest :: ret :: R) _ _ _ _ _ _ at d1
   change memLoad ptr (assetStore mem dest out 0) = _ at hw0
@@ -53,7 +53,7 @@ theorem cometAssetChecks {v : CometWithExtendedAssetListImmutables}
   have r1 := cometWithExtendedAssetList_block_7344
     (immWords := wordsOf (immStore v))
     (by change R.length + 1 + 7 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) d1
+    d1
   change RD fork _ _ _ _ _ ((ptr + UInt256.ofNat 32) :: ⟨7358⟩ :: ptr ::
     ⟨224⟩ :: ⟨7454⟩ :: dest :: ret :: R)
     (writeWord mem dest.toNat (calldataWord out 0)) _ _ _ _ _ at r1
@@ -71,14 +71,14 @@ theorem cometAssetChecks {v : CometWithExtendedAssetListImmutables}
   obtain ⟨aw2, k2, C2, d2⟩ := cometReadAddress_ok (v := v)
     (by change R.length + 5 + 7 ≤ 1024; omega)
     (by rw [hw1]; exact hc1)
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r1
+    (by exact cometJumpdest v rfl rfl) r1
   change RD fork _ _ _ _ _ (memLoad (ptr + UInt256.ofNat 32) (assetStore mem dest out 1) ::
     ptr :: ⟨224⟩ :: ⟨7454⟩ :: dest :: ret :: R) _ _ _ _ _ _ at d2
   rw [hw1] at d2
   have r2 := cometWithExtendedAssetList_block_7358
     (immWords := wordsOf (immStore v))
     (by change R.length + 1 + 7 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) d2
+    d2
   change RD fork _ _ _ _ _ ((ptr + UInt256.ofNat 64) :: ⟨7375⟩ :: ptr ::
     ⟨224⟩ :: ⟨7454⟩ :: dest :: ret :: R)
     (assetStore mem dest out 2) _ _ _ _ _ at r2
@@ -91,14 +91,14 @@ theorem cometAssetChecks {v : CometWithExtendedAssetListImmutables}
   obtain ⟨aw3, k3, C3, d3⟩ := cometReadAddress_ok (v := v)
     (by change R.length + 5 + 7 ≤ 1024; omega)
     (by rw [hw2]; exact hc2)
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r2
+    (by exact cometJumpdest v rfl rfl) r2
   change RD fork _ _ _ _ _ (memLoad (ptr + UInt256.ofNat 64) (assetStore mem dest out 2) ::
     ptr :: ⟨224⟩ :: ⟨7454⟩ :: dest :: ret :: R) _ _ _ _ _ _ at d3
   rw [hw2] at d3
   have r3 := cometWithExtendedAssetList_block_7375
     (immWords := wordsOf (immStore v))
     (by change R.length + 1 + 7 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) d3
+    d3
   change RD fork _ _ _ _ _ ((ptr + UInt256.ofNat 96) :: ⟨7392⟩ :: ptr ::
     ⟨224⟩ :: ⟨7454⟩ :: dest :: ret :: R)
     (assetStore mem dest out 3) _ _ _ _ _ at r3
@@ -111,14 +111,14 @@ theorem cometAssetChecks {v : CometWithExtendedAssetListImmutables}
   obtain ⟨aw4, k4, C4, d4⟩ := cometRead64_ok (v := v)
     (by change R.length + 5 + 5 ≤ 1024; omega)
     (by rw [hw3]; exact hc3)
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r3
+    (by exact cometJumpdest v rfl rfl) r3
   change RD fork _ _ _ _ _ (memLoad (ptr + UInt256.ofNat 96) (assetStore mem dest out 3) ::
     ptr :: ⟨224⟩ :: ⟨7454⟩ :: dest :: ret :: R) _ _ _ _ _ _ at d4
   rw [hw3] at d4
   have r4 := cometWithExtendedAssetList_block_7392
     (immWords := wordsOf (immStore v))
     (by change R.length + 1 + 7 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) d4
+    d4
   change RD fork _ _ _ _ _ ((ptr + UInt256.ofNat 128) :: ⟨7409⟩ :: ptr ::
     ⟨224⟩ :: ⟨7454⟩ :: dest :: ret :: R)
     (assetStore mem dest out 4) _ _ _ _ _ at r4
@@ -131,14 +131,14 @@ theorem cometAssetChecks {v : CometWithExtendedAssetListImmutables}
   obtain ⟨aw5, k5, C5, d5⟩ := cometRead64_ok (v := v)
     (by change R.length + 5 + 5 ≤ 1024; omega)
     (by rw [hw4]; exact hc4)
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r4
+    (by exact cometJumpdest v rfl rfl) r4
   change RD fork _ _ _ _ _ (memLoad (ptr + UInt256.ofNat 128) (assetStore mem dest out 4) ::
     ptr :: ⟨224⟩ :: ⟨7454⟩ :: dest :: ret :: R) _ _ _ _ _ _ at d5
   rw [hw4] at d5
   have r5 := cometWithExtendedAssetList_block_7409
     (immWords := wordsOf (immStore v))
     (by change R.length + 1 + 7 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) d5
+    d5
   change RD fork _ _ _ _ _ ((ptr + UInt256.ofNat 160) :: ⟨7426⟩ :: ptr ::
     ⟨224⟩ :: ⟨7454⟩ :: dest :: ret :: R)
     (assetStore mem dest out 5) _ _ _ _ _ at r5
@@ -151,14 +151,14 @@ theorem cometAssetChecks {v : CometWithExtendedAssetListImmutables}
   obtain ⟨aw6, k6, C6, d6⟩ := cometRead64_ok (v := v)
     (by change R.length + 5 + 5 ≤ 1024; omega)
     (by rw [hw5]; exact hc5)
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r5
+    (by exact cometJumpdest v rfl rfl) r5
   change RD fork _ _ _ _ _ (memLoad (ptr + UInt256.ofNat 160) (assetStore mem dest out 5) ::
     ptr :: ⟨224⟩ :: ⟨7454⟩ :: dest :: ret :: R) _ _ _ _ _ _ at d6
   rw [hw5] at d6
   have r6 := cometWithExtendedAssetList_block_7426
     (immWords := wordsOf (immStore v))
     (by change R.length + 1 + 7 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) d6
+    d6
   change RD fork _ _ _ _ _ ((ptr + UInt256.ofNat 192) :: ⟨7443⟩ :: ptr ::
     ⟨224⟩ :: ⟨7454⟩ :: dest :: ret :: R)
     (assetStore mem dest out 6) _ _ _ _ _ at r6
@@ -171,14 +171,14 @@ theorem cometAssetChecks {v : CometWithExtendedAssetListImmutables}
   obtain ⟨aw7, k7, C7, d7⟩ := cometRead64_ok (v := v)
     (by change R.length + 5 + 5 ≤ 1024; omega)
     (by rw [hw6]; exact hc6)
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r6
+    (by exact cometJumpdest v rfl rfl) r6
   change RD fork _ _ _ _ _ (memLoad (ptr + UInt256.ofNat 192) (assetStore mem dest out 6) ::
     ptr :: ⟨224⟩ :: ⟨7454⟩ :: dest :: ret :: R) _ _ _ _ _ _ at d7
   rw [hw6] at d7
   have r7 := cometWithExtendedAssetList_block_7443
     (immWords := wordsOf (immStore v))
     (by change R.length + 1 + 7 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) d7
+    d7
   change RD fork _ _ _ _ _ ((ptr + UInt256.ofNat 224) :: ⟨7454⟩ :: dest :: ret :: R)
     (assetStore mem dest out 7) _ _ _ _ _ at r7
   have hw7 := hr 7 (by decide) 224 (by decide)
@@ -190,7 +190,7 @@ theorem cometAssetChecks {v : CometWithExtendedAssetListImmutables}
   obtain ⟨aw8, k8, C8, d8⟩ := cometRead128_ok (v := v)
     (by change R.length + 2 + 5 ≤ 1024; omega)
     (by rw [hw7]; exact hc7)
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r7
+    (by exact cometJumpdest v rfl rfl) r7
   change RD fork _ _ _ _ _ (memLoad (ptr + UInt256.ofNat 224)
     (assetStore mem dest out 7) :: dest :: ret :: R) _ _ _ _ _ _ at d8
   rw [hw7] at d8

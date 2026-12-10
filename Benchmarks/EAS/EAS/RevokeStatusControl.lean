@@ -25,11 +25,11 @@ theorem easRevokeRevocableCheck {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     have hc : UInt256.isZero (UInt256.land (UInt256.ofNat 255) (UInt256.shiftRight packed (UInt256.ofNat 160))) ≠ UInt256.ofNat 0 := by
       have hz : UInt256.land (UInt256.shiftRight packed (UInt256.ofNat 160)) (UInt256.ofNat 255) = UInt256.ofNat 0 := not_ne_iff.mp hv
       rw [u256_land_comm,hz]; decide
-    have hd : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 9647) = true := by rw [easPatchedValidJumps v]; jump_dest
+    have hd : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 9647) = true := by exact easJumpdest v rfl rfl
     have hr : ∃ aw' k' C', RD fork (deployedRuntime v) ee g s0 ⟨9647⟩ R mem aw' rdata σ k' C' := by
       cases kind with
-      | single => exact easBlocks.eas_block_12394_taken_packed (immWords := wordsOf (immStore v)) hstack hc hd rd
-      | many => exact easBlocks.eas_block_13028_taken_packed (immWords := wordsOf (immStore v)) hstack hc hd rd
+      | single => exact easBlocks.eas_block_12394_taken_packed (immWords := wordsOf (immStore v)) hstack hc rd
+      | many => exact easBlocks.eas_block_13028_taken_packed (immWords := wordsOf (immStore v)) hstack hc rd
     obtain ⟨aw',k',C',hr⟩ := hr
     exact easBlocks.eas_block_9647 (immWords := wordsOf (immStore v)) hstack hr
 
@@ -53,16 +53,16 @@ theorem easRevokeTimeCheck {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       exact easBlocks.eas_block_13039_fallthrough_packed (immWords := wordsOf (immStore v))
         (by simp only [List.length_cons]; omega) hv rd
   · rw [if_neg hv]
-    have hd : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 12632) = true := by rw [easPatchedValidJumps v]; jump_dest
+    have hd : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 12632) = true := by exact easJumpdest v rfl rfl
     cases kind with
     | single =>
       obtain ⟨aw',k',C',hr⟩ := easBlocks.eas_block_12405_taken_packed (immWords := wordsOf (immStore v))
-        (by simp only [List.length_cons]; omega) hv hd rd
+        (by simp only [List.length_cons]; omega) hv rd
       exact easBlocks.eas_block_12632 (immWords := wordsOf (immStore v))
         (by simp only [easBlocks.eas_block_12405_taken_stack,List.length_cons]; omega) hr
     | many =>
       obtain ⟨aw',k',C',hr⟩ := easBlocks.eas_block_13039_taken_packed (immWords := wordsOf (immStore v))
-        (by simp only [List.length_cons]; omega) hv hd rd
+        (by simp only [List.length_cons]; omega) hv rd
       exact easBlocks.eas_block_12632 (immWords := wordsOf (immStore v))
         (by simp only [easBlocks.eas_block_13039_taken_stack,List.length_cons]; omega) hr
 

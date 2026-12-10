@@ -38,7 +38,7 @@ theorem swapProtocolX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     have r1 := uniswapV3Pool_block_3504_taken (immWords := wordsOf (immStore v))
       (by change R.length + 6 ≤ 1024; omega)
       (by rw [hload, hclean, hz]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     refine ⟨mem, _, k + 8, C + (29 + memExpansionCost aw cache ⟨32⟩), ?_, r1, hm0,
       ?_, ?_, MemoryPrefix.refl _ _, hmono0⟩
     · dsimp only [memExpansionCost, M, expandedWords]; omega
@@ -56,7 +56,7 @@ theorem swapProtocolX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     have r2 := uniswapV3Pool_block_3515_taken (immWords := wordsOf (immStore v))
       (by change R.length + 9 ≤ 1024; omega)
       (by rw [hcache0, hload, hclean]; exact hz)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     simp only [uniswapV3Pool_block_3515_taken_stack, hcache0, hload, hclean, hfee] at r2
     have hbf : (UInt256.ofNat 192 + q).toNat + 32 ≤ 2 ^ 200 := by
       rw [u256_add_comm, uadd_word_ofNat_toNat q 192 (by change _ < 2 ^ 256; omega)]

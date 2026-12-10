@@ -79,7 +79,7 @@ theorem midnightLiquidatePriceChoice {I : ExecutionEnv} {g : Sat256} {s0 : State
           if bitmapMsb bitmap = calldataWord I.calldata 36 then price else oldPrice,
           pos, dp, dl, borrower, debtWord, receiver, mode, selector] ++ R)
         mem aw' rdata σ k' C' := by
-  have rd1 := midnightBlocks.midnight_block_8252 (R := R) (by omega) (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_8252 (R := R) (by omega) rd
   simp only [midnightBlocks.midnight_block_8252_stack, hp] at rd1
   have hb1 := transferBudgetAt (root := budgetRoot) (credit := credit) rd1
     (by transfer_budget hb)
@@ -89,9 +89,9 @@ theorem midnightLiquidatePriceChoice {I : ExecutionEnv} {g : Sat256} {s0 : State
       decide
     have rd2 := midnightBlocks.midnight_block_7949_taken
       (by simp only [List.length_cons]; omega) hfork
-      (by rw [hbitmap]; exact hc) (by jump_dest) rd1
+      (by rw [hbitmap]; exact hc) rd1
     have rd3 := midnightBlocks.midnight_block_8207
-      (by simp only [List.length_cons]; omega) (by jump_dest) rd2
+      (by simp only [List.length_cons]; omega) rd2
     have hb3 := transferBudgetAt (root := budgetRoot) (credit := credit) rd3
       (by transfer_budget hb1)
     rw [if_pos he]

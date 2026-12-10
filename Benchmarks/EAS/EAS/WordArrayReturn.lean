@@ -51,7 +51,7 @@ theorem easWordArrayReturn {ee : ExecutionEnv} {g : Sat256} {s0 : State}
   have hpreserve := writeWordSequence_prefix mem heap.toNat heap.toNat [⟨32⟩,UInt256.ofNat words.length] (le_refl _)
   have hview := hv.preserve hpreserve (by omega)
   obtain ⟨a1,k1,C1,r1⟩ := easBlocks.eas_block_2797_packed (immWords := wordsOf (immStore v))
-    (by omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+    (by omega) rd
   simp only [easBlocks.eas_block_2797_stack,hf] at r1
   obtain ⟨a2,k2,C2,r2⟩ := easBlocks.eas_block_4342_packed (immWords := wordsOf (immStore v))
     (by simp only [List.length_cons]; omega) r1
@@ -60,7 +60,7 @@ theorem easWordArrayReturn {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     (by simp only [List.length_cons]; omega)
     (by rw [hp32]; omega) (by rw [hp32,h64]; omega)
     (by rw [hp32]; exact hview.covered) (by rw [h64]; exact hb)
-    (by rw [hp32]; exact hview.words) (by rw [easPatchedValidJumps v]; jump_dest) r2
+    (by rw [hp32]; exact hview.words) (by exact easJumpdest v rfl rfl) r2
   have hr := easBlocks.eas_block_398 (immWords := wordsOf (immStore v)) (by omega) r3
   have hend : (UInt256.ofNat ((heap+UInt256.ofNat 64).toNat+32*words.length)).toNat =
       heap.toNat+64+32*words.length := by rw [h64,ulit_toNat' _ hb]

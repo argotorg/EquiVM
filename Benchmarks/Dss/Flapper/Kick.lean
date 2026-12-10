@@ -2317,7 +2317,7 @@ theorem flapperKickX_fillAddOk {σ I} {g : Sat256} {s0 : State} {k C : ℕ}
     (by
       unfold solcCheckedAddSuccessWf
       repeat' first | apply And.intro | native_decide)
-    hfillFit (by native_decide) (by native_decide)
+    hfillFit (by jump_dest) (by jump_dest)
     (by simp only [List.length_cons, List.length_nil]; omega)
   exact ⟨_, _, rd4155⟩
 

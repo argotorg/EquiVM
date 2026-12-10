@@ -1,8 +1,8 @@
 import Reasoning.Reach
 import Reasoning.Initcode
-import Tests.Pipeline.VyperVault.Bytecode
 import Tests.Pipeline.VyperVault.Immutables
 import Tests.Pipeline.VyperVault.ImmutableCode
+import Tests.Pipeline.VyperVault.Bytecode
 
 variable {fork : Ethereum.Fork}
 
@@ -25,27 +25,45 @@ theorem vyperVault_block_702_fallthrough {suffix : ByteArray} {ee : ExecutionEnv
     (h : RD fork (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) ee g s0 (UInt256.ofNat 702) R mem aw rdata σ k C)
     : ∃ (k' C' : ℕ), RD fork (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) ee g s0 (UInt256.ofNat 728) R (vyperVault_block_702_fallthrough_memory (ee := ee) (mem := mem)) (M (M (M aw (UInt256.ofNat 32) (⟨32⟩ : UInt256)) (⟨0⟩ : UInt256) (⟨32⟩ : UInt256)) (⟨0⟩ : UInt256) (UInt256.ofNat 64)) rdata (sstoreAccountMap ee.codeOwner σ (⟨0⟩ : UInt256) (UInt256.ofNat 2)) k' C' := by
   let r0 := h
-  have r1 := r0.push1 (UInt256.ofNat 2) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨702⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 2), 1))) (by evm_ov)
-  have r2 := r1.push0 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨704⟩ : UInt256), .PUSH0, none)) (by evm_ov)
-  obtain ⟨_, _, r3⟩ := RD.sstore r2 hperm (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨705⟩ : UInt256), .SSTORE, none)) (by evm_ov)
-  have r4 := r3.push1 (UInt256.ofNat 4) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨706⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 4), 1))) (by evm_ov)
-  have r5 := r4.calldataload (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨708⟩ : UInt256), .CALLDATALOAD, none)) (by evm_ov)
-  have r6 := r5.push1 (UInt256.ofNat 1) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨709⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 1), 1))) (by evm_ov)
-  have r7 := r6.caller (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨711⟩ : UInt256), .CALLER, none)) (by evm_ov)
-  have r8 := r7.push1 (UInt256.ofNat 32) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨712⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 32), 1))) (by evm_ov)
-  have r9 := RD.genMstore r8 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨714⟩ : UInt256), .MSTORE, none)) (by evm_ov)
-  have r10 := r9.push0 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨715⟩ : UInt256), .PUSH0, none)) (by evm_ov)
-  have r11 := RD.genMstore r10 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨716⟩ : UInt256), .MSTORE, none)) (by evm_ov)
-  have r12 := r11.push1 (UInt256.ofNat 64) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨717⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 64), 1))) (by evm_ov)
-  have r13 := r12.push0 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨719⟩ : UInt256), .PUSH0, none)) (by evm_ov)
-  have r14 := RD.genKeccak256 r13 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨720⟩ : UInt256), .KECCAK256, none)) (by evm_ov)
-  obtain ⟨_, _, r15⟩ := RD.sload r14 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨721⟩ : UInt256), .SLOAD, none)) (by evm_ov)
-  have r16 := r15.lt (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨722⟩ : UInt256), .LT, none)) (by evm_ov)
-  have r17 := r16.iszero (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨723⟩ : UInt256), .ISZERO, none)) (by evm_ov)
-  have r18 := r17.push2 (UInt256.ofNat 849) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨724⟩ : UInt256), .Push .PUSH2, some ((UInt256.ofNat 849), 2))) (by evm_ov)
-  have r19 := r18.jumpiNT (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨727⟩ : UInt256), .JUMPI, none)) hcond (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 728)) r19 (by native_decide)
-  exact ⟨_, _, rFinal⟩
+  have d0 := (Tests.Pipeline.VyperVault.Bytecode.decodes_code suffix (t := 671) rfl).drop 19 702 rfl
+  have r1 := r0.push1 (UInt256.ofNat 2) d0.head (by evm_ov)
+  have d1 := d0.next 2 rfl
+  have r2 := r1.push0 d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  obtain ⟨_, _, r3⟩ := RD.sstore r2 hperm d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  have r4 := r3.push1 (UInt256.ofNat 4) d3.head (by evm_ov)
+  have d4 := d3.next 2 rfl
+  have r5 := r4.calldataload d4.head (by evm_ov)
+  have d5 := d4.next 1 rfl
+  have r6 := r5.push1 (UInt256.ofNat 1) d5.head (by evm_ov)
+  have d6 := d5.next 2 rfl
+  have r7 := r6.caller d6.head (by evm_ov)
+  have d7 := d6.next 1 rfl
+  have r8 := r7.push1 (UInt256.ofNat 32) d7.head (by evm_ov)
+  have d8 := d7.next 2 rfl
+  have r9 := RD.genMstore r8 d8.head (by evm_ov)
+  have d9 := d8.next 1 rfl
+  have r10 := r9.push0 d9.head (by evm_ov)
+  have d10 := d9.next 1 rfl
+  have r11 := RD.genMstore r10 d10.head (by evm_ov)
+  have d11 := d10.next 1 rfl
+  have r12 := r11.push1 (UInt256.ofNat 64) d11.head (by evm_ov)
+  have d12 := d11.next 2 rfl
+  have r13 := r12.push0 d12.head (by evm_ov)
+  have d13 := d12.next 1 rfl
+  have r14 := RD.genKeccak256 r13 d13.head (by evm_ov)
+  have d14 := d13.next 1 rfl
+  obtain ⟨_, _, r15⟩ := RD.sload r14 d14.head (by evm_ov)
+  have d15 := d14.next 1 rfl
+  have r16 := r15.lt d15.head (by evm_ov)
+  have d16 := d15.next 1 rfl
+  have r17 := r16.iszero d16.head (by evm_ov)
+  have d17 := d16.next 1 rfl
+  have r18 := r17.push2 (UInt256.ofNat 849) d17.head (by evm_ov)
+  have d18 := d17.next 3 rfl
+  have r19 := r18.jumpiNT d18.head hcond (by evm_ov)
+  exact ⟨_, _, r19⟩
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem vyperVault_block_702_fallthrough_packed {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
@@ -72,72 +90,135 @@ theorem vyperVault_block_728 {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat25
     (h : RD fork (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) ee g s0 (UInt256.ofNat 728) R mem aw rdata σ k C)
     : RD fork (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) ee g s0 (UInt256.ofNat 843) (vyperVault_block_728_stack (ee := ee) (mem := mem) (R := R)) (vyperVault_block_728_memory (ee := ee) (mem := mem)) (M (M (M (M (M (M (M (M (M (M (M aw (UInt256.ofNat 160) (⟨32⟩ : UInt256)) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) (UInt256.ofNat 96) (⟨32⟩ : UInt256)) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) ((UInt256.ofNat 160) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) ((UInt256.ofNat 64) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) (((UInt256.ofNat 160) + (UInt256.ofNat 32)) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) ((UInt256.ofNat 160) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) ((((UInt256.ofNat 160) + (UInt256.ofNat 32)) + (UInt256.ofNat 32)) + (memLoad ((UInt256.ofNat 160) + (UInt256.ofNat 32)) ((memLoad ((UInt256.ofNat 64) + (UInt256.ofNat 32)) ((memLoad (UInt256.ofNat 64) ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32)).toByteArray.write 0 ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32) ((UInt256.ofNat 160) + (UInt256.ofNat 32)).toNat 32)).toByteArray.write 0 ((memLoad (UInt256.ofNat 64) ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32)).toByteArray.write 0 ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32) ((UInt256.ofNat 160) + (UInt256.ofNat 32)).toNat 32) (((UInt256.ofNat 160) + (UInt256.ofNat 32)) + (UInt256.ofNat 32)).toNat 32))) (UInt256.land (UInt256.sub (⟨0⟩ : UInt256) (memLoad ((UInt256.ofNat 160) + (UInt256.ofNat 32)) ((memLoad ((UInt256.ofNat 64) + (UInt256.ofNat 32)) ((memLoad (UInt256.ofNat 64) ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32)).toByteArray.write 0 ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32) ((UInt256.ofNat 160) + (UInt256.ofNat 32)).toNat 32)).toByteArray.write 0 ((memLoad (UInt256.ofNat 64) ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32)).toByteArray.write 0 ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32) ((UInt256.ofNat 160) + (UInt256.ofNat 32)).toNat 32) (((UInt256.ofNat 160) + (UInt256.ofNat 32)) + (UInt256.ofNat 32)).toNat 32))) (UInt256.ofNat 31))) ((UInt256.ofNat 160) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) (UInt256.ofNat 128) (⟨32⟩ : UInt256)) rdata σ (k + 64) (C + ((182) + (memExpansionCost aw (UInt256.ofNat 160) (⟨32⟩ : UInt256)) + (memExpansionCost (M aw (UInt256.ofNat 160) (⟨32⟩ : UInt256)) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M aw (UInt256.ofNat 160) (⟨32⟩ : UInt256)) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) (UInt256.ofNat 96) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M aw (UInt256.ofNat 160) (⟨32⟩ : UInt256)) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) (UInt256.ofNat 96) (⟨32⟩ : UInt256)) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M aw (UInt256.ofNat 160) (⟨32⟩ : UInt256)) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) (UInt256.ofNat 96) (⟨32⟩ : UInt256)) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) ((UInt256.ofNat 160) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M aw (UInt256.ofNat 160) (⟨32⟩ : UInt256)) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) (UInt256.ofNat 96) (⟨32⟩ : UInt256)) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) ((UInt256.ofNat 160) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) ((UInt256.ofNat 64) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M aw (UInt256.ofNat 160) (⟨32⟩ : UInt256)) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) (UInt256.ofNat 96) (⟨32⟩ : UInt256)) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) ((UInt256.ofNat 160) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) ((UInt256.ofNat 64) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) (((UInt256.ofNat 160) + (UInt256.ofNat 32)) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M aw (UInt256.ofNat 160) (⟨32⟩ : UInt256)) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) (UInt256.ofNat 96) (⟨32⟩ : UInt256)) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) ((UInt256.ofNat 160) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) ((UInt256.ofNat 64) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) (((UInt256.ofNat 160) + (UInt256.ofNat 32)) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) ((UInt256.ofNat 160) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M (M aw (UInt256.ofNat 160) (⟨32⟩ : UInt256)) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) (UInt256.ofNat 96) (⟨32⟩ : UInt256)) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) ((UInt256.ofNat 160) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) ((UInt256.ofNat 64) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) (((UInt256.ofNat 160) + (UInt256.ofNat 32)) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) ((UInt256.ofNat 160) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) ((((UInt256.ofNat 160) + (UInt256.ofNat 32)) + (UInt256.ofNat 32)) + (memLoad ((UInt256.ofNat 160) + (UInt256.ofNat 32)) ((memLoad ((UInt256.ofNat 64) + (UInt256.ofNat 32)) ((memLoad (UInt256.ofNat 64) ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32)).toByteArray.write 0 ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32) ((UInt256.ofNat 160) + (UInt256.ofNat 32)).toNat 32)).toByteArray.write 0 ((memLoad (UInt256.ofNat 64) ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32)).toByteArray.write 0 ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32) ((UInt256.ofNat 160) + (UInt256.ofNat 32)).toNat 32) (((UInt256.ofNat 160) + (UInt256.ofNat 32)) + (UInt256.ofNat 32)).toNat 32))) (UInt256.land (UInt256.sub (⟨0⟩ : UInt256) (memLoad ((UInt256.ofNat 160) + (UInt256.ofNat 32)) ((memLoad ((UInt256.ofNat 64) + (UInt256.ofNat 32)) ((memLoad (UInt256.ofNat 64) ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32)).toByteArray.write 0 ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32) ((UInt256.ofNat 160) + (UInt256.ofNat 32)).toNat 32)).toByteArray.write 0 ((memLoad (UInt256.ofNat 64) ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32)).toByteArray.write 0 ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32) ((UInt256.ofNat 160) + (UInt256.ofNat 32)).toNat 32) (((UInt256.ofNat 160) + (UInt256.ofNat 32)) + (UInt256.ofNat 32)).toNat 32))) (UInt256.ofNat 31))) + (3 + 3 * (((UInt256.land (UInt256.sub (⟨0⟩ : UInt256) (memLoad ((UInt256.ofNat 160) + (UInt256.ofNat 32)) ((memLoad ((UInt256.ofNat 64) + (UInt256.ofNat 32)) ((memLoad (UInt256.ofNat 64) ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32)).toByteArray.write 0 ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32) ((UInt256.ofNat 160) + (UInt256.ofNat 32)).toNat 32)).toByteArray.write 0 ((memLoad (UInt256.ofNat 64) ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32)).toByteArray.write 0 ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32) ((UInt256.ofNat 160) + (UInt256.ofNat 32)).toNat 32) (((UInt256.ofNat 160) + (UInt256.ofNat 32)) + (UInt256.ofNat 32)).toNat 32))) (UInt256.ofNat 31)).toNat + 31) / 32)) + (memExpansionCost (M (M (M (M (M (M (M (M (M aw (UInt256.ofNat 160) (⟨32⟩ : UInt256)) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) (UInt256.ofNat 96) (⟨32⟩ : UInt256)) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) ((UInt256.ofNat 160) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) ((UInt256.ofNat 64) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) (((UInt256.ofNat 160) + (UInt256.ofNat 32)) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) ((UInt256.ofNat 160) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) ((((UInt256.ofNat 160) + (UInt256.ofNat 32)) + (UInt256.ofNat 32)) + (memLoad ((UInt256.ofNat 160) + (UInt256.ofNat 32)) ((memLoad ((UInt256.ofNat 64) + (UInt256.ofNat 32)) ((memLoad (UInt256.ofNat 64) ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32)).toByteArray.write 0 ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32) ((UInt256.ofNat 160) + (UInt256.ofNat 32)).toNat 32)).toByteArray.write 0 ((memLoad (UInt256.ofNat 64) ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32)).toByteArray.write 0 ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32) ((UInt256.ofNat 160) + (UInt256.ofNat 32)).toNat 32) (((UInt256.ofNat 160) + (UInt256.ofNat 32)) + (UInt256.ofNat 32)).toNat 32))) (UInt256.land (UInt256.sub (⟨0⟩ : UInt256) (memLoad ((UInt256.ofNat 160) + (UInt256.ofNat 32)) ((memLoad ((UInt256.ofNat 64) + (UInt256.ofNat 32)) ((memLoad (UInt256.ofNat 64) ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32)).toByteArray.write 0 ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32) ((UInt256.ofNat 160) + (UInt256.ofNat 32)).toNat 32)).toByteArray.write 0 ((memLoad (UInt256.ofNat 64) ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32)).toByteArray.write 0 ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32) ((UInt256.ofNat 160) + (UInt256.ofNat 32)).toNat 32) (((UInt256.ofNat 160) + (UInt256.ofNat 32)) + (UInt256.ofNat 32)).toNat 32))) (UInt256.ofNat 31))) ((UInt256.ofNat 160) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M (M (M (M aw (UInt256.ofNat 160) (⟨32⟩ : UInt256)) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) (UInt256.ofNat 96) (⟨32⟩ : UInt256)) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) ((UInt256.ofNat 160) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) ((UInt256.ofNat 64) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) (((UInt256.ofNat 160) + (UInt256.ofNat 32)) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) ((UInt256.ofNat 160) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) ((((UInt256.ofNat 160) + (UInt256.ofNat 32)) + (UInt256.ofNat 32)) + (memLoad ((UInt256.ofNat 160) + (UInt256.ofNat 32)) ((memLoad ((UInt256.ofNat 64) + (UInt256.ofNat 32)) ((memLoad (UInt256.ofNat 64) ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32)).toByteArray.write 0 ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32) ((UInt256.ofNat 160) + (UInt256.ofNat 32)).toNat 32)).toByteArray.write 0 ((memLoad (UInt256.ofNat 64) ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32)).toByteArray.write 0 ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32) ((UInt256.ofNat 160) + (UInt256.ofNat 32)).toNat 32) (((UInt256.ofNat 160) + (UInt256.ofNat 32)) + (UInt256.ofNat 32)).toNat 32))) (UInt256.land (UInt256.sub (⟨0⟩ : UInt256) (memLoad ((UInt256.ofNat 160) + (UInt256.ofNat 32)) ((memLoad ((UInt256.ofNat 64) + (UInt256.ofNat 32)) ((memLoad (UInt256.ofNat 64) ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32)).toByteArray.write 0 ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32) ((UInt256.ofNat 160) + (UInt256.ofNat 32)).toNat 32)).toByteArray.write 0 ((memLoad (UInt256.ofNat 64) ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32)).toByteArray.write 0 ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312).toByteArray.write 0 ((UInt256.ofNat 12).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 160).toNat 32) (UInt256.ofNat 64).toNat 32) (UInt256.ofNat 96).toNat 32) ((UInt256.ofNat 160) + (UInt256.ofNat 32)).toNat 32) (((UInt256.ofNat 160) + (UInt256.ofNat 32)) + (UInt256.ofNat 32)).toNat 32))) (UInt256.ofNat 31))) ((UInt256.ofNat 160) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) (UInt256.ofNat 128) (⟨32⟩ : UInt256)))) := by
   let r0 := h
-  have r1 := r0.push1 (UInt256.ofNat 32) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨728⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 32), 1))) (by evm_ov)
-  have r2 := r1.dup1 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨730⟩ : UInt256), .DUP1, none)) (by evm_ov)
-  have r3 := r2.push1 (UInt256.ofNat 160) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨731⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 160), 1))) (by evm_ov)
-  have r4 := RD.genMstore r3 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨733⟩ : UInt256), .MSTORE, none)) (by evm_ov)
-  have r5 := r4.push1 (UInt256.ofNat 12) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨734⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 12), 1))) (by evm_ov)
-  have r6 := r5.push1 (UInt256.ofNat 64) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨736⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 64), 1))) (by evm_ov)
-  have r7 := RD.genMstore r6 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨738⟩ : UInt256), .MSTORE, none)) (by evm_ov)
-  have r8 := r7.pushConst (UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312) (width := 32) (op := .PUSH32) (by decide) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨739⟩ : UInt256), .Push .PUSH32, some ((UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312), 32))) (by evm_ov)
-  have r9 := r8.push1 (UInt256.ofNat 96) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨772⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 96), 1))) (by evm_ov)
-  have r10 := RD.genMstore r9 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨774⟩ : UInt256), .MSTORE, none)) (by evm_ov)
-  have r11 := r10.push1 (UInt256.ofNat 64) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨775⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 64), 1))) (by evm_ov)
-  have r12 := r11.dup2 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨777⟩ : UInt256), .DUP2, none)) (by evm_ov)
-  have r13 := r12.push1 (UInt256.ofNat 160) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨778⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 160), 1))) (by evm_ov)
-  have r14 := r13.add (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨780⟩ : UInt256), .ADD, none)) (by evm_ov)
-  have r15 := r14.dup2 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨781⟩ : UInt256), .DUP2, none)) (by evm_ov)
-  have r16 := RD.genMload r15 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨782⟩ : UInt256), .MLOAD, none)) (by evm_ov)
-  have r17 := r16.dup2 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨783⟩ : UInt256), .DUP2, none)) (by evm_ov)
-  have r18 := RD.genMstore r17 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨784⟩ : UInt256), .MSTORE, none)) (by evm_ov)
-  have r19 := r18.push1 (UInt256.ofNat 32) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨785⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 32), 1))) (by evm_ov)
-  have r20 := r19.dup3 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨787⟩ : UInt256), .DUP3, none)) (by evm_ov)
-  have r21 := r20.add (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨788⟩ : UInt256), .ADD, none)) (by evm_ov)
-  have r22 := RD.genMload r21 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨789⟩ : UInt256), .MLOAD, none)) (by evm_ov)
-  have r23 := r22.push1 (UInt256.ofNat 32) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨790⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 32), 1))) (by evm_ov)
-  have r24 := r23.dup3 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨792⟩ : UInt256), .DUP3, none)) (by evm_ov)
-  have r25 := r24.add (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨793⟩ : UInt256), .ADD, none)) (by evm_ov)
-  have r26 := RD.genMstore r25 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨794⟩ : UInt256), .MSTORE, none)) (by evm_ov)
-  have r27 := r26.dup1 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨795⟩ : UInt256), .DUP1, none)) (by evm_ov)
-  have r28 := RD.genMload r27 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨796⟩ : UInt256), .MLOAD, none)) (by evm_ov)
-  have r29 := r28.dup1 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨797⟩ : UInt256), .DUP1, none)) (by evm_ov)
-  have r30 := r29.push1 (UInt256.ofNat 32) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨798⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 32), 1))) (by evm_ov)
-  have r31 := r30.dup4 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨800⟩ : UInt256), .DUP4, none)) (by evm_ov)
-  have r32 := r31.add (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨801⟩ : UInt256), .ADD, none)) (by evm_ov)
-  have r33 := r32.add (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨802⟩ : UInt256), .ADD, none)) (by evm_ov)
-  have r34 := r33.push1 (UInt256.ofNat 31) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨803⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 31), 1))) (by evm_ov)
-  have r35 := r34.dup3 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨805⟩ : UInt256), .DUP3, none)) (by evm_ov)
-  have r36 := r35.push0 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨806⟩ : UInt256), .PUSH0, none)) (by evm_ov)
-  have r37 := r36.sub (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨807⟩ : UInt256), .SUB, none)) (by evm_ov)
-  have r38 := r37.and (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨808⟩ : UInt256), .AND, none)) (by evm_ov)
-  have r39 := r38.calldatasize (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨809⟩ : UInt256), .CALLDATASIZE, none)) (by evm_ov)
-  have r40 := r39.dup3 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨810⟩ : UInt256), .DUP3, none)) (by evm_ov)
-  have r41 := RD.genCalldatacopy r40 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨811⟩ : UInt256), .CALLDATACOPY, none)) (by evm_ov)
-  have r42 := r41.pop (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨812⟩ : UInt256), .POP, none)) (by evm_ov)
-  have r43 := r42.pop (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨813⟩ : UInt256), .POP, none)) (by evm_ov)
-  have r44 := r43.push1 (UInt256.ofNat 31) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨814⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 31), 1))) (by evm_ov)
-  have r45 := r44.not (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨816⟩ : UInt256), .NOT, none)) (by evm_ov)
-  have r46 := r45.push1 (UInt256.ofNat 31) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨817⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 31), 1))) (by evm_ov)
-  have r47 := r46.dup3 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨819⟩ : UInt256), .DUP3, none)) (by evm_ov)
-  have r48 := RD.genMload r47 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨820⟩ : UInt256), .MLOAD, none)) (by evm_ov)
-  have r49 := r48.push1 (UInt256.ofNat 32) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨821⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 32), 1))) (by evm_ov)
-  have r50 := r49.add (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨823⟩ : UInt256), .ADD, none)) (by evm_ov)
-  have r51 := r50.add (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨824⟩ : UInt256), .ADD, none)) (by evm_ov)
-  have r52 := r51.and (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨825⟩ : UInt256), .AND, none)) (by evm_ov)
-  have r53 := r52.swap1 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨826⟩ : UInt256), .SWAP1, none)) (by evm_ov)
-  have r54 := r53.pop (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨827⟩ : UInt256), .POP, none)) (by evm_ov)
-  have r55 := r54.swap1 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨828⟩ : UInt256), .SWAP1, none)) (by evm_ov)
-  have r56 := r55.pop (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨829⟩ : UInt256), .POP, none)) (by evm_ov)
-  have r57 := r56.dup2 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨830⟩ : UInt256), .DUP2, none)) (by evm_ov)
-  have r58 := r57.add (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨831⟩ : UInt256), .ADD, none)) (by evm_ov)
-  have r59 := r58.swap1 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨832⟩ : UInt256), .SWAP1, none)) (by evm_ov)
-  have r60 := r59.pop (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨833⟩ : UInt256), .POP, none)) (by evm_ov)
-  have r61 := r60.push4 (UInt256.ofNat 147028384) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨834⟩ : UInt256), .Push .PUSH4, some ((UInt256.ofNat 147028384), 4))) (by evm_ov)
-  have r62 := r61.push1 (UInt256.ofNat 128) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨839⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 128), 1))) (by evm_ov)
-  have r63 := RD.genMstore r62 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨841⟩ : UInt256), .MSTORE, none)) (by evm_ov)
-  have r64 := r63.dup1 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨842⟩ : UInt256), .DUP1, none)) (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 843)) r64 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := (Tests.Pipeline.VyperVault.Bytecode.decodes_code suffix (t := 671) rfl).drop 38 728 rfl
+  have r1 := r0.push1 (UInt256.ofNat 32) d0.head (by evm_ov)
+  have d1 := d0.next 2 rfl
+  have r2 := r1.dup1 d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  have r3 := r2.push1 (UInt256.ofNat 160) d2.head (by evm_ov)
+  have d3 := d2.next 2 rfl
+  have r4 := RD.genMstore r3 d3.head (by evm_ov)
+  have d4 := d3.next 1 rfl
+  have r5 := r4.push1 (UInt256.ofNat 12) d4.head (by evm_ov)
+  have d5 := d4.next 2 rfl
+  have r6 := r5.push1 (UInt256.ofNat 64) d5.head (by evm_ov)
+  have d6 := d5.next 2 rfl
+  have r7 := RD.genMstore r6 d6.head (by evm_ov)
+  have d7 := d6.next 1 rfl
+  have r8 := r7.pushConst (UInt256.ofNat 47687999144296217495830161024715922219131381522400987873099915989063997325312) (width := 32) (op := .PUSH32) (by decide) d7.head (by evm_ov)
+  have d8 := d7.next (Nat.succ 32) rfl
+  have r9 := r8.push1 (UInt256.ofNat 96) d8.head (by evm_ov)
+  have d9 := d8.next 2 rfl
+  have r10 := RD.genMstore r9 d9.head (by evm_ov)
+  have d10 := d9.next 1 rfl
+  have r11 := r10.push1 (UInt256.ofNat 64) d10.head (by evm_ov)
+  have d11 := d10.next 2 rfl
+  have r12 := r11.dup2 d11.head (by evm_ov)
+  have d12 := d11.next 1 rfl
+  have r13 := r12.push1 (UInt256.ofNat 160) d12.head (by evm_ov)
+  have d13 := d12.next 2 rfl
+  have r14 := r13.add d13.head (by evm_ov)
+  have d14 := d13.next 1 rfl
+  have r15 := r14.dup2 d14.head (by evm_ov)
+  have d15 := d14.next 1 rfl
+  have r16 := RD.genMload r15 d15.head (by evm_ov)
+  have d16 := d15.next 1 rfl
+  have r17 := r16.dup2 d16.head (by evm_ov)
+  have d17 := d16.next 1 rfl
+  have r18 := RD.genMstore r17 d17.head (by evm_ov)
+  have d18 := d17.next 1 rfl
+  have r19 := r18.push1 (UInt256.ofNat 32) d18.head (by evm_ov)
+  have d19 := d18.next 2 rfl
+  have r20 := r19.dup3 d19.head (by evm_ov)
+  have d20 := d19.next 1 rfl
+  have r21 := r20.add d20.head (by evm_ov)
+  have d21 := d20.next 1 rfl
+  have r22 := RD.genMload r21 d21.head (by evm_ov)
+  have d22 := d21.next 1 rfl
+  have r23 := r22.push1 (UInt256.ofNat 32) d22.head (by evm_ov)
+  have d23 := d22.next 2 rfl
+  have r24 := r23.dup3 d23.head (by evm_ov)
+  have d24 := d23.next 1 rfl
+  have r25 := r24.add d24.head (by evm_ov)
+  have d25 := d24.next 1 rfl
+  have r26 := RD.genMstore r25 d25.head (by evm_ov)
+  have d26 := d25.next 1 rfl
+  have r27 := r26.dup1 d26.head (by evm_ov)
+  have d27 := d26.next 1 rfl
+  have r28 := RD.genMload r27 d27.head (by evm_ov)
+  have d28 := d27.next 1 rfl
+  have r29 := r28.dup1 d28.head (by evm_ov)
+  have d29 := d28.next 1 rfl
+  have r30 := r29.push1 (UInt256.ofNat 32) d29.head (by evm_ov)
+  have d30 := d29.next 2 rfl
+  have r31 := r30.dup4 d30.head (by evm_ov)
+  have d31 := d30.next 1 rfl
+  have r32 := r31.add d31.head (by evm_ov)
+  have d32 := d31.next 1 rfl
+  have r33 := r32.add d32.head (by evm_ov)
+  have d33 := d32.next 1 rfl
+  have r34 := r33.push1 (UInt256.ofNat 31) d33.head (by evm_ov)
+  have d34 := d33.next 2 rfl
+  have r35 := r34.dup3 d34.head (by evm_ov)
+  have d35 := d34.next 1 rfl
+  have r36 := r35.push0 d35.head (by evm_ov)
+  have d36 := d35.next 1 rfl
+  have r37 := r36.sub d36.head (by evm_ov)
+  have d37 := d36.next 1 rfl
+  have r38 := r37.and d37.head (by evm_ov)
+  have d38 := d37.next 1 rfl
+  have r39 := r38.calldatasize d38.head (by evm_ov)
+  have d39 := d38.next 1 rfl
+  have r40 := r39.dup3 d39.head (by evm_ov)
+  have d40 := d39.next 1 rfl
+  have r41 := RD.genCalldatacopy r40 d40.head (by evm_ov)
+  have d41 := d40.next 1 rfl
+  have r42 := r41.pop d41.head (by evm_ov)
+  have d42 := d41.next 1 rfl
+  have r43 := r42.pop d42.head (by evm_ov)
+  have d43 := d42.next 1 rfl
+  have r44 := r43.push1 (UInt256.ofNat 31) d43.head (by evm_ov)
+  have d44 := d43.next 2 rfl
+  have r45 := r44.not d44.head (by evm_ov)
+  have d45 := d44.next 1 rfl
+  have r46 := r45.push1 (UInt256.ofNat 31) d45.head (by evm_ov)
+  have d46 := d45.next 2 rfl
+  have r47 := r46.dup3 d46.head (by evm_ov)
+  have d47 := d46.next 1 rfl
+  have r48 := RD.genMload r47 d47.head (by evm_ov)
+  have d48 := d47.next 1 rfl
+  have r49 := r48.push1 (UInt256.ofNat 32) d48.head (by evm_ov)
+  have d49 := d48.next 2 rfl
+  have r50 := r49.add d49.head (by evm_ov)
+  have d50 := d49.next 1 rfl
+  have r51 := r50.add d50.head (by evm_ov)
+  have d51 := d50.next 1 rfl
+  have r52 := r51.and d51.head (by evm_ov)
+  have d52 := d51.next 1 rfl
+  have r53 := r52.swap1 d52.head (by evm_ov)
+  have d53 := d52.next 1 rfl
+  have r54 := r53.pop d53.head (by evm_ov)
+  have d54 := d53.next 1 rfl
+  have r55 := r54.swap1 d54.head (by evm_ov)
+  have d55 := d54.next 1 rfl
+  have r56 := r55.pop d55.head (by evm_ov)
+  have d56 := d55.next 1 rfl
+  have r57 := r56.dup2 d56.head (by evm_ov)
+  have d57 := d56.next 1 rfl
+  have r58 := r57.add d57.head (by evm_ov)
+  have d58 := d57.next 1 rfl
+  have r59 := r58.swap1 d58.head (by evm_ov)
+  have d59 := d58.next 1 rfl
+  have r60 := r59.pop d59.head (by evm_ov)
+  have d60 := d59.next 1 rfl
+  have r61 := r60.push4 (UInt256.ofNat 147028384) d60.head (by evm_ov)
+  have d61 := d60.next 5 rfl
+  have r62 := r61.push1 (UInt256.ofNat 128) d61.head (by evm_ov)
+  have d62 := d61.next 2 rfl
+  have r63 := RD.genMstore r62 d62.head (by evm_ov)
+  have d63 := d62.next 1 rfl
+  have r64 := r63.dup1 d63.head (by evm_ov)
+  exact RD.normalizeCounters r64 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem vyperVault_block_728_packed {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
@@ -153,10 +234,14 @@ theorem vyperVault_block_843 {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat25
     (h : RD fork (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) ee g s0 (UInt256.ofNat 843) (x0 :: R) mem aw rdata σ k C)
     : RDrev fork (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) g s0 := by
   let r0 := h
-  have r1 := r0.push1 (UInt256.ofNat 4) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨843⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 4), 1))) (by evm_ov)
-  have r2 := r1.add (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨845⟩ : UInt256), .ADD, none)) (by evm_ov)
-  have r3 := r2.push1 (UInt256.ofNat 156) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨846⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 156), 1))) (by evm_ov)
-  exact RD.genRev r3 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨848⟩ : UInt256), .REVERT, none)) (by evm_ov)
+  have d0 := (Tests.Pipeline.VyperVault.Bytecode.decodes_code suffix (t := 671) rfl).drop 102 843 rfl
+  have r1 := r0.push1 (UInt256.ofNat 4) d0.head (by evm_ov)
+  have d1 := d0.next 2 rfl
+  have r2 := r1.add d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  have r3 := r2.push1 (UInt256.ofNat 156) d2.head (by evm_ov)
+  have d3 := d2.next 2 rfl
+  exact RD.genRev r3 d3.head (by evm_ov)
 
 /-- Final stack for bytecode block summary `vyperVault_block_849_taken`. -/
 def vyperVault_block_849_taken_stack {ee : ExecutionEnv} {mem : ByteArray} {σ : AccountMap} {R : List UInt256} : List UInt256 :=
@@ -170,43 +255,62 @@ def vyperVault_block_849_taken_memory {ee : ExecutionEnv} {mem : ByteArray} : By
 theorem vyperVault_block_849_taken {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 6 ≤ 1024)
     (hcond : (UInt256.gt (UInt256.sub (σ.get? ee.codeOwner |>.option (⟨0⟩ : UInt256) (fun ac => ac.storage.getD (keccakWord (⟨0⟩ : UInt256) (UInt256.ofNat 64) ((UInt256.ofNat 1).toByteArray.write 0 ((UInt256.ofNat ee.source.val).toByteArray.write 0 mem (UInt256.ofNat 32).toNat 32) (⟨0⟩ : UInt256).toNat 32)) (⟨0⟩ : UInt256))) (uInt256OfByteArray (ee.calldata.readBytes (UInt256.ofNat 4).toNat 32))) (σ.get? ee.codeOwner |>.option (⟨0⟩ : UInt256) (fun ac => ac.storage.getD (keccakWord (⟨0⟩ : UInt256) (UInt256.ofNat 64) ((UInt256.ofNat 1).toByteArray.write 0 ((UInt256.ofNat ee.source.val).toByteArray.write 0 mem (UInt256.ofNat 32).toNat 32) (⟨0⟩ : UInt256).toNat 32)) (⟨0⟩ : UInt256)))) ≠ (UInt256.ofNat 0))
-    (hvalid : (D_J (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) 0).contains (UInt256.ofNat 1403) = true)
     (h : RD fork (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) ee g s0 (UInt256.ofNat 849) R mem aw rdata σ k C)
     : ∃ (k' C' : ℕ), RD fork (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) ee g s0 (UInt256.ofNat 1403) (vyperVault_block_849_taken_stack (ee := ee) (mem := mem) (σ := σ) (R := R)) (vyperVault_block_849_taken_memory (ee := ee) (mem := mem)) (M (M (M aw (UInt256.ofNat 32) (⟨32⟩ : UInt256)) (⟨0⟩ : UInt256) (⟨32⟩ : UInt256)) (⟨0⟩ : UInt256) (UInt256.ofNat 64)) rdata σ k' C' := by
   let r0 := h
-  have r1 := r0.jumpdest (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨849⟩ : UInt256), .JUMPDEST, none)) (by evm_ov)
-  have r2 := r1.push1 (UInt256.ofNat 1) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨850⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 1), 1))) (by evm_ov)
-  have r3 := r2.caller (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨852⟩ : UInt256), .CALLER, none)) (by evm_ov)
-  have r4 := r3.push1 (UInt256.ofNat 32) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨853⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 32), 1))) (by evm_ov)
-  have r5 := RD.genMstore r4 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨855⟩ : UInt256), .MSTORE, none)) (by evm_ov)
-  have r6 := r5.push0 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨856⟩ : UInt256), .PUSH0, none)) (by evm_ov)
-  have r7 := RD.genMstore r6 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨857⟩ : UInt256), .MSTORE, none)) (by evm_ov)
-  have r8 := r7.push1 (UInt256.ofNat 64) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨858⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 64), 1))) (by evm_ov)
-  have r9 := r8.push0 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨860⟩ : UInt256), .PUSH0, none)) (by evm_ov)
-  have r10 := RD.genKeccak256 r9 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨861⟩ : UInt256), .KECCAK256, none)) (by evm_ov)
-  have r11 := r10.dup1 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨862⟩ : UInt256), .DUP1, none)) (by evm_ov)
-  obtain ⟨_, _, r12⟩ := RD.sload r11 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨863⟩ : UInt256), .SLOAD, none)) (by evm_ov)
-  have r13 := r12.push1 (UInt256.ofNat 4) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨864⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 4), 1))) (by evm_ov)
-  have r14 := r13.calldataload (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨866⟩ : UInt256), .CALLDATALOAD, none)) (by evm_ov)
-  have r15 := r14.dup1 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨867⟩ : UInt256), .DUP1, none)) (by evm_ov)
-  have r16 := r15.dup3 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨868⟩ : UInt256), .DUP3, none)) (by evm_ov)
-  have r17 := r16.sub (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨869⟩ : UInt256), .SUB, none)) (by evm_ov)
-  have r18 := r17.dup3 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨870⟩ : UInt256), .DUP3, none)) (by evm_ov)
-  have r19 := r18.dup2 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨871⟩ : UInt256), .DUP2, none)) (by evm_ov)
-  have r20 := r19.gt (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨872⟩ : UInt256), .GT, none)) (by evm_ov)
-  have r21 := r20.push2 (UInt256.ofNat 1403) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨873⟩ : UInt256), .Push .PUSH2, some ((UInt256.ofNat 1403), 2))) (by evm_ov)
-  have r22 := r21.jumpiT (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨876⟩ : UInt256), .JUMPI, none)) hcond hvalid (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 1403)) r22 (by native_decide)
-  exact ⟨_, _, rFinal⟩
+  have d0 := Tests.Pipeline.VyperVault.Bytecode.decodes_code suffix (t := 849) rfl
+  have r1 := r0.jumpdest d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.push1 (UInt256.ofNat 1) d1.head (by evm_ov)
+  have d2 := d1.next 2 rfl
+  have r3 := r2.caller d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  have r4 := r3.push1 (UInt256.ofNat 32) d3.head (by evm_ov)
+  have d4 := d3.next 2 rfl
+  have r5 := RD.genMstore r4 d4.head (by evm_ov)
+  have d5 := d4.next 1 rfl
+  have r6 := r5.push0 d5.head (by evm_ov)
+  have d6 := d5.next 1 rfl
+  have r7 := RD.genMstore r6 d6.head (by evm_ov)
+  have d7 := d6.next 1 rfl
+  have r8 := r7.push1 (UInt256.ofNat 64) d7.head (by evm_ov)
+  have d8 := d7.next 2 rfl
+  have r9 := r8.push0 d8.head (by evm_ov)
+  have d9 := d8.next 1 rfl
+  have r10 := RD.genKeccak256 r9 d9.head (by evm_ov)
+  have d10 := d9.next 1 rfl
+  have r11 := r10.dup1 d10.head (by evm_ov)
+  have d11 := d10.next 1 rfl
+  obtain ⟨_, _, r12⟩ := RD.sload r11 d11.head (by evm_ov)
+  have d12 := d11.next 1 rfl
+  have r13 := r12.push1 (UInt256.ofNat 4) d12.head (by evm_ov)
+  have d13 := d12.next 2 rfl
+  have r14 := r13.calldataload d13.head (by evm_ov)
+  have d14 := d13.next 1 rfl
+  have r15 := r14.dup1 d14.head (by evm_ov)
+  have d15 := d14.next 1 rfl
+  have r16 := r15.dup3 d15.head (by evm_ov)
+  have d16 := d15.next 1 rfl
+  have r17 := r16.sub d16.head (by evm_ov)
+  have d17 := d16.next 1 rfl
+  have r18 := r17.dup3 d17.head (by evm_ov)
+  have d18 := d17.next 1 rfl
+  have r19 := r18.dup2 d18.head (by evm_ov)
+  have d19 := d18.next 1 rfl
+  have r20 := r19.gt d19.head (by evm_ov)
+  have d20 := d19.next 1 rfl
+  have r21 := r20.push2 (UInt256.ofNat 1403) d20.head (by evm_ov)
+  have d21 := d20.next 3 rfl
+  have r22 := r21.jumpiT d21.head hcond (Tests.Pipeline.VyperVault.Bytecode.jumpdest_code suffix (t := 1403) rfl rfl) (by evm_ov)
+  exact ⟨_, _, r22⟩
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem vyperVault_block_849_taken_packed {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 6 ≤ 1024)
     (hcond : (UInt256.gt (UInt256.sub (σ.get? ee.codeOwner |>.option (⟨0⟩ : UInt256) (fun ac => ac.storage.getD (keccakWord (⟨0⟩ : UInt256) (UInt256.ofNat 64) ((UInt256.ofNat 1).toByteArray.write 0 ((UInt256.ofNat ee.source.val).toByteArray.write 0 mem (UInt256.ofNat 32).toNat 32) (⟨0⟩ : UInt256).toNat 32)) (⟨0⟩ : UInt256))) (uInt256OfByteArray (ee.calldata.readBytes (UInt256.ofNat 4).toNat 32))) (σ.get? ee.codeOwner |>.option (⟨0⟩ : UInt256) (fun ac => ac.storage.getD (keccakWord (⟨0⟩ : UInt256) (UInt256.ofNat 64) ((UInt256.ofNat 1).toByteArray.write 0 ((UInt256.ofNat ee.source.val).toByteArray.write 0 mem (UInt256.ofNat 32).toNat 32) (⟨0⟩ : UInt256).toNat 32)) (⟨0⟩ : UInt256)))) ≠ (UInt256.ofNat 0))
-    (hvalid : (D_J (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) 0).contains (UInt256.ofNat 1403) = true)
     (h : RD fork (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) ee g s0 (UInt256.ofNat 849) R mem aw rdata σ k C)
     : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) ee g s0 (UInt256.ofNat 1403) (vyperVault_block_849_taken_stack (ee := ee) (mem := mem) (σ := σ) (R := R)) (vyperVault_block_849_taken_memory (ee := ee) (mem := mem)) aw' rdata σ k' C' := by
-  obtain ⟨k0, C0, h0⟩ := vyperVault_block_849_taken hstack hcond hvalid h
+  obtain ⟨k0, C0, h0⟩ := vyperVault_block_849_taken hstack hcond h
   obtain ⟨k', C', h'⟩ := RD.pack h0
   exact ⟨_, k', C', h'⟩
 
@@ -225,30 +329,51 @@ theorem vyperVault_block_849_fallthrough {suffix : ByteArray} {ee : ExecutionEnv
     (h : RD fork (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) ee g s0 (UInt256.ofNat 849) R mem aw rdata σ k C)
     : ∃ (k' C' : ℕ), RD fork (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) ee g s0 (UInt256.ofNat 877) (vyperVault_block_849_fallthrough_stack (ee := ee) (mem := mem) (σ := σ) (R := R)) (vyperVault_block_849_fallthrough_memory (ee := ee) (mem := mem)) (M (M (M aw (UInt256.ofNat 32) (⟨32⟩ : UInt256)) (⟨0⟩ : UInt256) (⟨32⟩ : UInt256)) (⟨0⟩ : UInt256) (UInt256.ofNat 64)) rdata σ k' C' := by
   let r0 := h
-  have r1 := r0.jumpdest (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨849⟩ : UInt256), .JUMPDEST, none)) (by evm_ov)
-  have r2 := r1.push1 (UInt256.ofNat 1) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨850⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 1), 1))) (by evm_ov)
-  have r3 := r2.caller (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨852⟩ : UInt256), .CALLER, none)) (by evm_ov)
-  have r4 := r3.push1 (UInt256.ofNat 32) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨853⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 32), 1))) (by evm_ov)
-  have r5 := RD.genMstore r4 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨855⟩ : UInt256), .MSTORE, none)) (by evm_ov)
-  have r6 := r5.push0 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨856⟩ : UInt256), .PUSH0, none)) (by evm_ov)
-  have r7 := RD.genMstore r6 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨857⟩ : UInt256), .MSTORE, none)) (by evm_ov)
-  have r8 := r7.push1 (UInt256.ofNat 64) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨858⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 64), 1))) (by evm_ov)
-  have r9 := r8.push0 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨860⟩ : UInt256), .PUSH0, none)) (by evm_ov)
-  have r10 := RD.genKeccak256 r9 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨861⟩ : UInt256), .KECCAK256, none)) (by evm_ov)
-  have r11 := r10.dup1 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨862⟩ : UInt256), .DUP1, none)) (by evm_ov)
-  obtain ⟨_, _, r12⟩ := RD.sload r11 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨863⟩ : UInt256), .SLOAD, none)) (by evm_ov)
-  have r13 := r12.push1 (UInt256.ofNat 4) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨864⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 4), 1))) (by evm_ov)
-  have r14 := r13.calldataload (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨866⟩ : UInt256), .CALLDATALOAD, none)) (by evm_ov)
-  have r15 := r14.dup1 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨867⟩ : UInt256), .DUP1, none)) (by evm_ov)
-  have r16 := r15.dup3 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨868⟩ : UInt256), .DUP3, none)) (by evm_ov)
-  have r17 := r16.sub (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨869⟩ : UInt256), .SUB, none)) (by evm_ov)
-  have r18 := r17.dup3 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨870⟩ : UInt256), .DUP3, none)) (by evm_ov)
-  have r19 := r18.dup2 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨871⟩ : UInt256), .DUP2, none)) (by evm_ov)
-  have r20 := r19.gt (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨872⟩ : UInt256), .GT, none)) (by evm_ov)
-  have r21 := r20.push2 (UInt256.ofNat 1403) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨873⟩ : UInt256), .Push .PUSH2, some ((UInt256.ofNat 1403), 2))) (by evm_ov)
-  have r22 := r21.jumpiNT (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨876⟩ : UInt256), .JUMPI, none)) hcond (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 877)) r22 (by native_decide)
-  exact ⟨_, _, rFinal⟩
+  have d0 := Tests.Pipeline.VyperVault.Bytecode.decodes_code suffix (t := 849) rfl
+  have r1 := r0.jumpdest d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.push1 (UInt256.ofNat 1) d1.head (by evm_ov)
+  have d2 := d1.next 2 rfl
+  have r3 := r2.caller d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  have r4 := r3.push1 (UInt256.ofNat 32) d3.head (by evm_ov)
+  have d4 := d3.next 2 rfl
+  have r5 := RD.genMstore r4 d4.head (by evm_ov)
+  have d5 := d4.next 1 rfl
+  have r6 := r5.push0 d5.head (by evm_ov)
+  have d6 := d5.next 1 rfl
+  have r7 := RD.genMstore r6 d6.head (by evm_ov)
+  have d7 := d6.next 1 rfl
+  have r8 := r7.push1 (UInt256.ofNat 64) d7.head (by evm_ov)
+  have d8 := d7.next 2 rfl
+  have r9 := r8.push0 d8.head (by evm_ov)
+  have d9 := d8.next 1 rfl
+  have r10 := RD.genKeccak256 r9 d9.head (by evm_ov)
+  have d10 := d9.next 1 rfl
+  have r11 := r10.dup1 d10.head (by evm_ov)
+  have d11 := d10.next 1 rfl
+  obtain ⟨_, _, r12⟩ := RD.sload r11 d11.head (by evm_ov)
+  have d12 := d11.next 1 rfl
+  have r13 := r12.push1 (UInt256.ofNat 4) d12.head (by evm_ov)
+  have d13 := d12.next 2 rfl
+  have r14 := r13.calldataload d13.head (by evm_ov)
+  have d14 := d13.next 1 rfl
+  have r15 := r14.dup1 d14.head (by evm_ov)
+  have d15 := d14.next 1 rfl
+  have r16 := r15.dup3 d15.head (by evm_ov)
+  have d16 := d15.next 1 rfl
+  have r17 := r16.sub d16.head (by evm_ov)
+  have d17 := d16.next 1 rfl
+  have r18 := r17.dup3 d17.head (by evm_ov)
+  have d18 := d17.next 1 rfl
+  have r19 := r18.dup2 d18.head (by evm_ov)
+  have d19 := d18.next 1 rfl
+  have r20 := r19.gt d19.head (by evm_ov)
+  have d20 := d19.next 1 rfl
+  have r21 := r20.push2 (UInt256.ofNat 1403) d20.head (by evm_ov)
+  have d21 := d20.next 3 rfl
+  have r22 := r21.jumpiNT d21.head hcond (by evm_ov)
+  exact ⟨_, _, r22⟩
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem vyperVault_block_849_fallthrough_packed {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
@@ -269,41 +394,57 @@ theorem vyperVault_block_877_taken {suffix : ByteArray} {ee : ExecutionEnv} {g :
     (hstack : R.length + 5 ≤ 1024)
     (hperm : ee.perm = true)
     (hcond : (UInt256.gt (UInt256.sub ((sstoreAccountMap ee.codeOwner σ x3 x0).get? ee.codeOwner |>.option (⟨0⟩ : UInt256) (fun ac => ac.storage.getD (UInt256.ofNat 2) (⟨0⟩ : UInt256))) (uInt256OfByteArray (ee.calldata.readBytes (UInt256.ofNat 4).toNat 32))) ((sstoreAccountMap ee.codeOwner σ x3 x0).get? ee.codeOwner |>.option (⟨0⟩ : UInt256) (fun ac => ac.storage.getD (UInt256.ofNat 2) (⟨0⟩ : UInt256)))) ≠ (UInt256.ofNat 0))
-    (hvalid : (D_J (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) 0).contains (UInt256.ofNat 1403) = true)
     (h : RD fork (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) ee g s0 (UInt256.ofNat 877) (x0 :: x1 :: x2 :: x3 :: R) mem aw rdata σ k C)
     : ∃ (k' C' : ℕ), RD fork (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) ee g s0 (UInt256.ofNat 1403) (vyperVault_block_877_taken_stack (ee := ee) (σ := σ) (x0 := x0) (x3 := x3) (R := R)) mem aw rdata (sstoreAccountMap ee.codeOwner σ x3 x0) k' C' := by
   let r0 := h
-  have r1 := r0.swap1 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨877⟩ : UInt256), .SWAP1, none)) (by evm_ov)
-  have r2 := r1.pop (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨878⟩ : UInt256), .POP, none)) (by evm_ov)
-  have r3 := r2.swap1 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨879⟩ : UInt256), .SWAP1, none)) (by evm_ov)
-  have r4 := r3.pop (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨880⟩ : UInt256), .POP, none)) (by evm_ov)
-  have r5 := r4.dup2 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨881⟩ : UInt256), .DUP2, none)) (by evm_ov)
-  obtain ⟨_, _, r6⟩ := RD.sstore r5 hperm (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨882⟩ : UInt256), .SSTORE, none)) (by evm_ov)
-  have r7 := r6.pop (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨883⟩ : UInt256), .POP, none)) (by evm_ov)
-  have r8 := r7.push1 (UInt256.ofNat 2) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨884⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 2), 1))) (by evm_ov)
-  obtain ⟨_, _, r9⟩ := RD.sload r8 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨886⟩ : UInt256), .SLOAD, none)) (by evm_ov)
-  have r10 := r9.push1 (UInt256.ofNat 4) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨887⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 4), 1))) (by evm_ov)
-  have r11 := r10.calldataload (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨889⟩ : UInt256), .CALLDATALOAD, none)) (by evm_ov)
-  have r12 := r11.dup1 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨890⟩ : UInt256), .DUP1, none)) (by evm_ov)
-  have r13 := r12.dup3 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨891⟩ : UInt256), .DUP3, none)) (by evm_ov)
-  have r14 := r13.sub (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨892⟩ : UInt256), .SUB, none)) (by evm_ov)
-  have r15 := r14.dup3 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨893⟩ : UInt256), .DUP3, none)) (by evm_ov)
-  have r16 := r15.dup2 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨894⟩ : UInt256), .DUP2, none)) (by evm_ov)
-  have r17 := r16.gt (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨895⟩ : UInt256), .GT, none)) (by evm_ov)
-  have r18 := r17.push2 (UInt256.ofNat 1403) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨896⟩ : UInt256), .Push .PUSH2, some ((UInt256.ofNat 1403), 2))) (by evm_ov)
-  have r19 := r18.jumpiT (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨899⟩ : UInt256), .JUMPI, none)) hcond hvalid (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 1403)) r19 (by native_decide)
-  exact ⟨_, _, rFinal⟩
+  have d0 := (Tests.Pipeline.VyperVault.Bytecode.decodes_code suffix (t := 849) rfl).drop 22 877 rfl
+  have r1 := r0.swap1 d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.pop d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  have r3 := r2.swap1 d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  have r4 := r3.pop d3.head (by evm_ov)
+  have d4 := d3.next 1 rfl
+  have r5 := r4.dup2 d4.head (by evm_ov)
+  have d5 := d4.next 1 rfl
+  obtain ⟨_, _, r6⟩ := RD.sstore r5 hperm d5.head (by evm_ov)
+  have d6 := d5.next 1 rfl
+  have r7 := r6.pop d6.head (by evm_ov)
+  have d7 := d6.next 1 rfl
+  have r8 := r7.push1 (UInt256.ofNat 2) d7.head (by evm_ov)
+  have d8 := d7.next 2 rfl
+  obtain ⟨_, _, r9⟩ := RD.sload r8 d8.head (by evm_ov)
+  have d9 := d8.next 1 rfl
+  have r10 := r9.push1 (UInt256.ofNat 4) d9.head (by evm_ov)
+  have d10 := d9.next 2 rfl
+  have r11 := r10.calldataload d10.head (by evm_ov)
+  have d11 := d10.next 1 rfl
+  have r12 := r11.dup1 d11.head (by evm_ov)
+  have d12 := d11.next 1 rfl
+  have r13 := r12.dup3 d12.head (by evm_ov)
+  have d13 := d12.next 1 rfl
+  have r14 := r13.sub d13.head (by evm_ov)
+  have d14 := d13.next 1 rfl
+  have r15 := r14.dup3 d14.head (by evm_ov)
+  have d15 := d14.next 1 rfl
+  have r16 := r15.dup2 d15.head (by evm_ov)
+  have d16 := d15.next 1 rfl
+  have r17 := r16.gt d16.head (by evm_ov)
+  have d17 := d16.next 1 rfl
+  have r18 := r17.push2 (UInt256.ofNat 1403) d17.head (by evm_ov)
+  have d18 := d17.next 3 rfl
+  have r19 := r18.jumpiT d18.head hcond (Tests.Pipeline.VyperVault.Bytecode.jumpdest_code suffix (t := 1403) rfl rfl) (by evm_ov)
+  exact ⟨_, _, r19⟩
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem vyperVault_block_877_taken_packed {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 x2 x3 : UInt256} {R : List UInt256}
     (hstack : R.length + 5 ≤ 1024)
     (hperm : ee.perm = true)
     (hcond : (UInt256.gt (UInt256.sub ((sstoreAccountMap ee.codeOwner σ x3 x0).get? ee.codeOwner |>.option (⟨0⟩ : UInt256) (fun ac => ac.storage.getD (UInt256.ofNat 2) (⟨0⟩ : UInt256))) (uInt256OfByteArray (ee.calldata.readBytes (UInt256.ofNat 4).toNat 32))) ((sstoreAccountMap ee.codeOwner σ x3 x0).get? ee.codeOwner |>.option (⟨0⟩ : UInt256) (fun ac => ac.storage.getD (UInt256.ofNat 2) (⟨0⟩ : UInt256)))) ≠ (UInt256.ofNat 0))
-    (hvalid : (D_J (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) 0).contains (UInt256.ofNat 1403) = true)
     (h : RD fork (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) ee g s0 (UInt256.ofNat 877) (x0 :: x1 :: x2 :: x3 :: R) mem aw rdata σ k C)
     : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) ee g s0 (UInt256.ofNat 1403) (vyperVault_block_877_taken_stack (ee := ee) (σ := σ) (x0 := x0) (x3 := x3) (R := R)) mem aw' rdata (sstoreAccountMap ee.codeOwner σ x3 x0) k' C' := by
-  obtain ⟨k0, C0, h0⟩ := vyperVault_block_877_taken hstack hperm hcond hvalid h
+  obtain ⟨k0, C0, h0⟩ := vyperVault_block_877_taken hstack hperm hcond h
   obtain ⟨k', C', h'⟩ := RD.pack h0
   exact ⟨_, k', C', h'⟩
 
@@ -319,27 +460,45 @@ theorem vyperVault_block_877_fallthrough {suffix : ByteArray} {ee : ExecutionEnv
     (h : RD fork (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) ee g s0 (UInt256.ofNat 877) (x0 :: x1 :: x2 :: x3 :: R) mem aw rdata σ k C)
     : ∃ (k' C' : ℕ), RD fork (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) ee g s0 (UInt256.ofNat 900) (vyperVault_block_877_fallthrough_stack (ee := ee) (σ := σ) (x0 := x0) (x3 := x3) (R := R)) mem aw rdata (sstoreAccountMap ee.codeOwner σ x3 x0) k' C' := by
   let r0 := h
-  have r1 := r0.swap1 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨877⟩ : UInt256), .SWAP1, none)) (by evm_ov)
-  have r2 := r1.pop (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨878⟩ : UInt256), .POP, none)) (by evm_ov)
-  have r3 := r2.swap1 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨879⟩ : UInt256), .SWAP1, none)) (by evm_ov)
-  have r4 := r3.pop (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨880⟩ : UInt256), .POP, none)) (by evm_ov)
-  have r5 := r4.dup2 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨881⟩ : UInt256), .DUP2, none)) (by evm_ov)
-  obtain ⟨_, _, r6⟩ := RD.sstore r5 hperm (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨882⟩ : UInt256), .SSTORE, none)) (by evm_ov)
-  have r7 := r6.pop (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨883⟩ : UInt256), .POP, none)) (by evm_ov)
-  have r8 := r7.push1 (UInt256.ofNat 2) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨884⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 2), 1))) (by evm_ov)
-  obtain ⟨_, _, r9⟩ := RD.sload r8 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨886⟩ : UInt256), .SLOAD, none)) (by evm_ov)
-  have r10 := r9.push1 (UInt256.ofNat 4) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨887⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 4), 1))) (by evm_ov)
-  have r11 := r10.calldataload (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨889⟩ : UInt256), .CALLDATALOAD, none)) (by evm_ov)
-  have r12 := r11.dup1 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨890⟩ : UInt256), .DUP1, none)) (by evm_ov)
-  have r13 := r12.dup3 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨891⟩ : UInt256), .DUP3, none)) (by evm_ov)
-  have r14 := r13.sub (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨892⟩ : UInt256), .SUB, none)) (by evm_ov)
-  have r15 := r14.dup3 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨893⟩ : UInt256), .DUP3, none)) (by evm_ov)
-  have r16 := r15.dup2 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨894⟩ : UInt256), .DUP2, none)) (by evm_ov)
-  have r17 := r16.gt (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨895⟩ : UInt256), .GT, none)) (by evm_ov)
-  have r18 := r17.push2 (UInt256.ofNat 1403) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨896⟩ : UInt256), .Push .PUSH2, some ((UInt256.ofNat 1403), 2))) (by evm_ov)
-  have r19 := r18.jumpiNT (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨899⟩ : UInt256), .JUMPI, none)) hcond (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 900)) r19 (by native_decide)
-  exact ⟨_, _, rFinal⟩
+  have d0 := (Tests.Pipeline.VyperVault.Bytecode.decodes_code suffix (t := 849) rfl).drop 22 877 rfl
+  have r1 := r0.swap1 d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.pop d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  have r3 := r2.swap1 d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  have r4 := r3.pop d3.head (by evm_ov)
+  have d4 := d3.next 1 rfl
+  have r5 := r4.dup2 d4.head (by evm_ov)
+  have d5 := d4.next 1 rfl
+  obtain ⟨_, _, r6⟩ := RD.sstore r5 hperm d5.head (by evm_ov)
+  have d6 := d5.next 1 rfl
+  have r7 := r6.pop d6.head (by evm_ov)
+  have d7 := d6.next 1 rfl
+  have r8 := r7.push1 (UInt256.ofNat 2) d7.head (by evm_ov)
+  have d8 := d7.next 2 rfl
+  obtain ⟨_, _, r9⟩ := RD.sload r8 d8.head (by evm_ov)
+  have d9 := d8.next 1 rfl
+  have r10 := r9.push1 (UInt256.ofNat 4) d9.head (by evm_ov)
+  have d10 := d9.next 2 rfl
+  have r11 := r10.calldataload d10.head (by evm_ov)
+  have d11 := d10.next 1 rfl
+  have r12 := r11.dup1 d11.head (by evm_ov)
+  have d12 := d11.next 1 rfl
+  have r13 := r12.dup3 d12.head (by evm_ov)
+  have d13 := d12.next 1 rfl
+  have r14 := r13.sub d13.head (by evm_ov)
+  have d14 := d13.next 1 rfl
+  have r15 := r14.dup3 d14.head (by evm_ov)
+  have d15 := d14.next 1 rfl
+  have r16 := r15.dup2 d15.head (by evm_ov)
+  have d16 := d15.next 1 rfl
+  have r17 := r16.gt d16.head (by evm_ov)
+  have d17 := d16.next 1 rfl
+  have r18 := r17.push2 (UInt256.ofNat 1403) d17.head (by evm_ov)
+  have d18 := d17.next 3 rfl
+  have r19 := r18.jumpiNT d18.head hcond (by evm_ov)
+  exact ⟨_, _, r19⟩
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem vyperVault_block_877_fallthrough_packed {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 x2 x3 : UInt256} {R : List UInt256}
@@ -363,22 +522,35 @@ theorem vyperVault_block_900 {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat25
     (h : RD fork (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) ee g s0 (UInt256.ofNat 900) (x0 :: x1 :: x2 :: R) mem aw rdata σ k C)
     : ∃ (k' C' : ℕ), RD fork (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) ee g s0 (UInt256.ofNat 916) (vyperVault_block_900_stack (ee := ee) (R := R)) mem aw rdata (sstoreAccountMap ee.codeOwner σ (UInt256.ofNat 2) x0) k' C' := by
   let r0 := h
-  have r1 := r0.swap1 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨900⟩ : UInt256), .SWAP1, none)) (by evm_ov)
-  have r2 := r1.pop (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨901⟩ : UInt256), .POP, none)) (by evm_ov)
-  have r3 := r2.swap1 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨902⟩ : UInt256), .SWAP1, none)) (by evm_ov)
-  have r4 := r3.pop (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨903⟩ : UInt256), .POP, none)) (by evm_ov)
-  have r5 := r4.push1 (UInt256.ofNat 2) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨904⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 2), 1))) (by evm_ov)
-  obtain ⟨_, _, r6⟩ := RD.sstore r5 hperm (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨906⟩ : UInt256), .SSTORE, none)) (by evm_ov)
-  have r7 := r6.push0 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨907⟩ : UInt256), .PUSH0, none)) (by evm_ov)
-  have r8 := r7.push0 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨908⟩ : UInt256), .PUSH0, none)) (by evm_ov)
-  have r9 := r8.push0 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨909⟩ : UInt256), .PUSH0, none)) (by evm_ov)
-  have r10 := r9.push0 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨910⟩ : UInt256), .PUSH0, none)) (by evm_ov)
-  have r11 := r10.push1 (UInt256.ofNat 4) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨911⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 4), 1))) (by evm_ov)
-  have r12 := r11.calldataload (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨913⟩ : UInt256), .CALLDATALOAD, none)) (by evm_ov)
-  have r13 := r12.caller (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨914⟩ : UInt256), .CALLER, none)) (by evm_ov)
-  have r14 := r13.push0 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨915⟩ : UInt256), .PUSH0, none)) (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 916)) r14 (by native_decide)
-  exact ⟨_, _, rFinal⟩
+  have d0 := (Tests.Pipeline.VyperVault.Bytecode.decodes_code suffix (t := 849) rfl).drop 41 900 rfl
+  have r1 := r0.swap1 d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.pop d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  have r3 := r2.swap1 d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  have r4 := r3.pop d3.head (by evm_ov)
+  have d4 := d3.next 1 rfl
+  have r5 := r4.push1 (UInt256.ofNat 2) d4.head (by evm_ov)
+  have d5 := d4.next 2 rfl
+  obtain ⟨_, _, r6⟩ := RD.sstore r5 hperm d5.head (by evm_ov)
+  have d6 := d5.next 1 rfl
+  have r7 := r6.push0 d6.head (by evm_ov)
+  have d7 := d6.next 1 rfl
+  have r8 := r7.push0 d7.head (by evm_ov)
+  have d8 := d7.next 1 rfl
+  have r9 := r8.push0 d8.head (by evm_ov)
+  have d9 := d8.next 1 rfl
+  have r10 := r9.push0 d9.head (by evm_ov)
+  have d10 := d9.next 1 rfl
+  have r11 := r10.push1 (UInt256.ofNat 4) d10.head (by evm_ov)
+  have d11 := d10.next 2 rfl
+  have r12 := r11.calldataload d11.head (by evm_ov)
+  have d12 := d11.next 1 rfl
+  have r13 := r12.caller d12.head (by evm_ov)
+  have d13 := d12.next 1 rfl
+  have r14 := r13.push0 d13.head (by evm_ov)
+  exact ⟨_, _, r14⟩
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem vyperVault_block_900_packed {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 x2 : UInt256} {R : List UInt256}
@@ -400,24 +572,24 @@ def vyperVault_block_917_taken_stack {R : List UInt256} : List UInt256 :=
 theorem vyperVault_block_917_taken {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
     (hstack : R.length + 2 ≤ 1024)
     (hcond : (UInt256.isZero x0) ≠ (UInt256.ofNat 0))
-    (hvalid : (D_J (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) 0).contains (UInt256.ofNat 1403) = true)
     (h : RD fork (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) ee g s0 (UInt256.ofNat 917) (x0 :: R) mem aw rdata σ k C)
     : RD fork (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) ee g s0 (UInt256.ofNat 1403) (vyperVault_block_917_taken_stack (R := R)) mem aw rdata σ (k + 3) (C + ((16))) := by
   let r0 := h
-  have r1 := r0.iszero (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨917⟩ : UInt256), .ISZERO, none)) (by evm_ov)
-  have r2 := r1.push2 (UInt256.ofNat 1403) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨918⟩ : UInt256), .Push .PUSH2, some ((UInt256.ofNat 1403), 2))) (by evm_ov)
-  have r3 := r2.jumpiT (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨921⟩ : UInt256), .JUMPI, none)) hcond hvalid (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 1403)) r3 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := (Tests.Pipeline.VyperVault.Bytecode.decodes_code suffix (t := 849) rfl).drop 56 917 rfl
+  have r1 := r0.iszero d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.push2 (UInt256.ofNat 1403) d1.head (by evm_ov)
+  have d2 := d1.next 3 rfl
+  have r3 := r2.jumpiT d2.head hcond (Tests.Pipeline.VyperVault.Bytecode.jumpdest_code suffix (t := 1403) rfl rfl) (by evm_ov)
+  exact RD.normalizeCounters r3 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem vyperVault_block_917_taken_packed {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
     (hstack : R.length + 2 ≤ 1024)
     (hcond : (UInt256.isZero x0) ≠ (UInt256.ofNat 0))
-    (hvalid : (D_J (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) 0).contains (UInt256.ofNat 1403) = true)
     (h : RD fork (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) ee g s0 (UInt256.ofNat 917) (x0 :: R) mem aw rdata σ k C)
     : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) ee g s0 (UInt256.ofNat 1403) (vyperVault_block_917_taken_stack (R := R)) mem aw' rdata σ k' C' := by
-  obtain ⟨k', C', h'⟩ := RD.pack (vyperVault_block_917_taken hstack hcond hvalid h)
+  obtain ⟨k', C', h'⟩ := RD.pack (vyperVault_block_917_taken hstack hcond h)
   exact ⟨_, k', C', h'⟩
 
 /-- Final stack for bytecode block summary `vyperVault_block_917_fallthrough`. -/
@@ -431,11 +603,13 @@ theorem vyperVault_block_917_fallthrough {suffix : ByteArray} {ee : ExecutionEnv
     (h : RD fork (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) ee g s0 (UInt256.ofNat 917) (x0 :: R) mem aw rdata σ k C)
     : RD fork (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) ee g s0 (UInt256.ofNat 922) (vyperVault_block_917_fallthrough_stack (R := R)) mem aw rdata σ (k + 3) (C + ((16))) := by
   let r0 := h
-  have r1 := r0.iszero (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨917⟩ : UInt256), .ISZERO, none)) (by evm_ov)
-  have r2 := r1.push2 (UInt256.ofNat 1403) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨918⟩ : UInt256), .Push .PUSH2, some ((UInt256.ofNat 1403), 2))) (by evm_ov)
-  have r3 := r2.jumpiNT (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨921⟩ : UInt256), .JUMPI, none)) hcond (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 922)) r3 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := (Tests.Pipeline.VyperVault.Bytecode.decodes_code suffix (t := 849) rfl).drop 56 917 rfl
+  have r1 := r0.iszero d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.push2 (UInt256.ofNat 1403) d1.head (by evm_ov)
+  have d2 := d1.next 3 rfl
+  have r3 := r2.jumpiNT d2.head hcond (by evm_ov)
+  exact RD.normalizeCounters r3 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem vyperVault_block_917_fallthrough_packed {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
@@ -453,45 +627,61 @@ theorem vyperVault_block_922 {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat25
     (h : RD fork (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) ee g s0 (UInt256.ofNat 922) R mem aw rdata σ k C)
     : RDret fork (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) g s0 (sstoreAccountMap ee.codeOwner σ (⟨0⟩ : UInt256) (UInt256.ofNat 3)) ByteArray.empty := by
   let r0 := h
-  have r1 := r0.caller (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨922⟩ : UInt256), .CALLER, none)) (by evm_ov)
-  have r2 := r1.pushConst (UInt256.ofNat 50893955706639834605299804440155310915055312867673792774376955235295819007445) (width := 32) (op := .PUSH32) (by decide) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨923⟩ : UInt256), .Push .PUSH32, some ((UInt256.ofNat 50893955706639834605299804440155310915055312867673792774376955235295819007445), 32))) (by evm_ov)
-  have r3 := r2.push1 (UInt256.ofNat 4) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨956⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 4), 1))) (by evm_ov)
-  have r4 := r3.calldataload (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨958⟩ : UInt256), .CALLDATALOAD, none)) (by evm_ov)
-  have r5 := r4.push1 (UInt256.ofNat 64) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨959⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 64), 1))) (by evm_ov)
-  have r6 := RD.genMstore r5 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨961⟩ : UInt256), .MSTORE, none)) (by evm_ov)
-  have r7 := r6.push1 (UInt256.ofNat 32) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨962⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 32), 1))) (by evm_ov)
-  have r8 := r7.push1 (UInt256.ofNat 64) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨964⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 64), 1))) (by evm_ov)
-  have r9 := RD.genLog2 r8 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨966⟩ : UInt256), .LOG2, none)) hperm (by evm_ov)
-  have r10 := r9.push1 (UInt256.ofNat 3) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨967⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 3), 1))) (by evm_ov)
-  have r11 := r10.push0 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨969⟩ : UInt256), .PUSH0, none)) (by evm_ov)
-  obtain ⟨_, _, r12⟩ := RD.sstore r11 hperm (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨970⟩ : UInt256), .SSTORE, none)) (by evm_ov)
-  exact r12.stop (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨971⟩ : UInt256), .STOP, none)) (by evm_ov)
+  have d0 := (Tests.Pipeline.VyperVault.Bytecode.decodes_code suffix (t := 849) rfl).drop 59 922 rfl
+  have r1 := r0.caller d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.pushConst (UInt256.ofNat 50893955706639834605299804440155310915055312867673792774376955235295819007445) (width := 32) (op := .PUSH32) (by decide) d1.head (by evm_ov)
+  have d2 := d1.next (Nat.succ 32) rfl
+  have r3 := r2.push1 (UInt256.ofNat 4) d2.head (by evm_ov)
+  have d3 := d2.next 2 rfl
+  have r4 := r3.calldataload d3.head (by evm_ov)
+  have d4 := d3.next 1 rfl
+  have r5 := r4.push1 (UInt256.ofNat 64) d4.head (by evm_ov)
+  have d5 := d4.next 2 rfl
+  have r6 := RD.genMstore r5 d5.head (by evm_ov)
+  have d6 := d5.next 1 rfl
+  have r7 := r6.push1 (UInt256.ofNat 32) d6.head (by evm_ov)
+  have d7 := d6.next 2 rfl
+  have r8 := r7.push1 (UInt256.ofNat 64) d7.head (by evm_ov)
+  have d8 := d7.next 2 rfl
+  have r9 := RD.genLog2 r8 d8.head hperm (by evm_ov)
+  have d9 := d8.next 1 rfl
+  have r10 := r9.push1 (UInt256.ofNat 3) d9.head (by evm_ov)
+  have d10 := d9.next 2 rfl
+  have r11 := r10.push0 d10.head (by evm_ov)
+  have d11 := d10.next 1 rfl
+  obtain ⟨_, _, r12⟩ := RD.sstore r11 hperm d11.head (by evm_ov)
+  have d12 := d11.next 1 rfl
+  exact r12.stop d12.head (by evm_ov)
 
 /-- Automatically generated RD summary for bytecode block at pc 972. -/
 theorem vyperVault_block_972_taken {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
     (hcond : (UInt256.xor x0 (UInt256.ofNat 381913916)) ≠ (UInt256.ofNat 0))
-    (hvalid : (D_J (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) 0).contains (UInt256.ofNat 1153) = true)
     (h : RD fork (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) ee g s0 (UInt256.ofNat 972) (x0 :: R) mem aw rdata σ k C)
     : RD fork (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) ee g s0 (UInt256.ofNat 1153) (x0 :: R) mem aw rdata σ (k + 6) (C + ((23))) := by
   let r0 := h
-  have r1 := r0.jumpdest (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨972⟩ : UInt256), .JUMPDEST, none)) (by evm_ov)
-  have r2 := r1.push4 (UInt256.ofNat 381913916) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨973⟩ : UInt256), .Push .PUSH4, some ((UInt256.ofNat 381913916), 4))) (by evm_ov)
-  have r3 := r2.dup2 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨978⟩ : UInt256), .DUP2, none)) (by evm_ov)
-  have r4 := r3.xor (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨979⟩ : UInt256), .XOR, none)) (by evm_ov)
-  have r5 := r4.push2 (UInt256.ofNat 1153) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨980⟩ : UInt256), .Push .PUSH2, some ((UInt256.ofNat 1153), 2))) (by evm_ov)
-  have r6 := r5.jumpiT (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨983⟩ : UInt256), .JUMPI, none)) hcond hvalid (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 1153)) r6 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := Tests.Pipeline.VyperVault.Bytecode.decodes_code suffix (t := 972) rfl
+  have r1 := r0.jumpdest d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.push4 (UInt256.ofNat 381913916) d1.head (by evm_ov)
+  have d2 := d1.next 5 rfl
+  have r3 := r2.dup2 d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  have r4 := r3.xor d3.head (by evm_ov)
+  have d4 := d3.next 1 rfl
+  have r5 := r4.push2 (UInt256.ofNat 1153) d4.head (by evm_ov)
+  have d5 := d4.next 3 rfl
+  have r6 := r5.jumpiT d5.head hcond (Tests.Pipeline.VyperVault.Bytecode.jumpdest_code suffix (t := 1153) rfl rfl) (by evm_ov)
+  exact RD.normalizeCounters r6 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem vyperVault_block_972_taken_packed {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
     (hcond : (UInt256.xor x0 (UInt256.ofNat 381913916)) ≠ (UInt256.ofNat 0))
-    (hvalid : (D_J (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) 0).contains (UInt256.ofNat 1153) = true)
     (h : RD fork (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) ee g s0 (UInt256.ofNat 972) (x0 :: R) mem aw rdata σ k C)
     : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) ee g s0 (UInt256.ofNat 1153) (x0 :: R) mem aw' rdata σ k' C' := by
-  obtain ⟨k', C', h'⟩ := RD.pack (vyperVault_block_972_taken hstack hcond hvalid h)
+  obtain ⟨k', C', h'⟩ := RD.pack (vyperVault_block_972_taken hstack hcond h)
   exact ⟨_, k', C', h'⟩
 
 /-- Automatically generated RD summary for bytecode block at pc 972. -/
@@ -501,14 +691,19 @@ theorem vyperVault_block_972_fallthrough {suffix : ByteArray} {ee : ExecutionEnv
     (h : RD fork (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) ee g s0 (UInt256.ofNat 972) (x0 :: R) mem aw rdata σ k C)
     : RD fork (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) ee g s0 (UInt256.ofNat 984) (x0 :: R) mem aw rdata σ (k + 6) (C + ((23))) := by
   let r0 := h
-  have r1 := r0.jumpdest (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨972⟩ : UInt256), .JUMPDEST, none)) (by evm_ov)
-  have r2 := r1.push4 (UInt256.ofNat 381913916) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨973⟩ : UInt256), .Push .PUSH4, some ((UInt256.ofNat 381913916), 4))) (by evm_ov)
-  have r3 := r2.dup2 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨978⟩ : UInt256), .DUP2, none)) (by evm_ov)
-  have r4 := r3.xor (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨979⟩ : UInt256), .XOR, none)) (by evm_ov)
-  have r5 := r4.push2 (UInt256.ofNat 1153) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨980⟩ : UInt256), .Push .PUSH2, some ((UInt256.ofNat 1153), 2))) (by evm_ov)
-  have r6 := r5.jumpiNT (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨983⟩ : UInt256), .JUMPI, none)) hcond (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 984)) r6 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := Tests.Pipeline.VyperVault.Bytecode.decodes_code suffix (t := 972) rfl
+  have r1 := r0.jumpdest d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.push4 (UInt256.ofNat 381913916) d1.head (by evm_ov)
+  have d2 := d1.next 5 rfl
+  have r3 := r2.dup2 d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  have r4 := r3.xor d3.head (by evm_ov)
+  have d4 := d3.next 1 rfl
+  have r5 := r4.push2 (UInt256.ofNat 1153) d4.head (by evm_ov)
+  have d5 := d4.next 3 rfl
+  have r6 := r5.jumpiNT d5.head hcond (by evm_ov)
+  exact RD.normalizeCounters r6 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem vyperVault_block_972_fallthrough_packed {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
@@ -523,28 +718,32 @@ theorem vyperVault_block_972_fallthrough_packed {suffix : ByteArray} {ee : Execu
 theorem vyperVault_block_984_taken {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 2 ≤ 1024)
     (hcond : (UInt256.lor ee.weiValue (UInt256.lt (UInt256.ofNat ee.calldata.size) (UInt256.ofNat 36))) ≠ (UInt256.ofNat 0))
-    (hvalid : (D_J (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) 0).contains (UInt256.ofNat 1403) = true)
     (h : RD fork (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) ee g s0 (UInt256.ofNat 984) R mem aw rdata σ k C)
     : RD fork (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) ee g s0 (UInt256.ofNat 1403) R mem aw rdata σ (k + 7) (C + ((26))) := by
   let r0 := h
-  have r1 := r0.push1 (UInt256.ofNat 36) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨984⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 36), 1))) (by evm_ov)
-  have r2 := r1.calldatasize (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨986⟩ : UInt256), .CALLDATASIZE, none)) (by evm_ov)
-  have r3 := r2.lt (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨987⟩ : UInt256), .LT, none)) (by evm_ov)
-  have r4 := r3.callvalue (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨988⟩ : UInt256), .CALLVALUE, none)) (by evm_ov)
-  have r5 := r4.or (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨989⟩ : UInt256), .OR, none)) (by evm_ov)
-  have r6 := r5.push2 (UInt256.ofNat 1403) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨990⟩ : UInt256), .Push .PUSH2, some ((UInt256.ofNat 1403), 2))) (by evm_ov)
-  have r7 := r6.jumpiT (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨993⟩ : UInt256), .JUMPI, none)) hcond hvalid (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 1403)) r7 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := (Tests.Pipeline.VyperVault.Bytecode.decodes_code suffix (t := 972) rfl).drop 6 984 rfl
+  have r1 := r0.push1 (UInt256.ofNat 36) d0.head (by evm_ov)
+  have d1 := d0.next 2 rfl
+  have r2 := r1.calldatasize d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  have r3 := r2.lt d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  have r4 := r3.callvalue d3.head (by evm_ov)
+  have d4 := d3.next 1 rfl
+  have r5 := r4.or d4.head (by evm_ov)
+  have d5 := d4.next 1 rfl
+  have r6 := r5.push2 (UInt256.ofNat 1403) d5.head (by evm_ov)
+  have d6 := d5.next 3 rfl
+  have r7 := r6.jumpiT d6.head hcond (Tests.Pipeline.VyperVault.Bytecode.jumpdest_code suffix (t := 1403) rfl rfl) (by evm_ov)
+  exact RD.normalizeCounters r7 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem vyperVault_block_984_taken_packed {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 2 ≤ 1024)
     (hcond : (UInt256.lor ee.weiValue (UInt256.lt (UInt256.ofNat ee.calldata.size) (UInt256.ofNat 36))) ≠ (UInt256.ofNat 0))
-    (hvalid : (D_J (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) 0).contains (UInt256.ofNat 1403) = true)
     (h : RD fork (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) ee g s0 (UInt256.ofNat 984) R mem aw rdata σ k C)
     : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) ee g s0 (UInt256.ofNat 1403) R mem aw' rdata σ k' C' := by
-  obtain ⟨k', C', h'⟩ := RD.pack (vyperVault_block_984_taken hstack hcond hvalid h)
+  obtain ⟨k', C', h'⟩ := RD.pack (vyperVault_block_984_taken hstack hcond h)
   exact ⟨_, k', C', h'⟩
 
 /-- Automatically generated RD summary for bytecode block at pc 984. -/
@@ -554,15 +753,21 @@ theorem vyperVault_block_984_fallthrough {suffix : ByteArray} {ee : ExecutionEnv
     (h : RD fork (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) ee g s0 (UInt256.ofNat 984) R mem aw rdata σ k C)
     : RD fork (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) ee g s0 (UInt256.ofNat 994) R mem aw rdata σ (k + 7) (C + ((26))) := by
   let r0 := h
-  have r1 := r0.push1 (UInt256.ofNat 36) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨984⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 36), 1))) (by evm_ov)
-  have r2 := r1.calldatasize (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨986⟩ : UInt256), .CALLDATASIZE, none)) (by evm_ov)
-  have r3 := r2.lt (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨987⟩ : UInt256), .LT, none)) (by evm_ov)
-  have r4 := r3.callvalue (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨988⟩ : UInt256), .CALLVALUE, none)) (by evm_ov)
-  have r5 := r4.or (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨989⟩ : UInt256), .OR, none)) (by evm_ov)
-  have r6 := r5.push2 (UInt256.ofNat 1403) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨990⟩ : UInt256), .Push .PUSH2, some ((UInt256.ofNat 1403), 2))) (by evm_ov)
-  have r7 := r6.jumpiNT (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨993⟩ : UInt256), .JUMPI, none)) hcond (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 994)) r7 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := (Tests.Pipeline.VyperVault.Bytecode.decodes_code suffix (t := 972) rfl).drop 6 984 rfl
+  have r1 := r0.push1 (UInt256.ofNat 36) d0.head (by evm_ov)
+  have d1 := d0.next 2 rfl
+  have r2 := r1.calldatasize d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  have r3 := r2.lt d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  have r4 := r3.callvalue d3.head (by evm_ov)
+  have d4 := d3.next 1 rfl
+  have r5 := r4.or d4.head (by evm_ov)
+  have d5 := d4.next 1 rfl
+  have r6 := r5.push2 (UInt256.ofNat 1403) d5.head (by evm_ov)
+  have d6 := d5.next 3 rfl
+  have r7 := r6.jumpiNT d6.head hcond (by evm_ov)
+  exact RD.normalizeCounters r7 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem vyperVault_block_984_fallthrough_packed {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
@@ -581,28 +786,32 @@ def vyperVault_block_994_taken_stack {ee : ExecutionEnv} {R : List UInt256} : Li
 theorem vyperVault_block_994_taken {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
     (hcond : (UInt256.shiftRight (uInt256OfByteArray (ee.calldata.readBytes (UInt256.ofNat 4).toNat 32)) (UInt256.ofNat 1)) ≠ (UInt256.ofNat 0))
-    (hvalid : (D_J (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) 0).contains (UInt256.ofNat 1403) = true)
     (h : RD fork (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) ee g s0 (UInt256.ofNat 994) R mem aw rdata σ k C)
     : RD fork (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) ee g s0 (UInt256.ofNat 1403) (vyperVault_block_994_taken_stack (ee := ee) (R := R)) mem aw rdata σ (k + 7) (C + ((28))) := by
   let r0 := h
-  have r1 := r0.push1 (UInt256.ofNat 4) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨994⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 4), 1))) (by evm_ov)
-  have r2 := r1.calldataload (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨996⟩ : UInt256), .CALLDATALOAD, none)) (by evm_ov)
-  have r3 := r2.dup1 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨997⟩ : UInt256), .DUP1, none)) (by evm_ov)
-  have r4 := r3.push1 (UInt256.ofNat 1) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨998⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 1), 1))) (by evm_ov)
-  have r5 := r4.shr (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1000⟩ : UInt256), .SHR, none)) (by evm_ov)
-  have r6 := r5.push2 (UInt256.ofNat 1403) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1001⟩ : UInt256), .Push .PUSH2, some ((UInt256.ofNat 1403), 2))) (by evm_ov)
-  have r7 := r6.jumpiT (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1004⟩ : UInt256), .JUMPI, none)) hcond hvalid (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 1403)) r7 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := (Tests.Pipeline.VyperVault.Bytecode.decodes_code suffix (t := 972) rfl).drop 13 994 rfl
+  have r1 := r0.push1 (UInt256.ofNat 4) d0.head (by evm_ov)
+  have d1 := d0.next 2 rfl
+  have r2 := r1.calldataload d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  have r3 := r2.dup1 d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  have r4 := r3.push1 (UInt256.ofNat 1) d3.head (by evm_ov)
+  have d4 := d3.next 2 rfl
+  have r5 := r4.shr d4.head (by evm_ov)
+  have d5 := d4.next 1 rfl
+  have r6 := r5.push2 (UInt256.ofNat 1403) d5.head (by evm_ov)
+  have d6 := d5.next 3 rfl
+  have r7 := r6.jumpiT d6.head hcond (Tests.Pipeline.VyperVault.Bytecode.jumpdest_code suffix (t := 1403) rfl rfl) (by evm_ov)
+  exact RD.normalizeCounters r7 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem vyperVault_block_994_taken_packed {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
     (hcond : (UInt256.shiftRight (uInt256OfByteArray (ee.calldata.readBytes (UInt256.ofNat 4).toNat 32)) (UInt256.ofNat 1)) ≠ (UInt256.ofNat 0))
-    (hvalid : (D_J (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) 0).contains (UInt256.ofNat 1403) = true)
     (h : RD fork (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) ee g s0 (UInt256.ofNat 994) R mem aw rdata σ k C)
     : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) ee g s0 (UInt256.ofNat 1403) (vyperVault_block_994_taken_stack (ee := ee) (R := R)) mem aw' rdata σ k' C' := by
-  obtain ⟨k', C', h'⟩ := RD.pack (vyperVault_block_994_taken hstack hcond hvalid h)
+  obtain ⟨k', C', h'⟩ := RD.pack (vyperVault_block_994_taken hstack hcond h)
   exact ⟨_, k', C', h'⟩
 
 /-- Final stack for bytecode block summary `vyperVault_block_994_fallthrough`. -/
@@ -616,15 +825,21 @@ theorem vyperVault_block_994_fallthrough {suffix : ByteArray} {ee : ExecutionEnv
     (h : RD fork (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) ee g s0 (UInt256.ofNat 994) R mem aw rdata σ k C)
     : RD fork (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) ee g s0 (UInt256.ofNat 1005) (vyperVault_block_994_fallthrough_stack (ee := ee) (R := R)) mem aw rdata σ (k + 7) (C + ((28))) := by
   let r0 := h
-  have r1 := r0.push1 (UInt256.ofNat 4) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨994⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 4), 1))) (by evm_ov)
-  have r2 := r1.calldataload (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨996⟩ : UInt256), .CALLDATALOAD, none)) (by evm_ov)
-  have r3 := r2.dup1 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨997⟩ : UInt256), .DUP1, none)) (by evm_ov)
-  have r4 := r3.push1 (UInt256.ofNat 1) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨998⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 1), 1))) (by evm_ov)
-  have r5 := r4.shr (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1000⟩ : UInt256), .SHR, none)) (by evm_ov)
-  have r6 := r5.push2 (UInt256.ofNat 1403) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1001⟩ : UInt256), .Push .PUSH2, some ((UInt256.ofNat 1403), 2))) (by evm_ov)
-  have r7 := r6.jumpiNT (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1004⟩ : UInt256), .JUMPI, none)) hcond (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 1005)) r7 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := (Tests.Pipeline.VyperVault.Bytecode.decodes_code suffix (t := 972) rfl).drop 13 994 rfl
+  have r1 := r0.push1 (UInt256.ofNat 4) d0.head (by evm_ov)
+  have d1 := d0.next 2 rfl
+  have r2 := r1.calldataload d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  have r3 := r2.dup1 d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  have r4 := r3.push1 (UInt256.ofNat 1) d3.head (by evm_ov)
+  have d4 := d3.next 2 rfl
+  have r5 := r4.shr d4.head (by evm_ov)
+  have d5 := d4.next 1 rfl
+  have r6 := r5.push2 (UInt256.ofNat 1403) d5.head (by evm_ov)
+  have d6 := d5.next 3 rfl
+  have r7 := r6.jumpiNT d6.head hcond (by evm_ov)
+  exact RD.normalizeCounters r7 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem vyperVault_block_994_fallthrough_packed {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
@@ -650,7 +865,7 @@ theorem vyperVault_block_1005_taken {immWords : String → UInt256} {ee : Execut
     (hvalid : (D_J (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ Tests.Pipeline.VyperVault.immutableLayout.suffixWords immWords) 0).contains (UInt256.ofNat 1145) = true)
     (h : RD fork (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ Tests.Pipeline.VyperVault.immutableLayout.suffixWords immWords) ee g s0 (UInt256.ofNat 1005) (x0 :: R) mem aw rdata σ k C)
     : RD fork (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ Tests.Pipeline.VyperVault.immutableLayout.suffixWords immWords) ee g s0 (UInt256.ofNat 1145) (vyperVault_block_1005_taken_stack (R := R)) (vyperVault_block_1005_taken_memory (immWords := immWords) (mem := mem) (x0 := x0)) (M (M (M aw (UInt256.ofNat 64) (⟨32⟩ : UInt256)) (⟨0⟩ : UInt256) (UInt256.ofNat 32)) (⟨0⟩ : UInt256) (⟨32⟩ : UInt256)) rdata σ (k + 13) (C + ((40) + (memExpansionCost aw (UInt256.ofNat 64) (⟨32⟩ : UInt256)) + (memExpansionCost (M aw (UInt256.ofNat 64) (⟨32⟩ : UInt256)) (⟨0⟩ : UInt256) (UInt256.ofNat 32)) + (3 + 3 * (((UInt256.ofNat 32).toNat + 31) / 32)) + (memExpansionCost (M (M aw (UInt256.ofNat 64) (⟨32⟩ : UInt256)) (⟨0⟩ : UInt256) (UInt256.ofNat 32)) (⟨0⟩ : UInt256) (⟨32⟩ : UInt256)))) := by
-  have hcode : Tests.Pipeline.VyperVault.vyperVaultBytecode.size = 1429 := by native_decide
+  have hcode : Tests.Pipeline.VyperVault.vyperVaultBytecode.size = 1429 := by decide +kernel
   have hcopy0 : ((Tests.Pipeline.VyperVault.vyperVaultBytecode ++ Tests.Pipeline.VyperVault.immutableLayout.suffixWords immWords).write (UInt256.ofNat 1429).toNat (x0.toByteArray.write 0 mem (UInt256.ofNat 64).toNat 32) (⟨0⟩ : UInt256).toNat (UInt256.ofNat 32).toNat) = ((immWords "OWNER").toByteArray.write 0 (x0.toByteArray.write 0 mem (UInt256.ofNat 64).toNat 32) (⟨0⟩ : UInt256).toNat 32) := by
     simpa [hcode] using Tests.Pipeline.VyperVault.immutableCopyWord_OWNER immWords ((x0.toByteArray.write 0 mem (UInt256.ofNat 64).toNat 32)) (⟨0⟩ : UInt256).toNat
   have hload0 : (memLoad (⟨0⟩ : UInt256) ((Tests.Pipeline.VyperVault.vyperVaultBytecode ++ Tests.Pipeline.VyperVault.immutableLayout.suffixWords immWords).write (UInt256.ofNat 1429).toNat (x0.toByteArray.write 0 mem (UInt256.ofNat 64).toNat 32) (⟨0⟩ : UInt256).toNat (UInt256.ofNat 32).toNat)) = immWords "OWNER" := by
@@ -661,22 +876,34 @@ theorem vyperVault_block_1005_taken {immWords : String → UInt256} {ee : Execut
     try simp only [hload0]
     exact hcond
   let r0 := h
-  have r1 := r0.push1 (UInt256.ofNat 64) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, Tests.Pipeline.VyperVault.immutableLayout.suffixWords immWords, (⟨1005⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 64), 1))) (by evm_ov)
-  have r2 := RD.genMstore r1 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, Tests.Pipeline.VyperVault.immutableLayout.suffixWords immWords, (⟨1007⟩ : UInt256), .MSTORE, none)) (by evm_ov)
-  have r3 := r2.push1 (UInt256.ofNat 32) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, Tests.Pipeline.VyperVault.immutableLayout.suffixWords immWords, (⟨1008⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 32), 1))) (by evm_ov)
-  have r4 := r3.push2 (UInt256.ofNat 1429) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, Tests.Pipeline.VyperVault.immutableLayout.suffixWords immWords, (⟨1010⟩ : UInt256), .Push .PUSH2, some ((UInt256.ofNat 1429), 2))) (by evm_ov)
-  have r5 := r4.push0 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, Tests.Pipeline.VyperVault.immutableLayout.suffixWords immWords, (⟨1013⟩ : UInt256), .PUSH0, none)) (by evm_ov)
-  have r6 := RD.genCodecopy r5 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, Tests.Pipeline.VyperVault.immutableLayout.suffixWords immWords, (⟨1014⟩ : UInt256), .CODECOPY, none)) (by evm_ov)
-  have r7 := r6.push0 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, Tests.Pipeline.VyperVault.immutableLayout.suffixWords immWords, (⟨1015⟩ : UInt256), .PUSH0, none)) (by evm_ov)
-  have r8 := RD.genMload r7 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, Tests.Pipeline.VyperVault.immutableLayout.suffixWords immWords, (⟨1016⟩ : UInt256), .MLOAD, none)) (by evm_ov)
-  have r9 := r8.caller (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, Tests.Pipeline.VyperVault.immutableLayout.suffixWords immWords, (⟨1017⟩ : UInt256), .CALLER, none)) (by evm_ov)
-  have r10 := r9.xor (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, Tests.Pipeline.VyperVault.immutableLayout.suffixWords immWords, (⟨1018⟩ : UInt256), .XOR, none)) (by evm_ov)
-  have r11 := r10.iszero (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, Tests.Pipeline.VyperVault.immutableLayout.suffixWords immWords, (⟨1019⟩ : UInt256), .ISZERO, none)) (by evm_ov)
-  have r12 := r11.push2 (UInt256.ofNat 1145) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, Tests.Pipeline.VyperVault.immutableLayout.suffixWords immWords, (⟨1020⟩ : UInt256), .Push .PUSH2, some ((UInt256.ofNat 1145), 2))) (by evm_ov)
-  have r13 := r12.jumpiT (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, Tests.Pipeline.VyperVault.immutableLayout.suffixWords immWords, (⟨1023⟩ : UInt256), .JUMPI, none)) hcond_raw hvalid (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 1145)) r13 (by native_decide)
+  have d0 := (Tests.Pipeline.VyperVault.Bytecode.decodes_code (Tests.Pipeline.VyperVault.immutableLayout.suffixWords immWords) (t := 972) rfl).drop 20 1005 rfl
+  have r1 := r0.push1 (UInt256.ofNat 64) d0.head (by evm_ov)
+  have d1 := d0.next 2 rfl
+  have r2 := RD.genMstore r1 d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  have r3 := r2.push1 (UInt256.ofNat 32) d2.head (by evm_ov)
+  have d3 := d2.next 2 rfl
+  have r4 := r3.push2 (UInt256.ofNat 1429) d3.head (by evm_ov)
+  have d4 := d3.next 3 rfl
+  have r5 := r4.push0 d4.head (by evm_ov)
+  have d5 := d4.next 1 rfl
+  have r6 := RD.genCodecopy r5 d5.head (by evm_ov)
+  have d6 := d5.next 1 rfl
+  have r7 := r6.push0 d6.head (by evm_ov)
+  have d7 := d6.next 1 rfl
+  have r8 := RD.genMload r7 d7.head (by evm_ov)
+  have d8 := d7.next 1 rfl
+  have r9 := r8.caller d8.head (by evm_ov)
+  have d9 := d8.next 1 rfl
+  have r10 := r9.xor d9.head (by evm_ov)
+  have d10 := d9.next 1 rfl
+  have r11 := r10.iszero d10.head (by evm_ov)
+  have d11 := d10.next 1 rfl
+  have r12 := r11.push2 (UInt256.ofNat 1145) d11.head (by evm_ov)
+  have d12 := d11.next 3 rfl
+  have r13 := r12.jumpiT d12.head hcond_raw hvalid (by evm_ov)
   have hraw : RD fork (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ Tests.Pipeline.VyperVault.immutableLayout.suffixWords immWords) ee g s0 (UInt256.ofNat 1145) R ((Tests.Pipeline.VyperVault.vyperVaultBytecode ++ Tests.Pipeline.VyperVault.immutableLayout.suffixWords immWords).write (UInt256.ofNat 1429).toNat (x0.toByteArray.write 0 mem (UInt256.ofNat 64).toNat 32) (⟨0⟩ : UInt256).toNat (UInt256.ofNat 32).toNat) (M (M (M aw (UInt256.ofNat 64) (⟨32⟩ : UInt256)) (⟨0⟩ : UInt256) (UInt256.ofNat 32)) (⟨0⟩ : UInt256) (⟨32⟩ : UInt256)) rdata σ (k + 13) (C + ((40) + (memExpansionCost aw (UInt256.ofNat 64) (⟨32⟩ : UInt256)) + (memExpansionCost (M aw (UInt256.ofNat 64) (⟨32⟩ : UInt256)) (⟨0⟩ : UInt256) (UInt256.ofNat 32)) + (3 + 3 * (((UInt256.ofNat 32).toNat + 31) / 32)) + (memExpansionCost (M (M aw (UInt256.ofNat 64) (⟨32⟩ : UInt256)) (⟨0⟩ : UInt256) (UInt256.ofNat 32)) (⟨0⟩ : UInt256) (⟨32⟩ : UInt256)))) := by
-    exact RD.normalizeCounters rFinal (by omega) (by omega)
+    exact RD.normalizeCounters r13 (by omega) (by omega)
   try simp only [hcopy0] at hraw
   try simp only [hload0] at hraw
   simp only [vyperVault_block_1005_taken_stack, vyperVault_block_1005_taken_memory]
@@ -706,7 +933,7 @@ theorem vyperVault_block_1005_fallthrough {immWords : String → UInt256} {ee : 
     (hcond : (UInt256.isZero (UInt256.xor (UInt256.ofNat ee.source.val) (immWords "OWNER"))) = (UInt256.ofNat 0))
     (h : RD fork (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ Tests.Pipeline.VyperVault.immutableLayout.suffixWords immWords) ee g s0 (UInt256.ofNat 1005) (x0 :: R) mem aw rdata σ k C)
     : RD fork (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ Tests.Pipeline.VyperVault.immutableLayout.suffixWords immWords) ee g s0 (UInt256.ofNat 1024) (vyperVault_block_1005_fallthrough_stack (R := R)) (vyperVault_block_1005_fallthrough_memory (immWords := immWords) (mem := mem) (x0 := x0)) (M (M (M aw (UInt256.ofNat 64) (⟨32⟩ : UInt256)) (⟨0⟩ : UInt256) (UInt256.ofNat 32)) (⟨0⟩ : UInt256) (⟨32⟩ : UInt256)) rdata σ (k + 13) (C + ((40) + (memExpansionCost aw (UInt256.ofNat 64) (⟨32⟩ : UInt256)) + (memExpansionCost (M aw (UInt256.ofNat 64) (⟨32⟩ : UInt256)) (⟨0⟩ : UInt256) (UInt256.ofNat 32)) + (3 + 3 * (((UInt256.ofNat 32).toNat + 31) / 32)) + (memExpansionCost (M (M aw (UInt256.ofNat 64) (⟨32⟩ : UInt256)) (⟨0⟩ : UInt256) (UInt256.ofNat 32)) (⟨0⟩ : UInt256) (⟨32⟩ : UInt256)))) := by
-  have hcode : Tests.Pipeline.VyperVault.vyperVaultBytecode.size = 1429 := by native_decide
+  have hcode : Tests.Pipeline.VyperVault.vyperVaultBytecode.size = 1429 := by decide +kernel
   have hcopy0 : ((Tests.Pipeline.VyperVault.vyperVaultBytecode ++ Tests.Pipeline.VyperVault.immutableLayout.suffixWords immWords).write (UInt256.ofNat 1429).toNat (x0.toByteArray.write 0 mem (UInt256.ofNat 64).toNat 32) (⟨0⟩ : UInt256).toNat (UInt256.ofNat 32).toNat) = ((immWords "OWNER").toByteArray.write 0 (x0.toByteArray.write 0 mem (UInt256.ofNat 64).toNat 32) (⟨0⟩ : UInt256).toNat 32) := by
     simpa [hcode] using Tests.Pipeline.VyperVault.immutableCopyWord_OWNER immWords ((x0.toByteArray.write 0 mem (UInt256.ofNat 64).toNat 32)) (⟨0⟩ : UInt256).toNat
   have hload0 : (memLoad (⟨0⟩ : UInt256) ((Tests.Pipeline.VyperVault.vyperVaultBytecode ++ Tests.Pipeline.VyperVault.immutableLayout.suffixWords immWords).write (UInt256.ofNat 1429).toNat (x0.toByteArray.write 0 mem (UInt256.ofNat 64).toNat 32) (⟨0⟩ : UInt256).toNat (UInt256.ofNat 32).toNat)) = immWords "OWNER" := by
@@ -717,22 +944,34 @@ theorem vyperVault_block_1005_fallthrough {immWords : String → UInt256} {ee : 
     try simp only [hload0]
     exact hcond
   let r0 := h
-  have r1 := r0.push1 (UInt256.ofNat 64) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, Tests.Pipeline.VyperVault.immutableLayout.suffixWords immWords, (⟨1005⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 64), 1))) (by evm_ov)
-  have r2 := RD.genMstore r1 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, Tests.Pipeline.VyperVault.immutableLayout.suffixWords immWords, (⟨1007⟩ : UInt256), .MSTORE, none)) (by evm_ov)
-  have r3 := r2.push1 (UInt256.ofNat 32) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, Tests.Pipeline.VyperVault.immutableLayout.suffixWords immWords, (⟨1008⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 32), 1))) (by evm_ov)
-  have r4 := r3.push2 (UInt256.ofNat 1429) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, Tests.Pipeline.VyperVault.immutableLayout.suffixWords immWords, (⟨1010⟩ : UInt256), .Push .PUSH2, some ((UInt256.ofNat 1429), 2))) (by evm_ov)
-  have r5 := r4.push0 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, Tests.Pipeline.VyperVault.immutableLayout.suffixWords immWords, (⟨1013⟩ : UInt256), .PUSH0, none)) (by evm_ov)
-  have r6 := RD.genCodecopy r5 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, Tests.Pipeline.VyperVault.immutableLayout.suffixWords immWords, (⟨1014⟩ : UInt256), .CODECOPY, none)) (by evm_ov)
-  have r7 := r6.push0 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, Tests.Pipeline.VyperVault.immutableLayout.suffixWords immWords, (⟨1015⟩ : UInt256), .PUSH0, none)) (by evm_ov)
-  have r8 := RD.genMload r7 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, Tests.Pipeline.VyperVault.immutableLayout.suffixWords immWords, (⟨1016⟩ : UInt256), .MLOAD, none)) (by evm_ov)
-  have r9 := r8.caller (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, Tests.Pipeline.VyperVault.immutableLayout.suffixWords immWords, (⟨1017⟩ : UInt256), .CALLER, none)) (by evm_ov)
-  have r10 := r9.xor (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, Tests.Pipeline.VyperVault.immutableLayout.suffixWords immWords, (⟨1018⟩ : UInt256), .XOR, none)) (by evm_ov)
-  have r11 := r10.iszero (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, Tests.Pipeline.VyperVault.immutableLayout.suffixWords immWords, (⟨1019⟩ : UInt256), .ISZERO, none)) (by evm_ov)
-  have r12 := r11.push2 (UInt256.ofNat 1145) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, Tests.Pipeline.VyperVault.immutableLayout.suffixWords immWords, (⟨1020⟩ : UInt256), .Push .PUSH2, some ((UInt256.ofNat 1145), 2))) (by evm_ov)
-  have r13 := r12.jumpiNT (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, Tests.Pipeline.VyperVault.immutableLayout.suffixWords immWords, (⟨1023⟩ : UInt256), .JUMPI, none)) hcond_raw (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 1024)) r13 (by native_decide)
+  have d0 := (Tests.Pipeline.VyperVault.Bytecode.decodes_code (Tests.Pipeline.VyperVault.immutableLayout.suffixWords immWords) (t := 972) rfl).drop 20 1005 rfl
+  have r1 := r0.push1 (UInt256.ofNat 64) d0.head (by evm_ov)
+  have d1 := d0.next 2 rfl
+  have r2 := RD.genMstore r1 d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  have r3 := r2.push1 (UInt256.ofNat 32) d2.head (by evm_ov)
+  have d3 := d2.next 2 rfl
+  have r4 := r3.push2 (UInt256.ofNat 1429) d3.head (by evm_ov)
+  have d4 := d3.next 3 rfl
+  have r5 := r4.push0 d4.head (by evm_ov)
+  have d5 := d4.next 1 rfl
+  have r6 := RD.genCodecopy r5 d5.head (by evm_ov)
+  have d6 := d5.next 1 rfl
+  have r7 := r6.push0 d6.head (by evm_ov)
+  have d7 := d6.next 1 rfl
+  have r8 := RD.genMload r7 d7.head (by evm_ov)
+  have d8 := d7.next 1 rfl
+  have r9 := r8.caller d8.head (by evm_ov)
+  have d9 := d8.next 1 rfl
+  have r10 := r9.xor d9.head (by evm_ov)
+  have d10 := d9.next 1 rfl
+  have r11 := r10.iszero d10.head (by evm_ov)
+  have d11 := d10.next 1 rfl
+  have r12 := r11.push2 (UInt256.ofNat 1145) d11.head (by evm_ov)
+  have d12 := d11.next 3 rfl
+  have r13 := r12.jumpiNT d12.head hcond_raw (by evm_ov)
   have hraw : RD fork (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ Tests.Pipeline.VyperVault.immutableLayout.suffixWords immWords) ee g s0 (UInt256.ofNat 1024) R ((Tests.Pipeline.VyperVault.vyperVaultBytecode ++ Tests.Pipeline.VyperVault.immutableLayout.suffixWords immWords).write (UInt256.ofNat 1429).toNat (x0.toByteArray.write 0 mem (UInt256.ofNat 64).toNat 32) (⟨0⟩ : UInt256).toNat (UInt256.ofNat 32).toNat) (M (M (M aw (UInt256.ofNat 64) (⟨32⟩ : UInt256)) (⟨0⟩ : UInt256) (UInt256.ofNat 32)) (⟨0⟩ : UInt256) (⟨32⟩ : UInt256)) rdata σ (k + 13) (C + ((40) + (memExpansionCost aw (UInt256.ofNat 64) (⟨32⟩ : UInt256)) + (memExpansionCost (M aw (UInt256.ofNat 64) (⟨32⟩ : UInt256)) (⟨0⟩ : UInt256) (UInt256.ofNat 32)) + (3 + 3 * (((UInt256.ofNat 32).toNat + 31) / 32)) + (memExpansionCost (M (M aw (UInt256.ofNat 64) (⟨32⟩ : UInt256)) (⟨0⟩ : UInt256) (UInt256.ofNat 32)) (⟨0⟩ : UInt256) (⟨32⟩ : UInt256)))) := by
-    exact RD.normalizeCounters rFinal (by omega) (by omega)
+    exact RD.normalizeCounters r13 (by omega) (by omega)
   try simp only [hcopy0] at hraw
   try simp only [hload0] at hraw
   simp only [vyperVault_block_1005_fallthrough_stack, vyperVault_block_1005_fallthrough_memory]
@@ -761,72 +1000,135 @@ theorem vyperVault_block_1024 {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat2
     (h : RD fork (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) ee g s0 (UInt256.ofNat 1024) R mem aw rdata σ k C)
     : RD fork (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) ee g s0 (UInt256.ofNat 1139) (vyperVault_block_1024_stack (ee := ee) (mem := mem) (R := R)) (vyperVault_block_1024_memory (ee := ee) (mem := mem)) (M (M (M (M (M (M (M (M (M (M (M aw (UInt256.ofNat 192) (⟨32⟩ : UInt256)) (UInt256.ofNat 96) (⟨32⟩ : UInt256)) (UInt256.ofNat 128) (⟨32⟩ : UInt256)) (UInt256.ofNat 96) (⟨32⟩ : UInt256)) ((UInt256.ofNat 192) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) ((UInt256.ofNat 96) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) (((UInt256.ofNat 192) + (UInt256.ofNat 32)) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) ((UInt256.ofNat 192) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) ((((UInt256.ofNat 192) + (UInt256.ofNat 32)) + (UInt256.ofNat 32)) + (memLoad ((UInt256.ofNat 192) + (UInt256.ofNat 32)) ((memLoad ((UInt256.ofNat 96) + (UInt256.ofNat 32)) ((memLoad (UInt256.ofNat 96) ((UInt256.ofNat 49951334845383019971626788737275015727498476547903358252245993671974541328384).toByteArray.write 0 ((UInt256.ofNat 9).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 192).toNat 32) (UInt256.ofNat 96).toNat 32) (UInt256.ofNat 128).toNat 32)).toByteArray.write 0 ((UInt256.ofNat 49951334845383019971626788737275015727498476547903358252245993671974541328384).toByteArray.write 0 ((UInt256.ofNat 9).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 192).toNat 32) (UInt256.ofNat 96).toNat 32) (UInt256.ofNat 128).toNat 32) ((UInt256.ofNat 192) + (UInt256.ofNat 32)).toNat 32)).toByteArray.write 0 ((memLoad (UInt256.ofNat 96) ((UInt256.ofNat 49951334845383019971626788737275015727498476547903358252245993671974541328384).toByteArray.write 0 ((UInt256.ofNat 9).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 192).toNat 32) (UInt256.ofNat 96).toNat 32) (UInt256.ofNat 128).toNat 32)).toByteArray.write 0 ((UInt256.ofNat 49951334845383019971626788737275015727498476547903358252245993671974541328384).toByteArray.write 0 ((UInt256.ofNat 9).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 192).toNat 32) (UInt256.ofNat 96).toNat 32) (UInt256.ofNat 128).toNat 32) ((UInt256.ofNat 192) + (UInt256.ofNat 32)).toNat 32) (((UInt256.ofNat 192) + (UInt256.ofNat 32)) + (UInt256.ofNat 32)).toNat 32))) (UInt256.land (UInt256.sub (⟨0⟩ : UInt256) (memLoad ((UInt256.ofNat 192) + (UInt256.ofNat 32)) ((memLoad ((UInt256.ofNat 96) + (UInt256.ofNat 32)) ((memLoad (UInt256.ofNat 96) ((UInt256.ofNat 49951334845383019971626788737275015727498476547903358252245993671974541328384).toByteArray.write 0 ((UInt256.ofNat 9).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 192).toNat 32) (UInt256.ofNat 96).toNat 32) (UInt256.ofNat 128).toNat 32)).toByteArray.write 0 ((UInt256.ofNat 49951334845383019971626788737275015727498476547903358252245993671974541328384).toByteArray.write 0 ((UInt256.ofNat 9).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 192).toNat 32) (UInt256.ofNat 96).toNat 32) (UInt256.ofNat 128).toNat 32) ((UInt256.ofNat 192) + (UInt256.ofNat 32)).toNat 32)).toByteArray.write 0 ((memLoad (UInt256.ofNat 96) ((UInt256.ofNat 49951334845383019971626788737275015727498476547903358252245993671974541328384).toByteArray.write 0 ((UInt256.ofNat 9).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 192).toNat 32) (UInt256.ofNat 96).toNat 32) (UInt256.ofNat 128).toNat 32)).toByteArray.write 0 ((UInt256.ofNat 49951334845383019971626788737275015727498476547903358252245993671974541328384).toByteArray.write 0 ((UInt256.ofNat 9).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 192).toNat 32) (UInt256.ofNat 96).toNat 32) (UInt256.ofNat 128).toNat 32) ((UInt256.ofNat 192) + (UInt256.ofNat 32)).toNat 32) (((UInt256.ofNat 192) + (UInt256.ofNat 32)) + (UInt256.ofNat 32)).toNat 32))) (UInt256.ofNat 31))) ((UInt256.ofNat 192) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) (UInt256.ofNat 160) (⟨32⟩ : UInt256)) rdata σ (k + 64) (C + ((182) + (memExpansionCost aw (UInt256.ofNat 192) (⟨32⟩ : UInt256)) + (memExpansionCost (M aw (UInt256.ofNat 192) (⟨32⟩ : UInt256)) (UInt256.ofNat 96) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M aw (UInt256.ofNat 192) (⟨32⟩ : UInt256)) (UInt256.ofNat 96) (⟨32⟩ : UInt256)) (UInt256.ofNat 128) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M aw (UInt256.ofNat 192) (⟨32⟩ : UInt256)) (UInt256.ofNat 96) (⟨32⟩ : UInt256)) (UInt256.ofNat 128) (⟨32⟩ : UInt256)) (UInt256.ofNat 96) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M aw (UInt256.ofNat 192) (⟨32⟩ : UInt256)) (UInt256.ofNat 96) (⟨32⟩ : UInt256)) (UInt256.ofNat 128) (⟨32⟩ : UInt256)) (UInt256.ofNat 96) (⟨32⟩ : UInt256)) ((UInt256.ofNat 192) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M aw (UInt256.ofNat 192) (⟨32⟩ : UInt256)) (UInt256.ofNat 96) (⟨32⟩ : UInt256)) (UInt256.ofNat 128) (⟨32⟩ : UInt256)) (UInt256.ofNat 96) (⟨32⟩ : UInt256)) ((UInt256.ofNat 192) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) ((UInt256.ofNat 96) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M aw (UInt256.ofNat 192) (⟨32⟩ : UInt256)) (UInt256.ofNat 96) (⟨32⟩ : UInt256)) (UInt256.ofNat 128) (⟨32⟩ : UInt256)) (UInt256.ofNat 96) (⟨32⟩ : UInt256)) ((UInt256.ofNat 192) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) ((UInt256.ofNat 96) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) (((UInt256.ofNat 192) + (UInt256.ofNat 32)) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M aw (UInt256.ofNat 192) (⟨32⟩ : UInt256)) (UInt256.ofNat 96) (⟨32⟩ : UInt256)) (UInt256.ofNat 128) (⟨32⟩ : UInt256)) (UInt256.ofNat 96) (⟨32⟩ : UInt256)) ((UInt256.ofNat 192) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) ((UInt256.ofNat 96) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) (((UInt256.ofNat 192) + (UInt256.ofNat 32)) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) ((UInt256.ofNat 192) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M (M aw (UInt256.ofNat 192) (⟨32⟩ : UInt256)) (UInt256.ofNat 96) (⟨32⟩ : UInt256)) (UInt256.ofNat 128) (⟨32⟩ : UInt256)) (UInt256.ofNat 96) (⟨32⟩ : UInt256)) ((UInt256.ofNat 192) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) ((UInt256.ofNat 96) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) (((UInt256.ofNat 192) + (UInt256.ofNat 32)) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) ((UInt256.ofNat 192) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) ((((UInt256.ofNat 192) + (UInt256.ofNat 32)) + (UInt256.ofNat 32)) + (memLoad ((UInt256.ofNat 192) + (UInt256.ofNat 32)) ((memLoad ((UInt256.ofNat 96) + (UInt256.ofNat 32)) ((memLoad (UInt256.ofNat 96) ((UInt256.ofNat 49951334845383019971626788737275015727498476547903358252245993671974541328384).toByteArray.write 0 ((UInt256.ofNat 9).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 192).toNat 32) (UInt256.ofNat 96).toNat 32) (UInt256.ofNat 128).toNat 32)).toByteArray.write 0 ((UInt256.ofNat 49951334845383019971626788737275015727498476547903358252245993671974541328384).toByteArray.write 0 ((UInt256.ofNat 9).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 192).toNat 32) (UInt256.ofNat 96).toNat 32) (UInt256.ofNat 128).toNat 32) ((UInt256.ofNat 192) + (UInt256.ofNat 32)).toNat 32)).toByteArray.write 0 ((memLoad (UInt256.ofNat 96) ((UInt256.ofNat 49951334845383019971626788737275015727498476547903358252245993671974541328384).toByteArray.write 0 ((UInt256.ofNat 9).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 192).toNat 32) (UInt256.ofNat 96).toNat 32) (UInt256.ofNat 128).toNat 32)).toByteArray.write 0 ((UInt256.ofNat 49951334845383019971626788737275015727498476547903358252245993671974541328384).toByteArray.write 0 ((UInt256.ofNat 9).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 192).toNat 32) (UInt256.ofNat 96).toNat 32) (UInt256.ofNat 128).toNat 32) ((UInt256.ofNat 192) + (UInt256.ofNat 32)).toNat 32) (((UInt256.ofNat 192) + (UInt256.ofNat 32)) + (UInt256.ofNat 32)).toNat 32))) (UInt256.land (UInt256.sub (⟨0⟩ : UInt256) (memLoad ((UInt256.ofNat 192) + (UInt256.ofNat 32)) ((memLoad ((UInt256.ofNat 96) + (UInt256.ofNat 32)) ((memLoad (UInt256.ofNat 96) ((UInt256.ofNat 49951334845383019971626788737275015727498476547903358252245993671974541328384).toByteArray.write 0 ((UInt256.ofNat 9).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 192).toNat 32) (UInt256.ofNat 96).toNat 32) (UInt256.ofNat 128).toNat 32)).toByteArray.write 0 ((UInt256.ofNat 49951334845383019971626788737275015727498476547903358252245993671974541328384).toByteArray.write 0 ((UInt256.ofNat 9).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 192).toNat 32) (UInt256.ofNat 96).toNat 32) (UInt256.ofNat 128).toNat 32) ((UInt256.ofNat 192) + (UInt256.ofNat 32)).toNat 32)).toByteArray.write 0 ((memLoad (UInt256.ofNat 96) ((UInt256.ofNat 49951334845383019971626788737275015727498476547903358252245993671974541328384).toByteArray.write 0 ((UInt256.ofNat 9).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 192).toNat 32) (UInt256.ofNat 96).toNat 32) (UInt256.ofNat 128).toNat 32)).toByteArray.write 0 ((UInt256.ofNat 49951334845383019971626788737275015727498476547903358252245993671974541328384).toByteArray.write 0 ((UInt256.ofNat 9).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 192).toNat 32) (UInt256.ofNat 96).toNat 32) (UInt256.ofNat 128).toNat 32) ((UInt256.ofNat 192) + (UInt256.ofNat 32)).toNat 32) (((UInt256.ofNat 192) + (UInt256.ofNat 32)) + (UInt256.ofNat 32)).toNat 32))) (UInt256.ofNat 31))) + (3 + 3 * (((UInt256.land (UInt256.sub (⟨0⟩ : UInt256) (memLoad ((UInt256.ofNat 192) + (UInt256.ofNat 32)) ((memLoad ((UInt256.ofNat 96) + (UInt256.ofNat 32)) ((memLoad (UInt256.ofNat 96) ((UInt256.ofNat 49951334845383019971626788737275015727498476547903358252245993671974541328384).toByteArray.write 0 ((UInt256.ofNat 9).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 192).toNat 32) (UInt256.ofNat 96).toNat 32) (UInt256.ofNat 128).toNat 32)).toByteArray.write 0 ((UInt256.ofNat 49951334845383019971626788737275015727498476547903358252245993671974541328384).toByteArray.write 0 ((UInt256.ofNat 9).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 192).toNat 32) (UInt256.ofNat 96).toNat 32) (UInt256.ofNat 128).toNat 32) ((UInt256.ofNat 192) + (UInt256.ofNat 32)).toNat 32)).toByteArray.write 0 ((memLoad (UInt256.ofNat 96) ((UInt256.ofNat 49951334845383019971626788737275015727498476547903358252245993671974541328384).toByteArray.write 0 ((UInt256.ofNat 9).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 192).toNat 32) (UInt256.ofNat 96).toNat 32) (UInt256.ofNat 128).toNat 32)).toByteArray.write 0 ((UInt256.ofNat 49951334845383019971626788737275015727498476547903358252245993671974541328384).toByteArray.write 0 ((UInt256.ofNat 9).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 192).toNat 32) (UInt256.ofNat 96).toNat 32) (UInt256.ofNat 128).toNat 32) ((UInt256.ofNat 192) + (UInt256.ofNat 32)).toNat 32) (((UInt256.ofNat 192) + (UInt256.ofNat 32)) + (UInt256.ofNat 32)).toNat 32))) (UInt256.ofNat 31)).toNat + 31) / 32)) + (memExpansionCost (M (M (M (M (M (M (M (M (M aw (UInt256.ofNat 192) (⟨32⟩ : UInt256)) (UInt256.ofNat 96) (⟨32⟩ : UInt256)) (UInt256.ofNat 128) (⟨32⟩ : UInt256)) (UInt256.ofNat 96) (⟨32⟩ : UInt256)) ((UInt256.ofNat 192) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) ((UInt256.ofNat 96) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) (((UInt256.ofNat 192) + (UInt256.ofNat 32)) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) ((UInt256.ofNat 192) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) ((((UInt256.ofNat 192) + (UInt256.ofNat 32)) + (UInt256.ofNat 32)) + (memLoad ((UInt256.ofNat 192) + (UInt256.ofNat 32)) ((memLoad ((UInt256.ofNat 96) + (UInt256.ofNat 32)) ((memLoad (UInt256.ofNat 96) ((UInt256.ofNat 49951334845383019971626788737275015727498476547903358252245993671974541328384).toByteArray.write 0 ((UInt256.ofNat 9).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 192).toNat 32) (UInt256.ofNat 96).toNat 32) (UInt256.ofNat 128).toNat 32)).toByteArray.write 0 ((UInt256.ofNat 49951334845383019971626788737275015727498476547903358252245993671974541328384).toByteArray.write 0 ((UInt256.ofNat 9).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 192).toNat 32) (UInt256.ofNat 96).toNat 32) (UInt256.ofNat 128).toNat 32) ((UInt256.ofNat 192) + (UInt256.ofNat 32)).toNat 32)).toByteArray.write 0 ((memLoad (UInt256.ofNat 96) ((UInt256.ofNat 49951334845383019971626788737275015727498476547903358252245993671974541328384).toByteArray.write 0 ((UInt256.ofNat 9).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 192).toNat 32) (UInt256.ofNat 96).toNat 32) (UInt256.ofNat 128).toNat 32)).toByteArray.write 0 ((UInt256.ofNat 49951334845383019971626788737275015727498476547903358252245993671974541328384).toByteArray.write 0 ((UInt256.ofNat 9).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 192).toNat 32) (UInt256.ofNat 96).toNat 32) (UInt256.ofNat 128).toNat 32) ((UInt256.ofNat 192) + (UInt256.ofNat 32)).toNat 32) (((UInt256.ofNat 192) + (UInt256.ofNat 32)) + (UInt256.ofNat 32)).toNat 32))) (UInt256.land (UInt256.sub (⟨0⟩ : UInt256) (memLoad ((UInt256.ofNat 192) + (UInt256.ofNat 32)) ((memLoad ((UInt256.ofNat 96) + (UInt256.ofNat 32)) ((memLoad (UInt256.ofNat 96) ((UInt256.ofNat 49951334845383019971626788737275015727498476547903358252245993671974541328384).toByteArray.write 0 ((UInt256.ofNat 9).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 192).toNat 32) (UInt256.ofNat 96).toNat 32) (UInt256.ofNat 128).toNat 32)).toByteArray.write 0 ((UInt256.ofNat 49951334845383019971626788737275015727498476547903358252245993671974541328384).toByteArray.write 0 ((UInt256.ofNat 9).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 192).toNat 32) (UInt256.ofNat 96).toNat 32) (UInt256.ofNat 128).toNat 32) ((UInt256.ofNat 192) + (UInt256.ofNat 32)).toNat 32)).toByteArray.write 0 ((memLoad (UInt256.ofNat 96) ((UInt256.ofNat 49951334845383019971626788737275015727498476547903358252245993671974541328384).toByteArray.write 0 ((UInt256.ofNat 9).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 192).toNat 32) (UInt256.ofNat 96).toNat 32) (UInt256.ofNat 128).toNat 32)).toByteArray.write 0 ((UInt256.ofNat 49951334845383019971626788737275015727498476547903358252245993671974541328384).toByteArray.write 0 ((UInt256.ofNat 9).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 192).toNat 32) (UInt256.ofNat 96).toNat 32) (UInt256.ofNat 128).toNat 32) ((UInt256.ofNat 192) + (UInt256.ofNat 32)).toNat 32) (((UInt256.ofNat 192) + (UInt256.ofNat 32)) + (UInt256.ofNat 32)).toNat 32))) (UInt256.ofNat 31))) ((UInt256.ofNat 192) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) + (memExpansionCost (M (M (M (M (M (M (M (M (M (M aw (UInt256.ofNat 192) (⟨32⟩ : UInt256)) (UInt256.ofNat 96) (⟨32⟩ : UInt256)) (UInt256.ofNat 128) (⟨32⟩ : UInt256)) (UInt256.ofNat 96) (⟨32⟩ : UInt256)) ((UInt256.ofNat 192) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) ((UInt256.ofNat 96) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) (((UInt256.ofNat 192) + (UInt256.ofNat 32)) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) ((UInt256.ofNat 192) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) ((((UInt256.ofNat 192) + (UInt256.ofNat 32)) + (UInt256.ofNat 32)) + (memLoad ((UInt256.ofNat 192) + (UInt256.ofNat 32)) ((memLoad ((UInt256.ofNat 96) + (UInt256.ofNat 32)) ((memLoad (UInt256.ofNat 96) ((UInt256.ofNat 49951334845383019971626788737275015727498476547903358252245993671974541328384).toByteArray.write 0 ((UInt256.ofNat 9).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 192).toNat 32) (UInt256.ofNat 96).toNat 32) (UInt256.ofNat 128).toNat 32)).toByteArray.write 0 ((UInt256.ofNat 49951334845383019971626788737275015727498476547903358252245993671974541328384).toByteArray.write 0 ((UInt256.ofNat 9).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 192).toNat 32) (UInt256.ofNat 96).toNat 32) (UInt256.ofNat 128).toNat 32) ((UInt256.ofNat 192) + (UInt256.ofNat 32)).toNat 32)).toByteArray.write 0 ((memLoad (UInt256.ofNat 96) ((UInt256.ofNat 49951334845383019971626788737275015727498476547903358252245993671974541328384).toByteArray.write 0 ((UInt256.ofNat 9).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 192).toNat 32) (UInt256.ofNat 96).toNat 32) (UInt256.ofNat 128).toNat 32)).toByteArray.write 0 ((UInt256.ofNat 49951334845383019971626788737275015727498476547903358252245993671974541328384).toByteArray.write 0 ((UInt256.ofNat 9).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 192).toNat 32) (UInt256.ofNat 96).toNat 32) (UInt256.ofNat 128).toNat 32) ((UInt256.ofNat 192) + (UInt256.ofNat 32)).toNat 32) (((UInt256.ofNat 192) + (UInt256.ofNat 32)) + (UInt256.ofNat 32)).toNat 32))) (UInt256.land (UInt256.sub (⟨0⟩ : UInt256) (memLoad ((UInt256.ofNat 192) + (UInt256.ofNat 32)) ((memLoad ((UInt256.ofNat 96) + (UInt256.ofNat 32)) ((memLoad (UInt256.ofNat 96) ((UInt256.ofNat 49951334845383019971626788737275015727498476547903358252245993671974541328384).toByteArray.write 0 ((UInt256.ofNat 9).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 192).toNat 32) (UInt256.ofNat 96).toNat 32) (UInt256.ofNat 128).toNat 32)).toByteArray.write 0 ((UInt256.ofNat 49951334845383019971626788737275015727498476547903358252245993671974541328384).toByteArray.write 0 ((UInt256.ofNat 9).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 192).toNat 32) (UInt256.ofNat 96).toNat 32) (UInt256.ofNat 128).toNat 32) ((UInt256.ofNat 192) + (UInt256.ofNat 32)).toNat 32)).toByteArray.write 0 ((memLoad (UInt256.ofNat 96) ((UInt256.ofNat 49951334845383019971626788737275015727498476547903358252245993671974541328384).toByteArray.write 0 ((UInt256.ofNat 9).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 192).toNat 32) (UInt256.ofNat 96).toNat 32) (UInt256.ofNat 128).toNat 32)).toByteArray.write 0 ((UInt256.ofNat 49951334845383019971626788737275015727498476547903358252245993671974541328384).toByteArray.write 0 ((UInt256.ofNat 9).toByteArray.write 0 ((UInt256.ofNat 32).toByteArray.write 0 mem (UInt256.ofNat 192).toNat 32) (UInt256.ofNat 96).toNat 32) (UInt256.ofNat 128).toNat 32) ((UInt256.ofNat 192) + (UInt256.ofNat 32)).toNat 32) (((UInt256.ofNat 192) + (UInt256.ofNat 32)) + (UInt256.ofNat 32)).toNat 32))) (UInt256.ofNat 31))) ((UInt256.ofNat 192) + (UInt256.ofNat 32)) (⟨32⟩ : UInt256)) (UInt256.ofNat 160) (⟨32⟩ : UInt256)))) := by
   let r0 := h
-  have r1 := r0.push1 (UInt256.ofNat 32) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1024⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 32), 1))) (by evm_ov)
-  have r2 := r1.dup1 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1026⟩ : UInt256), .DUP1, none)) (by evm_ov)
-  have r3 := r2.push1 (UInt256.ofNat 192) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1027⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 192), 1))) (by evm_ov)
-  have r4 := RD.genMstore r3 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1029⟩ : UInt256), .MSTORE, none)) (by evm_ov)
-  have r5 := r4.push1 (UInt256.ofNat 9) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1030⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 9), 1))) (by evm_ov)
-  have r6 := r5.push1 (UInt256.ofNat 96) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1032⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 96), 1))) (by evm_ov)
-  have r7 := RD.genMstore r6 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1034⟩ : UInt256), .MSTORE, none)) (by evm_ov)
-  have r8 := r7.pushConst (UInt256.ofNat 49951334845383019971626788737275015727498476547903358252245993671974541328384) (width := 32) (op := .PUSH32) (by decide) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1035⟩ : UInt256), .Push .PUSH32, some ((UInt256.ofNat 49951334845383019971626788737275015727498476547903358252245993671974541328384), 32))) (by evm_ov)
-  have r9 := r8.push1 (UInt256.ofNat 128) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1068⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 128), 1))) (by evm_ov)
-  have r10 := RD.genMstore r9 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1070⟩ : UInt256), .MSTORE, none)) (by evm_ov)
-  have r11 := r10.push1 (UInt256.ofNat 96) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1071⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 96), 1))) (by evm_ov)
-  have r12 := r11.dup2 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1073⟩ : UInt256), .DUP2, none)) (by evm_ov)
-  have r13 := r12.push1 (UInt256.ofNat 192) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1074⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 192), 1))) (by evm_ov)
-  have r14 := r13.add (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1076⟩ : UInt256), .ADD, none)) (by evm_ov)
-  have r15 := r14.dup2 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1077⟩ : UInt256), .DUP2, none)) (by evm_ov)
-  have r16 := RD.genMload r15 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1078⟩ : UInt256), .MLOAD, none)) (by evm_ov)
-  have r17 := r16.dup2 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1079⟩ : UInt256), .DUP2, none)) (by evm_ov)
-  have r18 := RD.genMstore r17 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1080⟩ : UInt256), .MSTORE, none)) (by evm_ov)
-  have r19 := r18.push1 (UInt256.ofNat 32) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1081⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 32), 1))) (by evm_ov)
-  have r20 := r19.dup3 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1083⟩ : UInt256), .DUP3, none)) (by evm_ov)
-  have r21 := r20.add (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1084⟩ : UInt256), .ADD, none)) (by evm_ov)
-  have r22 := RD.genMload r21 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1085⟩ : UInt256), .MLOAD, none)) (by evm_ov)
-  have r23 := r22.push1 (UInt256.ofNat 32) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1086⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 32), 1))) (by evm_ov)
-  have r24 := r23.dup3 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1088⟩ : UInt256), .DUP3, none)) (by evm_ov)
-  have r25 := r24.add (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1089⟩ : UInt256), .ADD, none)) (by evm_ov)
-  have r26 := RD.genMstore r25 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1090⟩ : UInt256), .MSTORE, none)) (by evm_ov)
-  have r27 := r26.dup1 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1091⟩ : UInt256), .DUP1, none)) (by evm_ov)
-  have r28 := RD.genMload r27 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1092⟩ : UInt256), .MLOAD, none)) (by evm_ov)
-  have r29 := r28.dup1 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1093⟩ : UInt256), .DUP1, none)) (by evm_ov)
-  have r30 := r29.push1 (UInt256.ofNat 32) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1094⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 32), 1))) (by evm_ov)
-  have r31 := r30.dup4 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1096⟩ : UInt256), .DUP4, none)) (by evm_ov)
-  have r32 := r31.add (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1097⟩ : UInt256), .ADD, none)) (by evm_ov)
-  have r33 := r32.add (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1098⟩ : UInt256), .ADD, none)) (by evm_ov)
-  have r34 := r33.push1 (UInt256.ofNat 31) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1099⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 31), 1))) (by evm_ov)
-  have r35 := r34.dup3 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1101⟩ : UInt256), .DUP3, none)) (by evm_ov)
-  have r36 := r35.push0 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1102⟩ : UInt256), .PUSH0, none)) (by evm_ov)
-  have r37 := r36.sub (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1103⟩ : UInt256), .SUB, none)) (by evm_ov)
-  have r38 := r37.and (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1104⟩ : UInt256), .AND, none)) (by evm_ov)
-  have r39 := r38.calldatasize (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1105⟩ : UInt256), .CALLDATASIZE, none)) (by evm_ov)
-  have r40 := r39.dup3 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1106⟩ : UInt256), .DUP3, none)) (by evm_ov)
-  have r41 := RD.genCalldatacopy r40 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1107⟩ : UInt256), .CALLDATACOPY, none)) (by evm_ov)
-  have r42 := r41.pop (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1108⟩ : UInt256), .POP, none)) (by evm_ov)
-  have r43 := r42.pop (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1109⟩ : UInt256), .POP, none)) (by evm_ov)
-  have r44 := r43.push1 (UInt256.ofNat 31) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1110⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 31), 1))) (by evm_ov)
-  have r45 := r44.not (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1112⟩ : UInt256), .NOT, none)) (by evm_ov)
-  have r46 := r45.push1 (UInt256.ofNat 31) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1113⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 31), 1))) (by evm_ov)
-  have r47 := r46.dup3 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1115⟩ : UInt256), .DUP3, none)) (by evm_ov)
-  have r48 := RD.genMload r47 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1116⟩ : UInt256), .MLOAD, none)) (by evm_ov)
-  have r49 := r48.push1 (UInt256.ofNat 32) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1117⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 32), 1))) (by evm_ov)
-  have r50 := r49.add (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1119⟩ : UInt256), .ADD, none)) (by evm_ov)
-  have r51 := r50.add (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1120⟩ : UInt256), .ADD, none)) (by evm_ov)
-  have r52 := r51.and (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1121⟩ : UInt256), .AND, none)) (by evm_ov)
-  have r53 := r52.swap1 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1122⟩ : UInt256), .SWAP1, none)) (by evm_ov)
-  have r54 := r53.pop (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1123⟩ : UInt256), .POP, none)) (by evm_ov)
-  have r55 := r54.swap1 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1124⟩ : UInt256), .SWAP1, none)) (by evm_ov)
-  have r56 := r55.pop (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1125⟩ : UInt256), .POP, none)) (by evm_ov)
-  have r57 := r56.dup2 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1126⟩ : UInt256), .DUP2, none)) (by evm_ov)
-  have r58 := r57.add (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1127⟩ : UInt256), .ADD, none)) (by evm_ov)
-  have r59 := r58.swap1 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1128⟩ : UInt256), .SWAP1, none)) (by evm_ov)
-  have r60 := r59.pop (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1129⟩ : UInt256), .POP, none)) (by evm_ov)
-  have r61 := r60.push4 (UInt256.ofNat 147028384) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1130⟩ : UInt256), .Push .PUSH4, some ((UInt256.ofNat 147028384), 4))) (by evm_ov)
-  have r62 := r61.push1 (UInt256.ofNat 160) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1135⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 160), 1))) (by evm_ov)
-  have r63 := RD.genMstore r62 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1137⟩ : UInt256), .MSTORE, none)) (by evm_ov)
-  have r64 := r63.dup1 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1138⟩ : UInt256), .DUP1, none)) (by evm_ov)
-  have rFinal := RD.normalizePC (pc' := (UInt256.ofNat 1139)) r64 (by native_decide)
-  exact RD.normalizeCounters rFinal (by omega) (by omega)
+  have d0 := (Tests.Pipeline.VyperVault.Bytecode.decodes_code suffix (t := 972) rfl).drop 33 1024 rfl
+  have r1 := r0.push1 (UInt256.ofNat 32) d0.head (by evm_ov)
+  have d1 := d0.next 2 rfl
+  have r2 := r1.dup1 d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  have r3 := r2.push1 (UInt256.ofNat 192) d2.head (by evm_ov)
+  have d3 := d2.next 2 rfl
+  have r4 := RD.genMstore r3 d3.head (by evm_ov)
+  have d4 := d3.next 1 rfl
+  have r5 := r4.push1 (UInt256.ofNat 9) d4.head (by evm_ov)
+  have d5 := d4.next 2 rfl
+  have r6 := r5.push1 (UInt256.ofNat 96) d5.head (by evm_ov)
+  have d6 := d5.next 2 rfl
+  have r7 := RD.genMstore r6 d6.head (by evm_ov)
+  have d7 := d6.next 1 rfl
+  have r8 := r7.pushConst (UInt256.ofNat 49951334845383019971626788737275015727498476547903358252245993671974541328384) (width := 32) (op := .PUSH32) (by decide) d7.head (by evm_ov)
+  have d8 := d7.next (Nat.succ 32) rfl
+  have r9 := r8.push1 (UInt256.ofNat 128) d8.head (by evm_ov)
+  have d9 := d8.next 2 rfl
+  have r10 := RD.genMstore r9 d9.head (by evm_ov)
+  have d10 := d9.next 1 rfl
+  have r11 := r10.push1 (UInt256.ofNat 96) d10.head (by evm_ov)
+  have d11 := d10.next 2 rfl
+  have r12 := r11.dup2 d11.head (by evm_ov)
+  have d12 := d11.next 1 rfl
+  have r13 := r12.push1 (UInt256.ofNat 192) d12.head (by evm_ov)
+  have d13 := d12.next 2 rfl
+  have r14 := r13.add d13.head (by evm_ov)
+  have d14 := d13.next 1 rfl
+  have r15 := r14.dup2 d14.head (by evm_ov)
+  have d15 := d14.next 1 rfl
+  have r16 := RD.genMload r15 d15.head (by evm_ov)
+  have d16 := d15.next 1 rfl
+  have r17 := r16.dup2 d16.head (by evm_ov)
+  have d17 := d16.next 1 rfl
+  have r18 := RD.genMstore r17 d17.head (by evm_ov)
+  have d18 := d17.next 1 rfl
+  have r19 := r18.push1 (UInt256.ofNat 32) d18.head (by evm_ov)
+  have d19 := d18.next 2 rfl
+  have r20 := r19.dup3 d19.head (by evm_ov)
+  have d20 := d19.next 1 rfl
+  have r21 := r20.add d20.head (by evm_ov)
+  have d21 := d20.next 1 rfl
+  have r22 := RD.genMload r21 d21.head (by evm_ov)
+  have d22 := d21.next 1 rfl
+  have r23 := r22.push1 (UInt256.ofNat 32) d22.head (by evm_ov)
+  have d23 := d22.next 2 rfl
+  have r24 := r23.dup3 d23.head (by evm_ov)
+  have d24 := d23.next 1 rfl
+  have r25 := r24.add d24.head (by evm_ov)
+  have d25 := d24.next 1 rfl
+  have r26 := RD.genMstore r25 d25.head (by evm_ov)
+  have d26 := d25.next 1 rfl
+  have r27 := r26.dup1 d26.head (by evm_ov)
+  have d27 := d26.next 1 rfl
+  have r28 := RD.genMload r27 d27.head (by evm_ov)
+  have d28 := d27.next 1 rfl
+  have r29 := r28.dup1 d28.head (by evm_ov)
+  have d29 := d28.next 1 rfl
+  have r30 := r29.push1 (UInt256.ofNat 32) d29.head (by evm_ov)
+  have d30 := d29.next 2 rfl
+  have r31 := r30.dup4 d30.head (by evm_ov)
+  have d31 := d30.next 1 rfl
+  have r32 := r31.add d31.head (by evm_ov)
+  have d32 := d31.next 1 rfl
+  have r33 := r32.add d32.head (by evm_ov)
+  have d33 := d32.next 1 rfl
+  have r34 := r33.push1 (UInt256.ofNat 31) d33.head (by evm_ov)
+  have d34 := d33.next 2 rfl
+  have r35 := r34.dup3 d34.head (by evm_ov)
+  have d35 := d34.next 1 rfl
+  have r36 := r35.push0 d35.head (by evm_ov)
+  have d36 := d35.next 1 rfl
+  have r37 := r36.sub d36.head (by evm_ov)
+  have d37 := d36.next 1 rfl
+  have r38 := r37.and d37.head (by evm_ov)
+  have d38 := d37.next 1 rfl
+  have r39 := r38.calldatasize d38.head (by evm_ov)
+  have d39 := d38.next 1 rfl
+  have r40 := r39.dup3 d39.head (by evm_ov)
+  have d40 := d39.next 1 rfl
+  have r41 := RD.genCalldatacopy r40 d40.head (by evm_ov)
+  have d41 := d40.next 1 rfl
+  have r42 := r41.pop d41.head (by evm_ov)
+  have d42 := d41.next 1 rfl
+  have r43 := r42.pop d42.head (by evm_ov)
+  have d43 := d42.next 1 rfl
+  have r44 := r43.push1 (UInt256.ofNat 31) d43.head (by evm_ov)
+  have d44 := d43.next 2 rfl
+  have r45 := r44.not d44.head (by evm_ov)
+  have d45 := d44.next 1 rfl
+  have r46 := r45.push1 (UInt256.ofNat 31) d45.head (by evm_ov)
+  have d46 := d45.next 2 rfl
+  have r47 := r46.dup3 d46.head (by evm_ov)
+  have d47 := d46.next 1 rfl
+  have r48 := RD.genMload r47 d47.head (by evm_ov)
+  have d48 := d47.next 1 rfl
+  have r49 := r48.push1 (UInt256.ofNat 32) d48.head (by evm_ov)
+  have d49 := d48.next 2 rfl
+  have r50 := r49.add d49.head (by evm_ov)
+  have d50 := d49.next 1 rfl
+  have r51 := r50.add d50.head (by evm_ov)
+  have d51 := d50.next 1 rfl
+  have r52 := r51.and d51.head (by evm_ov)
+  have d52 := d51.next 1 rfl
+  have r53 := r52.swap1 d52.head (by evm_ov)
+  have d53 := d52.next 1 rfl
+  have r54 := r53.pop d53.head (by evm_ov)
+  have d54 := d53.next 1 rfl
+  have r55 := r54.swap1 d54.head (by evm_ov)
+  have d55 := d54.next 1 rfl
+  have r56 := r55.pop d55.head (by evm_ov)
+  have d56 := d55.next 1 rfl
+  have r57 := r56.dup2 d56.head (by evm_ov)
+  have d57 := d56.next 1 rfl
+  have r58 := r57.add d57.head (by evm_ov)
+  have d58 := d57.next 1 rfl
+  have r59 := r58.swap1 d58.head (by evm_ov)
+  have d59 := d58.next 1 rfl
+  have r60 := r59.pop d59.head (by evm_ov)
+  have d60 := d59.next 1 rfl
+  have r61 := r60.push4 (UInt256.ofNat 147028384) d60.head (by evm_ov)
+  have d61 := d60.next 5 rfl
+  have r62 := r61.push1 (UInt256.ofNat 160) d61.head (by evm_ov)
+  have d62 := d61.next 2 rfl
+  have r63 := RD.genMstore r62 d62.head (by evm_ov)
+  have d63 := d62.next 1 rfl
+  have r64 := r63.dup1 d63.head (by evm_ov)
+  exact RD.normalizeCounters r64 (by omega) (by omega)
 
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem vyperVault_block_1024_packed {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
@@ -842,10 +1144,14 @@ theorem vyperVault_block_1139 {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat2
     (h : RD fork (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) ee g s0 (UInt256.ofNat 1139) (x0 :: R) mem aw rdata σ k C)
     : RDrev fork (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) g s0 := by
   let r0 := h
-  have r1 := r0.push1 (UInt256.ofNat 4) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1139⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 4), 1))) (by evm_ov)
-  have r2 := r1.add (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1141⟩ : UInt256), .ADD, none)) (by evm_ov)
-  have r3 := r2.push1 (UInt256.ofNat 188) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1142⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 188), 1))) (by evm_ov)
-  exact RD.genRev r3 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1144⟩ : UInt256), .REVERT, none)) (by evm_ov)
+  have d0 := (Tests.Pipeline.VyperVault.Bytecode.decodes_code suffix (t := 972) rfl).drop 97 1139 rfl
+  have r1 := r0.push1 (UInt256.ofNat 4) d0.head (by evm_ov)
+  have d1 := d0.next 2 rfl
+  have r2 := r1.add d1.head (by evm_ov)
+  have d2 := d1.next 1 rfl
+  have r3 := r2.push1 (UInt256.ofNat 188) d2.head (by evm_ov)
+  have d3 := d2.next 2 rfl
+  exact RD.genRev r3 d3.head (by evm_ov)
 
 /-- Automatically generated RD summary for bytecode block at pc 1145. -/
 theorem vyperVault_block_1145 {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
@@ -854,11 +1160,17 @@ theorem vyperVault_block_1145 {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat2
     (h : RD fork (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) ee g s0 (UInt256.ofNat 1145) R mem aw rdata σ k C)
     : RDret fork (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ suffix) g s0 (sstoreAccountMap ee.codeOwner σ (UInt256.ofNat 4) (memLoad (UInt256.ofNat 64) mem)) ByteArray.empty := by
   let r0 := h
-  have r1 := r0.jumpdest (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1145⟩ : UInt256), .JUMPDEST, none)) (by evm_ov)
-  have r2 := r1.push1 (UInt256.ofNat 64) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1146⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 64), 1))) (by evm_ov)
-  have r3 := RD.genMload r2 (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1148⟩ : UInt256), .MLOAD, none)) (by evm_ov)
-  have r4 := r3.push1 (UInt256.ofNat 4) (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1149⟩ : UInt256), .Push .PUSH1, some ((UInt256.ofNat 4), 1))) (by evm_ov)
-  obtain ⟨_, _, r5⟩ := RD.sstore r4 hperm (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1151⟩ : UInt256), .SSTORE, none)) (by evm_ov)
-  exact r5.stop (by append_decode(Tests.Pipeline.VyperVault.vyperVaultBytecode, suffix, (⟨1152⟩ : UInt256), .STOP, none)) (by evm_ov)
+  have d0 := Tests.Pipeline.VyperVault.Bytecode.decodes_code suffix (t := 1145) rfl
+  have r1 := r0.jumpdest d0.head (by evm_ov)
+  have d1 := d0.next 1 rfl
+  have r2 := r1.push1 (UInt256.ofNat 64) d1.head (by evm_ov)
+  have d2 := d1.next 2 rfl
+  have r3 := RD.genMload r2 d2.head (by evm_ov)
+  have d3 := d2.next 1 rfl
+  have r4 := r3.push1 (UInt256.ofNat 4) d3.head (by evm_ov)
+  have d4 := d3.next 2 rfl
+  obtain ⟨_, _, r5⟩ := RD.sstore r4 hperm d4.head (by evm_ov)
+  have d5 := d4.next 1 rfl
+  exact r5.stop d5.head (by evm_ov)
 
 end vyperVaultBlocks

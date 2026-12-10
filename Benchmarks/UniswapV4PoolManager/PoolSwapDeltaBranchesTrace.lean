@@ -21,18 +21,18 @@ theorem poolSwapDeltaCalculatedTrace {I : ExecutionEnv} {g : Sat256} {s0 : State
         (UInt256.sub specified remaining :: calculated :: R) mem (M aw params ⟨32⟩) rdata σ k' C'
     else RDrev fork (deployedRuntime v) g s0 := by
   have rd1 := poolManagerBlocks.poolManager_block_21729 (by omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   simp only [poolManagerBlocks.poolManager_block_21729_stack] at rd1
   have hc1 := signedWordToInt128CostTrace v (by change R.length+3+4 ≤ 1024; omega)
-    (by rw [poolManagerPatchedValidJumps v]; jump_dest) rd1
+    (by exact poolManagerJumpdest v rfl rfl) rd1
   by_cases ha : signedFits ⟨128, by decide⟩ (EVM.signed calculated)
   · rw [if_pos ha] at hc1
     obtain ⟨k2, C2, hC2, rd2⟩ := hc1
     have rd3 := poolManagerBlocks.poolManager_block_21742 (by omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd2
+      rd2
     simp only [poolManagerBlocks.poolManager_block_21742_stack, hm] at rd3
     have hc2 := signedWordToInt128CostTrace v (by change R.length+1+4 ≤ 1024; omega)
-      (by rw [poolManagerPatchedValidJumps v]; jump_dest) rd3
+      (by exact poolManagerJumpdest v rfl rfl) rd3
     by_cases hb : signedFits ⟨128, by decide⟩ (EVM.signed (UInt256.sub specified remaining))
     · rw [if_pos hb] at hc2
       rw [if_pos (show poolSwapDeltaFits true specified remaining calculated from ⟨ha, hb⟩)]
@@ -56,18 +56,18 @@ theorem poolSwapDeltaSpecifiedTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
         (calculated :: UInt256.sub specified remaining :: R) mem aw rdata σ k' C'
     else RDrev fork (deployedRuntime v) g s0 := by
   have rd1 := poolManagerBlocks.poolManager_block_21776 (by change R.length+1+4 ≤ 1024; omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   simp only [poolManagerBlocks.poolManager_block_21776_stack] at rd1
   have hc1 := signedWordToInt128CostTrace v (by change R.length+2+4 ≤ 1024; omega)
-    (by rw [poolManagerPatchedValidJumps v]; jump_dest) rd1
+    (by exact poolManagerJumpdest v rfl rfl) rd1
   by_cases ha : signedFits ⟨128, by decide⟩ (EVM.signed (UInt256.sub specified remaining))
   · rw [if_pos ha] at hc1
     obtain ⟨k2, C2, hC2, rd2⟩ := hc1
     have rd3 := poolManagerBlocks.poolManager_block_21792 (by omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd2
+      rd2
     simp only [poolManagerBlocks.poolManager_block_21792_stack] at rd3
     have hc2 := signedWordToInt128CostTrace v (by change R.length+1+4 ≤ 1024; omega)
-      (by rw [poolManagerPatchedValidJumps v]; jump_dest) rd3
+      (by exact poolManagerJumpdest v rfl rfl) rd3
     by_cases hb : signedFits ⟨128, by decide⟩ (EVM.signed calculated)
     · rw [if_pos hb] at hc2
       rw [if_pos (show poolSwapDeltaFits false specified remaining calculated from ⟨ha, hb⟩)]

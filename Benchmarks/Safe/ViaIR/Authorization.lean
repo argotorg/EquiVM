@@ -56,7 +56,7 @@ theorem safeUnauthorizedTrace {I g s0 σ k C aw mem rdata} {R : List UInt256}
     (hov : R.length + 6 ≤ 1024) (hauth : I.source ≠ I.codeOwner) :
     RDrev fork safeBytecode g s0 := by
   have h9334 := safeRuntime_block_9325_taken (by omega)
-    (u256_sub_ne_zero_of_ne (fun he ↦ hauth (addressWord_injective he))) (by jump_dest) h
+    (u256_sub_ne_zero_of_ne (fun he ↦ hauth (addressWord_injective he))) h
   exact safeRuntime_block_9334 (by omega) h9334
 
 end Benchmarks.Safe.ViaIR

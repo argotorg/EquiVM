@@ -29,7 +29,7 @@ theorem midnightRepayDataRef {I : ExecutionEnv} {g : Sat256} {s0 : State}
       ugt_zero (by change _ ≤ 2^64 - 1; omega)
     have rd1 := midnightBlocks.midnight_block_9792_fallthrough (by omega) hc rd
     have rd2 := midnightBlocks.midnight_block_9811
-      (by simp only [List.length_cons]; omega) (by jump_dest) rd1
+      (by simp only [List.length_cons]; omega) rd1
     simp only [midnightBlocks.midnight_block_9811_stack, addressMask_computed] at rd2
     change RD fork midnightBytecode I g s0 ⟨18889⟩
       (calldataArgumentHead I.calldata 132 :: UInt256.ofNat I.calldata.size ::
@@ -44,7 +44,7 @@ theorem midnightRepayDataRef {I : ExecutionEnv} {g : Sat256} {s0 : State}
           (UInt256.ofNat 1)) ≠ ⟨0⟩ := by
       rw [ugt_one (by change 2^64 - 1 < _; omega)]
       decide
-    have rr := midnightBlocks.midnight_block_9792_taken (by omega) hc (by jump_dest) rd
+    have rr := midnightBlocks.midnight_block_9792_taken (by omega) hc rd
     exact Or.inl ⟨fun h ↦ ho h.1, midnightBlocks.midnight_block_712
       (by simp only [midnightBlocks.midnight_block_9792_taken_stack, List.length_cons]; omega) rr⟩
 

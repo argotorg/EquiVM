@@ -55,7 +55,7 @@ theorem burnModifyEntryX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       (by omega)).expand32 (p + UInt256.ofNat 32) (by rw [hadd 32 (by decide)]; omega)).expand32
       (p + UInt256.ofNat 64) (by rw [hadd 64 (by decide)]; omega)).active
   obtain ⟨k1, C1, r1⟩ := uniswapV3Pool_block_9648 (immWords := wordsOf (immStore v))
-    (by omega) hperm (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+    (by omega) hperm rd
   rw [burnCastMemory_eq a evm ha hm hs.env hb, uniswapV3Pool_block_9648_stack,
     hload, hclean, ← hstore] at r1
   have r1' : RD fork (deployedRuntime v) ee g s0 ⟨16216⟩
@@ -68,13 +68,13 @@ theorem burnModifyEntryX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   have hn : 0 ≤ Int.ofNat a.amount.toNat := Int.natCast_nonneg _
   rcases safeCast128X (v := v) (Int.ofNat a.amount.toNat) r1'
       (by omega) (by omega)
-      (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest)
+      (by exact uniswapV3PoolJumpdest v rfl rfl)
       (by change R.length + 11 + 5 ≤ 1024; omega) with ⟨rr, hv⟩ | ⟨hv, k2, C2, r2⟩
   · exact Or.inl ⟨burnCastRevertsCall v a _ ha hv, rr⟩
   · rw [wordOfInt_ofNat_toNat] at r2
     have r3 := uniswapV3Pool_block_9724 (immWords := wordsOf (immStore v))
       (by change R.length + 10 + 3 ≤ 1024; omega)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r2
+      r2
     rw [burnModifyMemory_eq mem p a evm hb] at r3
     refine Or.inr ⟨burnCastSource v a _ ha hv, _, _, _, _, ?_, r3, ?_, ?_⟩
     · exact ⟨(storeSlot0Unlocked_originalAccounts evm false).trans hs.world,

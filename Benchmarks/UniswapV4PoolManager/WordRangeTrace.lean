@@ -57,13 +57,13 @@ theorem wordRangeTraceStep {I : ExecutionEnv} {g : Sat256} {s0 : State}
         (x0 := UInt256.ofNat (224+32*i)) (x3 := wordRangeSlot start i)) _ _ _ _ _ at rd
     rw [houtadd, hslotadd, hmemory] at rd
     obtain ⟨aw2, k2, C2, rd2⟩ := poolManagerBlocks.poolManager_block_9799_packed
-      (by simp; omega) (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by simp; omega) rd
     exact ⟨aw2, k2, C2, rd2⟩
   · simp only [if_neg hnext]
     obtain ⟨aw1, k1, C1, rd⟩ := poolManagerBlocks.poolManager_block_9781_taken_packed hstack
       (by rw [houtadd, ult_zero (by rw [UInt256.toNat_ofNat_of_lt houtfit,
         UInt256.toNat_ofNat_of_lt hn]; omega)]; decide)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     refine ⟨aw1, k1, C1, ?_⟩
     simpa only [poolManagerBlocks.poolManager_block_9781_taken_stack, houtadd, hslotadd,
       hmemory, wordReadTraceExitStack] using rd

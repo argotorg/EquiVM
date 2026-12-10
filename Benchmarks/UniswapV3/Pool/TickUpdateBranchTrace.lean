@@ -55,13 +55,13 @@ theorem tickUpdateFirstWriteX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     · have r1 := uniswapV3Pool_block_20943_taken (immWords := wordsOf (immStore v))
         (by change R.length + 2 + 17 ≤ 1024; omega)
         (by rw [tickUpdateCompare_word a hfit, if_pos (by omega)]; decide)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) r0
+        r0
       exact ⟨_, _, by simpa only [tickUpdateFirstWritePC, if_pos h0, if_neg ht,
         tickUpdateWorkingWords, List.cons_append] using r1⟩
   · have r0 := uniswapV3Pool_block_20916_taken (immWords := wordsOf (immStore v))
       (by change R.length + 12 + 7 ≤ 1024; omega)
       (by rw [solcMask128, hc, hz, decide_eq_false h0]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rd
+      rd
     exact ⟨_, _, by simpa only [uniswapV3Pool_block_20916_taken_stack, hf,
       tickUpdateFirstWritePC, if_neg h0, tickUpdateWorkingWords, List.cons_append] using r0⟩
 

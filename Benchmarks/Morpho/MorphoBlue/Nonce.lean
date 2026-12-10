@@ -63,7 +63,7 @@ theorem morphoNonceReachDecode {σ σ₀ A I} {g : Sat256} (v : MorphoImmutables
     (by simpa only [wordAddNegFour] using hcond) rdGuard
   have rdDecode := morphoBlocks.morpho_block_7173
     (immWords := wordsOf (immStore v)) (by decide)
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rdCall
+    rdCall
   exact ⟨_, _, rdDecode⟩
 
 set_option maxRecDepth 10000 in
@@ -78,7 +78,7 @@ theorem morphoNonceXReturns {σ σ₀ A I} {g : Sat256} (v : MorphoImmutables)
   obtain ⟨k, C, rd⟩ := morphoNonceReachDecode (g := g) (σ := σ) (σ₀ := σ₀)
     (A := A) v hcode hsize hsel hcv hlen hbound
   obtain ⟨k', C', rdReturn⟩ := morphoDecodeAddress4Ok (by decide)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) hcanon rd
+    (morphoJumpdest v rfl rfl) hcanon rd
   have ret := morphoBlocks.morpho_block_7206
     (immWords := wordsOf (immStore v)) (by decide) rdReturn
   change RDret fork _ _ _ _
@@ -102,9 +102,6 @@ theorem morphoNonceXReverts {σ σ₀ A I} {g : Sat256} (v : MorphoImmutables)
   have hsz : 4 ≤ I.calldata.size := calldata_size_ge_of_selIs I (morphoSelBytes 13) rfl hsel
   obtain ⟨k, C, rd⟩ := morphoReachNonceBody (g := g) (σ := σ) (σ₀ := σ₀)
     (A := A) v hcode hsz hsize hsel
-  have hvalid : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 440) = true := by
-    rw [morphoPatchedValidJumps v]
-    jump_dest
   by_cases hcv : I.weiValue = ⟨0⟩
   · have hlen := hbad.resolve_left (not_not.mpr hcv)
     have rdGuard := morphoBlocks.morpho_block_7124_fallthrough
@@ -115,10 +112,10 @@ theorem morphoNonceXReverts {σ σ₀ A I} {g : Sat256} (v : MorphoImmutables)
       · exact solcCalldataStaticLenCheckHuge (words := 1) hbig hsize (by norm_num)
     have rdRevert := morphoBlocks.morpho_block_7131_taken
       (immWords := wordsOf (immStore v)) (by decide)
-      (by rw [wordAddNegFour, hcond]; decide) hvalid rdGuard
+      (by rw [wordAddNegFour, hcond]; decide) rdGuard
     exact morphoBlocks.morpho_block_440 (immWords := wordsOf (immStore v)) (by decide) rdRevert
   · have rdRevert := morphoBlocks.morpho_block_7124_taken
-      (immWords := wordsOf (immStore v)) (by decide) hcv hvalid rd
+      (immWords := wordsOf (immStore v)) (by decide) hcv rd
     exact morphoBlocks.morpho_block_440 (immWords := wordsOf (immStore v)) (by decide) rdRevert
 
 set_option maxRecDepth 10000 in

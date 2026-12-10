@@ -38,7 +38,7 @@ theorem withdrawCollateralTransfer {I : ExecutionEnv} {g : UInt256} {s0 evm : St
       ExecBlock fork config frame evm (withdrawCollateralTransition.body.drop 13) (.ok frame' evm') ∧
       RDret fork midnightBytecode (Sat256.ofUInt256 g) s0 evm'.accountMap ByteArray.empty := by
   simp only [List.cons_append, List.nil_append] at rd
-  have rd1 := midnightBlocks.midnight_block_4649 (by omega) hperm (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_4649 (by omega) hperm rd
   have hb1 := transferBudgetAt (root := root) (credit := credit) rd1 (by
     simp only [midnightBlocks.midnight_block_4649_memory]
     transfer_budget hb)

@@ -462,7 +462,7 @@ theorem uniswapBurnBody
                                   rcases uniswapUpdateCallRuntimeCases_dynamic (retVar := "_updateResult") evmBalance3 rd6959
                                       haBalance3 heBalance3 hargsUpdate hcleanR0 hcleanR1 hperm hmBalance3
                                       (by omega) hgapBalance3 hfitUpdate hawBalance3 (le_trans (by omega) hcoverBalance3)
-                                      h64Balance3 (by native_decide) (by simp only [List.length_cons, List.length_nil]; omega) with
+                                      h64Balance3 (by jump_dest) (by simp only [List.length_cons, List.length_nil]; omega) with
                                     ⟨hupdate, rdRev⟩ | ⟨evmUpdate, σUpdate, packedUpdate, kUpdate, CUpdate,
                                       hupdate, haUpdate, heUpdate, rd4885, hmemSizeUpdate, h64Update⟩
                                   · exact rdRev.reEquivExecutionRevert hcode hdispatch (uniswapDecode_burn_ok hsz36)

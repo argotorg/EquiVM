@@ -43,17 +43,17 @@ theorem cometAbsorbPoints {v : CometWithExtendedAssetListImmutables}
     exact liquidatorPointsData_bound _ 2
   have r1 := cometWithExtendedAssetList_block_16733
     (immWords := wordsOf (immStore v)) (by change R.length + 4 + 12 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   obtain ⟨aw2, k2, C2, r2⟩ := cometMappingHash (v := v)
     (by change R.length + 12 + 6 ≤ 1024; omega) (addressWord_val_canonical addr)
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r1
+    (by exact cometJumpdest v rfl rfl) r1
   have r3 := cometWithExtendedAssetList_block_16753
     (immWords := wordsOf (immStore v)) (by change R.length + 13 + 1 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r2
+    r2
   obtain ⟨aw4, k4, C4, hm4, r4⟩ := cometAllocateLiquidatorPoints (v := v)
     (by change R.length + 11 + 9 ≤ 1024; omega)
     (by rw [twoWordHashMem_load_ge (ptr := UInt256.ofNat 64) _ _ (by decide) hmem]; exact hfree)
-    hb (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r3
+    hb (by exact cometJumpdest v rfl rfl) r3
   change LiquidatorPointsMemory _ ptr (liquidatorPointsData (solcSlotWordAt (liquidatorSlot addr) σ ee)) at hm4
   rw [← hp] at hm4
   have hcounts := cometAbsorbPointsCounts (v := v) (by omega) hm4 ha hac hn r4
@@ -74,14 +74,14 @@ theorem cometAbsorbPoints {v : CometWithExtendedAssetListImmutables}
       obtain ⟨mem6, aw6, k6, C6, hm6, r6⟩ := hspend
       have r7 := cometWithExtendedAssetList_block_16850
         (immWords := wordsOf (immStore v)) (by change R.length + 5 + 2 ≤ 1024; omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r6
+        r6
       obtain ⟨aw8, k8, C8, r8⟩ := cometMappingHash (v := v)
         (by change R.length + 3 + 6 ≤ 1024; omega) (addressWord_val_canonical addr)
-        (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r7
+        (by exact cometJumpdest v rfl rfl) r7
       have hm8 := hm6.scratch hlo (EVM.word addr.val) ⟨7⟩
       have hw := cometStoreLiquidatorPoints (v := v) addr _
         (by change R.length + 1 + 11 ≤ 1024; omega) hm8 hs
-        (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r8
+        (by exact cometJumpdest v rfl rfl) r8
       rw [hs.env] at hw
       cases hpv : ee.perm
       · simpa only [hpv, Bool.false_eq_true, if_false, internalMemoryRun, internalDynamicRun] using hw

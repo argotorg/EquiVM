@@ -70,7 +70,7 @@ theorem safeCheckContractTrace (p : ContractSignatureInput)
     congr 1
     dsimp [subptr]
     omega
-  have h₂ := safeRuntime_block_7036 (by simp; omega) (by jump_dest) h₁
+  have h₂ := safeRuntime_block_7036 (by simp; omega) h₁
   simp only [safeRuntime_block_7036_stack, hadd] at h₂
   have hcl : contractSignatureCallLength p.signature.size < 2 ^ 65 := by
     dsimp [contractSignatureCallLength, ABI.paddedSize]
@@ -87,7 +87,7 @@ theorem safeCheckContractTrace (p : ContractSignatureInput)
       (by
         have hg : 2 ^ 65 ≤ maxReturnDataSizeByGas := by decide +kernel
         omega)
-      (by simp; omega) (by jump_dest)
+      (by simp; omega) (by exact safeJumpdest rfl rfl)
   have hc' : callViaEVM fork evm (EVM.address p.owner) 0
       (contractSignatureCallBytes p.hash p.signature) (z, evm', out) false := by
     simpa only [howner] using hc
@@ -97,13 +97,13 @@ theorem safeCheckContractTrace (p : ContractSignatureInput)
       (by rw [hv]; rfl) h₃
     have h₅ := safeRuntime_block_7058 (by
       simp only [safeRuntime_block_7053_fallthrough_stack, List.length_cons]; omega)
-      (by jump_dest) h₄
+      h₄
     exact Or.inl ⟨safeRuntime_block_6898 (by
       simp only [safeRuntime_block_7058_stack, safeRuntime_block_7053_fallthrough_stack,
         List.length_cons]; omega) h₅, by simpa only [hv, Bool.false_eq_true, if_false] using
           hsource⟩
   · have h₄ := safeRuntime_block_7053_taken (by simp; omega)
-      (by rw [hv]; decide) (by jump_dest) h₃
+      (by rw [hv]; decide) h₃
     have h₅ := safeRuntime_block_7074 (by omega) hret h₄
     have hbmem := contractSignatureFinalMemory_size_le mem out ptr p.signature.size p.hash words
       hwords (by omega) hsig64 hout

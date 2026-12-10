@@ -26,7 +26,7 @@ theorem tickUpdateMaxRawX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   by_cases hc : after.toNat ≤ (uint128Word maximum).toNat
   · have rf := uniswapV3Pool_block_20838_taken (immWords := wordsOf (immStore v)) hov
       (by rw [hmask, hca, hcm, ugt_zero hc]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rd
+      rd
     exact Or.inr ⟨hc, _, _, rf⟩
   · have rf := uniswapV3Pool_block_20838_fallthrough (immWords := wordsOf (immStore v)) hov
       (by rw [hmask, hca, hcm, ugt_one (by omega)]; rfl) rd

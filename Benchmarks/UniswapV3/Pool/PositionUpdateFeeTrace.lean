@@ -42,7 +42,7 @@ theorem positionUpdateFeeX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     rw [uadd_word_ofNat_toNat p 64 (by change _ < 2 ^ 256; omega)]
     omega
   have r1 := uniswapV3Pool_block_21733 (immWords := wordsOf (immStore v)) (by evm_ov)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   simp only [uniswapV3Pool_block_21733_stack] at r1
   rw [solcMask128, hshift] at r1
   simp only [
@@ -55,13 +55,13 @@ theorem positionUpdateFeeX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       EVM.wordOfInt a.delta :: solcMappingSlot ⟨7⟩ a.key :: ret :: R)
     mem _ rdata σ _ _ at r1
   rcases fullMathX (v := v) r1
-    (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest) (by evm_ov) with
+    (by exact uniswapV3PoolJumpdest v rfl rfl) (by evm_ov) with
       ⟨hbad, _⟩ | ⟨_, k2, C2, _, r2⟩
   · exact False.elim (hbad (positionUpdateFeeValid a evm false))
   · have ha1 := activeWords_expand32 (activeWords_expand32 ha hb32)
       (show p.toNat + 32 ≤ 2 ^ 200 by omega)
     have r3 := uniswapV3Pool_block_21769 (immWords := wordsOf (immStore v)) (by evm_ov)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r2
+      r2
     simp only [uniswapV3Pool_block_21769_stack] at r3
     rw [solcMask128, hshift] at r3
     simp only [
@@ -74,7 +74,7 @@ theorem positionUpdateFeeX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
         EVM.wordOfInt a.delta :: solcMappingSlot ⟨7⟩ a.key :: ret :: R)
       mem _ rdata σ _ _ at r3
     rcases fullMathX (v := v) r3
-      (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest) (by evm_ov) with
+      (by exact uniswapV3PoolJumpdest v rfl rfl) (by evm_ov) with
         ⟨hbad, _⟩ | ⟨_, k4, C4, _, r4⟩
     · exact False.elim (hbad (positionUpdateFeeValid a evm true))
     · exact ⟨_, k4, C4, r4, activeWords_expand32 (activeWords_expand32 ha1 hb64)

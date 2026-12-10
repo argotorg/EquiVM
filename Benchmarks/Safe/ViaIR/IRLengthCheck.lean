@@ -131,7 +131,7 @@ theorem safeIRHugeNonceReverts {I : ExecutionEnv} {σ σ₀ : AccountMap} {A : S
         ⟨0⟩ ≠ ⟨0⟩
       rw [safeIRHugeNonceLengthGuard hsize]
       decide)
-    (by jump_dest) h4025
+    h4025
   exact safeRuntime_block_589 (by simp) h589
 
 /-- The unchanged source body returns normally, independent of the unused calldata tail. -/

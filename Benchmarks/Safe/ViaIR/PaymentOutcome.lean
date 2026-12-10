@@ -52,7 +52,7 @@ theorem safePaymentArithmetic (p : PaymentInput) (evm : EVM.State)
       safePaymentAddOverflow p evm (Nat.le_of_not_gt hs)⟩
   have hret : (D_J safeBytecode 0).contains (paymentAddReturnPC p) = true := by
     unfold paymentAddReturnPC
-    split <;> jump_dest
+    split <;> exact safeJumpdest rfl rfl
   obtain ⟨k₂, C₂, h₂⟩ := safeAddTrace h₁ hs hstack hret
   have hlt : UInt256.lt p.gasTotal p.gasUsed = ⟨0⟩ := by
     apply ult_zero
@@ -72,7 +72,7 @@ theorem safePaymentArithmetic (p : PaymentInput) (evm : EVM.State)
     · simp only [paymentAddReturnPC, paymentAddSaved, ht, ite_false,
         List.cons_append, List.nil_append] at h₂
       have h₃ := safeRuntime_block_5130_fallthrough (by simp; omega) hlt h₂
-      have h₄ := safeRuntime_block_5138 (by simp; omega) (by jump_dest) h₃
+      have h₄ := safeRuntime_block_5138 (by simp; omega) h₃
       change uInt256OfByteArray (I.calldata.readBytes (UInt256.ofNat 196).toNat 32) =
         p.gasPrice at hcPrice
       exact ⟨_, _, by simpa only [safeRuntime_block_5138_stack, hcPrice,
@@ -89,7 +89,7 @@ theorem safePaymentArithmetic (p : PaymentInput) (evm : EVM.State)
     simpa only [hee, paymentPrice] using Nat.le_of_not_gt hm
   have hret' : (D_J safeBytecode 0).contains (paymentAfterArithmeticPC p) = true := by
     unfold paymentAfterArithmeticPC
-    split <;> jump_dest
+    split <;> exact safeJumpdest rfl rfl
   obtain ⟨k₄, C₄, h₄⟩ := safeMulTrace h₃ hm (by omega) hret'
   exact .inr ⟨k₄, C₄, hs, hm, h₄⟩
 

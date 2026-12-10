@@ -45,7 +45,7 @@ theorem morphoAccrueAssetsRefineWithMemory (p : MarketParamsWords) (locals imms 
       StateBlock.start.step hn
     obtain ⟨aw1, k1, C1, rd1⟩ := morphoToUint128Ok (v := v)
       (by simp only [accrueMathTail, List.append, List.length_append, List.length_cons, List.length_nil]; omega)
-      (by rw [morphoPatchedValidJumps v]; jump_dest) (hm.alloc64Guard (by omega)) hc h
+      (morphoJumpdest v rfl rfl) (hm.alloc64Guard (by omega)) hc h
     have hm1 := hm.narrow (by omega : 64 ≤ spare)
     by_cases hborr : (marketFieldWord σ ee p.id 2).toNat + interest.toNat < 2 ^ 128
     · have hborr' : (marketFieldWord evm.accountMap evm.executionEnv p.id 2).toNat + interest.toNat < 2 ^ 128 := by
@@ -78,7 +78,7 @@ theorem morphoAccrueAssetsRefineWithMemory (p : MarketParamsWords) (locals imms 
           ab2.step hn2
         obtain ⟨aw4, k4, C4, rd4⟩ := morphoToUint128Ok (v := v)
           (by simp only [accrueMathTail, List.append, List.length_append, List.length_cons, List.length_nil]; omega)
-          (by rw [morphoPatchedValidJumps v]; jump_dest) (hm2.alloc64Guard (by omega)) hc rd3
+          (morphoJumpdest v rfl rfl) (hm2.alloc64Guard (by omega)) hc rd3
         have hm4 := hm2.narrow (by omega : 64 ≤ spare - 64)
         by_cases hsupp : (marketFieldWord (accrueBorrowAssetsAccounts σ ee p.id interest) ee p.id 0).toNat + interest.toNat < 2 ^ 128
         · have hsupp' : (marketFieldWord e1.accountMap e1.executionEnv p.id 0).toNat + interest.toNat < 2 ^ 128 := by

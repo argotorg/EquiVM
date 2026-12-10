@@ -19,9 +19,9 @@ theorem easMultiDelegatedAttestAllocate {ee : ExecutionEnv} {g : Sat256} {s0 : S
     else RDrev fork (deployedRuntime v) g s0 := by
   have hn' : (UInt256.ofNat n).toNat = n := ulit_toNat' _ (by change n < 2^256; omega)
   obtain ⟨a1,k1,C1,r1⟩ := easBlocks.eas_block_2722_packed (immWords := wordsOf (immStore v))
-    (by omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+    (by omega) rd
   have ha := easArrayTableAllocate v (by simp only [List.length_cons]; omega) hh hf
-    (by rw [easPatchedValidJumps v]; jump_dest) r1
+    (by exact easJumpdest v rfl rfl) r1
   simp only [hn',if_pos hn] at ha
   split <;> rename_i hg
   · rw [if_pos hg] at ha
@@ -43,6 +43,6 @@ theorem easMultiDelegatedAttestDone {ee : ExecutionEnv} {g : Sat256} {s0 : State
   obtain ⟨a1,k1,C1,r1⟩ := easBlocks.eas_block_2777_fallthrough_packed (immWords := wordsOf (immStore v))
     (by simp only [List.length_cons];omega) (ult_zero (le_refl _)) rd
   exact easBlocks.eas_block_2785_packed (immWords := wordsOf (immStore v)) (by omega)
-    (by rw [easPatchedValidJumpsRuntime v];jump_dest) r1
+    r1
 
 end Benchmarks.EAS.EAS

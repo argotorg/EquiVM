@@ -25,21 +25,21 @@ theorem easCopyRequestArrayHead {ee : ExecutionEnv} {g : Sat256} {s0 : State}
         (arrayAllocationHeaderMemory mem heap len.toNat) aw' rdata σ k' C') ∧
     (¬ requestArrayHeadValid offset len stop heap → RDrev fork (deployedRuntime v) g s0) := by
   obtain ⟨a1,k1,C1,r1⟩ := easBlocks.eas_block_5544_packed (immWords := wordsOf (immStore v))
-    (by omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+    (by omega) rd
   simp only [easBlocks.eas_block_5544_stack] at r1
   have hsize := easArrayAllocationSize v (by simp only [List.length_cons]; omega)
-    (by rw [easPatchedValidJumps v]; jump_dest) r1
+    (by exact easJumpdest v rfl rfl) r1
   by_cases hl : len.toNat ≤ 2^64-1
   · rw [if_pos hl] at hsize
     obtain ⟨a2,k2,C2,r2⟩ := hsize
     obtain ⟨a3,k3,C3,r3⟩ := easBlocks.eas_block_5556_packed (immWords := wordsOf (immStore v))
-      (by omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r2
+      (by omega) r2
     simp only [easBlocks.eas_block_5556_stack,hheap] at r3
     have hn : (UInt256.ofNat (32+32*len.toNat)).toNat = 32+32*len.toNat :=
       ulit_toNat' _ (by change _ < 2^256; omega)
     by_cases hg : allocateNext heap.toNat (32+32*len.toNat) ≤ 2^64-1 ∧ heap.toNat ≤ allocateNext heap.toNat (32+32*len.toNat)
     · obtain ⟨a4,k4,C4,r4⟩ := easAllocate_ok v (by simp only [List.length_cons]; omega)
-        (by simpa only [hn] using hg) (by rw [easPatchedValidJumps v]; jump_dest) r3
+        (by simpa only [hn] using hg) (by exact easJumpdest v rfl rfl) r3
       rw [hn] at r4
       constructor
       · intro hv
@@ -53,7 +53,7 @@ theorem easCopyRequestArrayHead {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       · intro hv
         have he : UInt256.gt (offset+UInt256.shiftLeft len (UInt256.ofNat 5)) stop ≠ ⟨0⟩ := fun he => hv ⟨hl,hg,he⟩
         obtain ⟨a5,k5,C5,r5⟩ := easBlocks.eas_block_5570_taken_packed (immWords := wordsOf (immStore v))
-          (by omega) he (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r4
+          (by omega) he r4
         exact easBlocks.eas_block_402 (immWords := wordsOf (immStore v))
           (by simp only [easBlocks.eas_block_5570_taken_stack,List.length_cons]; omega) r5
     · exact ⟨fun h => False.elim (hg h.2.1),fun _ =>

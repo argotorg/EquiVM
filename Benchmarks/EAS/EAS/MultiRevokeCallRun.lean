@@ -45,7 +45,7 @@ theorem multiRevokeCallUpdateRun {L : Store} {evm : EVM.State} {ee : ExecutionEn
   obtain ⟨used,hr⟩ := revokeCallRun (retVar := "__c0$allocation") (ret := ⟨1710⟩)
     (R := available::⟨3537⟩::⟨1⟩::UInt256.ofNat n::UInt256.ofNat i::base::(UInt256.ofNat n-⟨1⟩)::R)
     v .many (by simp only [List.length_cons]; omega) hstate he hd hh hfree hzero (by intro h; cases h)
-    hsize (by rw [easPatchedValidJumps v]; jump_dest)
+    hsize (by exact easJumpdest v rfl rfl)
     (by simpa only [revokeEntryStack,RevokeKind.entryPC,multiAttestLastWord_eq hi hn] using rd)
   rcases hr with (⟨hu,hr⟩ | ⟨hcall,hrev⟩) | ⟨hcall,hstatic⟩
   · rcases hr with ⟨e1,σ1,m1,out,a1,k1,C1,next,hs1,hlo,hb,hp,hfree1,hcall,r1⟩ | ⟨hcall,hrev⟩

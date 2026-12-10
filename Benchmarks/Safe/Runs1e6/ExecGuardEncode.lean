@@ -59,7 +59,7 @@ theorem safeExecGuardEncode (tx : SafeTransaction) (signatures : ByteArray)
       Reasoning.Theory.writeWord, Nat.add_assoc, Nat.reduceAdd,
       Nat.add_right_comm base tx.payload.size 384]
     rfl
-  obtain ⟨_, _, _, h₁⟩ := safeRuntime_block_14007_packed (by simp; omega) (by jump_dest) h
+  obtain ⟨_, _, _, h₁⟩ := safeRuntime_block_14007_packed (by simp; omega) h
   rw [hhead] at h₁
   simp only [safeRuntime_block_14007_stack, safeRoundMaskLiteral, hmask,
     hadd base 96 (by omega),
@@ -67,12 +67,12 @@ theorem safeExecGuardEncode (tx : SafeTransaction) (signatures : ByteArray)
   have hc : UInt256.lt tx.operation (UInt256.ofNat 2) ≠ UInt256.ofNat 0 := by
     simp [UInt256.lt, UInt256.fromBool, show tx.operation < UInt256.ofNat 2 from ho]
     decide
-  have h₂ := safeRuntime_block_13950_taken (by simp; omega) hc (by jump_dest) h₁
-  obtain ⟨_, _, _, h₃⟩ := safeRuntime_block_14003_packed (by simp; omega) (by jump_dest) h₂
+  have h₂ := safeRuntime_block_13950_taken (by simp; omega) hc h₁
+  obtain ⟨_, _, _, h₃⟩ := safeRuntime_block_14003_packed (by simp; omega) (by exact safeJumpdest rfl rfl) h₂
   simp only [safeRuntime_block_14003_stack, safeRuntime_block_14003_memory,
     ht (base + 96) (by omega)] at h₃
-  obtain ⟨_, _, _, h₄⟩ := safeRuntime_block_14124_packed (by simp; omega) (by jump_dest) h₃
-  obtain ⟨_, _, _, h₅⟩ := safeRuntime_block_14176_packed (by simp; omega) (by jump_dest) h₄
+  obtain ⟨_, _, _, h₄⟩ := safeRuntime_block_14124_packed (by simp; omega) h₃
+  obtain ⟨_, _, _, h₅⟩ := safeRuntime_block_14176_packed (by simp; omega) h₄
   have hsub : UInt256.sub (UInt256.ofNat (base + ABI.paddedSize tx.payload.size))
       (UInt256.ofNat base) = UInt256.ofNat (ABI.paddedSize tx.payload.size) := by
     rw [← hadd _ _ (by omega), word_add_sub_left]
@@ -113,8 +113,8 @@ theorem safeExecGuardEncode (tx : SafeTransaction) (signatures : ByteArray)
     rw [memoryWords_prefix _ _ _ _ (by rw [hn] at hi; exact hi) (by omega), hsig'.payload]
   obtain ⟨_, _, _, h₆⟩ := safeMemoryBytesEncodeInto words h₅ hsig'.length
     (memoryWords_view _ _ _) hn (by rw [hn]; unfold ABI.paddedSize; omega) hi
-    (by rw [hn]; unfold ABI.paddedSize at hb ⊢; omega) (by simp; omega) (by jump_dest)
-  obtain ⟨_, _, _, h₇⟩ := safeRuntime_block_14232_packed (by simp; omega) (by jump_dest) h₆
+    (by rw [hn]; unfold ABI.paddedSize at hb ⊢; omega) (by simp; omega) (by exact safeJumpdest rfl rfl)
+  obtain ⟨_, _, _, h₇⟩ := safeRuntime_block_14232_packed (by simp; omega) h₆
   simp only [safeRuntime_block_14232_stack, safeRuntime_block_14232_memory, safeAddressMaskLiteral,
     hadd base 320 (by omega), ht (base + 320) (by omega)] at h₇
   obtain ⟨_, _, _, h₈⟩ := safeRuntime_block_14270_packed (by simp; omega) hret h₇

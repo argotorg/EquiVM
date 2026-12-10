@@ -35,7 +35,7 @@ theorem swapSlotReadBoundedX {limit : Nat} {σ : AccountMap} {ee : ExecutionEnv}
     exact Or.inl ⟨hz, r2⟩
   · have r1 := uniswapV3Pool_block_2440_taken (immWords := wordsOf (immStore v))
       hov (by rw [← hu, isZero_eq_zero_of_ne hz]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rr
+      rr
     have h128 := uadd_word_ofNat_toNat p 128
       (show p.toNat + 128 < UInt256.size by change _ < 2 ^ 256; omega)
     have h160 := uadd_word_ofNat_toNat p 160

@@ -77,17 +77,17 @@ theorem morphoLiquidateBadNextCastReach {v : MorphoImmutables} {ee : ExecutionEn
       (morphoToUint128Ok (v := v) (x := badShares) (ret := UInt256.ofNat 3140)
         (R := UInt256.ofNat 3169 :: liquidateBadTail id assets seized shares badAssets badShares srcOff len R)
         (by change R.length + 12 + 16 ≤ 1024; omega)
-        (by rw [morphoPatchedValidJumps v]; jump_dest) (hm.alloc64Guard hspare) hbs h)
+        (morphoJumpdest v rfl rfl) (hm.alloc64Guard hspare) hbs h)
   · simpa only [liquidateBadNextCastStack, liquidateBadNextEntry, liquidateBadNextStack,
       ↓reduceIte, List.cons_append, List.nil_append] using
       (morphoToUint128Ok (v := v) (x := badAssets) (ret := UInt256.ofNat 3077)
         (R := liquidateBadTail id assets seized shares badAssets badShares srcOff len R)
         (by change R.length + 11 + 16 ≤ 1024; omega)
-        (by rw [morphoPatchedValidJumps v]; jump_dest) (hm.alloc64Guard hspare) hba h)
+        (morphoJumpdest v rfl rfl) (hm.alloc64Guard hspare) hba h)
 
 theorem liquidateBadLowStore_valid (v : MorphoImmutables) (borrow : Bool) :
     (D_J (deployedRuntime v) 0).contains (liquidateBadLowStore borrow) = true := by
-  cases borrow <;> rw [morphoPatchedValidJumps v] <;> jump_dest
+  cases borrow <;> exact morphoJumpdest v rfl rfl
 
 inductive LiquidateBadLowRefines (fork : Ethereum.Fork) (v : MorphoImmutables) (ee : ExecutionEnv) (g : Sat256) (s0 : State)
     (borrow : Bool) (p : MarketParamsWords) (assets seized shares account badAssets badShares srcOff len : UInt256)

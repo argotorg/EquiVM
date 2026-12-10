@@ -38,10 +38,10 @@ theorem midnightTakeTimeGuard {credit : Nat} {I : ExecutionEnv} {g : Sat256} {s0
         rw [hroot, hexpiry]; exact ugt_zero he) rd1
       exact Or.inr ⟨⟨hs, he⟩, _, _, _, by memory_fund ha, rd2⟩
     · have rr := midnightBlocks.midnight_block_11122_taken hstack (by
-        rw [hroot, hexpiry, ugt_one (by omega)]; decide) (by jump_dest) rd1
+        rw [hroot, hexpiry, ugt_one (by omega)]; decide) rd1
       exact Or.inl ⟨fun h ↦ he h.2, midnightBlocks.midnight_block_14923 hstack rr⟩
   · have rr := midnightBlocks.midnight_block_11108_taken hstack (by
-      rw [hroot, hstart, ult_one (by omega)]; decide) (by jump_dest) rd
+      rw [hroot, hstart, ult_one (by omega)]; decide) rd
     exact Or.inl ⟨fun h ↦ hs h.1, midnightBlocks.midnight_block_14938 hstack rr⟩
 
 theorem midnightTakeSelfGuard {credit : Nat} {I : ExecutionEnv} {g : Sat256} {s0 : State}
@@ -64,7 +64,7 @@ theorem midnightTakeSelfGuard {credit : Nat} {I : ExecutionEnv} {g : Sat256} {s0
   · have rr := midnightBlocks.midnight_block_11136_taken hstack (by
       rw [hroot, hm, htaker, addressMask_computed, solcAddrMask_clean hcanon,
         hclean, he, uInt256_eq_self]
-      decide) (by jump_dest) rd
+      decide) rd
     exact Or.inl ⟨he, midnightBlocks.midnight_block_14908 (by omega) rr⟩
   · have rd1 := midnightBlocks.midnight_block_11136_fallthrough hstack (by
       rw [hroot, hm, htaker, addressMask_computed, solcAddrMask_clean hcanon, hclean]

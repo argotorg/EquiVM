@@ -52,7 +52,7 @@ theorem easAttestInitial {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     have ha := easWordArrayAllocate v
       (by cases kind <;> simp only [attestUIDSaved,List.length_cons] <;> omega)
       (by rw [hu]; exact hg.1) hfree hcd
-      (by cases kind <;> simp only [AttestCallKind.uidReturn] <;> rw [easPatchedValidJumps v] <;> jump_dest) r3
+      (by cases kind <;> simp only [AttestCallKind.uidReturn] <;> exact easJumpdest v rfl rfl) r3
     rw [ulit_toNat' _ hlb,hu] at ha
     by_cases hl : len ≤ 2^64-1
     · rw [if_pos hl] at ha ⊢

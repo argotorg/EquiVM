@@ -68,7 +68,7 @@ theorem safeExecTransactionGuard (initial evm : EVM.State)
     simp only [execGuardWord, Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
       hee, hacc]
   obtain ⟨_, _, h₁⟩ := safeRuntime_block_3588
-    (by simp [execSignatureSaved, execTransactionDecodedStack]; omega) (by jump_dest) h
+    (by simp [execSignatureSaved, execTransactionDecodedStack]; omega) h
   change RD fork safeBytecode I g s0 ⟨3629⟩
     ((σ.get? I.codeOwner |>.option (⟨0⟩ : UInt256)
       (fun ac ↦ ac.storage.getD guardSlot ⟨0⟩)) :: ⟨0⟩ ::
@@ -87,7 +87,7 @@ theorem safeExecTransactionGuard (initial evm : EVM.State)
   by_cases hzero : UInt256.land (execGuardWord evm) solcAddrMask = ⟨0⟩
   · have h₂ := safeRuntime_block_3629_taken
       (by simp [execSignatureSaved, execTransactionDecodedStack]; omega)
-      (by rw [safeAddressMask, hzero]; decide) (by jump_dest) h₁
+      (by rw [safeAddressMask, hzero]; decide) h₁
     change RD fork safeBytecode I g s0 _
       (execGuardWord evm :: execSignatureSaved I.calldata dataLen ⟨128⟩
         (execTransactionHash p initial) R) _ _ _ _ _ _ at h₂

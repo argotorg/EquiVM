@@ -33,18 +33,14 @@ theorem transferFromOperatorTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     uInt256_eq_zero_of_ne (fun h => hne (uInt256_eq_one_eq h))
   have hcond : UInt256.isZero (UInt256.eq (accountWord I.source) (UInt256.land sender solcAddrMask)) ≠ ⟨0⟩ := by
     rw [solcAddrMask_clean hc, heq]; decide
-  have hj781 : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 781) = true := by
-    rw [deployedRuntime_jumps]; jump_dest
-  have h781 := poolManagerBlocks.poolManager_block_453_taken (by omega) hcond hj781 h
+  have h781 := poolManagerBlocks.poolManager_block_453_taken (by omega) hcond h
   change RD fork (deployedRuntime v) I g s0 ⟨781⟩
     (UInt256.isZero (UInt256.eq (accountWord I.source) (UInt256.land sender solcAddrMask)) ::
       receiver :: solcAddrMask :: ⟨633⟩ :: transferEventTopic :: UInt256.land sender solcAddrMask ::
       calldataWord I.calldata 100 :: calldataWord I.calldata 68 :: R) mem aw rdata σ _ _ at h781
   rw [solcAddrMask_clean hc] at h781
-  have hj532 : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 532) = true := by
-    rw [deployedRuntime_jumps]; jump_dest
   obtain ⟨k', C', hnext⟩ := poolManagerBlocks.poolManager_block_781
-    (by simp only [List.length_cons]; omega) hj532 h781
+    (by simp only [List.length_cons]; omega) h781
   let masked := UInt256.land (accountWord I.source) solcAddrMask
   let nextMem := nestedMappingMemory sender masked ⟨3⟩ mem
   change RD fork (deployedRuntime v) I g s0 ⟨532⟩
@@ -103,10 +99,8 @@ theorem transferFromNeedAllowanceTrace {I : ExecutionEnv} {g : Sat256} {s0 : Sta
       (transferFromStack sender receiver (calldataWord I.calldata 68) (calldataWord I.calldata 100) R)
       (transferFromOperatorMemory I sender mem) aw' rdata σ k' C' := by
   obtain ⟨aw', k', C', h532⟩ := transferFromOperatorTrace v hstack hmem hc hneed.1 h
-  have hj647 : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 647) = true := by
-    rw [deployedRuntime_jumps]; jump_dest
   have h537 := poolManagerBlocks.poolManager_block_532_taken
-    (by simp only [transferFromStack, List.length_cons]; omega) (by rw [hneed.2]; decide) hj647 h532
+    (by simp only [transferFromStack, List.length_cons]; omega) (by rw [hneed.2]; decide) h532
   exact ⟨_, _, _, h537⟩
 
 
@@ -146,9 +140,7 @@ theorem transferFromAllowanceReadTrace {I : ExecutionEnv} {g : Sat256} {s0 : Sta
   · rw [if_neg hmax]
     have hcond : UInt256.sub (solcSlotWordAt (keccakWord ⟨0⟩ ⟨64⟩ rawMem) σ I) maxAllowanceWord ≠ ⟨0⟩ := by
       rw [hv]; exact fun hz => hmax (u256_sub_eq_zero_iff_eq.mp hz)
-    have hj : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 730) = true := by
-      rw [deployedRuntime_jumps]; jump_dest
-    obtain ⟨k', C', hnext⟩ := poolManagerBlocks.poolManager_block_647_taken (R := R) (by omega) hcond hj h
+    obtain ⟨k', C', hnext⟩ := poolManagerBlocks.poolManager_block_647_taken (R := R) (by omega) hcond h
     change RD fork (deployedRuntime v) I g s0 ⟨730⟩
       (amount :: solcSlotWordAt (keccakWord ⟨0⟩ ⟨64⟩ rawMem) σ I :: transferFromStack sender receiver id amount R)
       rawMem _ rdata σ k' C' at hnext
@@ -164,16 +156,12 @@ theorem transferFromAllowanceStoreTrace {I : ExecutionEnv} {g : Sat256} {s0 : St
     ∃ aw' k' C', RD fork (deployedRuntime v) I g s0 ⟨537⟩ (transferFromStack sender receiver id amount R)
       (transferFromAllowanceMemory I sender id mem) aw' rdata
       (sstoreAccountMap I.codeOwner σ (allowanceSlot sender (accountWord I.source) id) value) k' C' := by
-  have hj723 : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 723) = true := by
-    rw [deployedRuntime_jumps]; jump_dest
-  have hj537 : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 537) = true := by
-    rw [deployedRuntime_jumps]; jump_dest
-  obtain ⟨k', C', h723⟩ := poolManagerBlocks.poolManager_block_739 (R := R) (by omega) hperm hj723 h
+  obtain ⟨k', C', h723⟩ := poolManagerBlocks.poolManager_block_739 (R := R) (by omega) hperm h
   let rawMem := tripleMappingMemory sender (UInt256.land (accountWord I.source) solcAddrMask) id ⟨5⟩ mem
   change RD fork (deployedRuntime v) I g s0 ⟨723⟩ (amount :: ⟨0⟩ :: transferFromStack sender receiver id amount R)
     rawMem _ rdata (sstoreAccountMap I.codeOwner σ (keccakWord ⟨0⟩ ⟨64⟩ rawMem) value) k' C' at h723
   have h537 := poolManagerBlocks.poolManager_block_723
-    (by simp only [transferFromStack, List.length_cons]; omega) hj537 h723
+    (by simp only [transferFromStack, List.length_cons]; omega) h723
   have hm : rawMem = transferFromAllowanceMemory I sender id mem := by
     dsimp only [rawMem, transferFromAllowanceMemory]
     rw [solcAddrMask_clean (accountWord_canonical _)]
@@ -232,9 +220,7 @@ theorem transferFromBalanceLoadTrace {I : ExecutionEnv} {g : Sat256} {s0 : State
       (solcSlotWordAt (balanceSlot sender id) σ I :: amount :: ⟨570⟩ :: balanceSlot sender id ::
         transferFromStack sender receiver id amount R)
       (nestedMappingMemory sender id ⟨4⟩ mem) aw' rdata σ k' C' := by
-  have hj : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 12269) = true := by
-    rw [deployedRuntime_jumps]; jump_dest
-  obtain ⟨k', C', hnext⟩ := poolManagerBlocks.poolManager_block_537 (R := R) hstack hj h
+  obtain ⟨k', C', hnext⟩ := poolManagerBlocks.poolManager_block_537 (R := R) hstack h
   let nextMem := nestedMappingMemory sender id ⟨4⟩ mem
   change RD fork (deployedRuntime v) I g s0 ⟨12269⟩
     (solcSlotWordAt (keccakWord ⟨0⟩ ⟨64⟩ nextMem) σ I :: amount :: ⟨570⟩ ::
@@ -268,9 +254,7 @@ theorem transferFromBalanceCreditTrace {I : ExecutionEnv} {g : Sat256} {s0 : Sta
       (solcSlotWordAt (balanceSlot receiver id) (sstoreAccountMap I.codeOwner σ slot value) I ::
         amount :: ⟨607⟩ :: balanceSlot receiver id :: amount :: ⟨633⟩ :: transferEventTopic :: sender :: receiver :: id :: R)
       (nestedMappingMemory receiver id ⟨4⟩ mem) aw' rdata (sstoreAccountMap I.codeOwner σ slot value) k' C' := by
-  have hj : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 12282) = true := by
-    rw [deployedRuntime_jumps]; jump_dest
-  obtain ⟨k', C', hnext⟩ := poolManagerBlocks.poolManager_block_570 (R := R) (by omega) hperm hj h
+  obtain ⟨k', C', hnext⟩ := poolManagerBlocks.poolManager_block_570 (R := R) (by omega) hperm h
   let masked := UInt256.land receiver solcAddrMask
   let nextMem := nestedMappingMemory masked id ⟨4⟩ mem
   change RD fork (deployedRuntime v) I g s0 ⟨12282⟩
@@ -291,7 +275,7 @@ theorem transferFromBalanceReturnTrace {I : ExecutionEnv} {g : Sat256} {s0 : Sta
       (value :: slot :: amount :: ⟨633⟩ :: transferEventTopic :: sender :: receiver :: id :: R) mem aw rdata σ k C) :
     RDret fork (deployedRuntime v) g s0 (sstoreAccountMap I.codeOwner σ slot value) (⟨1⟩ : UInt256).toByteArray := by
   have hj : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 633) = true := by
-    rw [deployedRuntime_jumps]; jump_dest
+    exact poolManagerJumpdest _ rfl rfl
   obtain ⟨k', C', hnext⟩ := poolManagerBlocks.poolManager_block_607
     (R := transferEventTopic :: sender :: receiver :: id :: R)
     (by simp only [List.length_cons]; omega) hperm hj h

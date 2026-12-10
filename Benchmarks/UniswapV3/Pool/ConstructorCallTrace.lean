@@ -50,7 +50,7 @@ theorem constructorCallSuccessX {tail : ByteArray} {ee : ExecutionEnv} {g : Sat2
       [⟨0⟩, ⟨356⟩, ⟨2298697520⟩, UInt256.ofNat ee.source.val, ⟨0⟩]
       mem aw out σ k' C' := by
   have rn := uniswapV3PoolCreation_block_90_taken (by change 7 ≤ 1024; decide)
-    (by decide) (by native_decide) rd
+    (by decide) rd
   exact ⟨_, _, rn⟩
 
 theorem constructorShortDataX {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256}
@@ -81,7 +81,7 @@ theorem constructorBeforeFieldsX {tail : ByteArray} {ee : ExecutionEnv} {g : Sat
     exact hlen
   rw [constructorCallOutput_eq _ _ hlen hb] at rd
   have rn := uniswapV3PoolCreation_block_107_taken (by decide) (by rw [hl]; decide)
-    (by native_decide) rd
+    rd
   simp only [uniswapV3PoolCreation_block_107_taken_stack] at rn
   have hm : memLoad (UInt256.ofNat 64) (constructorOutputMem ee.codeOwner out) = ⟨352⟩ :=
     constructorOutputMem_load64 _ _ hlen

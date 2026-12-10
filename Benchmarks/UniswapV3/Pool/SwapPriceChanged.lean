@@ -62,7 +62,7 @@ theorem swapPriceChangedX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   · have r1 := uniswapV3Pool_block_3934_taken (immWords := wordsOf (immStore v))
       (by omega) (by rw [hq0, hstart, hprice, amountDeltaMask160, hc, hcstart,
         heq, uInt256_eq_self]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) rd
+      rd
     simp only [hq0] at r1
     refine Or.inr ⟨?_, mem, _, _, _, ?_, r1, hm2, ?_, hd, MemoryPrefix.refl _ _,
       hmono1.trans hmono2⟩
@@ -77,7 +77,7 @@ theorem swapPriceChangedX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       (by omega) (by rw [hq0, hstart, hprice, amountDeltaMask160, hc, hcstart]; exact hcmp) rd
     simp only [hq0] at r1
     have r2 := uniswapV3Pool_block_3968 (immWords := wordsOf (immStore v)) (by omega)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) r1
+      r1
     simp only [uniswapV3Pool_block_3968_stack, hprice] at r2
     have hm3 := hm2.expand32 (UInt256.ofNat 64 + p) hbp
     have hmono3 := expandedWords_mono (off := UInt256.ofNat 64 + p) (size := ⟨32⟩)
@@ -85,7 +85,7 @@ theorem swapPriceChangedX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     simp only [ne_eq, heq, not_false_eq_true, decide_true] at he
     rcases tickLogInternalX (v := v) s.price frame evm [.field (.var "state") "sqrtPriceX96"]
         "__c15" hf (evalSwapPriceTickArgs s hstate) r2 hfit.2.2.1
-        (by rw [uniswapV3PoolPatchedValidJumps v]; native_decide)
+        (by exact uniswapV3PoolJumpdest v rfl rfl)
         (by change R.length + 2 + 22 ≤ 1024; omega) with
       ⟨hex, hr⟩ | ⟨hex, k3, C3, hC3, r3⟩
     · exact Or.inl ⟨ExecBlock.consRevert (ExecStmt.iteTrue he (ExecBlock.consRevert hex)), hr⟩

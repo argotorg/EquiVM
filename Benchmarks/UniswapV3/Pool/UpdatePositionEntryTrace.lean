@@ -38,10 +38,10 @@ theorem updatePositionEntryX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       HeapMemory (updatePositionPrefixMemory a mem free) aw' (free + ⟨58⟩) := by
   simp only [updatePositionEntryWords, List.cons_append, List.nil_append] at rd
   have r1 := uniswapV3Pool_block_19151 (immWords := wordsOf (immStore v)) (by evm_ov)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   simp only [uniswapV3Pool_block_19151_stack] at r1
   obtain ⟨aw2, k2, C2, r2, hm2⟩ := positionGetX (v := v) a.owner r1 hm hb
-    (by rw [uniswapV3PoolPatchedValidJumps v]; jump_dest) (by evm_ov)
+    (by exact uniswapV3PoolJumpdest v rfl rfl) (by evm_ov)
   have hsign : UInt256.signextend (UInt256.ofNat 15) (EVM.wordOfInt a.delta) =
       EVM.wordOfInt a.delta := by
     rw [signextend_wordOfInt ⟨128, by decide⟩ _ _ (by decide) (by decide),
@@ -50,7 +50,7 @@ theorem updatePositionEntryX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   · have hc : UInt256.isZero (UInt256.signextend (UInt256.ofNat 15) (EVM.wordOfInt a.delta)) ≠
         UInt256.ofNat 0 := by rw [hsign, hz]; decide
     obtain ⟨_, _, r3⟩ := uniswapV3Pool_block_19166_taken (immWords := wordsOf (immStore v))
-      (by evm_ov) hc (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r2
+      (by evm_ov) hc r2
     simp only [uniswapV3Pool_block_19166_taken_stack] at r3
     rw [if_pos hz]
     exact ⟨_, _, _, r3, hm2⟩

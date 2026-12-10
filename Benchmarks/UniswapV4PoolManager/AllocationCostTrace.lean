@@ -77,7 +77,7 @@ theorem allocateCheckedTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
       · rw [ugt_one (show (UInt256.ofNat solcMaxU64).toNat < (allocationEnd ptr len).toNat from Nat.lt_of_not_ge hh)]
         exact u256_lor_one_left_ne_zero _
     have rd := poolManager_block_11822_taken (by simp only [List.length_cons]; omega) hc
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact .inl ⟨hb, rd⟩
 
 end Benchmarks.UniswapV4PoolManager

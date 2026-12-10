@@ -57,7 +57,7 @@ theorem swapLiquidityX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
   rcases liquidityDeltaRawInternalMonoX (v := v) s.liquidity (swapLiquidityRaw a.zeroForOne net)
       (Int.ofNat s.liquidity.toNat) (swapLiquidityNet a.zeroForOne net)
       (swapLiquidityNegFrame frame a.zeroForOne net) evm swapLiquidityArgs "__c14" hfc he r1 hx hy
-      (by rw [uniswapV3PoolPatchedValidJumps v]; native_decide)
+      (by exact uniswapV3PoolJumpdest v rfl rfl)
       (by change R.length + 15 + 9 ≤ 1024; omega) with
     ⟨hex2, hr⟩ | ⟨hex2, k2, C2, hC2, r2⟩
   · exact Or.inl ⟨ExecBlock.consNormal hex1 (ExecBlock.consRevert hex2), hr⟩

@@ -48,9 +48,9 @@ theorem easDelegatedRevocationGuard {ee : ExecutionEnv} {g : Sat256} {s0 : State
     obtain ⟨a1,j1,D1,r1⟩ := easBlocks.eas_block_1521_taken_packed (immWords := wordsOf (immStore v))
       (by simp only [List.length_cons]; omega)
       (by rw [hraw,isZero_eq_zero_of_ne hz]; decide)
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     obtain ⟨a2,j2,D2,r2⟩ := easBlocks.eas_block_1768_packed (immWords := wordsOf (immStore v))
-      (by omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r1
+      (by omega) r1
     simp only [easBlocks.eas_block_1768_stack,easBlocks.eas_block_1521_taken_stack,
       easBlocks.eas_block_1521_taken_memory,hraw,hpraw,hsraw,hdraw] at r2
     by_cases he : r.data.length=r.signatures.length
@@ -66,7 +66,7 @@ theorem easDelegatedRevocationGuard {ee : ExecutionEnv} {g : Sat256} {s0 : State
         exact he hnat.symm
       obtain ⟨a3,j3,D3,r3⟩ := easBlocks.eas_block_1543_taken_packed (immWords := wordsOf (immStore v))
         (by simp only [List.length_cons]; omega) (by rw [uInt256_eq_zero_of_ne (fun he => hne (uInt256_eq_one_eq he))]; decide)
-        (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r2
+        r2
       exact easBlocks.eas_block_1726 (immWords := wordsOf (immStore v))
         (by simp only [easBlocks.eas_block_1543_taken_stack,List.length_cons]; omega) r3
   · have hzero : r.data.length=0 := by omega
@@ -79,7 +79,7 @@ theorem easDelegatedRevocationGuard {ee : ExecutionEnv} {g : Sat256} {s0 : State
           ((UInt256.ofNat r.revoker.val).toByteArray.write 0 mem (row+UInt256.ofNat 96).toNat 32))
           ((UInt256.ofNat r.revoker.val).toByteArray.write 0 mem (row+UInt256.ofNat 96).toNat 32)) ≠ ⟨0⟩
           rw [hraw,hzero]; decide)
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     exact easBlocks.eas_block_1726 (immWords := wordsOf (immStore v))
       (by simp only [easBlocks.eas_block_1543_taken_stack,List.length_cons]; omega) r2
 

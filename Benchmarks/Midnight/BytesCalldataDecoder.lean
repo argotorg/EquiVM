@@ -45,7 +45,7 @@ theorem midnightBytesCalldataDecoder_funded {credit : Nat} {I : ExecutionEnv} {g
     have rd1 := midnightBlocks.midnight_block_19043_fallthrough
       (by simp only [List.length_cons]; omega) hc rd
     have rd2 := midnightBlocks.midnight_block_19055
-      (by simp only [List.length_cons]; omega) (by jump_dest) rd1
+      (by simp only [List.length_cons]; omega) rd1
     simp only [midnightBlocks.midnight_block_19055_stack] at rd2
     let len := calldataWord I.calldata head.toNat
     by_cases hn : len.toNat < 2^64
@@ -53,7 +53,7 @@ theorem midnightBytesCalldataDecoder_funded {credit : Nat} {I : ExecutionEnv} {g
         (by simp only [List.length_cons]; omega) (by jump_dest) rd2
       have ha3 : MemoryFunding credit mem aw C3 := ha.mono (by have := hc3.work_le; omega)
       have rd4 := midnightBlocks.midnight_block_19066
-        (by simp only [List.length_cons]; omega) (by jump_dest) rd3
+        (by simp only [List.length_cons]; omega) rd3
       have ha4 := memoryFundingAt (credit := credit) rd4 (by memory_fund ha3)
       simp only [midnightBlocks.midnight_block_19066_stack, hfree] at rd4
       have hend : allocationEnd ptr (UInt256.ofNat (returnDataAllocation len.toNat)) =
@@ -99,7 +99,7 @@ theorem midnightBytesCalldataDecoder_funded {credit : Nat} {I : ExecutionEnv} {g
             rw [ugt_one (by rw [hew, UInt256.toNat_ofNat_of_lt hsize]; omega)]
             decide
           have rr := midnightBlocks.midnight_block_19080_taken
-            (by simp only [List.length_cons]; omega) hc6 (by jump_dest) rd5
+            (by simp only [List.length_cons]; omega) hc6 rd5
           exact midnightBlocks.midnight_block_6350 (by
             simp only [midnightBlocks.midnight_block_19080_taken_stack, List.length_cons]
             omega) rr
@@ -122,7 +122,7 @@ theorem midnightBytesCalldataDecoder_funded {credit : Nat} {I : ExecutionEnv} {g
       rw [calldataSliceHeaderCheck hhead hsize, decide_eq_false hh]
       decide
     have rr := midnightBlocks.midnight_block_19043_taken
-      (by simp only [List.length_cons]; omega) hc (by jump_dest) rd
+      (by simp only [List.length_cons]; omega) hc rd
     exact midnightBlocks.midnight_block_6350 (by simp only [List.length_cons]; omega) rr
 
 end Benchmarks.Midnight

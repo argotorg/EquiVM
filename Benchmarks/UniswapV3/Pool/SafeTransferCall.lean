@@ -53,7 +53,7 @@ theorem safeTransferReturndataGrowingX {σ : AccountMap} {ee : ExecutionEnv} {g 
   by_cases hempty : out.size = 0
   · have rdEmpty := uniswapV3Pool_block_15414_taken (immWords := wordsOf (immStore v))
       (by omega) (by rw [hempty, uInt256_eq_self]; decide)
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
     simp only [uniswapV3Pool_block_15414_taken_stack] at rdEmpty
     have rdDone := uniswapV3Pool_block_15460 (immWords := wordsOf (immStore v)) (by evm_ov) rdEmpty
     refine ⟨UInt256.ofNat 96, ptr, mem, aw, _, _, rdDone, hm,
@@ -72,7 +72,7 @@ theorem safeTransferReturndataGrowingX {σ : AccountMap} {ee : ExecutionEnv} {g 
       (by evm_ov) (by
         simpa only [show (UInt256.ofNat 0).toNat = 0 from rfl, Nat.zero_add] using
           Nat.le_of_eq (ulit_toNat' _ hout))
-      (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdAlloc
+      rdAlloc
     have h64 : M aw (UInt256.ofNat 64) ⟨32⟩ = aw := activeWordsMload64_eq_self hm.active.1
     simp only [uniswapV3Pool_block_15427_stack, uniswapV3Pool_block_15427_memory,
       hload, h64] at rdDone

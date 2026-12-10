@@ -43,10 +43,10 @@ theorem easSchemaBody {ee : ExecutionEnv} {g : Sat256} {s0 : State}
   have hlo : 96 ≤ record.toNat := by have := hv.low; omega
   have hb : record.toNat+128 < UInt256.size := by change record.toNat+128 < 2^256; omega
   obtain ⟨aw1,k1,C1,rd1⟩ := easBlocks.eas_block_7373_packed (immWords := wordsOf (immStore v))
-    (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+    (by simp only [List.length_cons]; omega) rd
   simp only [easBlocks.eas_block_7373_stack,hh] at rd1
   have hr := easAllocate128 v (by simp only [List.length_cons]; omega)
-    (by rw [easPatchedValidJumps v]; jump_dest) rd1
+    (by exact easJumpdest v rfl rfl) rd1
   by_cases hg : next ≤ 2^64-1 ∧ record.toNat ≤ next
   · rw [if_pos hg] at hr
     obtain ⟨aw2,k2,C2,rd2⟩ := hr

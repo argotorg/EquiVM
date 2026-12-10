@@ -33,9 +33,9 @@ theorem morphoLiquidateSharesRefine {v : MorphoImmutables} {ee : ExecutionEnv} {
         (hl.evalShares imms evm) heassets heshares hf1))))
       (morphoAssetsDownReverts (v := v) (by change R.length + 10 + 12 ≤ 1024; omega) hf1 rd1)
   obtain ⟨k2, C2, rd2⟩ := morphoAssetsDownOk (v := v) (by change R.length + 10 + 12 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) hf1 rd1
+    (morphoJumpdest v rfl rfl) hf1 rd1
   have rd3 := morphoBlocks.morpho_block_3443 (immWords := wordsOf (immStore v))
-    (by change R.length + 11 + 1 ≤ 1024; omega) (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd2
+    (by change R.length + 11 + 1 ≤ 1024; omega) rd2
   let debt := assetsDownWord shares (marketFieldWord σ ee p.id 2) (marketFieldWord σ ee p.id 3)
   let l1 := locals.insert "debtAssets" (.int (Int.ofNat debt.toNat))
   have hl1 : LiquidateLocals p account seized shares data l1 := hl.insert _ _ (by decide) (by decide)
@@ -56,7 +56,7 @@ theorem morphoLiquidateSharesRefine {v : MorphoImmutables} {ee : ExecutionEnv} {
       (morphoWMulDownCallReverts _ _ evm l1 imms _ _ "incentivized" hedebt hefactor (Nat.le_of_not_gt hf2))))))
       (morphoCheckedMulReverts (v := v) (by change R.length + 8 + 6 ≤ 1024; omega) (Nat.le_of_not_gt hf2) rd3)
   obtain ⟨k4, C4, rd4⟩ := morphoCheckedMulOk (v := v) (by change R.length + 8 + 6 ≤ 1024; omega)
-    (by rw [morphoPatchedValidJumps v]; jump_dest) hf2 rd3
+    (morphoJumpdest v rfl rfl) hf2 rd3
   let incentivized := wMulDownResult debt (liquidationFactor p.lltv)
   let l2 := l1.insert "incentivized" (.int (Int.ofNat incentivized.toNat))
   have hl2 : LiquidateLocals p account seized shares data l2 := hl1.insert _ _ (by decide) (by decide)
@@ -86,7 +86,7 @@ theorem morphoLiquidateSharesRefine {v : MorphoImmutables} {ee : ExecutionEnv} {
   obtain ⟨k5, C5, rd5⟩ := morphoLiquidateScaleOk (v := v)
     (by change R.length + 6 + 12 ≤ 1024; omega) hf3.1 hf3.2 rd4
   have rd6 := morphoBlocks.morpho_block_3521 (immWords := wordsOf (immStore v))
-    (by change R.length + 1 + 7 ≤ 1024; omega) (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd5
+    (by change R.length + 1 + 7 ≤ 1024; omega) rd5
   let value := UInt256.div (UInt256.mul incentivized oraclePriceScale) price
   let l3 := l2.insert "__c10" (.int (Int.ofNat value.toNat))
   have hl3 : LiquidateLocals p account seized shares data l3 := hl2.insert _ _ (by decide) (by decide)

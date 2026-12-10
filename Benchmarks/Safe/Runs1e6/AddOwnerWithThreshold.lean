@@ -25,24 +25,24 @@ theorem safeAddownerwiththresholdBodyCore
     (by native_decide)
   by_cases hvalue : I.weiValue = ⟨0⟩
   · have h644 := safeRuntime_block_633_taken (by simp)
-      (by rw [hvalue]; decide) (by jump_dest) h633
-    have h9112 := safeRuntime_block_644 (by simp) (by jump_dest) h644
+      (by rw [hvalue]; decide) h633
+    have h9112 := safeRuntime_block_644 (by simp) h644
     by_cases hbig : I.calldata.size < 2 ^ 255 + 4
     · by_cases hlen : 68 ≤ I.calldata.size
       · have hcheck := solcDecodeLenCheckOk_4_64 hlen hbig hsize
         by_cases hc : (calldataWord I.calldata 4).toNat < EVM.addressModulus
         · obtain ⟨_, _, h659⟩ := safeDecodeAddressWord h9112 (by simp)
-            hcheck hc (by jump_dest)
-          have h1736 := safeRuntime_block_659 (by simp) (by jump_dest) h659
-          have h6757 := safeRuntime_block_1760 (by simp) (by jump_dest) h1736
+            hcheck hc (by exact safeJumpdest rfl rfl)
+          have h1736 := safeRuntime_block_659 (by simp) h659
+          have h6757 := safeRuntime_block_1760 (by simp) h1736
           have hdec : config.externalABI.decodeCalldata?
               (addownerwiththresholdTransition.params.map Param.name)
               (transitionSignature addownerwiththresholdTransition).paramTypes I.calldata =
               some (addOwnerArgs (calldataWord I.calldata 4) (calldataWord I.calldata 36)) :=
             decodeCalldata_addr_uint256_ok hlen hbig hc
           by_cases hauth : I.source = I.codeOwner
-          · obtain ⟨_, _, h1744⟩ := safeAuthorizedTrace h6757 (by simp) hauth (by jump_dest)
-            have h6783 := safeRuntime_block_1768 (by simp) (by jump_dest) h1744
+          · obtain ⟨_, _, h1744⟩ := safeAuthorizedTrace h6757 (by simp) hauth (by exact safeJumpdest rfl rfl)
+            have h6783 := safeRuntime_block_1768 (by simp) h1744
             let evm := initState σ σ₀ (.ofUInt256 g) A I
             let key := calldataWord I.calldata 4
             let threshold := calldataWord I.calldata 36
@@ -52,7 +52,7 @@ theorem safeAddownerwiththresholdBodyCore
             · by_cases he : ownerLinkAt σ I key = ⟨0⟩
               · have he' : ownerLink evm key = ⟨0⟩ := by rw [ownerLink_eq_at]; exact he
                 obtain ⟨mem₁, aw₁, k₁, C₁, hm₁, _, h1753⟩ := safeCanAddOwnerTrace h6783
-                  (by simp) hc solcFreePtrMem_size solcFreePtrMem_read64 hv he (by jump_dest)
+                  (by simp) hc solcFreePtrMem_size solcFreePtrMem_read64 hv he (by exact safeJumpdest rfl rfl)
                 cases hperm : I.perm with
                 | false =>
                     have hstatic := safeAddOwnerTraceStatic h1753 (by simp) hperm
@@ -84,7 +84,7 @@ theorem safeAddownerwiththresholdBodyCore
                       hm₁ hc hperm
                     by_cases hno : (ownerCount linked).toNat + 1 < UInt256.size
                     · obtain ⟨_, _, h1863⟩ := safeIncrementTrace h11161 (by simp)
-                        (by rwa [hlcount] at hno) (by jump_dest)
+                        (by rwa [hlcount] at hno) (by exact safeJumpdest rfl rfl)
                       by_cases ht : storedThreshold counted = threshold
                       · have hret := safeAddOwnerCountUnchanged h1863 (by simp) hperm
                           (by rwa [hcthreshold] at ht)
@@ -98,9 +98,9 @@ theorem safeAddownerwiththresholdBodyCore
                             (.abi (.fallthrough rfl rfl encodeReturnValues_nil)))
                       · obtain ⟨_, _, _, h3415⟩ := safeAddOwnerCountChanged h1863 (by simp) hperm
                           (by rwa [hcthreshold] at ht)
-                        have h6757' := safeRuntime_block_4000 (by simp) (by jump_dest) h3415
+                        have h6757' := safeRuntime_block_4000 (by simp) h3415
                         obtain ⟨_, _, h3423⟩ := safeAuthorizedTrace h6757' (by simp) hauth
-                          (by jump_dest)
+                          (by exact safeJumpdest rfl rfl)
                         by_cases hle : threshold.toNat ≤ (ownerCount counted).toNat
                         · by_cases hz : threshold = ⟨0⟩
                           · have hrev := safeThresholdTraceZero (hz ▸ h3423) (by simp)
@@ -114,8 +114,8 @@ theorem safeAddownerwiththresholdBodyCore
                           · obtain ⟨_, _, h3474⟩ := safeThresholdReach h3423 (by simp)
                               (by rwa [hccount] at hle) hz
                             obtain ⟨_, _, _, _, h1936⟩ := safeThresholdTrace h3474 (by simp)
-                              hperm (by jump_dest)
-                            have h664 := safeRuntime_block_2010 (by simp) (by jump_dest) h1936
+                              hperm (by exact safeJumpdest rfl rfl)
+                            have h664 := safeRuntime_block_2010 (by simp) (by exact safeJumpdest rfl rfl) h1936
                             have hret := safeRuntime_block_664 (by simp
                               [safeRuntime_block_2010_stack]) h664
                             have hbody := ExecFuncBody.execBlockOK

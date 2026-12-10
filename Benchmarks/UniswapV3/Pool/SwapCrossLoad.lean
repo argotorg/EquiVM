@@ -55,7 +55,7 @@ theorem swapCrossLoadX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     hm4.active hb64
   have r3 := uniswapV3Pool_block_3823 (immWords := wordsOf (immStore v))
     (by change R.length + 10 + 14 ≤ 1024; omega)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; native_decide) r2
+    r2
   simp only [uniswapV3Pool_block_3823_stack, hsec, hcum, htime] at r3
   refine ⟨_, _, _, ?_, r3, hm5,
     hmono1.trans (hmono2.trans (hmono3.trans (hmono4.trans hmono5)))⟩

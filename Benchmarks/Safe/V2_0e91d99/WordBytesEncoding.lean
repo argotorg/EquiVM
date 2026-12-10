@@ -88,11 +88,11 @@ theorem safeWordBytesEncode (words : List UInt256)
     intro i hi
     rw [writeWords_readBelow _ _ _ _ _ (by omega) (by omega)]
     exact hw i hi
-  have h₁ := safeRuntime_block_11570 (by simp; omega) (by jump_dest) h
+  have h₁ := safeRuntime_block_11570 (by simp; omega) h
   simp only [safeRuntime_block_11570_stack, hm, hadd 64 (by omega)] at h₁
   obtain ⟨_, _, _, h₂⟩ := safeMemoryBytesEncodeInto words h₁ hload hwords hn (by omega)
     (by dsimp [head]; rw [writeWords_size_nonempty _ _ _ (by simp)]; omega)
-    (by omega) (by simp; omega) (by jump_dest)
+    (by omega) (by simp; omega) (by exact safeJumpdest rfl rfl)
   have h₃ := safeRuntime_block_9699 (by omega) hret h₂
   simp only [safeRuntime_block_9699_stack] at h₃
   rw [show base + 64 + 32 + 32 * words.length = base + 96 + 32 * words.length by omega] at h₃

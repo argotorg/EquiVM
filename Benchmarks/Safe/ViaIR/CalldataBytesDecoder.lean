@@ -68,7 +68,7 @@ theorem safeDecodeCalldataBytesEvidence {I g s0 σ k C aw mem rdata off} {ret : 
   have ht : (UInt256.ofNat I.calldata.size).toNat = I.calldata.size := ulit_toNat' _ hsize
   have hfail (hc : UInt256.slt (UInt256.ofNat off + UInt256.ofNat 31)
       (UInt256.ofNat I.calldata.size) = UInt256.ofNat 0) : RDrev fork safeBytecode g s0 := by
-    have h₁ := safeRuntime_block_7083_taken (by omega) (by rw [hc]; decide) (by jump_dest) h
+    have h₁ := safeRuntime_block_7083_taken (by omega) (by rw [hc]; decide) h
     exact safeRuntime_block_111 (by
       simp only [safeRuntime_block_7083_taken_stack, List.length_cons]; omega) h₁
   by_cases hs : I.calldata.size < 2 ^ 255
@@ -94,7 +94,7 @@ theorem safeDecodeCalldataBytesEvidence {I g s0 σ k C aw mem rdata off} {ret : 
       change UInt256.gt (calldataWord I.calldata (UInt256.ofNat off).toNat)
         _ ≠ UInt256.ofNat 0
       rw [ho, hmax, ugt_one (by rw [hmaxNat]; change 2 ^ 64 - 1 < len; omega)]
-      decide) (by jump_dest) h₁
+      decide) h₁
     exact Or.inl (safeRuntime_block_111 (by
       simp only [safeRuntime_block_7096_taken_stack, List.length_cons]; omega) h₂)
   by_cases hin : off + 32 + len ≤ I.calldata.size
@@ -113,7 +113,7 @@ theorem safeDecodeCalldataBytesEvidence {I g s0 σ k C aw mem rdata off} {ret : 
     have h₃ := safeRuntime_block_7113_taken (by omega) (by
       rw [hadd off len (by omega), hadd (off + len) 32 (by omega), ugt_one (by
         rw [ulit_toNat' (off + len + 32) (by omega), ht]; omega)]
-      decide) (by jump_dest) h₂
+      decide) h₂
     exact Or.inl (safeRuntime_block_111 (by
       simp only [safeRuntime_block_7113_taken_stack, List.length_cons]; omega) h₃)
 

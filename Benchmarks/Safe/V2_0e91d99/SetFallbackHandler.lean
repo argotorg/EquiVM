@@ -87,8 +87,8 @@ theorem safeSetFallbackHandlerTrace {I g s0 σ k C} {handler : UInt256} {R : Lis
     (hov : R.length + 6 ≤ 1024) (hperm : I.perm = true) :
     RDret fork safeBytecode g s0 (sstoreAccountMap I.codeOwner σ fallbackHandlerSlot handler)
       ByteArray.empty := by
-  obtain ⟨_, _, h6472⟩ := safeInternalFallbackTrace h (by simp; omega) hperm (by jump_dest)
-  have h664 := safeRuntime_block_6472 hov hperm (by jump_dest) h6472
+  obtain ⟨_, _, h6472⟩ := safeInternalFallbackTrace h (by simp; omega) hperm (by exact safeJumpdest rfl rfl)
+  have h664 := safeRuntime_block_6472 hov hperm (by exact safeJumpdest rfl rfl) h6472
   exact safeRuntime_block_664 (by simpa only [safeRuntime_block_6472_stack] using
     (show R.length + 0 ≤ 1024 by omega)) h664
 
@@ -104,23 +104,23 @@ theorem safeSetfallbackhandlerBodyCore
     (by native_decide)
   by_cases hvalue : I.weiValue = ⟨0⟩
   · have h1532 := safeRuntime_block_1521_taken (by simp)
-      (by rw [hvalue]; decide) (by jump_dest) h1521
-    have h9591 := safeRuntime_block_1532 (by simp) (by jump_dest) h1532
+      (by rw [hvalue]; decide) h1521
+    have h9591 := safeRuntime_block_1532 (by simp) h1532
     by_cases hbig : I.calldata.size < 2 ^ 255 + 4
     · by_cases hlen : 36 ≤ I.calldata.size
       · have hcheck := solcDecodeLenCheckOk_4_32 hlen hbig hsize
         by_cases hcanon : (calldataWord I.calldata 4).toNat < EVM.addressModulus
-        · obtain ⟨_, _, h1547⟩ := safeDecodeAddress h9591 (by simp) hcheck hcanon (by jump_dest)
-          have h6455 := safeRuntime_block_1547 (by simp) (by jump_dest) h1547
-          have h6757 := safeRuntime_block_6455 (by simp) (by jump_dest) h6455
+        · obtain ⟨_, _, h1547⟩ := safeDecodeAddress h9591 (by simp) hcheck hcanon (by exact safeJumpdest rfl rfl)
+          have h6455 := safeRuntime_block_1547 (by simp) h1547
+          have h6757 := safeRuntime_block_6455 (by simp) h6455
           have hdec : config.externalABI.decodeCalldata?
               (setfallbackhandlerTransition.params.map Param.name)
               (transitionSignature setfallbackhandlerTransition).paramTypes I.calldata =
               some (fallbackHandlerArgs (calldataWord I.calldata 4)) :=
             decodeCalldata_address_ok hlen hbig hcanon
           by_cases hauth : I.source = I.codeOwner
-          · obtain ⟨_, _, h6463⟩ := safeAuthorizedTrace h6757 (by simp) hauth (by jump_dest)
-            have h8250 := safeRuntime_block_6463 (by simp) (by jump_dest) h6463
+          · obtain ⟨_, _, h6463⟩ := safeAuthorizedTrace h6757 (by simp) hauth (by exact safeJumpdest rfl rfl)
+            have h8250 := safeRuntime_block_6463 (by simp) h6463
             by_cases heq : AccountAddress.ofNat (calldataWord I.calldata 4).toNat = I.codeOwner
             · have h8267 := safeRuntime_block_8361_fallthrough (by simp)
                 (by rw [safeAddressMask, show (UInt256.ofNat 4).toNat = 4 by rfl,
@@ -137,7 +137,7 @@ theorem safeSetfallbackhandlerBodyCore
                       solcAddrMask_clean hcanon]
                     exact u256_sub_ne_zero_of_ne
                       (fun hw ↦ heq ((canonicalAddress_eq_address_iff _ _ hcanon).mpr hw)))
-                (by jump_dest) h8250
+                h8250
               cases hperm : I.perm with
               | false =>
                   have hstatic := safeInternalFallbackTraceStatic h8283 (by simp) hperm

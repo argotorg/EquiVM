@@ -74,7 +74,7 @@ theorem midnightFlashLoanCallbackReturn {I : ExecutionEnv} {g : Sat256} {s0 : St
   cases success with
   | false =>
     have rd1 := midnightBlocks.midnight_block_16368_taken
-      (by simp only [List.length_cons]; omega) (by decide) (by jump_dest) rd
+      (by simp only [List.length_cons]; omega) (by decide) rd
     have hn := UInt256.toNat_ofNat_of_lt hout
     exact Or.inl ⟨Or.inl rfl, midnightBlocks.midnight_block_13748
       (by simp only [List.length_cons]; omega)

@@ -21,10 +21,10 @@ theorem poolModifyAllocateCostTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     ∃ aw' k' C', Cₘ aw'+C ≤ C'+Cₘ aw ∧ RD fork (deployedRuntime v) I g s0 ⟨5692⟩ (x2 :: x0 :: x1 :: ptr :: R)
       (writeWord mem 64 (ptr+⟨128⟩)) aw' rdata σ k' C' := by
   have rd1 := poolManagerBlocks.poolManager_block_5680 (by omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   simp only [poolManagerBlocks.poolManager_block_5680_stack, hp] at rd1
   have rd2 := allocate128CostTrace v (by simp only [List.length_cons]; omega) hf
-    (by rw [deployedRuntime_jumps]; jump_dest) rd1
+    (by exact poolManagerJumpdest _ rfl rfl) rd1
   refine ⟨_, _, _, ?_, rd2⟩
   dsimp only [memExpansionCost]
   omega
@@ -69,7 +69,7 @@ theorem poolModifyInitialCostTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     have rd1 := poolManagerBlocks.poolManager_block_5692_taken
       (by simp only [List.length_cons]; omega)
       (by rw [hc]; exact fun hh => hz ((wordOfInt_eq_zero_iff (signedFits128_int256 hd)).mp hh))
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     refine ⟨_, _, _, ?_, ?_, he ▸ rd1⟩
     · dsimp only [memExpansionCost]; omega
     · have h96 := uadd_word_ofNat_toNat ptr 96 (by omega)

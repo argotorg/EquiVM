@@ -52,12 +52,12 @@ theorem morphoTransferEncode {v : MorphoImmutables} {ee : ExecutionEnv} {g : Sat
         (UInt256.ofNat 1461501637330902918203684832716283019655932542975) = UInt256.ofNat recipient.val := hto
     obtain ⟨a0, k0, C0, rd0⟩ := morphoBlocks.morpho_block_14720_packed
       (immWords := wordsOf (immStore v)) (by change R.length + 5 + 13 ≤ 1024; omega)
-      (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+      (morphoJumpdest v rfl rfl) h
     dsimp only [morphoBlocks.morpho_block_14720_stack] at rd0
     rw [hfree, u256_add_assoc] at rd0
     obtain ⟨a1, k1, C1, rd1⟩ := morphoBlocks.morpho_block_14810_packed
       (immWords := wordsOf (immStore v)) (by change R.length + 7 + 5 ≤ 1024; omega)
-      (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) rd0
+      rd0
     dsimp only [morphoBlocks.morpho_block_14810_stack, morphoBlocks.morpho_block_14810_memory,
       morphoBlocks.morpho_block_14720_memory] at rd1
     rw [word_add_sub_left, hfree, htoL, h32, h36,
@@ -79,7 +79,7 @@ theorem morphoTransferEncode {v : MorphoImmutables} {ee : ExecutionEnv} {g : Sat
     exact ⟨a1, k1, C1, rd1⟩
   · obtain ⟨a0, k0, C0, rd0⟩ := morphoBlocks.morpho_block_15084_packed
       (immWords := wordsOf (immStore v)) (by change R.length + 5 + 10 ≤ 1024; omega)
-      (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     dsimp only [morphoBlocks.morpho_block_15084_stack, morphoBlocks.morpho_block_15084_memory] at rd0
     rw [hfree, hto, hfrom, h32, h36, h68, h100] at rd0
     exact ⟨a0, k0, C0, rd0⟩
@@ -121,7 +121,7 @@ theorem morphoTransferAllocateOverflow {v : MorphoImmutables} {ee : ExecutionEnv
       (immWords := wordsOf (immStore v)) (by change R.length + 1 + 4 ≤ 1024; omega)
       (by rw [ugt_one (by rw [ha]; change 18446744073709551615 < _; omega)]
           exact u256_lor_one_left_ne_zero _)
-      (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact morphoBlocks.morpho_block_6709 (immWords := wordsOf (immStore v))
       (by change R.length + 2 + 2 ≤ 1024; omega) rd0
 

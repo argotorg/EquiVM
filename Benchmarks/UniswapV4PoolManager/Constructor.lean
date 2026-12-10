@@ -263,7 +263,7 @@ theorem ctorTraceReverts {σ σ₀ A I} {g : Sat256} (a : AccountAddress)
     RDrev fork (ctorCode a) g (initState σ σ₀ g A I) := by
   have h0 := RD.initState (fork := fork) (σ := σ) (σ₀ := σ₀) (A := A) (g := g) hcode
   have h160 := poolManagerCreationBlocks.poolManagerCreation_block_0_taken
-    (by simp) hwv (by native_decide) h0
+    (by simp) hwv h0
   exact poolManagerCreationBlocks.poolManagerCreation_block_160
     (by simp [poolManagerCreationBlocks.poolManagerCreation_block_0_taken_stack]) h160
 

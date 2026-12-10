@@ -39,23 +39,23 @@ theorem easMultiDelegatedAttestVerifyAccess {ee : ExecutionEnv} {g : Sat256} {s0
   obtain ⟨a1,k1,C1,r1⟩ := easBlocks.eas_block_2874_fallthrough_packed (immWords := wordsOf (immStore v))
     (by simp only [List.length_cons];omega) (by rw [ult_one (by rw [ulit_toNat' _ hjb];exact hj)];rfl) rd
   obtain ⟨a2,k2,C2,r2⟩ := easBlocks.eas_block_2883_packed (immWords := wordsOf (immStore v))
-    (by simp only [List.length_cons];omega) (by rw [easPatchedValidJumpsRuntime v];jump_dest) r1
+    (by simp only [List.length_cons];omega) r1
   simp only [easBlocks.eas_block_2883_stack,hshift] at r2
-  have href := easRequestReference v (by simp only [List.length_cons];omega) (by rw [easPatchedValidJumps v];jump_dest) r2
+  have href := easRequestReference v (by simp only [List.length_cons];omega) (by exact easJumpdest v rfl rfl) r2
   by_cases hr : requestReferenceValid ee.calldata offset (UInt256.ofNat (offset.toNat+32*j))
   · rw [if_pos hr] at href ⊢
     obtain ⟨a3,k3,C3,r3⟩ := href
     simp only [ulit_toNat' _ hslot] at r3
     obtain ⟨a4,k4,C4,r4⟩ := easBlocks.eas_block_2906_packed (immWords := wordsOf (immStore v))
-      (by simp only [List.length_cons];omega) (by rw [easPatchedValidJumpsRuntime v];jump_dest) r3
+      (by simp only [List.length_cons];omega) r3
     simp only [easBlocks.eas_block_2906_stack] at r4
     obtain ⟨a5,k5,C5,r5⟩ := (easSignatureArrayReferenceAccess v (by simp only [List.length_cons];omega)
-      (by rw [easPatchedValidJumps v];jump_dest) r4).1 hs
+      (by exact easJumpdest v rfl rfl) r4).1 hs
     obtain ⟨a6,k6,C6,r6⟩ := easBlocks.eas_block_2912_fallthrough_packed (immWords := wordsOf (immStore v))
       (by simp only [List.length_cons];omega) (by rw [ult_one (by rw [ulit_toNat' _ hjb];exact hjs)];rfl) r5
     simp only [easBlocks.eas_block_2912_fallthrough_stack] at r6
     obtain ⟨a7,k7,C7,r7⟩ := easBlocks.eas_block_2923_packed (immWords := wordsOf (immStore v))
-      (by omega) (by rw [easPatchedValidJumpsRuntime v];jump_dest) r6
+      (by omega) r6
     exact ⟨a7,k7,C7,r7⟩
   · rw [if_neg hr] at href ⊢
     exact href

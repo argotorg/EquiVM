@@ -30,7 +30,7 @@ theorem flashDecodeX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256} {s0 : EV
     exact Or.inl ⟨fun h ↦ by have := h.head; omega, r2⟩
   have r1 := uniswapV3Pool_block_1136_taken (immWords := wordsOf (immStore v)) (by omega)
     (by rw [solcDecodeLenCheckOkUnsigned (by change 4 + 128 ≤ ee.calldata.size; omega) hsize]; decide)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   simp only [uniswapV3Pool_block_1136_taken_stack] at r1
   by_cases hoff : 2 ^ 32 < flashOffset ee.calldata
   · have r2 := uniswapV3Pool_block_1158_fallthrough (immWords := wordsOf (immStore v))
@@ -42,7 +42,7 @@ theorem flashDecodeX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256} {s0 : EV
   have r2 := uniswapV3Pool_block_1158_taken (immWords := wordsOf (immStore v))
     (by dsimp only [List.length]; omega)
     (by rw [ugt_zero (by change flashOffset ee.calldata ≤ 2 ^ 32; omega)]; decide)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r1
+    r1
   simp only [uniswapV3Pool_block_1158_taken_stack,
     uadd_lit_usub_ofNat_lit hsz hsize] at r2
   have hclean : UInt256.land (uInt256OfByteArray
@@ -74,7 +74,7 @@ theorem flashDecodeX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256} {s0 : EV
   have r3 := uniswapV3Pool_block_1213_taken (immWords := wordsOf (immStore v))
     (by dsimp only [List.length]; omega)
     (by rw [ugt_zero (by rw [hend, hszword]; omega)]; decide)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r2
+    r2
   simp only [uniswapV3Pool_block_1213_taken_stack] at r3
   have hread : uInt256OfByteArray
       (ee.calldata.readBytes (UInt256.ofNat 4 + calldataWord ee.calldata 100).toNat 32) =
@@ -112,11 +112,11 @@ theorem flashDecodeX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256} {s0 : EV
   have r4 := uniswapV3Pool_block_1231_taken (immWords := wordsOf (immStore v))
     (by dsimp only [List.length]; omega)
     (by rw [hread, hstart, hc0, ugt_zero (by rw [hpayloadEnd, hszword]; omega)]; decide)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r3
+    r3
   simp only [uniswapV3Pool_block_1231_taken_stack, hread, hstart] at r4
   have r5 := uniswapV3Pool_block_1265 (immWords := wordsOf (immStore v))
     (by dsimp only [List.length]; omega)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) r4
+    r4
   exact Or.inr ⟨⟨by omega, by omega, by omega, by omega, by omega⟩, _, _, r5⟩
 
 end Benchmarks.UniswapV3.Pool

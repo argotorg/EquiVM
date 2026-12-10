@@ -101,7 +101,7 @@ theorem cometSigned256_revert {v : CometWithExtendedAssetListImmutables}
   have r1 := cometWithExtendedAssetList_block_10129_taken
     (immWords := wordsOf (immStore v)) (by simpa using hstack)
     (by rw [ugt_one (by change 2^255 - 1 < n.toNat; omega)]; decide)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   exact cometWithExtendedAssetList_block_10146
     (immWords := wordsOf (immStore v)) (by simpa using hstack) r1
 

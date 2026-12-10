@@ -581,7 +581,7 @@ theorem erc20AllowanceX_shortarg {σ σ₀ A I} {g : Sat256}
     callvalue,
     or,
     push2 ⟨801⟩,
-    jumpiT (by rw [hwv, hsizeGuard68]; decide) (by vyper_erc20_allowance_decode)]
+    jumpiT (by rw [hwv, hsizeGuard68]; decide) (by jump_dest)]
   exact vyperRuntimeRevert801 (σ := σ) (σ₀ := σ₀)
     (A := A) (g := g) rd801 rfl (by norm_num)
 
@@ -620,7 +620,7 @@ theorem erc20AllowanceX_noncanon_owner {σ σ₀ A I} {g : Sat256}
     push2 ⟨801⟩,
     jumpiT (by
       simp [allowanceOwnerWord, calldataWord]
-      exact hcanonGuard) (by vyper_erc20_allowance_decode)]
+      exact hcanonGuard) (by jump_dest)]
   exact vyperRuntimeRevert801 (σ := σ) (σ₀ := σ₀)
     (A := A) (g := g) rd801 rfl (by simp only [List.length_cons, List.length_nil]; omega)
 
@@ -675,7 +675,7 @@ theorem erc20AllowanceX_noncanon_spender {σ σ₀ A I} {g : Sat256}
     push2 ⟨801⟩,
     jumpiT (by
       simp [allowanceSpenderWord, calldataWord]
-      exact hcanonSpenderGuard) (by vyper_erc20_allowance_decode)]
+      exact hcanonSpenderGuard) (by jump_dest)]
   exact vyperRuntimeRevert801 (σ := σ) (σ₀ := σ₀)
     (A := A) (g := g) rd801 rfl (by simp only [List.length_cons, List.length_nil]; omega)
 
@@ -750,7 +750,7 @@ theorem erc20X_allowanceReach {σ σ₀ A I} {g : Sat256}
       mem_cost
       allowanceDispatchMem_mload0
       (by decide) (by evm_ov)]
-  exact ⟨_, _, rdBeforeJump.jump (by vyper_erc20_allowance_decode) (by native_decide) (by evm_ov)⟩
+  exact ⟨_, _, rdBeforeJump.jump (by vyper_erc20_allowance_decode) (by jump_dest) (by evm_ov)⟩
 
 theorem erc20Dispatch_allowance {cd : ByteArray}
     (hsel : ((⟨#[0xdd, 0x62, 0xed, 0x3e]⟩ : ByteArray) == cd.extract 0 4) = true) :

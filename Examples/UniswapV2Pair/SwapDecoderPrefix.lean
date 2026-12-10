@@ -35,7 +35,7 @@ theorem uniswapSwapDecodeToPayloadGuard {s0 : State} {I : ExecutionEnv} {σ : Ac
     (by native_decide) (by native_decide) (by native_decide) (by native_decide)
     (by native_decide) (by native_decide) (by native_decide) (by native_decide)
     (by native_decide) (by native_decide) (by native_decide) (by native_decide)
-    (by native_decide) hlt
+    (by jump_dest) hlt
   have rd490 := evm_run rd452 with [
     jumpdest, dup2, calldataload, swap2, push1 ⟨32⟩, dup2, add, calldataload,
     swap2, push1 ⟨1⟩, push1 ⟨1⟩, push1 ⟨160⟩, shl, sub, push1 ⟨64⟩,
@@ -64,7 +64,7 @@ theorem uniswapSwapDecodeToPayloadGuard {s0 : State} {I : ExecutionEnv} {σ : Ac
   rw [show UInt256.isZero (⟨0⟩ : UInt256) = ⟨1⟩ from by decide] at rd499
   have rd502 := rd499.push2 ⟨507⟩ (by native_decide) (by evm_ov)
   have rd507 := rd502.jumpiT (by native_decide) (by decide : (⟨1⟩ : UInt256) ≠ ⟨0⟩)
-    (by native_decide) (by evm_ov)
+    (by jump_dest) (by evm_ov)
   have rd516 := evm_run rd507 with [
     jumpdest, dup3, add, dup4, push1 ⟨32⟩, dup3, add, gt]
   have hgtLen :
@@ -124,7 +124,7 @@ theorem uniswapSwapDecodeToPayloadGuard {s0 : State} {I : ExecutionEnv} {σ : Ac
   rw [show UInt256.isZero (⟨0⟩ : UInt256) = ⟨1⟩ from by decide] at rd517
   have rd520 := rd517.push2 ⟨525⟩ (by native_decide) (by evm_ov)
   have rd525 := rd520.jumpiT (by native_decide) (by decide : (⟨1⟩ : UInt256) ≠ ⟨0⟩)
-    (by native_decide) (by evm_ov)
+    (by jump_dest) (by evm_ov)
   have rd540 := evm_run rd525 with [
     jumpdest, dup1, calldataload, swap1, push1 ⟨32⟩, add, swap2, dup5,
     push1 ⟨1⟩, dup4, mul, dup5, add, gt]

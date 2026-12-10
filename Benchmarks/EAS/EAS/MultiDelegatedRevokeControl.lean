@@ -23,11 +23,11 @@ theorem easMultiDelegatedRevokeAccess {ee : ExecutionEnv} {g : Sat256} {s0 : Sta
   simp only [multiDelegatedRevokeLoopStack,List.cons_append,List.nil_append] at rd ⊢
   obtain ⟨a1,k1,C1,r1⟩ := easBlocks.eas_block_1298_taken_packed (immWords := wordsOf (immStore v))
     (by omega) (by rw [ult_one (by rw [ulit_toNat' i (by omega),ulit_toNat' n hn]; exact hi)]; decide)
-    (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   obtain ⟨a2,k2,C2,r2⟩ := easBlocks.eas_block_1307_packed (immWords := wordsOf (immStore v))
-    (by omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r1
+    (by omega) r1
   exact easDelegatedBatchIndex v (by simp only [List.length_cons]; omega) hi hn hb
-    (by rw [easPatchedValidJumps v]; jump_dest) r2
+    (by exact easJumpdest v rfl rfl) r2
 
 theorem easMultiDelegatedRevokeDone {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C n : Nat}
@@ -54,9 +54,9 @@ theorem easMultiDelegatedRevokeVerifyDone {ee : ExecutionEnv} {g : Sat256} {s0 :
   simp only [multiDelegatedRevokeVerifyStack,List.cons_append,List.nil_append] at rd
   obtain ⟨a1,k1,C1,r1⟩ := easBlocks.eas_block_1552_taken_packed (immWords := wordsOf (immStore v))
     (by simp only [List.length_cons]; omega) (by rw [hv.data.length,ult_zero (le_refl _)]; decide)
-    (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+    rd
   obtain ⟨a2,k2,C2,r2⟩ := easBlocks.eas_block_1658_packed (immWords := wordsOf (immStore v))
-    (by omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r1
+    (by omega) r1
   have hac : UInt256.land (UInt256.ofNat r.revoker.val) (UInt256.ofNat 1461501637330902918203684832716283019655932542975) =
       UInt256.ofNat r.revoker.val := addressWord_val_clean r.revoker
   exact ⟨a2,k2,C2,by simpa only [easBlocks.eas_block_1658_stack,hv.schema,hv.revoker,hac,multiAttestLastWord] using r2⟩
@@ -71,11 +71,11 @@ theorem easMultiDelegatedRevokeUpdate {ee : ExecutionEnv} {g : Sat256} {s0 : Sta
       (multiDelegatedRevokeLoopStack n (i+1) base (UInt256.sub available used) R) mem aw' rdata σ k' C' := by
   simp only [List.cons_append,List.nil_append] at rd
   obtain ⟨a1,k1,C1,r1⟩ := easBlocks.eas_block_1710_packed (immWords := wordsOf (immStore v))
-    (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+    (by simp only [List.length_cons]; omega) rd
   obtain ⟨a2,k2,C2,r2⟩ := easCheckedSub v (by simp only [List.length_cons]; omega) hu
-    (by rw [easPatchedValidJumps v]; jump_dest) r1
+    (by exact easJumpdest v rfl rfl) r1
   obtain ⟨a3,k3,C3,r3⟩ := easBlocks.eas_block_1716_packed (immWords := wordsOf (immStore v))
-    (by omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) r2
+    (by omega) r2
   have hinc : UInt256.ofNat i+⟨1⟩=UInt256.ofNat (i+1) := (u256_add_comm _ _).trans (u256_one_add_ofNat i)
   exact ⟨a3,k3,C3,by simpa only [easBlocks.eas_block_1716_stack,hinc,multiDelegatedRevokeLoopStack] using r3⟩
 

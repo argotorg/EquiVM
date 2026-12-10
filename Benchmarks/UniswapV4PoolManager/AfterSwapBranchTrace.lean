@@ -55,11 +55,11 @@ theorem afterSwapBranchTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
     · rw [if_neg hbad] at hr ⊢
       obtain ⟨_, _, aw1, k1, C1, hpay1, hbound, rd1⟩ := hr
       have ht := afterSwapUpdateTrace (afterSwapReplyFrame f payload out (afterSwapParse hook)) v
-        (by simp only [List.length_cons]; omega) hu (by rw [poolManagerPatchedValidJumps v]; jump_dest) rd1
+        (by simp only [List.length_cons]; omega) hu (by exact poolManagerJumpdest v rfl rfl) rd1
       refine blockResultTrace_mono ht ?_
       rintro f' next _ ⟨rfl, k2, C2, hcost, rd2⟩
       have rd3 := poolManagerBlocks.poolManager_block_16142 (by omega)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd2
+        rd2
       exact ⟨rfl, hbound, _, _, _, by omega, rd3⟩
   · rw [hookDeltaResult, if_neg hv] at hr
     rw [afterSwapBranchResult, if_neg hv]

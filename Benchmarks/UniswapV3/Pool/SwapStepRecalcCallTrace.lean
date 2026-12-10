@@ -39,7 +39,7 @@ theorem swapStepRecalcCallX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     · simp only [swapStepRecalcCallPC, hz, Bool.false_eq_true, if_false, if_true] at rd
       have rr := uniswapV3Pool_block_12805 (immWords := wordsOf (immStore v))
         (by change R.length + 18 ≤ 1024; omega)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       simpa only [uniswapV3Pool_block_12805_stack, swapStepDeltaRawWords, swapStepDeltaOne,
         amountDeltaEntry, swapStepRecalcCallRet, swapStepRecalcWords, swapStepCalcWords,
         swapStepRawWords, hz, Bool.false_eq_true, if_false, if_true, Bool.not_false, Bool.not_true,
@@ -47,7 +47,7 @@ theorem swapStepRecalcCallX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     · simp only [swapStepRecalcCallPC, hz, Bool.false_eq_true, if_false, if_true] at rd
       have rr := uniswapV3Pool_block_12727 (immWords := wordsOf (immStore v))
         (by change R.length + 18 ≤ 1024; omega)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       simpa only [uniswapV3Pool_block_12727_stack, swapStepDeltaRawWords, swapStepDeltaOne,
         amountDeltaEntry, swapStepRecalcCallRet, swapStepRecalcWords, swapStepCalcWords,
         swapStepRawWords, hz, Bool.false_eq_true, if_false, if_true, Bool.not_false, Bool.not_true,
@@ -55,7 +55,7 @@ theorem swapStepRecalcCallX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     · simp only [swapStepRecalcCallPC, hz, Bool.false_eq_true, if_false, if_true] at rd
       have rr := uniswapV3Pool_block_12768 (immWords := wordsOf (immStore v))
         (by change R.length + 18 ≤ 1024; omega)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       simpa only [uniswapV3Pool_block_12768_stack, swapStepDeltaRawWords, swapStepDeltaOne,
         amountDeltaEntry, swapStepRecalcCallRet, swapStepRecalcWords, swapStepCalcWords,
         swapStepRawWords, hz, Bool.false_eq_true, if_false, if_true, Bool.not_false, Bool.not_true,
@@ -63,7 +63,7 @@ theorem swapStepRecalcCallX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     · simp only [swapStepRecalcCallPC, hz, Bool.false_eq_true, if_false, if_true] at rd
       have rr := uniswapV3Pool_block_12690 (immWords := wordsOf (immStore v))
         (by change R.length + 18 ≤ 1024; omega)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       simpa only [uniswapV3Pool_block_12690_stack, swapStepDeltaRawWords, swapStepDeltaOne,
         amountDeltaEntry, swapStepRecalcCallRet, swapStepRecalcWords, swapStepCalcWords,
         swapStepRawWords, hz, Bool.false_eq_true, if_false, if_true, Bool.not_false, Bool.not_true,
@@ -73,7 +73,7 @@ theorem swapStepRecalcCallX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
       (swapStepRecalcCallRet (swapStepZeroForOne a) input) = true := by
     cases input <;> cases hz : swapStepZeroForOne a <;>
       simp only [swapStepRecalcCallRet, hz, Bool.false_eq_true, if_false, if_true] <;>
-      rw [uniswapV3PoolPatchedValidJumps v] <;> jump_dest
+      exact uniswapV3PoolJumpdest v rfl rfl
   rcases swapStepDeltaX (v := v) a (swapStepPrice a) input currentRaw
     (swapStepRawPrice a currentRaw targetRaw) liquidityRaw rcall hc hp hl ha
     (swapStepPrice_fits a ha hv) hret (by change R.length + 12 + 30 ≤ 1024; omega) with
@@ -84,18 +84,18 @@ theorem swapStepRecalcCallX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat256}
     · simp only [swapStepRecalcCallRet, hz, Bool.false_eq_true, if_false, if_true] at rr
       exact uniswapV3Pool_block_12817 (immWords := wordsOf (immStore v))
         (by change R.length + 13 + 1 ≤ 1024; omega)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rr
+        rr
     · simp only [swapStepRecalcCallRet, hz, Bool.false_eq_true, if_false, if_true] at rr
       exact uniswapV3Pool_block_12739 (immWords := wordsOf (immStore v))
         (by change R.length + 13 + 1 ≤ 1024; omega)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rr
+        rr
     · simp only [swapStepRecalcCallRet, hz, Bool.false_eq_true, if_false, if_true] at rr
       exact uniswapV3Pool_block_12780 (immWords := wordsOf (immStore v))
         (by change R.length + 13 + 1 ≤ 1024; omega)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rr
+        rr
     · simp only [swapStepRecalcCallRet, hz, Bool.false_eq_true, if_false, if_true] at rr
       exact uniswapV3Pool_block_12702 (immWords := wordsOf (immStore v))
         (by change R.length + 13 + 1 ≤ 1024; omega)
-        (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rr
+        rr
 
 end Benchmarks.UniswapV3.Pool

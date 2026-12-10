@@ -73,12 +73,12 @@ theorem safeOwnerValidationFlagTrace {I g s0 σ k C aw mem rdata} {key : UInt256
         mem' aw' rdata σ k' C' := by
   by_cases hz : key = ⟨0⟩
   · have h₁ := safeRuntime_block_8589_taken (by omega)
-      (by rw [safeAddressMask, solcAddrMask_clean hc, hz]; decide) (by jump_dest) h
+      (by rw [safeAddressMask, solcAddrMask_clean hc, hz]; decide) h
     simp only [safeRuntime_block_8589_taken_stack, safeAddressMask,
       solcAddrMask_clean hc] at h₁
     have he : UInt256.isZero key = ⟨1⟩ := by rw [hz]; rfl
     rw [he] at h₁
-    have h₂ := safeRuntime_block_8620_taken (by simp; omega) (by decide) (by jump_dest) h₁
+    have h₂ := safeRuntime_block_8620_taken (by simp; omega) (by decide) h₁
     refine ⟨mem, aw, k + 12 + 4, C + 41 + 17, rfl, fun _ _ _ _ ↦ rfl, ?_⟩
     simpa only [validOwner, hz, ne_eq, not_true_eq_false, false_and, if_false] using h₂
   · have h₁ := safeRuntime_block_8589_fallthrough (by omega)
@@ -88,7 +88,7 @@ theorem safeOwnerValidationFlagTrace {I g s0 σ k C aw mem rdata} {key : UInt256
     by_cases hs : key = ⟨1⟩
     · have he : UInt256.eq (UInt256.ofNat 1) key = ⟨1⟩ := by rw [hs]; rfl
       rw [he] at h₂
-      have h₃ := safeRuntime_block_8620_taken (by simp; omega) (by decide) (by jump_dest) h₂
+      have h₃ := safeRuntime_block_8620_taken (by simp; omega) (by decide) h₂
       refine ⟨mem, aw, k + 12 + 10 + 4, C + 41 + 29 + 17,
         rfl, fun _ _ _ _ ↦ rfl, ?_⟩
       simpa only [validOwner, hs, ne_eq, not_true_eq_false, false_and, and_false,
@@ -102,9 +102,9 @@ theorem safeOwnerValidationFlagTrace {I g s0 σ k C aw mem rdata} {key : UInt256
           rw [ht, uInt256_eq_self]
         have h₄ := safeRuntime_block_8626_fallthrough (by simp; omega)
           (by rw [safeAddressMask, solcAddrMask_clean hc, he]; rfl) h₃
-        have h₅ := safeRuntime_block_8645 (by simp; omega) (by jump_dest) h₄
+        have h₅ := safeRuntime_block_8645 (by simp; omega) h₄
         obtain ⟨aw₆, k₆, C₆, h₆⟩ := safeDelegatedAccountTrace h₅ (by simp; omega) hm
-          (by jump_dest)
+          (by exact safeJumpdest rfl rfl)
         have h₇ := safeRuntime_block_8653 (by simp; omega) h₆
         refine ⟨(externalCode σ (UInt256.ofNat I.codeOwner.val)).write 0 mem 0 3,
           aw₆, k₆ + 2, C₆ + 4, delegationCopy_size _ _ (by omega),
@@ -116,7 +116,7 @@ theorem safeOwnerValidationFlagTrace {I g s0 σ k C aw mem rdata} {key : UInt256
       · have he : UInt256.eq (UInt256.ofNat I.codeOwner.val) key = ⟨0⟩ :=
           uInt256_eq_zero_of_ne (fun he ↦ ht (uInt256_eq_one_eq he).symm)
         have h₄ := safeRuntime_block_8626_taken (by simp; omega)
-          (by rw [safeAddressMask, solcAddrMask_clean hc, he]; decide) (by jump_dest) h₃
+          (by rw [safeAddressMask, solcAddrMask_clean hc, he]; decide) h₃
         refine ⟨mem, aw, k + 12 + 10 + 4 + 14, C + 41 + 29 + 17 + 47,
           rfl, fun _ _ _ _ ↦ rfl, ?_⟩
         simpa [safeRuntime_block_8626_taken_stack, safeAddressMask, solcAddrMask_clean hc,
@@ -135,7 +135,7 @@ theorem safeValidOwnerTrace {I g s0 σ k C aw mem rdata} {key ret : UInt256}
   obtain ⟨mem', aw', _, _, hm', hr, h₁⟩ := safeOwnerValidationFlagTrace h
     (by simp; omega) hc hm
   simp only [hv, if_true] at h₁
-  have h₂ := safeRuntime_block_8655_taken (by simp; omega) (by decide) (by jump_dest) h₁
+  have h₂ := safeRuntime_block_8655_taken (by simp; omega) (by decide) h₁
   have h₃ := safeRuntime_block_6840 (by simp; omega) hret h₂
   exact ⟨mem', aw', _, _, hm', hr, h₃⟩
 
@@ -148,7 +148,7 @@ theorem safeInvalidOwnerTrace {I g s0 σ k C aw mem rdata} {key : UInt256}
   simp only [hv, if_false] at h₁
   have h₂ := safeRuntime_block_8655_fallthrough (by simp; omega) (by decide) h₁
   simp only [safeRuntime_block_8655_fallthrough_stack] at h₂
-  have h₃ := safeRuntime_block_8661 (by simp; omega) (by jump_dest) h₂
+  have h₃ := safeRuntime_block_8661 (by simp; omega) h₂
   exact safeRuntime_block_6898 (by simp; omega) h₃
 
 end Benchmarks.Safe.V3_77901a5

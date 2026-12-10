@@ -25,13 +25,13 @@ theorem cometAbsorbRead {v : CometWithExtendedAssetListImmutables}
         ((absorbBasic evm account).principal :: EVM.word account.val :: free :: R)
         (withdrawBaseReadMemory mem free evm account) aw' rdata σ k' C' := by
   have r1 := cometWithExtendedAssetList_block_16996 (immWords := wordsOf (immStore v))
-    (by omega) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    (by omega) h
   obtain ⟨aw2, k2, C2, r2⟩ := cometMappingHash (v := v)
     (by change R.length + 2 + 6 ≤ 1024; omega) (word_val_addr_canonical account)
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r1
+    (by exact cometJumpdest v rfl rfl) r1
   have r3 := cometWithExtendedAssetList_block_12490 (immWords := wordsOf (immStore v))
     (by change R.length + 3 + 1 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r2
+    r2
   have hf : memLoad (UInt256.ofNat 64)
       (twoWordHashMem (EVM.word account.val) (UInt256.ofNat 5) mem) = free := by
     rw [twoWordHashMem_load_ge (mem := mem) (ptr := UInt256.ofNat 64)
@@ -39,7 +39,7 @@ theorem cometAbsorbRead {v : CometWithExtendedAssetListImmutables}
     exact hfree
   obtain ⟨aw4, k4, C4, hm4, r4⟩ := cometAllocateUserBasic (v := v)
     (by change R.length + 1 + 9 ≤ 1024; omega) hf hb
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r3
+    (by exact cometJumpdest v rfl rfl) r3
   have hread : solcSlotWordAt (solcMappingSlot (UInt256.ofNat 5) (EVM.word account.val)) σ ee =
       (withdrawBaseBasic evm account).principal := by
     change solcSlotWordAt (userBasicSlot account) σ ee =
@@ -49,7 +49,7 @@ theorem cometAbsorbRead {v : CometWithExtendedAssetListImmutables}
   change UserBasicMemory (withdrawBaseReadMemory mem free evm account) free
     (withdrawBaseBasic evm account) at hm4
   have r5 := cometWithExtendedAssetList_block_17009 (immWords := wordsOf (immStore v))
-    (by omega) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r4
+    (by omega) r4
   dsimp only [cometWithExtendedAssetList_block_17009_stack] at r5
   change RD fork _ _ _ _ _ (UInt256.signextend _
     (memLoad free (withdrawBaseReadMemory mem free evm account)) :: _) _ _ _ _ _ _ at r5
@@ -74,7 +74,7 @@ theorem cometAbsorbPresent {v : CometWithExtendedAssetListImmutables}
       RDrev fork (deployedRuntime v) g s0) := by
   have r1 := cometWithExtendedAssetList_block_17021 (immWords := wordsOf (immStore v))
     (by change R.length + 1 + 5 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   have hp : UInt256.signextend (UInt256.ofNat 12) (absorbBasic evm account).principal =
       (absorbBasic evm account).principal := (withdrawBaseBasic evm account).normalized_principal
   dsimp only [cometWithExtendedAssetList_block_17021_stack] at r1
@@ -82,10 +82,10 @@ theorem cometAbsorbPresent {v : CometWithExtendedAssetListImmutables}
     (R := EVM.word account.val :: (absorbBasic evm account).principal :: ptr :: R)
     (ret := ⟨17031⟩)
     (by change R.length + 3 + 12 ≤ 1024; omega) hs
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) (by rw [hp]; exact r1)
+    (by exact cometJumpdest v rfl rfl) (by rw [hp]; exact r1)
   rcases hrun with ⟨hm, k2, C2, r2⟩ | ⟨hm, hrev⟩
   · have r3 := cometWithExtendedAssetList_block_17031 (immWords := wordsOf (immStore v))
-      (by omega) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r2
+      (by omega) r2
     have ha : UInt256.land (UInt256.ofNat 65535) (absorbBasic evm account).assets =
         (absorbBasic evm account).assets := by
       rw [u256_land_comm]
@@ -95,7 +95,7 @@ theorem cometAbsorbPresent {v : CometWithExtendedAssetListImmutables}
       hbasic.assets
     rw [hassets, ha] at r3
     have r4 := cometWithExtendedAssetList_block_17047 (immWords := wordsOf (immStore v))
-      (by omega) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r3
+      (by omega) r3
     have hr : UInt256.land (UInt256.ofNat 255) (absorbBasic evm account).reserved =
         (absorbBasic evm account).reserved := by
       rw [u256_land_comm]

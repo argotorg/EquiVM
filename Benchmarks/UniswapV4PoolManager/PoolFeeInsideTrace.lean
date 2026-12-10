@@ -50,7 +50,7 @@ theorem poolFeeInsideExactTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
           EVM.signed upper from lt_of_not_ge ha)]
         decide
       have rd2 := poolManager_block_6863_taken (by simp only [List.length_cons]; omega) hg
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+        rd1
       dsimp only [poolManager_block_6863_taken_stack] at rd2
       have hr := poolFeeInsideRegionExactTrace (cur := slot0TickWord (poolSlot0Word evm id)) .inside v hstack hI hm' rd2
       simpa only [poolFeeInsideRegionActiveWords, memoryWords_idem, poolFeeInsideWord, poolFeeInsideRegion, if_neg hb, if_neg ha] using hr

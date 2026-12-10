@@ -20,12 +20,12 @@ theorem typedDataEVM {ee : ExecutionEnv} {g : Sat256} {s0 : State}
         (typedDataMemory mem heap.toNat domain structHash) aw' rdata σ k' C'
     else RDrev fork (deployedRuntime v) g s0 := by
   obtain ⟨aw1,k1,C1,r1⟩ := easBlocks.eas_block_15654_packed (immWords := wordsOf (immStore v))
-    (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+    (by simp only [List.length_cons]; omega) rd
   simp only [easBlocks.eas_block_15654_stack,hh] at r1
   split_ifs with hg
   · obtain ⟨aw2,k2,C2,r2⟩ := easAllocate_ok (heap := heap) (size := UInt256.ofNat 98)
       (ret := UInt256.ofNat 14209) (R := heap::(heap+UInt256.ofNat 32)::ret::R) v
-      (by simp only [List.length_cons]; omega) hg (by rw [easPatchedValidJumps v]; jump_dest) r1
+      (by simp only [List.length_cons]; omega) hg (by exact easJumpdest v rfl rfl) r1
     have hb : heap.toNat+128 < UInt256.size := by change heap.toNat+128 < 2^256; omega
     have hoff (n : Nat) (hn : n ≤ 128) : (heap+UInt256.ofNat n).toNat = heap.toNat+n := uadd_word_ofNat_toNat heap n (by omega)
     have hm : Reasoning.Theory.writeWord

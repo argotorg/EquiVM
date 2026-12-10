@@ -35,10 +35,10 @@ theorem easBytesClearPrepare {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     | single s1 s2 s3 s4 s5 s6 s7 s8 =>
       have hr1 := easBlocks.eas_block_9568_taken (immWords := wordsOf (immStore v))
         (by simp only [bytesClearSetupSaved,recordBytesSaved,List.length_cons]; omega) hc
-        (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+        rd
       simp only [easBlocks.eas_block_9568_taken_stack,bytesClearSetupSaved,recordBytesSaved] at hr1
       have hr2 := easBlocks.eas_block_9638 (immWords := wordsOf (immStore v))
-        (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) hr1
+        (by simp only [List.length_cons]; omega) hr1
       simp only [easBlocks.eas_block_9638_stack] at hr2
       obtain ⟨aw',k',C',hr3⟩ := easBlocks.eas_block_9596_packed (immWords := wordsOf (immStore v))
         (by simp only [List.length_cons]; omega) hr2
@@ -48,10 +48,10 @@ theorem easBytesClearPrepare {ee : ExecutionEnv} {g : Sat256} {s0 : State}
         bytesClearPC,bytesClearLoopSaved,bytesFirstClear,if_pos hs,hh] using hr3
     | many s1 s2 s3 s4 s5 s6 =>
       have hr1 := easBlocks.eas_block_11818_taken (immWords := wordsOf (immStore v))
-        (by omega) hc (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+        (by omega) hc rd
       simp only [easBlocks.eas_block_11818_taken_stack] at hr1
       have hr2 := easBlocks.eas_block_11903 (immWords := wordsOf (immStore v))
-        (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) hr1
+        (by simp only [List.length_cons]; omega) hr1
       simp only [easBlocks.eas_block_11903_stack] at hr2
       obtain ⟨aw',k',C',hr3⟩ := easBlocks.eas_block_11854_packed (immWords := wordsOf (immStore v))
         (by simp only [List.length_cons]; omega) hr2
@@ -94,11 +94,11 @@ theorem easBytesClearFinish {ee : ExecutionEnv} {g : Sat256} {s0 : State}
   cases site with
   | single s1 s2 s3 s4 s5 s6 s7 s8 =>
     exact easBlocks.eas_block_9615_packed (immWords := wordsOf (immStore v))
-      (by simp only [List.length_cons,recordBytesSaved]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by simp only [List.length_cons,recordBytesSaved]; omega) rd
   | many s1 s2 s3 s4 s5 s6 =>
     have hr := easBlocks.eas_block_11873 (immWords := wordsOf (immStore v))
-      (by omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by omega) rd
     exact easBlocks.eas_block_11806_packed (immWords := wordsOf (immStore v))
-      (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) hr
+      (by simp only [List.length_cons]; omega) hr
 
 end Benchmarks.EAS.EAS

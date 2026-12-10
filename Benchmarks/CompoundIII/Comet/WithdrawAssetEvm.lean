@@ -43,10 +43,10 @@ theorem cometWithdrawAsset {v : CometWithExtendedAssetListImmutables}
         (by rw [hm]; exact u256_sub_self _) r1
       have r3 := cometWithExtendedAssetList_block_15698
         (immWords := wordsOf (immStore v)) (by change R.length + 2 + 5 ≤ 1024; omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r2
+        r2
       have hr := cometBalance (v := v) (by change R.length + 4 + 34 ≤ 1024; omega)
         (addressWord_val_canonical src)
-        (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r3
+        (by exact cometJumpdest v rfl rfl) r3
       have hv : withdrawBalanceValid v evm ↔ CurrentIndicesValid v
           (solcSlotWordAt ⟨0⟩ σ ee) (solcSlotWordAt ⟨1⟩ σ ee) (timestampWord ee) := by
         rw [withdrawBalanceValid, hs.storageRead, hs.storageRead, hs.env]
@@ -61,7 +61,7 @@ theorem cometWithdrawAsset {v : CometWithExtendedAssetListImmutables}
           rfl
         have r5 := cometWithExtendedAssetList_block_15708
           (immWords := wordsOf (immStore v)) (by change R.length + 2 + 4 ≤ 1024; omega)
-          (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r4
+          r4
         change RD fork _ _ _ _ _ (EVM.word src.val :: EVM.word recipient.val ::
           balanceWord v _ _ _ _ :: UInt256.ofNat 3121 :: ret :: R) _ _ _ _ _ _ at r5
         rw [← hword] at r5
@@ -69,17 +69,17 @@ theorem cometWithdrawAsset {v : CometWithExtendedAssetListImmutables}
           (by change R.length + 1 + 42 ≤ 1024; omega)
           ((twoWordHashMem_load_ge (ptr := ⟨64⟩) _ _ (by decide) hmem).trans hfree) hlo
           (by rw [twoWordHashMem_size_of_ge_64 _ _ (by omega)]; exact hmem) (by omega)
-          (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) hs r5
+          (by exact cometJumpdest v rfl rfl) hs r5
         exact ⟨result, .allBase hb hm hf ht, cometDynamicReturn (by omega) hret hr⟩
       · rw [if_neg (fun he ↦ hf (hv.mpr he))] at hr
         exact ⟨.reverted, .balanceFailed hb hm hf, hr⟩
     · have r2 := cometWithExtendedAssetList_block_15684_taken
         (immWords := wordsOf (immStore v)) (by change R.length + 1 + 6 ≤ 1024; omega)
         (fun he ↦ hm (u256_sub_eq_zero_iff_eq.mp he))
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+        r1
       obtain ⟨result, ht, hr⟩ := cometWithdrawBase (v := v) src recipient
         (by change R.length + 1 + 42 ≤ 1024; omega) hfree hlo hmem (by omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) hs r2
+        (by exact cometJumpdest v rfl rfl) hs r2
       exact ⟨result, .base hb hm ht, cometDynamicReturn (by omega) hret hr⟩
   · have hn : EVM.word v.baseToken.val ≠ EVM.word asset.val := by
       intro he
@@ -91,19 +91,19 @@ theorem cometWithdrawAsset {v : CometWithExtendedAssetListImmutables}
     have r1 := cometWithExtendedAssetList_block_15632_taken
       (immWords := wordsOf (immStore v)) (by change R.length + 4 + 4 ≤ 1024; omega)
       (by rw [hbase, hasset]; exact fun he ↦ hn (u256_sub_eq_zero_iff_eq.mp he))
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     have r2 := cometWithExtendedAssetList_block_15714
       (immWords := wordsOf (immStore v)) (by change R.length + 1 + 7 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     rcases cometSafe128 (v := v) (by change R.length + 5 + 6 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r2 with
+      (by exact cometJumpdest v rfl rfl) r2 with
       ⟨hw, _, _, r3⟩ | ⟨hw, hr⟩
     · have r4 := cometWithExtendedAssetList_block_15728
         (immWords := wordsOf (immStore v)) (by change R.length + 2 + 5 ≤ 1024; omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r3
+        r3
       obtain ⟨result, ht, hr⟩ := cometWithdrawCollateral (v := v) src recipient asset
         (by change R.length + 1 + 43 ≤ 1024; omega) hw hfree hlo hmem hbound
-        (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) hs r4
+        (by exact cometJumpdest v rfl rfl) hs r4
       exact ⟨result, .collateral hb hw ht, cometDynamicReturn (by omega) hret hr⟩
     · exact ⟨.reverted, .tooLarge hb hw, hr⟩
 

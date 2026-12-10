@@ -28,44 +28,44 @@ theorem cometAbsorbCollateralFactor {v : CometWithExtendedAssetListImmutables}
         mem aw' rdata σ k' C'
     else RDrev fork (deployedRuntime v) g s0 := by
   have r5 := cometWithExtendedAssetList_block_17769 (immWords := wordsOf (immStore v))
-    (by omega) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    (by omega) h
   dsimp only [cometWithExtendedAssetList_block_17769_stack] at r5
   rw [u256_add_comm (UInt256.ofNat 192), hm] at r5
   have r6 := cometWithExtendedAssetList_block_2959 (immWords := wordsOf (immStore v))
     (by change R.length + 3 + 5 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r5
+    (by exact cometJumpdest v rfl rfl) r5
   dsimp only [cometWithExtendedAssetList_block_2959_stack] at r6
   rw [mask64Clean _ hf] at r6
   have r7 := cometWithExtendedAssetList_block_17783 (immWords := wordsOf (immStore v))
     (by change R.length + 3 + 3 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r6
+    r6
   have r8 := cometWithExtendedAssetList_block_2959 (immWords := wordsOf (immStore v))
     (by change R.length + 3 + 5 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r7
+    (by exact cometJumpdest v rfl rfl) r7
   dsimp only [cometWithExtendedAssetList_block_2959_stack] at r8
   rw [mask64Clean _ hf] at r8
   have r9 := cometWithExtendedAssetList_block_17792 (immWords := wordsOf (immStore v))
-    (by omega) (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r8
+    (by omega) r8
   dsimp only [cometWithExtendedAssetList_block_17792_stack] at r9
   have hfactor := cometMulFactor (v := v) (ee := ee) (g := g) (s0 := s0)
     (mem := mem) (rdata := rdata) (σ := σ)
     (aw := M aw (ptr + UInt256.ofNat 192) ⟨32⟩) (n := value)
     (factor := factor) (ret := ⟨17802⟩) (R := delta :: seized :: value :: R)
     (by change R.length + 3 + 7 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r9
+    (by exact cometJumpdest v rfl rfl) r9
   by_cases hv2 : value.toNat *
       factor.toNat < UInt256.size
   · rw [if_pos hv2] at hfactor
     obtain ⟨k10, C10, r10⟩ := hfactor
     have r11 := cometWithExtendedAssetList_block_17802 (immWords := wordsOf (immStore v))
       (by change R.length + 2 + 4 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r10
+      r10
     by_cases hv3 : delta.toNat + (mulFactorWord value factor).toNat < UInt256.size
     · rw [if_pos ⟨hv2, hv3⟩]
       obtain ⟨k12, C12, r12⟩ := cometCheckedAdd (v := v) (x := delta)
         (y := mulFactorWord value factor)
         (by change R.length + 2 + 5 ≤ 1024; omega) hv3
-        (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r11
+        (by exact cometJumpdest v rfl rfl) r11
       exact ⟨_, _, _, r12⟩
     · rw [if_neg (fun h ↦ hv3 h.2)]
       exact cometCheckedAdd_revert (v := v) (x := delta)

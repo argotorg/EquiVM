@@ -41,7 +41,7 @@ theorem tickLowerExactTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
   generalize hp : tickFieldWord evm id (EVM.signed tick) .liquidityPacked = packed at rd1 ⊢
   have hsum := liquidityAddTrace (x := tickGrossWord packed) (y := delta) (ret := ⟨7009⟩) v (by
       simp only [tickLowerLiquidityTail, List.length_cons]; omega) (tickGrossWord_bound packed) hd.1 hd.2
-    (by rw [poolManagerPatchedValidJumps v]; jump_dest) rd1
+    (by exact poolManagerJumpdest v rfl rfl) rd1
   have hload : memLoad (UInt256.ofNat 128) (twoWordHashMem tick (poolSlot id+⟨4⟩) mem) = poolSlot id := by
     have hpres := twoWordHashMem_loadWord (mem := mem) tick (poolSlot id+⟨4⟩) (UInt256.ofNat 128) (by decide) hmem
     rw [hpres]
@@ -60,7 +60,7 @@ theorem tickLowerExactTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : State}
       dsimp only [tickLowerNetInput] at rd3
       have hnet := tickLowerNetTrace (packed := packed) (delta := delta) (ret := ⟨7038⟩)
         v (by simp only [List.length_cons]; omega) hd
-        (by rw [poolManagerPatchedValidJumps v]; jump_dest) rd3
+        (by exact poolManagerJumpdest v rfl rfl) rd3
       by_cases hn : signedFits ⟨128, by decide⟩ (tickNetAfter packed delta false)
       · rw [if_pos hn] at hnet ⊢
         obtain ⟨k4, C4, rd4⟩ := hnet

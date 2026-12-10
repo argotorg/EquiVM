@@ -72,7 +72,7 @@ theorem midnightTakeAfterAuthFinish {credit : Nat} {origin : State} {g : UInt256
   have hmarket : memLoad (⟨832⟩ : UInt256) mem = ⟨1312⟩ :=
     hi.offer.words.load_word ⟨0, by change 0 < 15; decide⟩ rfl
   have rd0 := midnightBlocks.midnight_block_10957
-    (by simp only [List.length_cons]; omega) (by jump_dest) rd
+    (by simp only [List.length_cons]; omega) rd
   have ha0 := memoryFundingAt (credit := credit) rd0 (by memory_fund ha)
   simp only [midnightBlocks.midnight_block_10957_stack, hoffer, hmarket] at rd0 ha0
   rcases midnightTouchMarketInternal_fundedCredit (g := Sat256.ofUInt256 g) (imms := ∅)

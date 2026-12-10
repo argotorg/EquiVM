@@ -25,8 +25,8 @@ theorem safeGetthresholdBodyCore
     (by native_decide)
   by_cases hvalue : I.weiValue = ⟨0⟩
   · have h1512 := safeRuntime_block_1501_taken (by simp)
-      (by rw [hvalue]; decide) (by jump_dest) h1501
-    obtain ⟨_, _, h974⟩ := safeRuntime_block_1512 (by simp) (by jump_dest) h1512
+      (by rw [hvalue]; decide) h1501
+    obtain ⟨_, _, h974⟩ := safeRuntime_block_1512 (by simp) h1512
     have hret := safeReturnWord h974 (by simp)
     have hbody : ExecTransitionBody fork config contract
         (initState σ σ₀ (.ofUInt256 g) A I) ∅ getthresholdTransition.body

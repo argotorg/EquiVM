@@ -59,7 +59,7 @@ theorem midnightToMarketEncodeReturn {I : ExecutionEnv} {g : Sat256} {s0 : State
       omega) (Or.inl hroot), hn1]
   have hs2 := hs1.preserve (memoryPrefix_writeWord doneMem root.toNat root.toNat
     (UInt256.ofNat 32) (Or.inl le_rfl))
-  have rd1 := midnightBlocks.midnight_block_1159 (by omega) (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_1159 (by omega) rd
   simp only [midnightBlocks.midnight_block_1159_stack, midnightBlocks.midnight_block_1159_memory,
     hp224] at rd1
   change RD fork midnightBytecode I g s0 ⟨19181⟩

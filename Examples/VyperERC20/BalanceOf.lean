@@ -336,7 +336,7 @@ theorem erc20X_balanceOfReach {σ σ₀ A I} {g : Sat256}
       mem_cost
       balanceOfDispatchMem_mload0
       (by decide) (by evm_ov)]
-  exact ⟨_, _, rdBeforeJump.jump (by vyper_erc20_balance_decode) (by native_decide) (by evm_ov)⟩
+  exact ⟨_, _, rdBeforeJump.jump (by vyper_erc20_balance_decode) (by jump_dest) (by evm_ov)⟩
 
 theorem erc20BalanceOfX_shortarg {σ σ₀ A I} {g : Sat256}
     (hwv : I.weiValue = ⟨0⟩)
@@ -364,7 +364,7 @@ theorem erc20BalanceOfX_shortarg {σ σ₀ A I} {g : Sat256}
     callvalue,
     or,
     push2 ⟨801⟩,
-    jumpiT (by rw [hwv, hsizeGuard36]; decide) (by vyper_erc20_balance_decode)]
+    jumpiT (by rw [hwv, hsizeGuard36]; decide) (by jump_dest)]
   exact vyperRuntimeRevert801 (σ := σ) (σ₀ := σ₀)
     (A := A) (g := g) rd801 rfl (by norm_num)
 
@@ -406,7 +406,7 @@ theorem erc20BalanceOfX_noncanon_owner {σ σ₀ A I} {g : Sat256}
     push2 ⟨801⟩,
     jumpiT (by
       simp [balanceOfOwnerWord, calldataWord]
-      exact hcanonGuard) (by vyper_erc20_balance_decode)]
+      exact hcanonGuard) (by jump_dest)]
   exact vyperRuntimeRevert801 (σ := σ) (σ₀ := σ₀)
     (A := A) (g := g) rd801 rfl (by simp only [List.length_cons, List.length_nil]; omega)
 

@@ -52,7 +52,7 @@ theorem updatePositionTickEntryX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat2
       Bool.false_eq_true, if_false, List.cons_append, List.nil_append,
       updatePositionPrefixWords] at rd
     have r1 := uniswapV3Pool_block_19273 (immWords := wordsOf (immStore v))
-      (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by evm_ov) rd
     simp only [uniswapV3Pool_block_19273_stack, wordsOf_immStore_maxLiquidityPerTick,
       wordOfInt_ofNat_toNat] at r1
     refine ⟨k + 20, C + 61, ?_⟩
@@ -63,7 +63,7 @@ theorem updatePositionTickEntryX {σ : AccountMap} {ee : ExecutionEnv} {g : Sat2
       updatePositionTickSavedWords, Bool.false_eq_true, if_false,
       List.cons_append, List.nil_append] at rd
     have r1 := uniswapV3Pool_block_19331 (immWords := wordsOf (immStore v))
-      (by evm_ov) (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by evm_ov) rd
     simp only [uniswapV3Pool_block_19331_stack, wordsOf_immStore_maxLiquidityPerTick,
       wordOfInt_ofNat_toNat] at r1
     refine ⟨k + 17, C + 53, ?_⟩

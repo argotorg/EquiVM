@@ -27,16 +27,16 @@ theorem swapStepInputDeltaTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
   | false =>
     simp only [swapStepDeltaFits, swapStepDeltaWord, Bool.false_eq_true, if_false, Bool.not_true] at h ⊢
     have rd1 := poolManagerBlocks.poolManager_block_19615_taken (by change R.length+10 ≤ 1024; omega)
-      (by decide) (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      (by decide) h
     have rd2 := poolManagerBlocks.poolManager_block_20590 (by change R.length+13 ≤ 1024; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     have hc := amountDeltaCostTrace v false true (by change R.length+24 ≤ 1024; exact hstack) hp ht hl
-      (by rw [deployedRuntime_jumps]; jump_dest) rd2
+      (by exact poolManagerJumpdest _ rfl rfl) rd2
     by_cases hf : amountDeltaFits price target liquidity false true
     · rw [if_pos hf] at hc ⊢
       obtain ⟨k3, C3, hC3, rd3⟩ := hc
       have rd4 := poolManagerBlocks.poolManager_block_20601 (by change R.length+10 ≤ 1024; omega)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd3
+        rd3
       exact ⟨_, _, by omega, rd4⟩
     · rw [if_neg hf] at hc ⊢
       exact hc
@@ -45,9 +45,9 @@ theorem swapStepInputDeltaTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     have rd1 := poolManagerBlocks.poolManager_block_19615_fallthrough (by change R.length+10 ≤ 1024; omega)
       (by decide) h
     have rd2 := poolManagerBlocks.poolManager_block_19623 (by change R.length+13 ≤ 1024; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     have hc := amountDeltaCostTrace v true true (by change R.length+24 ≤ 1024; exact hstack) ht hp hl
-      (by rw [deployedRuntime_jumps]; jump_dest) rd2
+      (by exact poolManagerJumpdest _ rfl rfl) rd2
     by_cases hf : amountDeltaFits target price liquidity true true
     · rw [if_pos hf] at hc ⊢
       obtain ⟨k3, C3, hC3, rd3⟩ := hc

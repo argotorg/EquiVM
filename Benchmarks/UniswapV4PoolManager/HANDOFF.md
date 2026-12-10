@@ -1435,10 +1435,15 @@ Final checks:
 
 ```text
 python3 scripts/scaffold.py check --dir Benchmarks/UniswapV4PoolManager
-ok   poolManagerBytecode matches the hex artifact
-ok   validJumps: matches the JUMPDEST scan
-ok   poolManagerCreationBytecode matches the hex artifact
-ok   creationValidJumps: matches the JUMPDEST scan
+ok   Bytecode.lean: namespace Benchmarks.UniswapV4PoolManager.Bytecode
+ok   Bytecode.lean: defines Benchmarks.UniswapV4PoolManager.poolManagerBytecode
+ok   Bytecode.lean: 1 immutable sites match the build JSON
+ok   Bytecode.lean: bytes match the hex artifact (1 immutable sites zeroed)
+ok   Bytecode.lean: table of 611 sections matches the decoded artifact (610 JUMPDEST sections)
+ok   CreationBytecode.lean: namespace Benchmarks.UniswapV4PoolManager.CreationBytecode
+ok   CreationBytecode.lean: defines Benchmarks.UniswapV4PoolManager.poolManagerCreationBytecode
+ok   CreationBytecode.lean: bytes match the hex artifact
+ok   CreationBytecode.lean: table of 613 sections matches the decoded artifact (612 JUMPDEST sections)
 ok   Selectors.lean: 33 entries match the ABI in SpecSyntax order
 ok   Immutables.lean offsets match immutableReferences
 ok   sources.sha256 verified
@@ -1779,6 +1784,15 @@ lake build Benchmarks.UniswapV4PoolManager.Correct
 Use `proof` alone after specification edits. It overwrites generated stubs, so
 preserve completed proofs before using it in a later session. Do not rerun
 `sol2stele.py` over the finished specification.
+
+`Bytecode.lean` and `CreationBytecode.lean` are bytecode files: they define `poolManagerBytecode`
+and `poolManagerCreationBytecode` as kernel-checked tables of decoded instructions (written
+from `runtime.hex` and `creation.hex` by the adapter's `lean` mode, or alone by
+`scripts/gen_bytecode.py --dir Benchmarks/UniswapV4PoolManager [--creation] --force`), and the
+block summaries' rule chains take their decode facts from them (no `native_decide`). Jump destinations in the
+proofs use `poolManagerJumpdest` (`Common.lean`); `poolManagerPatchedValidJumps*` and
+`deployedRuntime_jumps` are gone. The adapter's `blocks` mode picks up the bytecode files and
+reproduces the committed block files.
 
 <details>
 <summary>Generator adapter</summary>

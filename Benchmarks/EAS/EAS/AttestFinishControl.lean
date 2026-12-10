@@ -37,11 +37,11 @@ theorem easAttestResolveStart {ee : ExecutionEnv} {g : Sat256} {s0 : State}
   cases site with
   | single s1 s2 s3 s4 s5 s6 s7 s8 =>
     obtain ⟨a,j,D,hr⟩ := easBlocks.eas_block_7853_packed (immWords := wordsOf (immStore v))
-      (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by simp only [List.length_cons]; omega) rd
     exact ⟨a,j,D,hr⟩
   | many s1 s2 s3 s4 s5 s6 =>
     obtain ⟨a,j,D,hr⟩ := easBlocks.eas_block_10072_packed (immWords := wordsOf (immStore v))
-      (by omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      (by omega) rd
     exact ⟨a,j,D,hr⟩
 
 theorem easAttestReturn {ee : ExecutionEnv} {g : Sat256} {s0 : State}

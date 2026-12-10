@@ -58,7 +58,7 @@ theorem safeSetupDecodeTargetStart {I g s0 σ k C aw mem rdata n} {ret : UInt256
     congr 1
     dsimp only [setupOwnersStart]
     omega
-  have h₁ := safeRuntime_block_10116 (by simp; omega) (by jump_dest) h
+  have h₁ := safeRuntime_block_10116 (by simp; omega) h
   simp only [safeRuntime_block_10116_stack, hptr,
     show (⟨4⟩ : UInt256) + UInt256.ofNat 64 = ⟨68⟩ by decide +kernel,
     show ((⟨4⟩ : UInt256) + UInt256.ofNat 32).toNat = 36 by decide +kernel] at h₁
@@ -80,10 +80,10 @@ theorem safeSetupDecodeDataStart {I g s0 σ k C aw mem rdata n} {ret : UInt256}
       (UInt256.ofNat 1) = UInt256.ofNat (2 ^ 64 - 1) := by decide +kernel
   have h₁ := safeRuntime_block_10142_taken (by simp; omega) (by
     change UInt256.isZero (UInt256.gt (calldataWord I.calldata 100) _) ≠ _
-    rw [hmax, ugt_zero ho]; decide) (by jump_dest) h
+    rw [hmax, ugt_zero ho]; decide) h
   change RD fork safeBytecode I g s0 ⟨10168⟩ (setupDecodeDataSaved I.calldata n ret R)
     mem aw rdata σ _ _ at h₁
-  have h₂ := safeRuntime_block_10168 (by simp; omega) (by jump_dest) h₁
+  have h₂ := safeRuntime_block_10168 (by simp; omega) h₁
   have hoff : (⟨4⟩ : UInt256) + calldataWord I.calldata 100 =
       UInt256.ofNat (4 + (calldataWord I.calldata 100).toNat) := by
     simpa only [u256_ofNat_toNat] using
@@ -117,7 +117,7 @@ theorem safeSetupDecodeFallbackStart {I g s0 σ k C aw mem rdata n len} {ret : U
     ∃ k' C', RD fork safeBytecode I g s0 ⟨8719⟩
       (⟨132⟩ :: ⟨10199⟩ :: setupDecodeFallbackSaved I.calldata n len ret R)
       mem aw rdata σ k' C' := by
-  have h₁ := safeRuntime_block_10180 (by simp; omega) (by jump_dest) h
+  have h₁ := safeRuntime_block_10180 (by simp; omega) h
   exact ⟨_, _, h₁⟩
 
 set_option maxRecDepth 100000 in
@@ -130,7 +130,7 @@ theorem safeSetupDecodeTokenStart {I g s0 σ k C aw mem rdata n len} {ret : UInt
     ∃ k' C', RD fork safeBytecode I g s0 ⟨8719⟩
       (⟨164⟩ :: ⟨10213⟩ :: setupDecodeTokenSaved I.calldata n len ret R)
       mem aw rdata σ k' C' := by
-  have h₁ := safeRuntime_block_10199 (by simp; omega) (by jump_dest) h
+  have h₁ := safeRuntime_block_10199 (by simp; omega) h
   exact ⟨_, _, h₁⟩
 
 set_option maxRecDepth 100000 in
@@ -143,7 +143,7 @@ theorem safeSetupDecodeReceiverStart {I g s0 σ k C aw mem rdata n len} {ret : U
     ∃ k' C', RD fork safeBytecode I g s0 ⟨8719⟩
       (⟨228⟩ :: ⟨10234⟩ :: setupDecodeReceiverSaved I.calldata n len ret R)
       mem aw rdata σ k' C' := by
-  have h₁ := safeRuntime_block_10213 (by simp; omega) (by jump_dest) h
+  have h₁ := safeRuntime_block_10213 (by simp; omega) h
   exact ⟨_, _, h₁⟩
 
 set_option maxRecDepth 100000 in

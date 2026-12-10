@@ -58,9 +58,9 @@ theorem safeIsOwnerTrace {I g s0 σ k C} {key : UInt256} {R : List UInt256}
   · have heq : UInt256.eq key (UInt256.ofNat 1) = ⟨0⟩ :=
       uInt256_eq_zero_of_ne (fun he ↦ hs (uInt256_eq_one_eq he))
     have h6444 := safeRuntime_block_6420_taken (by omega)
-      (by rw [solcAddrMask_clean hcanon, heq]; decide) (by jump_dest) h
+      (by rw [solcAddrMask_clean hcanon, heq]; decide) h
     simp only [safeRuntime_block_6420_taken_stack, solcAddrMask_clean hcanon] at h6444
-    obtain ⟨_, _, h6432⟩ := safeRuntime_block_6444 (by omega) (by jump_dest) h6444
+    obtain ⟨_, _, h6432⟩ := safeRuntime_block_6444 (by omega) h6444
     simp only [safeRuntime_block_6444_stack, safeRuntime_block_6444_memory,
       safeAddressMask] at h6432
     change RD fork safeBytecode I g s0 ⟨6432⟩
@@ -92,10 +92,10 @@ theorem safeIsownerBodyCore
     · by_cases hlen : 36 ≤ I.calldata.size
       · have h6405 := safeRuntime_block_6393_fallthrough (by simp)
           (by rw [hlenWord]; exact solcDecodeLenCheckOk_4_32 hlen hbig hsize) h6393
-        have h6952 := safeRuntime_block_6405 (by simp) (by jump_dest) h6405
+        have h6952 := safeRuntime_block_6405 (by simp) h6405
         by_cases hcanon : (calldataWord I.calldata 4).toNat < EVM.addressModulus
         · obtain ⟨_, _, h6420⟩ := safeDecodeAddress h6952
-            (by simp [safeRuntime_block_6405_stack]) hcanon (by jump_dest)
+            (by simp [safeRuntime_block_6405_stack]) hcanon (by exact safeJumpdest rfl rfl)
           simp only [safeRuntime_block_6405_stack, safeAddressMask] at h6420
           have hret := safeIsOwnerTrace h6420 (by simp) hcanon
           have hbody := safeIsOwnerSource (fork := fork) (initState σ σ₀ (.ofUInt256 g) A I)
@@ -116,7 +116,7 @@ theorem safeIsownerBodyCore
             rw [hlenWord]
             change UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨32⟩ ≠ ⟨0⟩
             rw [solcDecodeLenCheckShort_4_32 hlong (by omega) hsize]
-            decide) (by jump_dest) h6393
+            decide) h6393
         exact reEquivSelectorDecodingFailed (cfg := config) hcode hdispatch
           (decodeCalldata_address_none_short hlong (by omega))
           (safeRuntime_block_111 (by simp) h111)
@@ -125,10 +125,10 @@ theorem safeIsownerBodyCore
           rw [hlenWord]
           change UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨32⟩ ≠ ⟨0⟩
           rw [solcDecodeLenCheckHuge_4_32 (by omega) hsize]
-          decide) (by jump_dest) h6393
+          decide) h6393
       exact reEquivSelectorDecodingFailed (cfg := config) hcode hdispatch
         (decodeCalldata_address_none_huge (by omega)) (safeRuntime_block_111 (by simp) h111)
-  · have h111 := safeRuntime_block_6387_taken (by simp) hvalue (by jump_dest) h6387
+  · have h111 := safeRuntime_block_6387_taken (by simp) hvalue h6387
     exact reEquivSelectorRevert hcode hdispatch (safeRuntime_block_111 (by simp) h111)
       fun _ ↦ bodyReverts_nonPayable hvalue
 

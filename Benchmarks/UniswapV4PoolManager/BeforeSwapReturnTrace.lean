@@ -17,7 +17,7 @@ theorem beforeSwapReturnTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     (h : RD fork (deployedRuntime v) I g s0 ⟨15499⟩ (junk :: ret :: R) mem aw rdata σ k C) :
     ∃ k' C', C ≤ C' ∧ RD fork (deployedRuntime v) I g s0 ret R mem aw rdata σ k' C' := by
   have hdup := poolManager_block_15499 (by simp only [List.length_cons]; omega)
-    (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   have hr := poolManager_block_15223 (by omega) hret hdup
   exact ⟨_, _, by omega, hr⟩
 

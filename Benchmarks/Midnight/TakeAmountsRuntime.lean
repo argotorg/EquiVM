@@ -36,9 +36,9 @@ theorem midnightTakeBuyerAmount {credit : Nat} {I : ExecutionEnv} {g : Sat256} {
         (takeAmountMemory mem 256 (takeAmount buy units price)) aw' rdata σ k' C') := by
   by_cases hb : buy = ⟨0⟩
   · have rd1 := midnightBlocks.midnight_block_11591_taken
-      (by simp only [List.length_cons]; omega) (by rw [hbuy, hb]; decide) (by jump_dest) rd
+      (by simp only [List.length_cons]; omega) (by rw [hbuy, hb]; decide) rd
     simp only [midnightBlocks.midnight_block_11591_taken_memory] at rd1
-    have rd2 := midnightBlocks.midnight_block_14738 (by omega) (by jump_dest) rd1
+    have rd2 := midnightBlocks.midnight_block_14738 (by omega) rd1
     have ha2 := memoryFundingAt (credit := credit) rd2 (by memory_fund ha)
     simp only [midnightBlocks.midnight_block_14738_stack] at rd2
     change RD fork midnightBytecode I g s0 ⟨24082⟩
@@ -48,7 +48,7 @@ theorem midnightTakeBuyerAmount {credit : Nat} {I : ExecutionEnv} {g : Sat256} {
       ⟨hbad, hr⟩ | ⟨hsafe, k3, C3, hC3, rd3⟩
     · exact Or.inl ⟨by simpa only [TakeAmountSafe, if_pos hb] using hbad, hr⟩
     · have ha3 := ha2.mono hC3
-      have rd4 := midnightBlocks.midnight_block_14750 (by omega) (by jump_dest) rd3
+      have rd4 := midnightBlocks.midnight_block_14750 (by omega) rd3
       simp only [midnightBlocks.midnight_block_14750_memory,
         midnightBlocks.midnight_block_14750_stack] at rd4
       have ha4 := memoryFundingAt (credit := credit) rd4 (by memory_fund ha3)
@@ -58,7 +58,7 @@ theorem midnightTakeBuyerAmount {credit : Nat} {I : ExecutionEnv} {g : Sat256} {
   · have rd1 := midnightBlocks.midnight_block_11591_fallthrough
       (by simp only [List.length_cons]; omega) (by rw [hbuy]; exact isZero_eq_zero_of_ne hb) rd
     simp only [midnightBlocks.midnight_block_11591_fallthrough_memory] at rd1
-    have rd2 := midnightBlocks.midnight_block_11610 (by omega) (by jump_dest) rd1
+    have rd2 := midnightBlocks.midnight_block_11610 (by omega) rd1
     have ha2 := memoryFundingAt (credit := credit) rd2 (by memory_fund ha)
     simp only [midnightBlocks.midnight_block_11610_stack] at rd2
     change RD fork midnightBytecode I g s0 ⟨20413⟩
@@ -92,9 +92,9 @@ theorem midnightTakeSellerAmount {credit : Nat} {I : ExecutionEnv} {g : Sat256} 
         (takeAmountMemory mem 416 (takeAmount buy units price)) aw' rdata σ k' C') := by
   by_cases hb : buy = ⟨0⟩
   · have rd1 := midnightBlocks.midnight_block_11636_taken
-      (by simp only [List.length_cons]; omega) (by rw [hbuy, hb]; decide) (by jump_dest) rd
+      (by simp only [List.length_cons]; omega) (by rw [hbuy, hb]; decide) rd
     simp only [midnightBlocks.midnight_block_11636_taken_memory] at rd1
-    have rd2 := midnightBlocks.midnight_block_14717 (by omega) (by jump_dest) rd1
+    have rd2 := midnightBlocks.midnight_block_14717 (by omega) rd1
     have ha2 := memoryFundingAt (credit := credit) rd2 (by memory_fund ha)
     simp only [midnightBlocks.midnight_block_14717_stack] at rd2
     change RD fork midnightBytecode I g s0 ⟨24082⟩
@@ -104,7 +104,7 @@ theorem midnightTakeSellerAmount {credit : Nat} {I : ExecutionEnv} {g : Sat256} 
       ⟨hbad, hr⟩ | ⟨hsafe, k3, C3, hC3, rd3⟩
     · exact Or.inl ⟨by simpa only [TakeAmountSafe, if_pos hb] using hbad, hr⟩
     · have ha3 := ha2.mono hC3
-      have rd4 := midnightBlocks.midnight_block_14729 (by omega) (by jump_dest) rd3
+      have rd4 := midnightBlocks.midnight_block_14729 (by omega) rd3
       simp only [midnightBlocks.midnight_block_14729_memory,
         midnightBlocks.midnight_block_14729_stack] at rd4
       have ha4 := memoryFundingAt (credit := credit) rd4 (by memory_fund ha3)
@@ -114,7 +114,7 @@ theorem midnightTakeSellerAmount {credit : Nat} {I : ExecutionEnv} {g : Sat256} 
   · have rd1 := midnightBlocks.midnight_block_11636_fallthrough
       (by simp only [List.length_cons]; omega) (by rw [hbuy]; exact isZero_eq_zero_of_ne hb) rd
     simp only [midnightBlocks.midnight_block_11636_fallthrough_memory] at rd1
-    have rd2 := midnightBlocks.midnight_block_11655 (by omega) (by jump_dest) rd1
+    have rd2 := midnightBlocks.midnight_block_11655 (by omega) rd1
     have ha2 := memoryFundingAt (credit := credit) rd2 (by memory_fund ha)
     simp only [midnightBlocks.midnight_block_11655_stack] at rd2
     change RD fork midnightBytecode I g s0 ⟨20413⟩

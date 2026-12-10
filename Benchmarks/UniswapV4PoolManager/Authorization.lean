@@ -65,9 +65,7 @@ theorem requireAuthorizedReverts {I : ExecutionEnv} {g : Sat256} {s0 : State}
     RDrev fork (deployedRuntime v) g s0 := by
   have heq : UInt256.eq a b = ⟨0⟩ := uInt256_eq_zero_of_ne (fun h => hauth (uInt256_eq_one_eq h))
   have hcond : UInt256.isZero (UInt256.eq a b) ≠ ⟨0⟩ := by rw [heq]; decide
-  have hjump : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 12302) = true := by
-    rw [deployedRuntime_jumps v]; jump_dest
-  have rdRevert := poolManagerBlocks.poolManager_block_12295_taken (by omega) hcond hjump h
+  have rdRevert := poolManagerBlocks.poolManager_block_12295_taken (by omega) hcond h
   exact poolManagerBlocks.poolManager_block_12302 hstack rdRevert
 
 end Benchmarks.UniswapV4PoolManager

@@ -28,20 +28,20 @@ theorem supplyCollateralArithmetic {I : ExecutionEnv} {g : Sat256} {s0 evm : Sta
       RD fork midnightBytecode I g s0 ⟨17152⟩
         ([id, token, user, token, assets, UInt256.ofNat 15786] ++ R) mem aw rdata
         (collateralWriteState evm id user index (old + assets)).accountMap k' C') := by
-  have rd1 := midnightBlocks.midnight_block_17124 (R := R) (by omega) (by jump_dest) rd
+  have rd1 := midnightBlocks.midnight_block_17124 (R := R) (by omega) rd
   simp only [midnightBlocks.midnight_block_17124_stack] at rd1
   by_cases h256 : old.toNat + assets.toNat < UInt256.size
   · have hsum : (old + assets).toNat = old.toNat + assets.toNat := addWord_toNat _ _ h256
     obtain ⟨k2, C2, hc2, rd2⟩ := midnightCheckedAdd_mono
       (by simp only [List.length_cons]; omega) h256 (by jump_dest) rd1
     have rd3 := midnightBlocks.midnight_block_4204
-      (by simp only [List.length_cons]; omega) (by jump_dest) rd2
+      (by simp only [List.length_cons]; omega) rd2
     by_cases h128 : old.toNat + assets.toNat < 2^128
     · obtain ⟨k4, C4, hc4, rd4⟩ := midnightToUint128_mono
         (by simp only [List.length_cons]; omega) (by rw [hsum]; exact h128)
         (by jump_dest) rd3
       have rd5 := midnightBlocks.midnight_block_4587
-        (by simp only [List.length_cons]; omega) (by jump_dest) rd4
+        (by simp only [List.length_cons]; omega) rd4
       simp only [midnightBlocks.midnight_block_4587_stack] at rd5
       obtain ⟨k6, C6, hc6, rd6⟩ := midnightUint128ArrayLocation_mono
         (by simp only [List.length_cons]; omega) hi (by jump_dest) rd5

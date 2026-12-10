@@ -60,7 +60,7 @@ theorem safeExecGuardCallTrace (p : ExecTransactionInput) (evm : EVM.State)
     exact .inl ⟨hr, optionalCheckedCallNoCode he hguard ht (by simpa only [hacc] using hc)⟩
   obtain ⟨_, _, h₂⟩ := safeRuntime_block_3712_taken
     (by simp [execGuardSaved]; omega)
-    (by rw [isZero_eq_zero_of_ne hc]; decide) (by jump_dest) h₁
+    (by rw [isZero_eq_zero_of_ne hc]; decide) h₁
   have hpres := execGuardCallMemory_preserves I.calldata mem ptr src p
     (UInt256.ofNat I.source.val) words hin hn
   have hfree : memLoad (UInt256.ofNat 64)
@@ -104,7 +104,7 @@ theorem safeExecGuardCallTrace (p : ExecTransactionInput) (evm : EVM.State)
     exact .inl ⟨hr, optionalCheckedCallFailure he hguard ht
       (by simpa only [hacc] using hc) hargs htyped⟩
   · have h₅ := safeRuntime_block_3739_taken (by simp [execGuardSaved]; omega)
-      (by decide) (by jump_dest) h₄
+      (by decide) h₄
     have h₆ := safeRuntime_block_3753 (by simp [execGuardSaved]; omega) h₅
     rw [← hacc'] at h₆
     exact .inr ⟨evm', words, aw', out, _, _, optionalCheckedCallSuccess he hguard ht

@@ -51,7 +51,7 @@ theorem safeContractSignatureReturnBuffer {I g s0 σ k C aw mem ptr}
       (signatureReturnMemory mem ptr out) aw' out σ k' C' := by
   by_cases hz : out.size = 0
   · have h₁ := safeRuntime_block_8797_taken (by omega)
-      (by rw [hz]; decide) (by jump_dest) h
+      (by rw [hz]; decide) h
     have h₂ := safeRuntime_block_8841 (by simp only [safeRuntime_block_8797_taken_stack, List.length_cons]; omega) h₁
     exact ⟨_, _, _, by simpa only [safeRuntime_block_8841_stack,
       safeRuntime_block_8797_taken_stack, signatureReturnMemory, signatureReturnPtr, hz,
@@ -63,7 +63,7 @@ theorem safeContractSignatureReturnBuffer {I g s0 σ k C aw mem ptr}
       exact hz hh
     have h₁ := safeRuntime_block_8797_fallthrough (by omega) (u256_eq_of_ne hn) h
     have h₂ := safeRuntime_block_8809 (by simp only [safeRuntime_block_8797_fallthrough_stack, List.length_cons]; omega) (by change 0 + out.size % UInt256.size ≤ out.size; simpa only [Nat.zero_add] using Nat.mod_le out.size UInt256.size)
-      (by jump_dest) h₁
+      h₁
     have hm : safeRuntime_block_8809_memory (mem := mem) (rdata := out) =
         returnDataMemory mem ptr out := by
       exact safeReturnDataMemory hf hb
@@ -79,8 +79,8 @@ theorem safeContractSignatureCallFailure {I g s0 σ k C aw mem out}
       mem aw out σ k C)
     (hov : R.length + 13 ≤ 1024) (hret : (D_J safeBytecode 0).contains ret = true) :
     ∃ aw' k' C', RD fork safeBytecode I g s0 ret (⟨0⟩ :: R) mem aw' out σ k' C' := by
-  have h₁ := safeRuntime_block_8846_taken (by simp; omega) (by decide) (by jump_dest) h
-  have h₂ := safeRuntime_block_8865_taken (by simp only [safeRuntime_block_8846_taken_stack, List.length_cons]; omega) (by decide) (by jump_dest) h₁
+  have h₁ := safeRuntime_block_8846_taken (by simp; omega) (by decide) h
+  have h₂ := safeRuntime_block_8865_taken (by simp only [safeRuntime_block_8846_taken_stack, List.length_cons]; omega) (by decide) h₁
   exact safeRuntime_block_8904_packed (by omega) hret h₂
 
 theorem safeContractSignatureFinish {I g s0 σ k C aw mem} {out : ByteArray} {z : Bool}
@@ -103,14 +103,14 @@ theorem safeContractSignatureFinish {I g s0 σ k C aw mem} {out : ByteArray} {z 
     by_cases hs : out.size = 32
     · rw [hs, show UInt256.eq (UInt256.ofNat 32) (UInt256.ofNat 32) = ⟨1⟩ by decide] at h₂
       have h₃ := safeRuntime_block_8865_fallthrough (by simp; omega) (by decide) h₂
-      have h₄ := safeRuntime_block_8872 (by simp; omega) (by jump_dest) h₃
+      have h₄ := safeRuntime_block_8872 (by simp; omega) h₃
       have hmagic : UInt256.shiftLeft (UInt256.ofNat 185818431) (UInt256.ofNat 225) =
           signatureMagicWord := by decide +kernel
       have hadd : UInt256.ofNat 32 + (ptr + UInt256.ofNat 32) =
           (ptr + UInt256.ofNat 32) + UInt256.ofNat 32 := u256_add_comm _ _
       simp only [safeRuntime_block_8872_stack, hl, hs, hmagic, hadd] at h₄
       obtain ⟨_, _, _, h₅⟩ := safeBytes32DecoderValid h₄ (by simp; omega)
-        (by decide) (by decide) (by jump_dest)
+        (by decide) (by decide) (by exact safeJumpdest rfl rfl)
       rw [hw hs] at h₅
       have h₆ := safeRuntime_block_8902 (by simp; omega) h₅
       obtain ⟨_, _, _, h₇⟩ := safeRuntime_block_8904_packed (by omega) hret h₆
@@ -131,7 +131,7 @@ theorem safeContractSignatureFinish {I g s0 σ k C aw mem} {out : ByteArray} {z 
         rw [ulit_toNat' _ hb] at hh
         exact hs hh.symm
       rw [u256_eq_of_ne hn] at h₂
-      have h₃ := safeRuntime_block_8865_taken (by simp; omega) (by decide) (by jump_dest) h₂
+      have h₃ := safeRuntime_block_8865_taken (by simp; omega) (by decide) h₂
       obtain ⟨_, _, _, h₄⟩ := safeRuntime_block_8904_packed (by omega) hret h₃
       exact ⟨_, _, _, by simpa only [safeRuntime_block_8904_stack,
         contractSignatureResult, hs, decide_false, Bool.false_and, Bool.and_false] using h₄⟩
@@ -146,10 +146,10 @@ theorem safeContractSignatureRequire {I g s0 σ k C aw mem out} {z : Bool}
     ∃ aw' k' C', RD fork safeBytecode I g s0 ret R mem aw' out σ k' C' ∧ z = true := by
   cases z
   · have h₁ := safeRuntime_block_7053_fallthrough (by simp; omega) rfl h
-    have h₂ := safeRuntime_block_7058 (by simp only [safeRuntime_block_7053_fallthrough_stack, List.length_cons]; omega) (by jump_dest) h₁
+    have h₂ := safeRuntime_block_7058 (by simp only [safeRuntime_block_7053_fallthrough_stack, List.length_cons]; omega) h₁
     exact Or.inl ⟨safeRuntime_block_6898 (by simp only [safeRuntime_block_7058_stack,
       safeRuntime_block_7053_fallthrough_stack, List.length_cons]; omega) h₂, rfl⟩
-  · have h₁ := safeRuntime_block_7053_taken (by simp; omega) (by decide) (by jump_dest) h
+  · have h₁ := safeRuntime_block_7053_taken (by simp; omega) (by decide) h
     have h₂ := safeRuntime_block_7074 (by omega) hret h₁
     exact Or.inr ⟨_, _, _, h₂, rfl⟩
 

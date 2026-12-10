@@ -1,4 +1,6 @@
 import Benchmarks.Scaffolds.VestingWallet.Bytecode
+import Benchmarks.Scaffolds.VestingWallet.Spec
+import Benchmarks.Scaffolds.VestingWallet.CreationBytecode
 import Stele.Refine
 
 /-!

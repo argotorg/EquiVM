@@ -35,12 +35,12 @@ theorem easAttestRecordsStart {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     (rd : RD fork (deployedRuntime v) ee g s0 (attestArraysStartPC site) (attestArraysStartStack site schema R) mem aw rdata σ k C) :
     ∃ aw' k' C', RD fork (deployedRuntime v) ee g s0 ⟨7541⟩
       (attestLoopLength site::attestRecordsReturnPC site::attestRecordsSaved site schema R) mem aw' rdata σ k' C' := by
-  have hd : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 7541) = true := by rw [easPatchedValidJumps v]; jump_dest
+  have hd : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 7541) = true := by exact easJumpdest v rfl rfl
   cases site with
   | single len s av ret data values result attester =>
-    exact easBlocks.eas_block_7819_packed (immWords := wordsOf (immStore v)) (by simp only [List.length_cons]; omega) hd rd
+    exact easBlocks.eas_block_7819_packed (immWords := wordsOf (immStore v)) (by simp only [List.length_cons]; omega) rd
   | many av last ret s len data =>
-    exact easBlocks.eas_block_10040_packed (immWords := wordsOf (immStore v)) (by omega) hd rd
+    exact easBlocks.eas_block_10040_packed (immWords := wordsOf (immStore v)) (by omega) rd
 
 theorem easAttestValuesStart {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : Nat}
@@ -50,12 +50,12 @@ theorem easAttestValuesStart {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       (records::attestRecordsSaved site schema R) mem aw rdata σ k C) :
     ∃ aw' k' C', RD fork (deployedRuntime v) ee g s0 ⟨7240⟩
       (attestLoopLength site::attestValuesReturnPC site::attestValuesSaved site schema records R) mem aw' rdata σ k' C' := by
-  have hd : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 7240) = true := by rw [easPatchedValidJumps v]; jump_dest
+  have hd : (D_J (deployedRuntime v) 0).contains (UInt256.ofNat 7240) = true := by exact easJumpdest v rfl rfl
   cases site with
   | single len s av ret data values result attester =>
-    exact easBlocks.eas_block_7830_packed (immWords := wordsOf (immStore v)) (by simp only [List.length_cons]; omega) hd rd
+    exact easBlocks.eas_block_7830_packed (immWords := wordsOf (immStore v)) (by simp only [List.length_cons]; omega) rd
   | many av last ret s len data =>
-    exact easBlocks.eas_block_10049_packed (immWords := wordsOf (immStore v)) (by omega) hd rd
+    exact easBlocks.eas_block_10049_packed (immWords := wordsOf (immStore v)) (by omega) rd
 
 theorem easAttestArraysDone {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : Nat}
@@ -100,7 +100,7 @@ theorem easAttestArrays {ee : ExecutionEnv} {g : Sat256} {s0 : State}
   obtain ⟨a1,k1,C1,r1⟩ := easAttestRecordsStart v site (by omega) rd
   have hrecords := easDefaultArrayAllocate v
     (by cases site <;> simp only [attestRecordsSaved,List.length_cons] <;> omega) hlo hh hheap
-    (by cases site <;> simp only [attestRecordsReturnPC] <;> rw [easPatchedValidJumps v] <;> jump_dest) r1
+    (by cases site <;> simp only [attestRecordsReturnPC] <;> exact easJumpdest v rfl rfl) r1
   by_cases hl : (attestLoopLength site).toNat ≤ 2^64-1
   · rw [if_pos hl] at hrecords ⊢
     by_cases hg : allocateNext heap.toNat (32+352*(attestLoopLength site).toNat) ≤ 2^64-1 ∧
@@ -114,7 +114,7 @@ theorem easAttestArrays {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       have hvalues := easWordArrayAllocate v
         (by cases site <;> simp only [attestValuesSaved,List.length_cons] <;> omega)
         (by rw [hn]; exact hg.1) hm.2.2.1 hcd
-        (by cases site <;> simp only [attestValuesReturnPC] <;> rw [easPatchedValidJumps v] <;> jump_dest) r3
+        (by cases site <;> simp only [attestValuesReturnPC] <;> exact easJumpdest v rfl rfl) r3
       rw [if_pos hl,hn] at hvalues
       split at hvalues
       · rename_i hg2

@@ -78,7 +78,7 @@ theorem morphoBorrowRateArguments {v : MorphoImmutables} {ee : ExecutionEnv} {g 
       aw' rdata σ k' C' := by
   obtain ⟨aw1, k1, C1, rd1⟩ := morphoBlocks.morpho_block_12367_packed
     (immWords := wordsOf (immStore v)) hstack
-    (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   rw [morphoMarketParamsCopyMemory p src dest mem hc hr hsfit (by omega) hsize hsep hgap] at rd1
   obtain ⟨aw2, k2, C2, rd2⟩ := morphoBlocks.morpho_block_12457_packed
     (immWords := wordsOf (immStore v)) (by simp only [List.length_cons]; omega) hvalid rd1

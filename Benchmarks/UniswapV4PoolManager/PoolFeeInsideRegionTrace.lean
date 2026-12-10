@@ -52,11 +52,11 @@ theorem poolFeeInsideRegionExactTrace {I : ExecutionEnv} {g : Sat256} {s0 evm : 
     simp only [poolManager_block_5777_stack, hread] at rd1
     exact ⟨k1, C1, rd1⟩
   · obtain ⟨k1, C1, rd1⟩ := poolManager_block_6873 hstack
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     simp only [poolManager_block_6873_stack, hread] at rd1
     exact ⟨k1, C1, rd1⟩
   · obtain ⟨k1, C1, rd1⟩ := poolManager_block_6901 hstack
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     simp only [poolManager_block_6901_stack, hm, hread, memoryWords_idem] at rd1
     exact ⟨k1, C1, rd1⟩
 

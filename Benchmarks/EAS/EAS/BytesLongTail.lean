@@ -25,10 +25,10 @@ theorem easBytesLongHeader {ee : ExecutionEnv} {g : Sat256} {s0 : State}
   cases site with
   | single s1 s2 s3 s4 s5 s6 s7 s8 =>
     exact easBlocks.eas_block_9463_packed (immWords := wordsOf (immStore v)) hstack hp
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
   | many s1 s2 s3 s4 s5 s6 =>
     exact easBlocks.eas_block_11695_packed (immWords := wordsOf (immStore v)) hstack hp
-      (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+      rd
 
 set_option maxRecDepth 10000 in
 theorem easBytesLongTail {ee : ExecutionEnv} {g : Sat256} {s0 : State}
@@ -63,15 +63,15 @@ theorem easBytesLongTail {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     cases site with
     | single s1 s2 s3 s4 s5 s6 s7 s8 =>
       have hr1 := easBlocks.eas_block_9413_taken (immWords := wordsOf (immStore v))
-        (by simp only [List.length_cons]; omega) hc (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+        (by simp only [List.length_cons]; omega) hc rd
       obtain ⟨aw',k',C',hr2⟩ := easBlocks.eas_block_9477_packed (immWords := wordsOf (immStore v))
-        (by simp only [List.length_cons]; omega) hp (by rw [easPatchedValidJumpsRuntime v]; jump_dest) hr1
+        (by simp only [List.length_cons]; omega) hp hr1
       exact easBytesLongHeader v (.single s1 s2 s3 s4 s5 s6 s7 s8) (by omega) hp hr2
     | many s1 s2 s3 s4 s5 s6 =>
       have hr1 := easBlocks.eas_block_11645_taken (immWords := wordsOf (immStore v))
-        (by simp only [List.length_cons]; omega) hc (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+        (by simp only [List.length_cons]; omega) hc rd
       obtain ⟨aw',k',C',hr2⟩ := easBlocks.eas_block_11709_packed (immWords := wordsOf (immStore v))
-        (by simp only [List.length_cons]; omega) hp (by rw [easPatchedValidJumpsRuntime v]; jump_dest) hr1
+        (by simp only [List.length_cons]; omega) hp hr1
       exact easBytesLongHeader v (.many s1 s2 s3 s4 s5 s6) (by omega) hp hr2
 
 end Benchmarks.EAS.EAS

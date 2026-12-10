@@ -30,10 +30,10 @@ theorem afterSwapFinishSelectTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
   by_cases huz : unspecified = 0
   · subst unspecified
     have rd1 := poolManager_block_15800_taken hstack (by decide +kernel)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     simp only [poolManager_block_15800_taken_stack] at rd1
     have rd2 := poolManager_block_15924 (by simp only [List.length_cons]; omega)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     simp only [poolManager_block_15924_stack] at rd2
     by_cases hsz : specified = 0
     · subst specified
@@ -46,7 +46,7 @@ theorem afterSwapFinishSelectTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
         isZero_eq_zero_of_ne (fun he => hsz ((wordOfInt_eq_zero_iff (signedFits128_int256 hs)).mp he))
       have rd3 := poolManager_block_15820_taken (by simp only [List.length_cons]; omega)
         (by rw [hsc, hws]; decide +kernel)
-        (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd2
+        rd2
       exact ⟨_, _, by omega, rd3⟩
   · rw [if_pos (Or.inl huz)]
     have hwu : UInt256.isZero (EVM.wordOfInt unspecified) = ⟨0⟩ :=
@@ -55,7 +55,7 @@ theorem afterSwapFinishSelectTrace {I : ExecutionEnv} {g : Sat256} {s0 : State}
     simp only [poolManager_block_15800_fallthrough_stack] at rd1
     have rd2 := poolManager_block_15820_taken (by simp only [List.length_cons]; omega)
       (by rw [huc, hwu]; decide +kernel)
-      (by rw [poolManagerPatchedValidJumpsRuntime v]; jump_dest) rd1
+      rd1
     exact ⟨_, _, by omega, rd2⟩
 
 end Benchmarks.UniswapV4PoolManager

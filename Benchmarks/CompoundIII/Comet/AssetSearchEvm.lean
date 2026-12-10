@@ -65,13 +65,13 @@ theorem cometAssetSearchLoopBounded {v : CometWithExtendedAssetListImmutables}
     have r1 := cometWithExtendedAssetList_block_7535_taken
       (immWords := wordsOf (immStore v)) (by omega)
       (by rw [himask, ult_one (by rw [hin]; exact hib)]; decide)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     have r2 := cometWithExtendedAssetList_block_7562
       (immWords := wordsOf (immStore v)) (by change R.length + 4 + 4 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r1
+      r1
     obtain ⟨evm', σ', z, out, hc, hs', hsize, hr⟩ := cometAssetInternal (v := v)
       (by change R.length + 5 + 13 ≤ 1024; omega) (by rw [hin]; exact hi8) hfree hlo
-      (by omega) (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) hs r2
+      (by omega) (by exact cometJumpdest v rfl rfl) hs r2
     have hsiz : out.size < 2^255 := lt_trans hsize (by decide)
     by_cases hv : z = true ∧ AssetValid out
     · rw [if_pos hv] at hr
@@ -107,7 +107,7 @@ theorem cometAssetSearchLoopBounded {v : CometWithExtendedAssetListImmutables}
           (by change UInt256.eq (UInt256.land (memLoad (ptr' + UInt256.ofNat 32) mem')
               solcAddrMask) (UInt256.land solcAddrMask (EVM.word asset.val)) ≠ ⟨0⟩
               rw [hmask, hamask, heq, uInt256_eq_self]; decide)
-          (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r3
+          r3
         have r5 := cometWithExtendedAssetList_block_7605
           (immWords := wordsOf (immStore v)) (by omega) hret r4
         exact ⟨some (evm', out), .found hib hc hsiz hv ha,
@@ -125,7 +125,7 @@ theorem cometAssetSearchLoopBounded {v : CometWithExtendedAssetListImmutables}
               exact uInt256_eq_zero_of_ne (fun hh ↦ hne (uInt256_eq_one_eq hh))) r3
         have r5 := cometWithExtendedAssetList_block_7595
           (immWords := wordsOf (immStore v)) (by omega)
-          (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r4
+          r4
         have hnext : UInt256.land (⟨255⟩ : UInt256)
             ((UInt256.ofNat 1) + UInt256.ofNat i) = UInt256.ofNat (i + 1) := by
           rw [show (UInt256.ofNat 1) + UInt256.ofNat i = UInt256.ofNat (i + 1) from
@@ -182,10 +182,10 @@ theorem cometAssetSearchInternalBounded {v : CometWithExtendedAssetListImmutable
       (ptr.toNat + 256 + 768 * v.numAssets.toNat) result := by
   have r1 := cometWithExtendedAssetList_block_7482
     (immWords := wordsOf (immStore v)) (by omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   obtain ⟨aw2, k2, C2, r2⟩ := cometAllocateAssetZero (v := v)
     (by change R.length + 2 + 8 ≤ 1024; omega) hfree (by omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r1
+    (by exact cometJumpdest v rfl rfl) r1
   have r3 := cometWithExtendedAssetList_block_7491
     (immWords := wordsOf (immStore v)) (by omega) r2
   simp only [cometWithExtendedAssetList_block_7491_stack, wordsOf_immStore_numAssets,

@@ -46,8 +46,7 @@ theorem midnightCheckedSub128Revert {I : ExecutionEnv} {g : Sat256} {s0 : State}
     omega
   have rd1 := midnightBlocks.midnight_block_19743_taken hstack
     (by rw [uint128Mask_computed, uint128Mask_clean ha, uint128Mask_clean hb];
-        change UInt256.gt (UInt256.sub a b) uint128Mask ≠ _; rw [hc]; decide)
-    (by jump_dest) rd
+        change UInt256.gt (UInt256.sub a b) uint128Mask ≠ _; rw [hc]; decide) rd
   exact midnightBlocks.midnight_block_7302 (by
     simp only [midnightBlocks.midnight_block_19743_taken_stack, List.length_cons]; omega) rd1
 

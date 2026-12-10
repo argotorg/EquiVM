@@ -46,7 +46,7 @@ theorem cometRead80_bad {v : CometWithExtendedAssetListImmutables}
     exact hc hb
   have r1 := cometWithExtendedAssetList_block_9355_taken
     (immWords := wordsOf (immStore v)) hstack (u256_sub_ne_zero_of_ne hm)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   exact cometRevert1410 (by change R.length + 2 + 2 ≤ 1024; omega) r1
 
 theorem cometPositivePrice {v : CometWithExtendedAssetListImmutables}
@@ -78,7 +78,7 @@ theorem cometPositivePrice {v : CometWithExtendedAssetListImmutables}
     have r1 := cometWithExtendedAssetList_block_9426_taken
       (immWords := wordsOf (immStore v)) (by change R.length + 1 + 3 ≤ 1024; omega)
       (by change UInt256.isZero (UInt256.sgt price ⟨0⟩) ≠ ⟨0⟩; rw [hg]; decide)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+      h
     exact cometWithExtendedAssetList_block_9439 (immWords := wordsOf (immStore v))
       (by change R.length + 2 + 3 ≤ 1024; omega) r1
 
@@ -99,21 +99,21 @@ theorem cometPriceChecks {v : CometWithExtendedAssetListImmutables}
     else RDrev fork (deployedRuntime v) g s0 := by
   have r1 := cometWithExtendedAssetList_block_9491
     (immWords := wordsOf (immStore v)) (by change R.length + 1 + 4 ≤ 1024; omega)
-    (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) h
+    h
   by_cases hc0 : (calldataWord out 0).toNat < 2^80
   · obtain ⟨aw2, k2, C2, r2⟩ := cometRead80_ok (v := v)
       (by change R.length + 2 + 5 ≤ 1024; omega) (by rw [h0]; exact hc0)
-      (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r1
+      (by exact cometJumpdest v rfl rfl) r1
     have r3 := cometWithExtendedAssetList_block_9500
       (immWords := wordsOf (immStore v)) (by change R.length + 1 + 5 ≤ 1024; omega)
-      (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r2
+      r2
     by_cases hc4 : (calldataWord out 128).toNat < 2^80
     · obtain ⟨aw4, k4, C4, r4⟩ := cometRead80_ok (v := v)
         (by change R.length + 2 + 5 ≤ 1024; omega) (by rw [h128]; exact hc4)
-        (by rw [cometWithExtendedAssetListPatchedValidJumps v]; jump_dest) r3
+        (by exact cometJumpdest v rfl rfl) r3
       have r5 := cometWithExtendedAssetList_block_9518
         (immWords := wordsOf (immStore v)) (by change R.length + 2 + 2 ≤ 1024; omega)
-        (by rw [cometWithExtendedAssetListPatchedValidJumpsRuntime v]; jump_dest) r4
+        r4
       change RD fork _ _ _ _ _ (_ :: memLoad (ptr + UInt256.ofNat 32) mem :: ret :: R)
         mem _ out σ _ _ at r5
       rw [h32] at r5

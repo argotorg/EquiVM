@@ -45,10 +45,10 @@ theorem uniswapV3PoolIncreaseDecodedX {σ σ₀ A I} {g : Sat256}
     (g := g) (σ := σ) (σ₀ := σ₀) (A := A) v hcode hwv hsz hsize hsel
   have rdDecode := uniswapV3Pool_block_824_taken (immWords := wordsOf (immStore v))
     (by simp) (by rw [solcDecodeLenCheckOkUnsigned (by exact hlen) hsize]; decide)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdEntry
+    rdEntry
   simp only [uniswapV3Pool_block_824_taken_stack] at rdDecode
   have rdRead := uniswapV3Pool_block_846 (immWords := wordsOf (immStore v)) (by simp)
-    (by rw [uniswapV3PoolPatchedValidJumpsRuntime v]; jump_dest) rdDecode
+    rdDecode
   simp only [uniswapV3Pool_block_846_stack] at rdRead
   change RD fork (deployedRuntime v) I g (initState σ σ₀ g A I) ⟨5404⟩
     [UInt256.land (UInt256.ofNat 65535) (calldataWord I.calldata 4),

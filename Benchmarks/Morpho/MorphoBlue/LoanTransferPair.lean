@@ -77,9 +77,9 @@ theorem morphoLoanTransferPairAt {v : MorphoImmutables} {ee : ExecutionEnv} {g :
        shares, assets, UInt256.ofNat 64] mem aw' out σ k' C' := by
     rcases hpc with rfl | rfl
     · exact morphoBlocks.morpho_block_4186_packed (immWords := wordsOf (immStore v))
-        (by decide) (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+        (by decide) h
     · exact morphoBlocks.morpho_block_10845_packed (immWords := wordsOf (immStore v))
-        (by decide) (by rw [morphoPatchedValidJumpsRuntime v]; jump_dest) h
+        (by decide) h
   obtain ⟨a1, k1, C1, rd1⟩ := hr
   rw [htoken, solcAddrMask_clean hc.1] at rd1
   have hw : UInt256.ofNat (AccountAddress.ofNat p.loanToken.toNat).val = p.loanToken :=

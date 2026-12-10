@@ -34,7 +34,7 @@ theorem safeReadCalldataAddressRevert {I g s0 σ k C aw mem rdata} {off ret : UI
       (UInt256.land (calldataWord I.calldata off.toNat) solcAddrMask) ≠ ⟨0⟩
     intro heq
     exact hc (u256_sub_eq_zero_iff_eq.mp heq ▸ solcAddrMask_result_canonical _))
-    (by jump_dest) h
+    h
   exact safeRuntime_block_111 (by simp [safeRuntime_block_7063_taken_stack]; omega) h₁
 
 end Benchmarks.Safe.ViaIR

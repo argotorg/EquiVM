@@ -32,15 +32,15 @@ theorem easSchemaText {ee : ExecutionEnv} {g : Sat256} {s0 : State}
         (schemaTextMemory mem text heap record len) aw' out σ k' C'
     else RDrev fork (deployedRuntime v) g s0 := by
   obtain ⟨aw1,k1,C1,rd1⟩ := easBlocks.eas_block_7479_packed (immWords := wordsOf (immStore v))
-    (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+    (by simp only [List.length_cons]; omega) rd
   simp only [easBlocks.eas_block_7479_stack,hl] at rd1
   have hr := easBytesAllocation v (by simp only [List.length_cons]; omega)
-    (by rw [easPatchedValidJumps v]; jump_dest) rd1
+    (by exact easJumpdest v rfl rfl) rd1
   by_cases hlen : len.toNat ≤ 2^64-1
   · rw [if_pos hlen] at hr
     obtain ⟨aw2,k2,C2,rd2⟩ := hr
     obtain ⟨aw3,k3,C3,rd3⟩ := easBlocks.eas_block_7489_packed (immWords := wordsOf (immStore v))
-      (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd2
+      (by simp only [List.length_cons]; omega) rd2
     simp only [easBlocks.eas_block_7489_stack,hh] at rd3
     have hsize : (UInt256.ofNat (bytesAllocation len.toNat)).toNat = bytesAllocation len.toNat :=
       ulit_toNat' _ (by unfold bytesAllocation; change 32+(len.toNat+31)/32*32 < 2^256; omega)
@@ -51,15 +51,15 @@ theorem easSchemaText {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     by_cases hg : allocateNext heap.toNat (bytesAllocation len.toNat) ≤ 2^64-1 ∧
         heap.toNat ≤ allocateNext heap.toNat (bytesAllocation len.toNat)
     · obtain ⟨aw4,k4,C4,rd4⟩ := easAllocate_ok v (by simp only [List.length_cons]; omega)
-        (by simpa only [hsize] using hg) (by rw [easPatchedValidJumps v]; jump_dest) rd3
+        (by simpa only [hsize] using hg) (by exact easJumpdest v rfl rfl) rd3
       by_cases hext : text.toNat+len.toNat+32 ≤ ending.toNat
       · rw [if_pos ⟨hlen,hg,hext⟩]
         obtain ⟨aw5,k5,C5,rd5⟩ := easBlocks.eas_block_7503_fallthrough_packed (immWords := wordsOf (immStore v))
           (by simp only [List.length_cons]; omega) (ugt_zero (by rw [hend]; exact hext)) rd4
         obtain ⟨aw6,k6,C6,rd6⟩ := easBlocks.eas_block_7518_packed (immWords := wordsOf (immStore v))
-          (by simp only [List.length_cons]; omega) (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd5
+          (by simp only [List.length_cons]; omega) rd5
         obtain ⟨aw7,k7,C7,rd7⟩ := easCopy v (by simp only [List.length_cons]; omega)
-          (by change len.toNat+31 < 2^256; omega) (by rw [easPatchedValidJumps v]; jump_dest) rd6
+          (by change len.toNat+31 < 2^256; omega) (by exact easJumpdest v rfl rfl) rd6
         obtain ⟨aw8,k8,C8,rd8⟩ := easBlocks.eas_block_7533_packed (immWords := wordsOf (immStore v))
           (by omega) hvalid rd7
         refine ⟨aw8,k8,C8,?_⟩
@@ -68,7 +68,7 @@ theorem easSchemaText {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       · rw [if_neg (by intro h; exact hext h.2.2)]
         obtain ⟨aw5,k5,C5,rd5⟩ := easBlocks.eas_block_7503_taken_packed (immWords := wordsOf (immStore v))
           (by simp only [List.length_cons]; omega) (by rw [ugt_one (by rw [hend]; omega)]; decide)
-          (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd4
+          rd4
         exact easBlocks.eas_block_402 (immWords := wordsOf (immStore v))
           (by simp only [easBlocks.eas_block_7503_taken_stack,List.length_cons]; omega) rd5
     · rw [if_neg (by intro h; exact hg h.2.1)]

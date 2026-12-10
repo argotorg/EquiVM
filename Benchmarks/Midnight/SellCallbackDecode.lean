@@ -34,7 +34,7 @@ theorem midnightSellCallbackDecode {credit : Nat} {I : ExecutionEnv} {g : Sat256
   cases success with
   | false =>
     have rd1 := midnightBlocks.midnight_block_13631_taken
-      (by simp only [List.length_cons]; omega) (by decide) (by jump_dest) rd
+      (by simp only [List.length_cons]; omega) (by decide) rd
     exact Or.inl ⟨Or.inl rfl, midnightBlocks.midnight_block_13748
       (by simp only [List.length_cons]; omega)
       (by rw [hn]; change 0 + out.size ≤ out.size; omega) rd1⟩
@@ -43,16 +43,16 @@ theorem midnightSellCallbackDecode {credit : Nat} {I : ExecutionEnv} {g : Sat256
     have rd1 := midnightBlocks.midnight_block_13631_fallthrough
       (by simp only [List.length_cons]; omega) (by decide) rd
     have rd2 := midnightBlocks.midnight_block_13637_taken
-      (by simp only [List.length_cons]; omega) (by decide) (by jump_dest) rd1
+      (by simp only [List.length_cons]; omega) (by decide) rd1
     simp only [midnightBlocks.midnight_block_13637_taken_stack] at rd2
     by_cases hshort : out.size < 32
     · have rd3 := midnightBlocks.midnight_block_13685_taken
         (by omega)
-        (by rw [ugt_one (by rw [hn]; exact hshort)]; decide) (by jump_dest) rd2
+        (by rw [ugt_one (by rw [hn]; exact hshort)]; decide) rd2
       have rd4 := midnightBlocks.midnight_block_13740
-        (by simp only [List.length_cons]; omega) (by jump_dest) rd3
+        (by simp only [List.length_cons]; omega) rd3
       have rd5 := midnightBlocks.midnight_block_13698
-        (by simp only [List.length_cons]; omega) (by jump_dest) rd4
+        (by simp only [List.length_cons]; omega) rd4
       obtain ⟨aw6, k6, C6, rd6⟩ := midnightAllocate
         (by simp only [List.length_cons]; omega)
         (allocationCheck_bounded (by rw [hn]; change _ < 2^256; omega)
@@ -68,7 +68,7 @@ theorem midnightSellCallbackDecode {credit : Nat} {I : ExecutionEnv} {g : Sat256
         rw [decide_eq_true hl]
         decide
       have rd7 := midnightBlocks.midnight_block_13711_taken
-        (by simp only [List.length_cons]; omega) hc (by jump_dest) rd6
+        (by simp only [List.length_cons]; omega) hc rd6
       exact Or.inl ⟨Or.inr hshort, midnightBlocks.midnight_block_6350
         (by simp only [midnightBlocks.midnight_block_13711_taken_stack, List.length_cons]; omega) rd7⟩
     · have h32 : 32 ≤ out.size := by omega
@@ -76,7 +76,7 @@ theorem midnightSellCallbackDecode {credit : Nat} {I : ExecutionEnv} {g : Sat256
         (by omega)
         (ugt_zero (by rw [hn]; exact h32)) rd2
       have rd4 := midnightBlocks.midnight_block_13698
-        (by simp only [List.length_cons]; omega) (by jump_dest) rd3
+        (by simp only [List.length_cons]; omega) rd3
       have ha4 := transferBudgetAt (root := budgetRoot) (credit := credit) rd4 (by transfer_budget hb)
       obtain ⟨aw5, k5, C5, ha5, rd5⟩ := midnightAllocate_budget
         (by simp only [List.length_cons]; omega)
@@ -87,7 +87,7 @@ theorem midnightSellCallbackDecode {credit : Nat} {I : ExecutionEnv} {g : Sat256
         (by simp only [List.length_cons]; omega)
         (by rw [word_add_sub_left]; decide) rd5
       have rd7 := midnightBlocks.midnight_block_13720
-        (by omega) (by jump_dest) rd6
+        (by omega) rd6
       have ha7 := transferBudgetAt (root := budgetRoot) (credit := credit) rd7 (by
         unfold midnightBlocks.midnight_block_13720_memory
         transfer_budget ha5)

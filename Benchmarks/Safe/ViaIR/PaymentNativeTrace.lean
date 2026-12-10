@@ -49,10 +49,10 @@ theorem safePaymentNativeTrace (p : PaymentInput) (evm : EVM.State)
     exact Nat.zero_le _)
   have hbz : (if z then (⟨1⟩ : UInt256) else ⟨0⟩) = z.toUInt256 := by cases z <;> rfl
   rw [hbz, callOutputMem_zero] at h₂
-  have h₂' := safeRuntime_block_5081 (by simp; omega) (by jump_dest) h₂
+  have h₂' := safeRuntime_block_5081 (by simp; omega) h₂
   simp only [safeRuntime_block_5081_stack] at h₂'
   obtain hrev | ⟨aw₃, k₃, C₃, h₃, hcap⟩ := safePaymentReturnBuffer h₂' hf
-    (by change ptr + out.size + 64 < 2 ^ 256; omega) (by simp; omega) (by jump_dest)
+    (by change ptr + out.size + 64 < 2 ^ 256; omega) (by simp; omega) (by exact safeJumpdest rfl rfl)
   · exact .inl hrev
   have hbody := safePaymentNativeSource (fork := fork) (hperm := by simpa only [hee, or_comm] using hperm) hsum (by simpa only [hee] using hprod) htoken hc'
   have hfinish := safePaymentNativeFinish z h₃ (by omega)

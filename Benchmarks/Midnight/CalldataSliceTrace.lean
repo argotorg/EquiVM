@@ -74,11 +74,11 @@ theorem midnightCalldataSlice (isBytes : Bool) {I : ExecutionEnv} {g : Sat256} {
           rw [ugt_one (by rw [hend, UInt256.toNat_ofNat_of_lt hsize]; omega)]
           decide
         cases isBytes
-        · have rr := midnightBlocks.midnight_block_18871_taken hstack hgt (by jump_dest) rd2
+        · have rr := midnightBlocks.midnight_block_18871_taken hstack hgt rd2
           exact midnightBlocks.midnight_block_6350
             (by simp only [midnightBlocks.midnight_block_18871_taken_stack,
                 List.length_cons]; omega) rr
-        · have rr := midnightBlocks.midnight_block_18919_taken hstack hgt (by jump_dest) rd2
+        · have rr := midnightBlocks.midnight_block_18919_taken hstack hgt rd2
           exact midnightBlocks.midnight_block_6350
             (by simp only [midnightBlocks.midnight_block_18919_taken_stack,
                 List.length_cons]; omega) rr
@@ -90,11 +90,11 @@ theorem midnightCalldataSlice (isBytes : Bool) {I : ExecutionEnv} {g : Sat256} {
         rw [ugt_one (by change 2^64 - 1 < len.toNat; omega)]
         decide
       cases isBytes
-      · have rr := midnightBlocks.midnight_block_18854_taken (by omega) hlen (by jump_dest) rd1
+      · have rr := midnightBlocks.midnight_block_18854_taken (by omega) hlen rd1
         exact midnightBlocks.midnight_block_6350
           (by simp only [midnightBlocks.midnight_block_18854_taken_stack,
               List.length_cons]; omega) rr
-      · have rr := midnightBlocks.midnight_block_18902_taken (by omega) hlen (by jump_dest) rd1
+      · have rr := midnightBlocks.midnight_block_18902_taken (by omega) hlen rd1
         exact midnightBlocks.midnight_block_6350
           (by simp only [midnightBlocks.midnight_block_18902_taken_stack,
               List.length_cons]; omega) rr
@@ -105,11 +105,11 @@ theorem midnightCalldataSlice (isBytes : Bool) {I : ExecutionEnv} {g : Sat256} {
       rw [calldataSliceHeaderCheck hhead hsize, decide_eq_false hh]
       decide
     cases isBytes
-    · have rr := midnightBlocks.midnight_block_18841_taken (by omega) hc (by jump_dest) rd
+    · have rr := midnightBlocks.midnight_block_18841_taken (by omega) hc rd
       exact midnightBlocks.midnight_block_6350
         (by simp only [midnightBlocks.midnight_block_18841_taken_stack,
             List.length_cons]; omega) rr
-    · have rr := midnightBlocks.midnight_block_18889_taken (by omega) hc (by jump_dest) rd
+    · have rr := midnightBlocks.midnight_block_18889_taken (by omega) hc rd
       exact midnightBlocks.midnight_block_6350
         (by simp only [midnightBlocks.midnight_block_18889_taken_stack,
             List.length_cons]; omega) rr

@@ -31,7 +31,7 @@ theorem refundBalanceEntry {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     ∃ aw' k' C', RD fork (deployedRuntime v) ee g s0 ⟨16353⟩
       ((σ.get? ee.codeOwner |>.elim ⟨0⟩ (·.balance))::value::value::ret::R) mem aw' rdata σ k' C' := by
   obtain ⟨aw1,k1,C1,rd1⟩ := easBlocks.eas_block_16342_taken_packed (immWords := wordsOf (immStore v))
-    (by simp only [List.length_cons]; omega) hn (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd
+    (by simp only [List.length_cons]; omega) hn rd
   obtain ⟨aw2,k2,C2,rd2⟩ := easBlocks.eas_block_16350_packed (immWords := wordsOf (immStore v))
     (by simp only [List.length_cons]; omega) rd1
   have rd3 := RD.selfbalance rd2
@@ -51,7 +51,7 @@ theorem refundEVM_insufficient {ee : ExecutionEnv} {g : Sat256} {s0 evm : EVM.St
   rw [refundBalance_source hstate] at hb
   obtain ⟨aw2,k2,C2,rd2⟩ := easBlocks.eas_block_16353_taken_packed (immWords := wordsOf (immStore v))
     (by simp only [List.length_cons]; omega) (by rw [ult_one (by omega)]; decide)
-    (by rw [easPatchedValidJumpsRuntime v]; jump_dest) rd1
+    rd1
   exact easBlocks.eas_block_16551 (immWords := wordsOf (immStore v))
     (by simp only [easBlocks.eas_block_16353_taken_stack, List.length_cons]; omega) rd2
 

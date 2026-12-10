@@ -33,7 +33,7 @@ theorem safeExecuteRawTrace {I g s0 σ k C aw mem rdata}
       (payload.size ≤ maxReturnDataSizeByGas → out.size < 2 ^ 138) := by
   have h₁ := safeRuntime_block_7408_taken (by simp; omega) (by
     rw [ugt_zero hop]
-    decide) (by jump_dest) h
+    decide) h
   by_cases hd : operation = ⟨1⟩
   · have h₂ := safeRuntime_block_7429_fallthrough (by simp; omega)
       (by rw [hd]; decide) h₁
@@ -41,14 +41,14 @@ theorem safeExecuteRawTrace {I g s0 σ k C aw mem rdata}
     obtain ⟨evm', σ', z, out, aw', k', C', hc, he, ha, hw, h₄, hs, hb⟩ :=
       rawDelegateCallTraceFromBounded evm h₃ hee hacc hworld (by native_decide) (by simp; omega)
     rw [callOutputMem_zero] at h₄
-    have h₅ := safeRuntime_block_7446 (by simp; omega) (by jump_dest) h₄
+    have h₅ := safeRuntime_block_7446 (by simp; omega) h₄
     have h₆ := safeRuntime_block_7467 (by simp; omega) hret h₅
     exact Or.inr ⟨evm', σ', z, out, aw', _, _,
       Or.inl ⟨hd, by simpa only [addressOfAddress, hdata] using hc⟩,
       Or.inl hd,
       he, ha, hw, h₆, hs, by simpa only [hdata] using hb⟩
   · have h₂ := safeRuntime_block_7429_taken (by simp; omega)
-      (u256_sub_ne_zero_of_ne hd) (by jump_dest) h₁
+      (u256_sub_ne_zero_of_ne hd) h₁
     have h₃ := safeRuntime_block_7452 (by simp; omega) h₂
     by_cases hp : I.perm = true ∨ value = ⟨0⟩
     · obtain ⟨evm', σ', z, out, aw', k', C', hc, he, ha, hw, h₄, hs, hb⟩ :=

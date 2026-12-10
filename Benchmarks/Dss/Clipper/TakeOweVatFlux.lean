@@ -1819,16 +1819,8 @@ theorem RD.clipperTakePostDogLotNonzeroTabNonzeroToEventTail {code : ByteArray}
           (solcMappingSlot ⟨12⟩ id + ⟨2⟩) lotNew)
       k' C' := by
   have h5222 : (D_J code 0).contains (⟨5222⟩ : UInt256) = true := by
-    apply patchRuntime_D_J_contains_of_patchScanReaches (fuel := 6000) hpatch
-    unfold patches patchesFrom offsets immValues
-    simp only [List.foldrM_cons, List.foldrM_nil, List.lookup_cons]
-    cases hIlk : Reasoning.Theory.wordBytes? v.ilk with
-    | none =>
-        simp [hIlk]
-        native_decide
-    | some bs =>
-        simp [hIlk]
-        native_decide
+    rw [clipperPatchedValidJumps hpatch]
+    jump_dest
   have rd5030pre := evm_run rd with [
     raw jumpdest (by clipper_runtime_decode) (by evm_ov),
     raw dup2 (by clipper_runtime_decode) (by evm_ov),

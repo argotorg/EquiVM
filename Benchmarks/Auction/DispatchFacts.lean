@@ -66,7 +66,7 @@ theorem entryArmTarget :
 
 theorem entryJumpdest :
     ∀ i : Entry, (D_J auctionBytecode 0).contains (entryPc i) = true := by
-  native_decide
+  jump_dest
 
 def groupEntry (group : Fin 4) (j : Fin 5) : Entry := ⟨group.val * 5 + j.val, by omega⟩
 

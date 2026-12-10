@@ -102,7 +102,7 @@ theorem midnightTakeSellCallback {credit : Nat} {I : ExecutionEnv} {g : Sat256}
     · intros; rfl
   · have rd0 := midnightBlocks.midnight_block_13329_taken
       (by change R.length + 5 ≤ 1024; omega)
-      (by rw [hclean]; exact fun h ↦ hcb (hz.mp h)) (by jump_dest) rd
+      (by rw [hclean]; exact fun h ↦ hcb (hz.mp h)) rd
     have ha0 := memoryFundingAt (credit := credit) rd0 (ha.mono (by omega))
     simp only [midnightBlocks.midnight_block_13329_taken_stack, hclean] at rd0
     obtain ⟨aw1, k1, C1, ha1, rd1⟩ := midnightTakeSellerData
@@ -140,7 +140,7 @@ theorem midnightTakeSellCallback {credit : Nat} {I : ExecutionEnv} {g : Sat256}
     · exact Or.inl hoog
     · exact Or.inr (Or.inl ⟨ExecStmt.iteTrue hcond (ExecBlock.consNormal hdecl hx), hr⟩)
     · have rd3 := midnightBlocks.midnight_block_13665
-        (by change R.length + 4 ≤ 1024; omega) (by jump_dest) rd2
+        (by change R.length + 4 ≤ 1024; omega) rd2
       have ha3 := memoryFundingAt (credit := credit) rd3
         ((ha2.weaken (by omega)).mono (by omega))
       refine Or.inr (Or.inr ⟨sellCallbackFrame frame1 (calldataWord out 0), evm', σ', mem', out, root + UInt256.ofNat 32, _, saved,
