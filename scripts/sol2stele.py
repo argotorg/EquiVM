@@ -698,6 +698,10 @@ class Translator:
             member = callee["memberName"]
             if base.get("nodeType") == "Identifier" and base["name"] == "abi":
                 return self.abi_builtin(member, node, ctx, pre)
+            if (member == "concat" and base.get("nodeType") == "ElementaryTypeNameExpression"
+                    and base.get("typeName", {}).get("name") == "bytes"):
+                args = ", ".join(self.expr(a, ctx, pre) for a in node.get("arguments", []))
+                return f"bytes.concat({args})"
             if member in ("push", "pop") and node.get("nodeType") == "FunctionCall":
                 raise Hole("push/pop in expression position")
         fn = self.callee_function(node)

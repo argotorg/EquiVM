@@ -56,6 +56,10 @@ def contractGen : ContractDecl := solidity% contract WETH9 {
   a `TransitionDecl`), `#n` embeds a Lean `Int` term as an `Expr.intLit`.
 * Solidity names that are Lean keywords (`from`, `to`, `end`) are written with guillemets:
   `«from»`, `«to»`.
+* **Byte strings.** `bytes.concat(a, …)` takes dynamic and fixed-size byte values without
+  annotation; it is `abi.encodePacked` with every argument under the `bytes` tag.
+  `abi.encodePacked` itself names the type of each argument, `T(e)`. `bytes(x)` turns a
+  fixed-size value into a dynamic one.
 * Integer bit operations specify their width and signed interpretation at the operator:
   `x &[uint8] y`, `x >>[int256] n`, and `~[uint32] x`. Unqualified bit operators act on
   fixed bytes, whose values already carry their width. Arithmetic remains mathematical.
@@ -653,6 +657,11 @@ private partial def elabCall (env : Env) (stx : Syntax) (f : LIdent)
             `(($tyTerm, $(← elabExpr env inner[0]!)))
         | _ => Macro.throwErrorAt a "stele: encodePacked arguments must be type-annotated: 'T(e)'"
       `(Stele.Expr.abiEncodePacked [$pairs,*])
+  -- `bytes.concat(a, …)`: the packed encoding with every argument under the `bytes` tag, which
+  -- takes dynamic and fixed-size byte values alike, so the arguments are not annotated.
+  | ["bytes", "concat"] => do
+      let pairs ← args.mapM fun a => do `((ABI.ABIType.bytes, $(← elabExpr env a)))
+      `(Stele.Expr.abiEncodePacked [$pairs,*])
   | ["abi", "encodeWithSelector"] => do
       unless args.size ≥ 1 do Macro.throwErrorAt stx "stele: missing selector name"
       let fn := args[0]!
@@ -679,6 +688,9 @@ private partial def elabCall (env : Env) (stx : Syntax) (f : LIdent)
             let byteLits ← bytes.mapM fun b => `(($(natLit b) : UInt8))
             return ← `(Stele.Expr.fixedBytesLit ⟨$(natLit (n - 1)), by decide⟩
               [$(byteLits.toArray),*])
+      -- `bytes(e)`: a fixed-size byte value as a dynamic one (the identity on a dynamic one).
+      if tn == "bytes" then
+        return ← `(Stele.Expr.cast $(← arg1) Stele.StorageType.bytes)
       -- Cast: `T(e)`; `address(this)` is the identity.
       if (← elemTypeTerm? tn).isSome then
         if tn == "address" && args.size == 1 then
