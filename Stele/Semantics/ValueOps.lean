@@ -131,12 +131,39 @@ def fixedBytesValid (n : Fin 32) (bytes : List UInt8) : Bool :=
 def fixedBytesToNat? (n : Fin 32) (bytes : List UInt8) : Option Nat :=
   if fixedBytesValid n bytes then some (Ethereum.fromBytesBigEndian bytes) else none
 
+/-- The first `n` bytes of `bytes`, padded with zero bytes on the right up to `n`: a byte string
+    as a fixed-size one (`bytesN(…)`). -/
+def resizeBytesRight (n : Nat) (bytes : List UInt8) : List UInt8 :=
+  bytes.take n ++ List.replicate (n - bytes.length) 0
+
+@[simp] theorem resizeBytesRight_length (n : Nat) (bytes : List UInt8) :
+    (resizeBytesRight n bytes).length = n := by
+  simp [resizeBytesRight]; omega
+
+theorem resizeBytesRight_of_le {n : Nat} {bytes : List UInt8} (h : n ≤ bytes.length) :
+    resizeBytesRight n bytes = bytes.take n := by
+  simp [resizeBytesRight, Nat.sub_eq_zero_of_le h]
+
 def castValue? (v : Value) (ty : StorageType) : Option Value :=
   match ty, v with
   | .elem (.bool), .bool _ => some v
   | .elem (.address), .address _ => some v
-  | .elem (.bytes expected), .fixedBytes actual _ =>
-      if expected = actual then some v else none
+  -- `bytesM(bytesN)`: the leading bytes when `M < N`, padded with zero bytes on the right when
+  -- `M > N`.
+  | .elem (.bytes expected), .fixedBytes actual bytes =>
+      if expected = actual then some v
+      else if fixedBytesValid actual bytes then
+        some (.fixedBytes expected (resizeBytesRight (fixedBytesSize expected) bytes))
+      else none
+  -- `bytesN(b)` for a dynamic `b` (a `bytes` value or a slice): the first `N` bytes of `b`,
+  -- padded with zero bytes on the right when `b` is shorter.
+  | .elem (.bytes expected), .bytes b =>
+      some (.fixedBytes expected (resizeBytesRight (fixedBytesSize expected) b.toList))
+  -- `bytes(x)` of a fixed-size `x`: its bytes, as a dynamic byte string.  `bytes(b)` of a
+  -- dynamic `b` is `b`.
+  | .bytes, .fixedBytes n bytes =>
+      if fixedBytesValid n bytes then some (.bytes (ByteArray.mk bytes.toArray)) else none
+  | .bytes, .bytes _ => some v
   -- A negative int fails loudly (silent `n.toNat = 0` would be a wrong value); literal-`0` casts are ≥0.
   | .elem (.bytes expected), .int n =>
       if n < 0 then none
@@ -169,12 +196,49 @@ theorem castValue_int (intType : IntType) (i : Int) :
       some (.int (normalizeInt intType i)) := by
   cases intType <;> rfl
 
+/-- `bytesN(b)` for a dynamic `b`. -/
+theorem castValue_bytes_fixedBytes (b : ByteArray) (n : Fin 32) :
+    castValue? (.bytes b) (.elem (.bytes n)) =
+      some (.fixedBytes n (resizeBytesRight (fixedBytesSize n) b.toList)) := rfl
+
+/-- `bytes(x)` of a well-formed fixed-size `x`. -/
+theorem castValue_fixedBytes_bytes {n : Fin 32} {bytes : List UInt8}
+    (hlen : bytes.length = fixedBytesSize n) :
+    castValue? (.fixedBytes n bytes) .bytes = some (.bytes (ByteArray.mk bytes.toArray)) := by
+  simp [castValue?, fixedBytesValid, hlen]
+
+/-- `bytesM(bytesN)` at another size, on a well-formed value. -/
+theorem castValue_fixedBytes_resize {m n : Fin 32} {bytes : List UInt8}
+    (hne : m ≠ n) (hlen : bytes.length = fixedBytesSize n) :
+    castValue? (.fixedBytes n bytes) (.elem (.bytes m)) =
+      some (.fixedBytes m (resizeBytesRight (fixedBytesSize m) bytes)) := by
+  simp [castValue?, hne, fixedBytesValid, hlen]
+
 -- `uint256(bytes32 0x…01) = 1`; a width mismatch (`uint128(bytes32)`) is rejected.
 #guard castValue? (.fixedBytes ⟨31, by decide⟩ (List.replicate 31 0 ++ [1]))
     (.elem (.int (.uint ⟨256, by decide⟩))) = some (.int 1)
 #guard castValue? (.fixedBytes ⟨31, by decide⟩ (List.replicate 32 0))
     (.elem (.int (.uint ⟨128, by decide⟩))) = none
 #guard castValue? (.int 511) (.elem (.int (.uint ⟨8, by decide⟩))) = some (.int 255)
+-- `bytes2(bytes4 0x01020304) = 0x0102`, `bytes4(bytes2 0x0102) = 0x01020000`, and a malformed
+-- fixed-size value is rejected.
+#guard castValue? (.fixedBytes ⟨3, by decide⟩ [1, 2, 3, 4]) (.elem (.bytes ⟨1, by decide⟩))
+    = some (.fixedBytes ⟨1, by decide⟩ [1, 2])
+#guard castValue? (.fixedBytes ⟨1, by decide⟩ [1, 2]) (.elem (.bytes ⟨3, by decide⟩))
+    = some (.fixedBytes ⟨3, by decide⟩ [1, 2, 0, 0])
+#guard castValue? (.fixedBytes ⟨3, by decide⟩ [1, 2, 3]) (.elem (.bytes ⟨1, by decide⟩)) = none
+-- `bytes2(b)` of the dynamic `b = 0x010203` is `0x0102`; of `b = 0x01` it is `0x0100`.
+#guard castValue? (.bytes (ByteArray.mk #[1, 2, 3])) (.elem (.bytes ⟨1, by decide⟩))
+    = some (.fixedBytes ⟨1, by decide⟩ [1, 2])
+#guard castValue? (.bytes (ByteArray.mk #[1])) (.elem (.bytes ⟨1, by decide⟩))
+    = some (.fixedBytes ⟨1, by decide⟩ [1, 0])
+#guard castValue? (.bytes ByteArray.empty) (.elem (.bytes ⟨0, by decide⟩))
+    = some (.fixedBytes ⟨0, by decide⟩ [0])
+-- `bytes(bytes2 0x0102)` is the dynamic `0x0102`; `bytes(b)` is `b`; an integer has no such cast.
+#guard castValue? (.fixedBytes ⟨1, by decide⟩ [1, 2]) .bytes = some (.bytes (ByteArray.mk #[1, 2]))
+#guard castValue? (.bytes (ByteArray.mk #[1, 2, 3])) .bytes = some (.bytes (ByteArray.mk #[1, 2, 3]))
+#guard castValue? (.fixedBytes ⟨1, by decide⟩ [1]) .bytes = none
+#guard castValue? (.int 1) .bytes = none
 #guard castValue? (.int 255) (.elem (.int (.sint ⟨8, by decide⟩))) = some (.int (-1))
 
 def fixedBytesFromNat (n : Fin 32) (value : Nat) : Value :=
@@ -398,11 +462,18 @@ def encodePackedValue? (ty : ABIType) (v : Value) : Option (List UInt8) :=
   | .elem (.bytes n), .fixedBytes m bytes =>
       if m = n ∧ bytes.length = fixedBytesSize n then some bytes else none
   | .bytes, .bytes ba => some ba.toList
+  | .bytes, .fixedBytes n bytes =>
+      if bytes.length = fixedBytesSize n then some bytes else none
   | .string, .bytes ba => some ba.toList
   | _, _ => none
 
 #guard encodePackedValue? (.dynamicArray (.elem (.int (.uint ⟨8, by decide⟩)))) (.array [.int 1, .int 2])
   = some (List.replicate 31 0 ++ [1] ++ List.replicate 31 0 ++ [2])
+
+-- `bytes.concat(bytes2 0x0102)` packs as `0x0102`; an integer under the `bytes` tag does not pack.
+#guard encodePackedValue? .bytes (.fixedBytes ⟨1, by decide⟩ [1, 2]) = some [1, 2]
+#guard encodePackedValue? .bytes (.fixedBytes ⟨1, by decide⟩ [1]) = none
+#guard encodePackedValue? .bytes (.int 1) = none
 
 /-- `b[s:e]`: solc compiles `d[x:y]` to two `GT → REVERT` guards (verified solc 0.6.12 & 0.8.35):
     revert iff `s > e` or `e > b.size`; negative bounds are ill-typed. -/
