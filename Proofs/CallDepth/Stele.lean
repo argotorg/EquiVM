@@ -34,14 +34,6 @@ attribute [-simp] Std.ExtTreeMap.get?_eq_getElem?
 def slotsOf (σ : AccountMap) (a : AccountAddress) : UInt256 → UInt256 :=
   fun k => (σ.getD a default).storage.getD k ⟨0⟩
 
-private theorem getD_none {σ : AccountMap} {a : AccountAddress} (h : σ.get? a = none) :
-    σ.getD a default = default := by
-  simp [Std.ExtTreeMap.getD_eq_getD_getElem?, ← Std.ExtTreeMap.get?_eq_getElem?, h]
-
-private theorem getD_some {σ : AccountMap} {a : AccountAddress} {acc : Account}
-    (h : σ.get? a = some acc) : σ.getD a default = acc := by
-  simp [Std.ExtTreeMap.getD_eq_getD_getElem?, ← Std.ExtTreeMap.get?_eq_getElem?, h]
-
 /-- An account that holds code exists. -/
 theorem exists_account_of_holds {a : AccountAddress} {code : ByteArray} {P : Storage → Prop}
     (hcode0 : code.size ≠ 0) {σ : AccountMap} (hσ : Holds a code P σ) :
@@ -50,15 +42,15 @@ theorem exists_account_of_holds {a : AccountAddress} {code : ByteArray} {P : Sto
   | some acc => exact ⟨acc, rfl⟩
   | none =>
     exfalso; apply hcode0
-    rw [← hσ.1, getD_none hget]; rfl
+    rw [← hσ.1, getD_eq_of_get?_none hget]; rfl
 
 /-- A Stele storage read is a read of `slotsOf`. -/
 theorem storageLoad_eq_slotsOf (evm : EVM.State) (a : AccountAddress) (k : UInt256) :
     Stele.EVM.storageLoad evm a k = slotsOf evm.accountMap a k := by
   unfold Stele.EVM.storageLoad State.lookupAccount slotsOf
   cases hget : evm.accountMap.get? a with
-  | none => rw [getD_none hget]; rfl
-  | some acc => rw [getD_some hget]; rfl
+  | none => rw [getD_eq_of_get?_none hget]; rfl
+  | some acc => rw [getD_eq_of_get?_some hget]; rfl
 
 /-- A Stele storage write to an existing account updates one slot. -/
 theorem slotsOf_storageStore {evm : EVM.State} {a : AccountAddress} {acc : Account}
@@ -85,7 +77,7 @@ theorem code_storageStore (evm : EVM.State) (a : AccountAddress) (k w : UInt256)
   | some acc =>
     simp only [Option.option, State.setAccount]
     refine (accountCodeStateEq_insert_preserve evm.accountMap a (acc.updateStorage k w) ?_ q).symm
-    rw [getD_some hget]
+    rw [getD_eq_of_get?_some hget]
     unfold Account.updateStorage
     split <;> rfl
 

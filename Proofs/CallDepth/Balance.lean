@@ -37,14 +37,6 @@ def balOf (σ : AccountMap) (x : AccountAddress) : ℕ :=
 def totalEth (σ : AccountMap) : ℕ :=
   ∑ x : AccountAddress, balOf σ x
 
-theorem getD_eq_of_get?_none {σ : AccountMap} {x : AccountAddress} (h : σ.get? x = none) :
-    σ.getD x default = default := by
-  simp [Std.ExtTreeMap.getD_eq_getD_getElem?, ← Std.ExtTreeMap.get?_eq_getElem?, h]
-
-theorem getD_eq_of_get?_some {σ : AccountMap} {x : AccountAddress} {acc : Account}
-    (h : σ.get? x = some acc) : σ.getD x default = acc := by
-  simp [Std.ExtTreeMap.getD_eq_getD_getElem?, ← Std.ExtTreeMap.get?_eq_getElem?, h]
-
 theorem getD_insert_self (σ : AccountMap) (k : AccountAddress) (acc : Account) :
     (σ.insert k acc).getD k default = acc := by
   simp [Std.ExtTreeMap.getD_eq_getD_getElem?]
@@ -287,25 +279,6 @@ section Theta
 
 variable {fork : Fork}
 
-/-- The account map a call to a precompiled contract returns. -/
-theorem Theta_precompiled_accountMap_eq
-    (σ σ₀ : AccountMap) (A : Substate) (s o r pc : AccountAddress) (g p v v' : UInt256)
-    (d : ByteArray) (e : Fin 1025) (H : BlockHeader) (blobVersionedHashes : List ByteArray)
-    (blocks : ProcessedBlocks) (w : Bool) :
-    (Θ fork σ σ₀ A s o r (.Precompiled pc) g p v v' d e H blobVersionedHashes blocks w).1 =
-      (if (Ξ_PRECOMPILE fork pc (sendEth r s v true σ) g A
-          { codeOwner := r, sender := o, source := s, weiValue := v', calldata := d,
-            code := default, gasPrice := p.toNat, header := H, depth := e, perm := w,
-            blobVersionedHashes := blobVersionedHashes, blocks := blocks }).1 ==
-          (∅ : AccountMap) then σ
-        else (Ξ_PRECOMPILE fork pc (sendEth r s v true σ) g A
-          { codeOwner := r, sender := o, source := s, weiValue := v', calldata := d,
-            code := default, gasPrice := p.toNat, header := H, depth := e, perm := w,
-            blobVersionedHashes := blobVersionedHashes, blocks := blocks }).1) := by
-  unfold Θ sendEth
-  simp
-  rfl
-
 /-- The success flag of a call to a precompiled contract. -/
 theorem Theta_precompiled_flag
     (σ σ₀ : AccountMap) (A : Substate) (s o r pc : AccountAddress) (g p v v' : UInt256)
@@ -351,7 +324,8 @@ theorem Theta_accountMap_of_false {σ σ₀ σ' : AccountMap} {A A' : Substate}
   cases c with
   | Precompiled pc =>
     rw [Theta_precompiled_flag] at hz
-    rw [Theta_precompiled_accountMap_eq] at h1
+    rw [DepthLocality.precompiled_Theta_accountMap_eq] at h1
+    dsimp only at h1
     split at hz
     · rename_i hempty
       rw [if_pos hempty] at h1
@@ -377,7 +351,8 @@ theorem Theta_precompiled_accountMap
     (Θ fork σ σ₀ A s o r (.Precompiled pc) g p v v' d e H blobVersionedHashes blocks w).1 = σ ∨
       (Θ fork σ σ₀ A s o r (.Precompiled pc) g p v v' d e H blobVersionedHashes blocks w).1 =
         sendEth r s v true σ := by
-  rw [Theta_precompiled_accountMap_eq]
+  rw [DepthLocality.precompiled_Theta_accountMap_eq]
+  dsimp only
   rcases precompiled_result_accountMap_empty_or_self (fork := fork) pc (sendEth r s v true σ) g A
       { codeOwner := r, sender := o, source := s, weiValue := v', calldata := d,
         code := default, gasPrice := p.toNat, header := H, depth := e, perm := w,

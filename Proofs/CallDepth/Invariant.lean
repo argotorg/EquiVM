@@ -95,12 +95,12 @@ section Locality
 
 variable {a : AccountAddress} {code : ByteArray} {P : Storage → Prop}
 
-private theorem getD_of_get?_none {σ : AccountMap} (h : σ.get? a = none) :
-    σ.getD a default = default := by
+theorem getD_eq_of_get?_none {σ : AccountMap} {x : AccountAddress} (h : σ.get? x = none) :
+    σ.getD x default = default := by
   simp [Std.ExtTreeMap.getD_eq_getD_getElem?, ← Std.ExtTreeMap.get?_eq_getElem?, h]
 
-private theorem getD_of_get?_some {σ : AccountMap} {acc : Account} (h : σ.get? a = some acc) :
-    σ.getD a default = acc := by
+theorem getD_eq_of_get?_some {σ : AccountMap} {x : AccountAddress} {acc : Account}
+    (h : σ.get? x = some acc) : σ.getD x default = acc := by
   simp [Std.ExtTreeMap.getD_eq_getD_getElem?, ← Std.ExtTreeMap.get?_eq_getElem?, h]
 
 /-- The balance transfer that starts a contract creation changes no code and no storage. -/
@@ -118,9 +118,9 @@ theorem sendEthCreate_code_storage (a' s : AccountAddress) (v : UInt256) (z : Bo
     | some ac =>
       simp only
       have h₁s := accountStorageStateEq_insert_preserve σ s { ac with balance := ac.balance - v }
-        (by rw [getD_of_get?_some hs]) (by rw [getD_of_get?_some hs])
+        (by rw [getD_eq_of_get?_some hs]) (by rw [getD_eq_of_get?_some hs])
       have h₁c := accountCodeStateEq_insert_preserve σ s { ac with balance := ac.balance - v }
-        (by rw [getD_of_get?_some hs])
+        (by rw [getD_eq_of_get?_some hs])
       set σ₁ := σ.insert s { ac with balance := ac.balance - v } with hσ₁
       have h₂s := accountStorageStateEq_insert_preserve σ₁ a'
         { (σ.getD a' default) with
@@ -155,22 +155,22 @@ theorem holds_of_changes (hcode : code.size ≠ 0) {dmin : ℕ}
       cases hu with
       | null hnone =>
         exfalso; apply hcode
-        rw [← hσ₁.1, getD_of_get?_none hnone]; rfl
+        rw [← hσ₁.1, getD_eq_of_get?_none hnone]; rfl
       | empty acc hsome _ hsize _ =>
         exfalso; apply hcode
-        rw [← hσ₁.1, getD_of_get?_some hsome]; exact hsize
+        rw [← hσ₁.1, getD_eq_of_get?_some hsome]; exact hsize
       | present acc acc' hsome hsome' _ hc hs _ _ =>
         refine hσ₁.congr ?_ ?_
-        · rw [getD_of_get?_some hsome, getD_of_get?_some hsome']; exact hc
-        · rw [getD_of_get?_some hsome, getD_of_get?_some hsome']; exact hs
+        · rw [getD_eq_of_get?_some hsome, getD_eq_of_get?_some hsome']; exact hc
+        · rw [getD_eq_of_get?_some hsome, getD_eq_of_get?_some hsome']; exact hs
     | init_dead hdead =>
       exfalso; apply hcode
       unfold account_dead at hdead
       cases hget : σ₁.get? a with
-      | none => rw [← hσ₁.1, getD_of_get?_none hget]; rfl
+      | none => rw [← hσ₁.1, getD_eq_of_get?_none hget]; rfl
       | some acc =>
         rw [hget] at hdead
-        rw [← hσ₁.1, getD_of_get?_some hget]; exact hdead.2.1
+        rw [← hσ₁.1, getD_eq_of_get?_some hget]; exact hdead.2.1
     | call_prelude =>
       exact hσ₁.of_storageEq_codeEq (sendEth_accountStorageStateEq _ _ _ _ _)
         (sendEth_accountCodeStateEq _ _ _ _ _)
@@ -222,9 +222,9 @@ theorem toExecute_of_holds (hcode0 : code.size ≠ 0) (hcode23 : code.size ≠ 2
     cases hget : σ.get? a with
     | none =>
       exfalso; apply hcode0
-      rw [← hσ.1, getD_of_get?_none hget]; rfl
+      rw [← hσ.1, getD_eq_of_get?_none hget]; rfl
     | some acc =>
-      have hacc : acc.code = code := by rw [← hσ.1, getD_of_get?_some hget]
+      have hacc : acc.code = code := by rw [← hσ.1, getD_eq_of_get?_some hget]
       simp [hpre, hacc, delegatedCode_of_size_ne hcode23]
       rfl
 
