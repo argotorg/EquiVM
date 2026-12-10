@@ -739,9 +739,6 @@ class Translator:
                 raise Hole(f"conversion to {tname} from {ats}")
             if re.fullmatch(r"bytes\d+", tname) and arg.get("nodeType") == "Literal" and arg.get("kind") == "number":
                 return f"{tname}({self.literal_int(arg)})"
-            ats = arg.get("typeDescriptions", {}).get("typeString", "")
-            if ats.startswith("bytes memory") or ats.startswith("bytes calldata") or ats.startswith("bytes storage"):
-                self.note(f"cast from dynamic bytes to {tname} is not a Stele cast; check — {self.src_text(node)}")
             return f"{tname}({self.expr(arg, ctx, pre)})"
         ref = self.nodes.get(callee.get("referencedDeclaration"))
         cts = callee.get("typeDescriptions", {}).get("typeString", "")
