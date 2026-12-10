@@ -2032,6 +2032,18 @@ lemma Xi_invalid_singleton_ne_success
   simp [Ξ, X, freshEvmState, hstep] at hXi
   cases hXi
 
+/-- A run of the one-byte code `0xfe` (the invalid opcode) does not succeed:
+`Xi_invalid_singleton_ne_success` for an environment whose code is already `0xfe`.  If the
+address of a new contract already has a nonce, code or storage, `Lambda` runs this code in place
+of the creation code (EIP-7610), so a creation that succeeds has run its creation code. -/
+theorem Xi_invalid_ne_success {σ σ₀ : AccountMap} {g : UInt256} {A : Substate}
+    {I : ExecutionEnv} (hcode : I.code = ⟨#[0xfe]⟩)
+    {res : AccountMap × UInt256 × Substate} {out : ByteArray} :
+    Ξ fork σ σ₀ g A I ≠ .ok (.success res out) := by
+  have h := Xi_invalid_singleton_ne_success (fork := fork) σ σ₀ g A I res out
+  rw [← hcode] at h
+  exact h
+
 theorem account_changes_consistent_except_owner_of_precompiled_Theta :
     ∀ σ' g' A' z o',
     Θ fork σ σ₀ A s o r

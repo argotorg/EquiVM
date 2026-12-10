@@ -1,6 +1,6 @@
 import Proofs.Auction.EscrowStart
 import Proofs.Auction.EscrowBytecode
-import Proofs.CallDepth.Creation
+import EVM.AccountLocality
 import Benchmarks.Auction.Constructor
 
 /-!
@@ -213,7 +213,7 @@ theorem auction_deployed {σ σ₀ σ' : AccountMap} {A A' : Substate}
     by_cases hC : (¬ (σ.getD a default).nonce = ⟨0⟩ ∨
         ¬ (σ.getD a default).code = ByteArray.empty) ∨ ¬ (σ.getD a default).storage = default
     · rw [if_pos hC] at hXi
-      exact absurd hXi (Xi_invalid_ne_success rfl)
+      exact absurd hXi (DepthLocality.Xi_invalid_ne_success rfl)
     rw [if_neg hC] at hXi
     have hstorage : (σ.getD a default).storage = default := by
       by_contra hne

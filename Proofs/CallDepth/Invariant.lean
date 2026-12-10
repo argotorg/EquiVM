@@ -1,4 +1,4 @@
-import Proofs.CallDepth.AccountLocality
+import EVM.AccountLocality
 import Ethereum.Theory.StaticStorage
 import Stele.Refine
 
@@ -25,8 +25,8 @@ afterwards, needs this: what holds during the call is another member of the fami
 
 The induction is on the call depth.  A call at depth `e` that is not sent to `a` changes the
 storage of `a` only through runs of the code of `a` at depth `e + 1` or deeper
-(`Proofs.CallDepth.AccountLocality`).  A call sent to `a` runs `code`, which refines the
-specification, and the calls the specification makes are at depth `e + 1`.
+(`EVM.AccountLocality`).  A call sent to `a` runs `code`, which refines the specification, and
+the calls the specification makes are at depth `e + 1`.
 -/
 
 namespace CallDepth

@@ -2,7 +2,6 @@ import Proofs.ERC20.Balances
 import Proofs.ERC20.Invariant
 import Proofs.ERC20.API
 import Proofs.ERC20.Bytecode
-import Proofs.CallDepth.AccountLocality
 import Proofs.CallDepth.Invariant
 import Proofs.CallDepth.Effects
 import Proofs.CallDepth.Stele
@@ -12,7 +11,6 @@ import Proofs.CallDepth.BalanceStele
 import Proofs.CallDepth.Frame
 import Proofs.CallDepth.Supply
 import Proofs.CallDepth.BalanceLocality
-import Proofs.CallDepth.Creation
 import Proofs.Pot.Invariant
 import Proofs.Pot.Spec
 import Proofs.Pot.Bytecode
