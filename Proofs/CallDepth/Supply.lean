@@ -138,11 +138,6 @@ theorem get?_insert_self (σ : AccountMap) (k : AccountAddress) (acc : Account) 
     (σ.insert k acc).get? k = some acc := by
   simp [Std.ExtTreeMap.get?_eq_getElem?]
 
-theorem get?_insert_ne (σ : AccountMap) {k x : AccountAddress} (acc : Account) (h : x ≠ k) :
-    (σ.insert k acc).get? x = σ.get? x := by
-  simp [Std.ExtTreeMap.get?_eq_getElem?, Std.ExtTreeMap.getElem?_insert,
-    Std.LawfulEqCmp.compare_eq_iff_eq, Ne.symm h]
-
 theorem get?_getD (σ : AccountMap) (x : AccountAddress) :
     (σ.get? x).getD default = σ.getD x default := by
   cases h : σ.get? x with

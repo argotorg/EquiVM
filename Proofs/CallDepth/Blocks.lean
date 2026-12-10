@@ -69,14 +69,6 @@ inductive StraightBlock : List Stmt → Prop where
 
 end
 
-theorem StraightBlock.append {s₁ s₂ : List Stmt} (h₁ : StraightBlock s₁) (h₂ : StraightBlock s₂) :
-    StraightBlock (s₁ ++ s₂) := by
-  induction s₁ with
-  | nil => exact h₂
-  | cons s ss ih =>
-    cases h₁ with
-    | cons hs hss => exact .cons hs (ih hss)
-
 /-- The result falls through, reverts, or halts in static mode. -/
 def Falls (r : ExecResult) : Prop :=
   (∃ f e, r = .ok f e) ∨ r = .reverted ∨ r = .staticViolation

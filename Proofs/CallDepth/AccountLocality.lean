@@ -149,21 +149,6 @@ lemma account_changes_consistent_insert_same_core
   apply account_change_consistent.unchanged
   exact unchanged_insert_of_same_core acc k σ new hnew
 
-lemma account_changes_consistent_insert_insert_same_core
-    (acc k₁ k₂ : AccountAddress) (σ : AccountMap)
-    (new₁ new₂ : Account)
-    (hnew₁ : ∀ old, σ.get? k₁ = some old →
-      old.nonce = new₁.nonce ∧ old.code = new₁.code ∧
-      old.storage = new₁.storage ∧ old.tstorage = new₁.tstorage ∧ old.balance ≤ new₁.balance)
-    (hnew₂ : ∀ old, (σ.insert k₁ new₁).get? k₂ = some old →
-      old.nonce = new₂.nonce ∧ old.code = new₂.code ∧
-      old.storage = new₂.storage ∧ old.tstorage = new₂.tstorage ∧ old.balance ≤ new₂.balance) :
-    account_changes_consistent dmin acc σ ((σ.insert k₁ new₁).insert k₂ new₂) := by
-  simp [account_changes_consistent]
-  apply Relation.ReflTransGen.single
-  apply account_change_consistent.unchanged
-  exact unchanged_insert_insert_of_same_core acc k₁ k₂ σ new₁ new₂ hnew₁ hnew₂
-
 lemma account_changes_consistent_init_dead
     (hdead : account_dead σ acc) :
     account_changes_consistent dmin acc σ σ' := by
@@ -414,13 +399,6 @@ lemma account_changes_consistent_of_create_except_owner_succ_depth
           simp
           exact account_changes_consistent_rfl acc
 
-lemma lambda_create_not_failed_bool
-    (b : Bool) (P Q R S : Prop) [Decidable P] [Decidable Q] [Decidable R] [Decidable S] :
-    (!b && (!decide P && (!decide Q && (!decide R || !decide S)))) =
-      decide (¬ (b = true ∨ P ∨ Q ∨ R ∧ S)) := by
-  by_cases hb : b = true <;> by_cases hP : P <;> by_cases hQ : Q <;>
-    by_cases hR : R <;> by_cases hS : S <;> simp [hb, hP, hQ, hR, hS]
-
 lemma execUnOp_accountMap_eq
     {f : Primop.Unary} {state state' : State}
     (h : execUnOp f state = .ok state') :
@@ -642,16 +620,6 @@ lemma swap_accountMap_eq
     simp [Ethereum.State.replaceStackAndIncrPC, Ethereum.State.incrPC]
   · rw [if_neg hlen] at h
     contradiction
-
-lemma logOp_accountMap_eq
-    {μ₀ μ₁ : UInt256} {topics : Array UInt256} {state : State} :
-    (logOp μ₀ μ₁ topics state).accountMap = state.accountMap := by
-  simp [logOp]
-
-lemma evmLogOp_accountMap_eq
-    {μ₀ μ₁ : UInt256} {topics : Array UInt256} {state : State} :
-    (evmLogOp state μ₀ μ₁ topics).accountMap = state.accountMap := by
-  simp [evmLogOp, logOp_accountMap_eq]
 
 lemma step_stoparith_accountMap_eq
     {op : Operation.SAOp} {gasCost : Nat} {arg : Option (UInt256 × Nat)}
@@ -2004,17 +1972,6 @@ lemma account_changes_consistent_if_empty_or_sendEth_prelude
     · simp [hEmpty]
       exact account_changes_consistent_sendEth_prelude acc r s v true σ
 
-lemma account_changes_consistent_nonempty_or_sendEth_prelude
-    (acc r s : AccountAddress) (v : UInt256) (σ τ : AccountMap)
-    (hnot_empty : ¬(τ == ∅) = true)
-    (hτ : τ = ∅ ∨ τ = sendEth r s v true σ) :
-    account_changes_consistent dmin acc σ τ := by
-  rcases hτ with hτ | hτ
-  · subst τ
-    exact False.elim (hnot_empty (show ((∅ : AccountMap) == ∅) = true from rfl))
-  · subst τ
-    exact account_changes_consistent_sendEth_prelude acc r s v true σ
-
 lemma precompiled_Theta_accountMap_eq
     (σ σ₀ : AccountMap)
     (A : Substate)
@@ -2074,31 +2031,6 @@ lemma Xi_invalid_singleton_ne_success
     decide
   simp [Ξ, X, freshEvmState, hstep] at hXi
   cases hXi
-
-theorem account_changes_consistent_of_precompiled_Theta :
-    ∀ σ' g' A' z o',
-    Θ fork σ σ₀ A s o r
-        (toExecute fork σ r) g p v v' d e H blobVersionedHashes blocks w =
-      (σ', g', A', z, o') →
-    toExecute fork σ r = .Precompiled pc →
-    ∀ acc, account_changes_consistent dmin acc σ σ'
-    := by
-  intros σ' g' A' z o' hTheta hPrecomp acc
-  rw [hPrecomp] at hTheta
-  have hσ_proj := congrArg (fun x => x.1) hTheta
-  have hσ : (Θ fork σ σ₀ A s o r
-      (.Precompiled pc) g p v v' d e H blobVersionedHashes blocks w).1 = σ' := by
-    simpa using hσ_proj
-  rw [← hσ]
-  rw [precompiled_Theta_accountMap_eq]
-  exact account_changes_consistent_if_empty_or_sendEth_prelude acc r s v σ _
-    (by
-      let σ₁ := sendEth r s v true σ
-      let I : ExecutionEnv :=
-        { codeOwner := r, sender := o, source := s, weiValue := v', calldata := d,
-          code := default, gasPrice := p.toNat, header := H, depth := e, perm := w,
-          blobVersionedHashes := blobVersionedHashes, blocks := blocks }
-      simpa [σ₁, I] using precompiled_result_accountMap_empty_or_self pc σ₁ g A I)
 
 theorem account_changes_consistent_except_owner_of_precompiled_Theta :
     ∀ σ' g' A' z o',
@@ -2455,30 +2387,6 @@ theorem account_changes_consistent_except_owner_of_Theta_and_Lambda :
                                 ← Std.ExtTreeMap.get?_eq_getElem?, ha, hfind, hfinal.1.1, hfinal.1.2,
                                 hstorage_bne, hstorage_ne_default] using hXi))
 
-/-- A call that runs the code of its recipient, at depth `e`: every account changes only through
-own-code runs at depth `e` or deeper. -/
-theorem account_changes_consistent_of_Theta :
-    ∀ σ' g' A' z o' e,
-    d.size < UInt256.size →
-    Θ fork σ σ₀ A s o r
-        (toExecute fork σ r) g p v v' d e H blobVersionedHashes blocks w =
-      (σ', g', A', z, o') →
-    ∀ acc, account_changes_consistent e.val acc σ σ'
-    := by
-  intros σ' g' A' z o' e hsize hTheta acc
-  by_cases hacc : acc = r
-  · subst acc
-    simp [account_changes_consistent]
-    apply Relation.ReflTransGen.single
-    exact account_change_consistent.by_own_code_from_start (Nat.le_refl _) hsize hTheta
-  · exact account_changes_consistent_mono (Nat.le_succ _) <|
-      (account_changes_consistent_except_owner_of_Theta_and_Lambda
-      (blobVersionedHashes := blobVersionedHashes) (blocks := blocks)
-      (σ := σ) (σ₀ := σ₀) (A := A) (s := s) (o := o) (r := r)
-      (g := g) (p := p) (v := v) (v' := v') (d := d) (i := default) (ζ := none)
-      (H := H) (w := w)
-      default (toExecute fork σ r) σ' g' A' z o' e).1 hTheta acc hacc
-
 /-- A call at depth `e` changes an account other than its recipient only through own-code runs
 at depth `e + 1` or deeper. -/
 theorem account_changes_consistent_weak_of_Theta :
@@ -2512,26 +2420,6 @@ theorem account_changes_consistent_weak_of_Lambda :
     (g := g) (p := p) (v := v) (v' := default) (d := default) (i := i) (ζ := ζ)
     (H := H) (w := w)
     a (toExecute fork σ default) σ' g' A' z o' e).2 hLambda acc
-
-theorem account_changes_consistent_weak_of_Theta_and_Lambda :
-    ∀ a c σ' g' A' z o' e,
-    (Θ fork σ σ₀ A s o r c
-        g p v v' d e H blobVersionedHashes blocks w =
-      (σ', g', A', z, o') →
-      ∀ acc, acc ≠ r →
-        account_changes_consistent (e.val + 1) acc σ σ') ∧
-    (Lambda fork σ σ₀ A s o g p v i e ζ H blobVersionedHashes blocks w =
-      (a, σ', g', A', z, o') →
-      ∀ acc, account_changes_consistent (e.val + 1) acc σ σ')
-    := by
-  intros a c σ' g' A' z o' e
-  constructor
-  · intro hTheta acc hacc_ne_r
-    exact account_changes_consistent_weak_of_Theta c σ' g' A' z o' e
-      hTheta acc hacc_ne_r
-  · intro hLambda acc
-    exact account_changes_consistent_weak_of_Lambda a σ' g' A' z o' e
-      hLambda acc
 
 end DepthLocality
 end EVM
