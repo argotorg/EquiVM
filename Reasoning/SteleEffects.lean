@@ -1,4 +1,7 @@
 import Stele.Semantics
+import Reasoning.SteleBody
+import Reasoning.Storage
+import EVM.Accounts
 
 /-!
 # What a Stele body can do to the EVM state
@@ -20,9 +23,14 @@ and transient assignments are not.  A low-level call is covered when its calldat
 satisfies `D` (`NoRaw` admits none).  It also asks that no local variable has a name in `B`.
 `B` is meant to hold the names of the storage variables: a local variable with such a name could
 hold a storage alias, and an assignment to the storage variable would then go through the alias.
+
+The file also says what a storage assignment does.  An assignment to an elementary location that
+succeeds writes one slot of the executing account (`assignStorageRef_storage_scalar_inv`).  The
+write updates the slot values (`slotsOf_storageStore`) and changes no code and no balance
+(`code_storageStore`, `balOf_storageStore`, `totalEth_storageStore`).
 -/
 
-namespace CallDepth
+namespace Reasoning.Theory
 
 open Stele
 
@@ -155,6 +163,14 @@ theorem noShadow_of_bindParams {params : List FunctionParam} {args : List Value}
           (hparams p (List.mem_cons_self)) v
 
 end
+
+/-- The state a result carries is related to the initial one. -/
+theorem Post.of_resultState {contract : ContractDecl} {B : List Ident}
+    {R : EVM.State → EVM.State → Prop} {evm evm' : EVM.State} {r : ExecResult}
+    (h : Post contract B R evm r) (hr : Reasoning.Theory.resultState? r = some evm') :
+    R evm evm' := by
+  cases r <;> simp only [Reasoning.Theory.resultState?, Option.some.injEq, reduceCtorEq] at hr <;>
+    first | (subst hr; exact h.2.2)
 
 /-- The hypotheses of `ExecStmt.effects`: `R` is reflexive and transitive, and holds across every
 assignment to a storage reference in `W` and across every typed external call. -/
@@ -416,4 +432,115 @@ theorem ExecFuncBody.effects_returned (rules : EffectRules fork cfg contract B W
 
 end
 
-end CallDepth
+/-! ## Storage assignments -/
+
+section
+
+open Ethereum Ethereum.EVM CallDepth
+
+attribute [-simp] Std.ExtTreeMap.get?_eq_getElem?
+
+/-- A successful write to a storage location is one slot write to the executing account. -/
+theorem storageLocStore_some {evm evm' : EVM.State} {loc : StorageLoc} {value : Value}
+    (h : storageLocStore evm loc value = some evm') :
+    ∃ w, evm' = Stele.EVM.storageStore evm evm.executionEnv.codeOwner loc.slot w := by
+  unfold storageLocStore at h
+  cases hv : valueToWord value with
+  | none => simp [hv, bind, Option.bind] at h
+  | some word =>
+    simp only [hv, bind, Option.bind, Option.some.injEq] at h
+    exact ⟨_, h.symm⟩
+
+/-- An assignment to an elementary storage location, when it succeeds, is one slot write to the
+executing account and leaves the frame alone. -/
+theorem assignStorageRef_storage_scalar_inv {cfg : Config} {layout : StorageLayout}
+    {stele stele' : Frame} {evm evm' : EVM.State}
+    {slot : StorageRef} {er : EvaledStorageRef} {ty : StorageType} {loc : StorageLoc}
+    {value : Value}
+    (hbase : stele.locals.get? slot.base = none)
+    (her : evalStorageRef cfg stele evm slot = .ok er)
+    (hty : storageTypeAt? stele.contract.storage er = some ty)
+    (hbackend : cfg.storageBackend = solidityStorageBackend layout)
+    (hloc : layout er = some (.leaf loc))
+    (hleaf : (∃ t, ty = .elem t) ∨ (∃ name, ty = .contract name))
+    (h : assignStorageRef? cfg stele evm .storage slot value = .ok (stele', evm')) :
+    stele' = stele ∧
+      ∃ w, evm' = Stele.EVM.storageStore evm evm.executionEnv.codeOwner loc.slot w := by
+  cases hstore : storageLocStore evm loc value with
+  | some evm'' =>
+    have hok := Reasoning.Theory.assignStorageRef_storage_scalar_value hbase her hty hbackend hloc
+      hleaf hstore
+    rw [hok] at h
+    simp only [EvalResult.ok.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    exact ⟨rfl, storageLocStore_some hstore⟩
+  | none =>
+    exfalso
+    rcases hleaf with ⟨t, rfl⟩ | ⟨name, rfl⟩ <;>
+      simp [assignStorageRef?, Reasoning.Theory.resolveStorageRef?_ok hbase her hty, hbackend,
+        solidityStorageBackend, solidityWriteStorage?, solidityLeafLoc?_of_leaf hloc, hstore,
+        EvalResult.ofOption, EvalResult.bind, bind] at h
+
+/-- A Stele storage read is a read of `slotsOf`. -/
+theorem storageLoad_eq_slotsOf (evm : EVM.State) (a : AccountAddress) (k : UInt256) :
+    Stele.EVM.storageLoad evm a k = slotsOf evm.accountMap a k := by
+  unfold Stele.EVM.storageLoad State.lookupAccount slotsOf
+  cases hget : evm.accountMap.get? a with
+  | none => rw [getD_eq_of_get?_none hget]; rfl
+  | some acc => rw [getD_eq_of_get?_some hget]; rfl
+
+/-- A Stele storage write to an existing account updates one slot. -/
+theorem slotsOf_storageStore {evm : EVM.State} {a : AccountAddress} {acc : Account}
+    (hacc : evm.accountMap.get? a = some acc) (k w : UInt256) :
+    slotsOf (Stele.EVM.storageStore evm a k w).accountMap a =
+      Function.update (slotsOf evm.accountMap a) k w := by
+  funext k'
+  rw [← storageLoad_eq_slotsOf]
+  by_cases hk : k' = k
+  · subst hk
+    rw [Function.update_self]
+    exact Reasoning.Theory.storageLoad_storageStore_same_present evm a hacc k' w
+  · rw [Function.update_of_ne hk, Reasoning.Theory.storageLoad_storageStore_ne evm a hk,
+      storageLoad_eq_slotsOf]
+
+/-- A Stele storage write changes no code. -/
+theorem code_storageStore (evm : EVM.State) (a : AccountAddress) (k w : UInt256)
+    (q : AccountAddress) :
+    ((Stele.EVM.storageStore evm a k w).accountMap.getD q default).code =
+      (evm.accountMap.getD q default).code := by
+  unfold Stele.EVM.storageStore State.lookupAccount
+  cases hget : evm.accountMap.get? a with
+  | none => rfl
+  | some acc =>
+    simp only [Option.option, State.setAccount]
+    refine (accountCodeStateEq_insert_preserve evm.accountMap a (acc.updateStorage k w) ?_ q).symm
+    rw [getD_eq_of_get?_some hget]
+    unfold Account.updateStorage
+    split <;> rfl
+
+/-- A Stele storage write changes no balance. -/
+theorem balOf_storageStore (evm : EVM.State) (a : AccountAddress) (k w : UInt256)
+    (x : AccountAddress) :
+    balOf (Stele.EVM.storageStore evm a k w).accountMap x = balOf evm.accountMap x := by
+  unfold Stele.EVM.storageStore State.lookupAccount
+  cases hget : evm.accountMap.get? a with
+  | none => rfl
+  | some acc =>
+    simp only [Option.option, State.setAccount]
+    by_cases hx : x = a
+    · subst hx
+      rw [balOf_insert_self]
+      unfold balOf
+      rw [getD_eq_of_get?_some hget]
+      unfold Account.updateStorage
+      split <;> rfl
+    · rw [balOf_insert_ne _ _ hx]
+
+/-- A Stele storage write does not change the total balance. -/
+theorem totalEth_storageStore (evm : EVM.State) (a : AccountAddress) (k w : UInt256) :
+    totalEth (Stele.EVM.storageStore evm a k w).accountMap = totalEth evm.accountMap :=
+  Finset.sum_congr rfl fun x _ => balOf_storageStore evm a k w x
+
+end
+
+end Reasoning.Theory

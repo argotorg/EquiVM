@@ -44,6 +44,8 @@ dependencies.
 | `Immutables.lean` | Named immutable layouts, runtime construction, preserved decode windows, and decoding of patched PUSH20/PUSH32 operands for generated block summaries. |
 | `SolcRoutines.lean` | Bytecode-parameterized getter, authorization, storage-update, checked-arithmetic, and revert routines. |
 | `SteleArithmetic.lean` | Source arithmetic expressions, checked and wrapping operations, local-variable frames, and exponentiation-frame evaluation facts. |
+| `SteleEffects.lean` | What a Stele body can do to the EVM state: a relation that holds across the storage assignments and external calls of a body holds across the body (`ExecStmt.effects`, `ExecBlock.effects`, `ExecFuncBody.effects`). An assignment to an elementary storage location writes one slot, and the write changes no code and no balance. |
+| `SteleBlocks.lean` | Blocks that run to their end: a run of `s₁ ++ s₂` taken apart at `s₂` (`execBlock_append_inv`), blocks without `return`, `break`, `continue` and loops that fall through (`ExecBlock.falls`), and statements that change no state (`Quiet`, `ExecBlock.quiet`). |
 | `Vyper.lean` | Vyper mapping-slot hashes with `baseSlot ++ key` preimages, including both scratch-memory write orders and address keys; full-word scalar storage reads and writes through a Vyper layout. Nested mappings use the same hash helper at each level. |
 
 ## Dependencies
@@ -87,6 +89,8 @@ The remaining extension modules have distinct responsibilities:
 - `SolcRoutines` combines compiler primitives with heap, packed-storage, and word facts.
 - `SteleArithmetic` combines source evaluation, ABI types, and word arithmetic. Its `RpowB`
   and `RpowBase` namespaces retain the two local-variable conventions for exponentiation.
+- `SteleEffects` combines `SteleBody` and `Storage` with the balances and slot values of
+  `EVM.Accounts`. `SteleBlocks` extends `SteleBody`.
 - `StorageLoops` combines storage updates and word arithmetic for clearing and copying loops.
 - `Vyper` combines the generic memory and storage facts with `Stele.VyperLayout`; it does not
   depend on a particular contract or bytecode.
@@ -144,6 +148,8 @@ source of the constraint and the rule's reuse, rather than the absence of numeri
 - Code-size guards and precompile results → `ExternalCall`.
 - Elementary source evaluation → `SteleBody`; arithmetic and exponentiation frames →
   `SteleArithmetic`.
+- What a function body can do to the EVM state → `SteleEffects`; taking a body apart at a
+  statement → `SteleBlocks`.
 - Immutable bytecode patching and decode preservation → `BytecodePatching`.
 - Named immutable layouts and generated-summary decoding → `Immutables`.
 - Selector dispatch, connecting a trace to `runtimeRefinement` → `Dispatch`.

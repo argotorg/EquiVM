@@ -1,5 +1,5 @@
 import Proofs.CallDepth.Stele
-import Proofs.CallDepth.Blocks
+import Reasoning.SteleBlocks
 import Proofs.Auction.Storage
 import Benchmarks.Auction.Correct
 
@@ -245,8 +245,8 @@ theorem Ok.storageStore (hcode0 : code.size ≠ 0) (howner : I.codeOwner = a) {e
   rw [hslots]
   exact hS
 
-/-- The rules of `CallDepth.ExecStmt.effects` for the auction house.  If the assignments to the
-references in `W` write slots in `K`, and a write to a slot in `K` keeps `S`, then a body that
+/-- The rules of `Reasoning.Theory.ExecStmt.effects` for the auction house.  If the assignments to
+the references in `W` write slots in `K`, and a write to a slot in `K` keeps `S`, then a body that
 assigns only references in `W` keeps `Ok … S`, provided the message calls one level deeper keep
 `S`. -/
 theorem rules {W : StorageRef → Prop} {K : UInt256 → Prop}

@@ -3,9 +3,7 @@ import Proofs.ERC20.Invariant
 import Proofs.ERC20.API
 import Proofs.ERC20.Bytecode
 import Proofs.CallDepth.Invariant
-import Proofs.CallDepth.Effects
 import Proofs.CallDepth.Stele
-import Proofs.CallDepth.Blocks
 import Proofs.CallDepth.Balance
 import Proofs.CallDepth.BalanceStele
 import Proofs.Pot.Invariant

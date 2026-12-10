@@ -18,8 +18,8 @@ How each function is handled:
   the old ones by the same amount, so the invariant holds again before `vat.move` is called.
 * `rely` and `deny` write `wards[guy]`, which is not a `pie` slot.
 * Every other function assigns only `dsr`, `chi`, `vow`, `rho` and `live`, or nothing.  They are
-  covered by one rule (`CallDepth.ExecFuncBody.effects`): those slots are not `pie` slots, and the
-  external call preserves the invariant by hypothesis.
+  covered by one rule (`Reasoning.Theory.ExecFuncBody.effects`): those slots are not `pie` slots,
+  and the external call preserves the invariant by hypothesis.
 
 `pot_ctor_establishes`: the constructor writes `wards[msg.sender]`, `vat`, `dsr`, `chi`, `rho` and
 `live`, so it keeps the invariant of the storage it starts from (an empty one, at deployment).
@@ -144,8 +144,9 @@ theorem encode_size {name : Ident} {args : List Value} {calldata : EVM.Bytes}
       decide
     · cases h'
 
-/-- The rules of `CallDepth.ExecStmt.effects` for the Pot: a body that assigns only `dsr`, `chi`,
-`vow`, `rho`, `live` and `vat` keeps `Ok`, if the calls one level deeper preserve the invariant. -/
+/-- The rules of `Reasoning.Theory.ExecStmt.effects` for the Pot: a body that assigns only `dsr`,
+`chi`, `vow`, `rho`, `live` and `vat` keeps `Ok`, if the calls one level deeper preserve the
+invariant. -/
 theorem rules (ha : SlotAssumptions) (hcode0 : code.size ≠ 0) (howner : I.codeOwner = a)
     (hrely : CallsPreserve a code PotInv (I.depth.val + 1)) :
     EffectRules fork config contract storageNames OtherRef NoRaw

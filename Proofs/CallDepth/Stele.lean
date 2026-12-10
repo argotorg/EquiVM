@@ -1,5 +1,5 @@
 import Proofs.CallDepth.Invariant
-import Proofs.CallDepth.Effects
+import Reasoning.SteleEffects
 import Reasoning.SteleBody
 import Reasoning.Storage
 
@@ -9,9 +9,9 @@ import Reasoning.Storage
 What a proof that a specification preserves a contract invariant (`CallDepth.SpecPreserves`) needs
 about the two ways a Stele execution changes the account map:
 
-* a storage assignment to an elementary location writes one slot of the executing account
-  (`assignStorageRef_storage_scalar_inv`), which updates the slot values (`slotsOf_storageStore`)
-  and leaves all code alone (`code_storageStore`);
+* a storage assignment to an elementary location writes one slot of the executing account, which
+  updates the slot values and leaves all code alone (`Reasoning.SteleEffects`).  It keeps `Holds`
+  for a property of the slot values that holds of the updated values (`holds_storageStore`);
 * an external call is a message call one level deeper, so it preserves the invariant if those calls
   do (`callViaEVM_preserves`, `typedCallViaEVM_preserves`).
 
@@ -40,43 +40,6 @@ theorem exists_account_of_holds {a : AccountAddress} {code : ByteArray} {P : Sto
     exfalso; apply hcode0
     rw [← hσ.1, getD_eq_of_get?_none hget]; rfl
 
-/-- A Stele storage read is a read of `slotsOf`. -/
-theorem storageLoad_eq_slotsOf (evm : EVM.State) (a : AccountAddress) (k : UInt256) :
-    Stele.EVM.storageLoad evm a k = slotsOf evm.accountMap a k := by
-  unfold Stele.EVM.storageLoad State.lookupAccount slotsOf
-  cases hget : evm.accountMap.get? a with
-  | none => rw [getD_eq_of_get?_none hget]; rfl
-  | some acc => rw [getD_eq_of_get?_some hget]; rfl
-
-/-- A Stele storage write to an existing account updates one slot. -/
-theorem slotsOf_storageStore {evm : EVM.State} {a : AccountAddress} {acc : Account}
-    (hacc : evm.accountMap.get? a = some acc) (k w : UInt256) :
-    slotsOf (Stele.EVM.storageStore evm a k w).accountMap a =
-      Function.update (slotsOf evm.accountMap a) k w := by
-  funext k'
-  rw [← storageLoad_eq_slotsOf]
-  by_cases hk : k' = k
-  · subst hk
-    rw [Function.update_self]
-    exact Reasoning.Theory.storageLoad_storageStore_same_present evm a hacc k' w
-  · rw [Function.update_of_ne hk, Reasoning.Theory.storageLoad_storageStore_ne evm a hk,
-      storageLoad_eq_slotsOf]
-
-/-- A Stele storage write changes no code. -/
-theorem code_storageStore (evm : EVM.State) (a : AccountAddress) (k w : UInt256)
-    (q : AccountAddress) :
-    ((Stele.EVM.storageStore evm a k w).accountMap.getD q default).code =
-      (evm.accountMap.getD q default).code := by
-  unfold Stele.EVM.storageStore State.lookupAccount
-  cases hget : evm.accountMap.get? a with
-  | none => rfl
-  | some acc =>
-    simp only [Option.option, State.setAccount]
-    refine (accountCodeStateEq_insert_preserve evm.accountMap a (acc.updateStorage k w) ?_ q).symm
-    rw [getD_eq_of_get?_some hget]
-    unfold Account.updateStorage
-    split <;> rfl
-
 /-- `Holds` for a property stated on the slot values, after a storage write to `a`. -/
 theorem holds_storageStore {a : AccountAddress} {code : ByteArray} {S : (UInt256 → UInt256) → Prop}
     (hcode0 : code.size ≠ 0) {evm : EVM.State} (k w : UInt256)
@@ -85,63 +48,12 @@ theorem holds_storageStore {a : AccountAddress} {code : ByteArray} {S : (UInt256
     Holds a code (fun st => S (fun k => st.getD k ⟨0⟩))
       (Stele.EVM.storageStore evm a k w).accountMap := by
   obtain ⟨acc, hacc⟩ := exists_account_of_holds hcode0 hσ
-  refine ⟨(code_storageStore evm a k w a).trans hσ.1, ?_⟩
-  have h := slotsOf_storageStore hacc k w
+  refine ⟨(Reasoning.Theory.code_storageStore evm a k w a).trans hσ.1, ?_⟩
+  have h := Reasoning.Theory.slotsOf_storageStore hacc k w
   unfold slotsOf at h
   show S (fun k' => ((Stele.EVM.storageStore evm a k w).accountMap.getD a default).storage.getD k' ⟨0⟩)
   rw [h]
   exact hS
-
-/-- The state a result carries is related to the initial one. -/
-theorem Post.of_resultState {contract : ContractDecl} {B : List Ident}
-    {R : EVM.State → EVM.State → Prop} {evm evm' : EVM.State} {r : ExecResult}
-    (h : Post contract B R evm r) (hr : Reasoning.Theory.resultState? r = some evm') :
-    R evm evm' := by
-  cases r <;> simp only [Reasoning.Theory.resultState?, Option.some.injEq, reduceCtorEq] at hr <;>
-    first | (subst hr; exact h.2.2)
-
-/-! ## Storage assignments -/
-
-/-- A successful write to a storage location is one slot write to the executing account. -/
-theorem storageLocStore_some {evm evm' : EVM.State} {loc : StorageLoc} {value : Value}
-    (h : storageLocStore evm loc value = some evm') :
-    ∃ w, evm' = Stele.EVM.storageStore evm evm.executionEnv.codeOwner loc.slot w := by
-  unfold storageLocStore at h
-  cases hv : valueToWord value with
-  | none => simp [hv, bind, Option.bind] at h
-  | some word =>
-    simp only [hv, bind, Option.bind, Option.some.injEq] at h
-    exact ⟨_, h.symm⟩
-
-/-- An assignment to an elementary storage location, when it succeeds, is one slot write to the
-executing account and leaves the frame alone. -/
-theorem assignStorageRef_storage_scalar_inv {cfg : Config} {layout : StorageLayout}
-    {stele stele' : Frame} {evm evm' : EVM.State}
-    {slot : StorageRef} {er : EvaledStorageRef} {ty : StorageType} {loc : StorageLoc}
-    {value : Value}
-    (hbase : stele.locals.get? slot.base = none)
-    (her : evalStorageRef cfg stele evm slot = .ok er)
-    (hty : storageTypeAt? stele.contract.storage er = some ty)
-    (hbackend : cfg.storageBackend = solidityStorageBackend layout)
-    (hloc : layout er = some (.leaf loc))
-    (hleaf : (∃ t, ty = .elem t) ∨ (∃ name, ty = .contract name))
-    (h : assignStorageRef? cfg stele evm .storage slot value = .ok (stele', evm')) :
-    stele' = stele ∧
-      ∃ w, evm' = Stele.EVM.storageStore evm evm.executionEnv.codeOwner loc.slot w := by
-  cases hstore : storageLocStore evm loc value with
-  | some evm'' =>
-    have hok := Reasoning.Theory.assignStorageRef_storage_scalar_value hbase her hty hbackend hloc
-      hleaf hstore
-    rw [hok] at h
-    simp only [EvalResult.ok.injEq, Prod.mk.injEq] at h
-    obtain ⟨rfl, rfl⟩ := h
-    exact ⟨rfl, storageLocStore_some hstore⟩
-  | none =>
-    exfalso
-    rcases hleaf with ⟨t, rfl⟩ | ⟨name, rfl⟩ <;>
-      simp [assignStorageRef?, Reasoning.Theory.resolveStorageRef?_ok hbase her hty, hbackend,
-        solidityStorageBackend, solidityWriteStorage?, solidityLeafLoc?_of_leaf hloc, hstore,
-        EvalResult.ofOption, EvalResult.bind, bind] at h
 
 /-! ## External calls -/
 

@@ -6,7 +6,7 @@ import Proofs.CallDepth.Stele
 
 The counterpart of `Proofs.CallDepth.Stele` for `HoldsB`:
 
-* a storage write changes no balance (`balOf_storageStore`, `totalEth_storageStore`);
+* a storage write changes no balance (`Reasoning.SteleEffects`);
 * an external call made by the specification from the account `a` keeps `Q i`, if `Q i` holds of
   the balance without the value sent and the calls one level deeper keep it
   (`callViaEVM_keeps`, `typedCallViaEVM_keeps`).  A call that fails changes no account;
@@ -20,31 +20,6 @@ open Ethereum Ethereum.EVM Stele
 variable {fork : Fork}
 
 attribute [-simp] Std.ExtTreeMap.get?_eq_getElem?
-
-/-! ## Storage writes -/
-
-/-- A Stele storage write changes no balance. -/
-theorem balOf_storageStore (evm : EVM.State) (a : AccountAddress) (k w : UInt256)
-    (x : AccountAddress) :
-    balOf (Stele.EVM.storageStore evm a k w).accountMap x = balOf evm.accountMap x := by
-  unfold Stele.EVM.storageStore State.lookupAccount
-  cases hget : evm.accountMap.get? a with
-  | none => rfl
-  | some acc =>
-    simp only [Option.option, State.setAccount]
-    by_cases hx : x = a
-    · subst hx
-      rw [balOf_insert_self]
-      unfold balOf
-      rw [getD_eq_of_get?_some hget]
-      unfold Account.updateStorage
-      split <;> rfl
-    · rw [balOf_insert_ne _ _ hx]
-
-/-- A Stele storage write does not change the total balance. -/
-theorem totalEth_storageStore (evm : EVM.State) (a : AccountAddress) (k w : UInt256) :
-    totalEth (Stele.EVM.storageStore evm a k w).accountMap = totalEth evm.accountMap :=
-  Finset.sum_congr rfl fun x _ => balOf_storageStore evm a k w x
 
 /-! ## External calls -/
 

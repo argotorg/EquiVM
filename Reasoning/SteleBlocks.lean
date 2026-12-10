@@ -14,9 +14,9 @@ Two facts used to take a Stele body apart at a chosen statement:
   when its callee returns.
 -/
 
-namespace CallDepth
+namespace Reasoning.Theory
 
-open Stele Reasoning.Theory
+open Stele
 
 variable {fork : Ethereum.Fork}
 
@@ -487,4 +487,4 @@ theorem FrameAgrees.noShadow {N B : List Ident} {stele s : Frame} (h : FrameAgre
     ∀ b ∈ B, s.locals.get? b = none :=
   fun b hb => (h.2.2 b (hdisj b hb)).trans (hns b hb)
 
-end CallDepth
+end Reasoning.Theory
