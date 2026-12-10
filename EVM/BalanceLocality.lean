@@ -1,4 +1,4 @@
-import Proofs.CallDepth.Supply
+import EVM.Supply
 
 /-!
 # Locality with balances
@@ -15,9 +15,9 @@ transfer:
 
 The proof is by induction on the call depth, together with a statement for contract creation.
 A run of code in an account other than `a` changes the account map through `Act` steps
-(`Proofs.CallDepth.Frame`), and each of them is one of the changes above, or a nested call or
-creation.  The total balance stays at most `T` along the run, because message calls do not
-create ether (`Proofs.CallDepth.Supply`).
+(`EVM.Frame`), and each of them is one of the changes above, or a nested call or creation.  The
+total balance stays at most `T` along the run, because message calls do not create ether
+(`EVM.Supply`).
 -/
 
 namespace CallDepth
@@ -25,6 +25,50 @@ namespace CallDepth
 open Ethereum Ethereum.EVM Ethereum.EVM.DepthLocality Reasoning.Theory
 
 attribute [-simp] Std.ExtTreeMap.get?_eq_getElem?
+
+/-- One change of the account `a` during a message call with block header `H`, started in a state
+whose total balance is at most `T`:
+
+* a change that keeps the nonce, code and storage of `a` and does not lower its balance;
+* any change, when `a` holds no code;
+* a value transfer that the sender can afford, from another account or of value zero;
+* a complete message call to `a`, at depth at least `dmin`, in the same block, from another
+  account that can afford the value, with calldata shorter than `2^256` bytes.
+
+In the last two the total balance is still at most `T`. -/
+inductive Change (a : AccountAddress) (H : BlockHeader) (T : ℕ) (dmin : ℕ) :
+    AccountMap → AccountMap → Prop where
+  | unchanged {σ σ' : AccountMap} : unchanged a σ σ' → Change a H T dmin σ σ'
+  | codeless {σ σ' : AccountMap} : (σ.getD a default).code.size = 0 → Change a H T dmin σ σ'
+  | credit {σ : AccountMap} {r s : AccountAddress} {v : UInt256} :
+      (s ≠ a ∨ v = ⟨0⟩) → v.toNat ≤ balOf σ s → totalEth σ ≤ T →
+      Change a H T dmin σ (sendEth r s v true σ)
+  | own {σ σ₀ σ' : AccountMap} {A A' : Substate} {s o : AccountAddress} {g g' p v : UInt256}
+      {d out : ByteArray} {e : Fin 1025} {blobVersionedHashes : List ByteArray}
+      {blocks : ProcessedBlocks} {w z : Bool} {fork : Fork} :
+      dmin ≤ e.val → d.size < UInt256.size → s ≠ a → v.toNat ≤ balOf σ s → totalEth σ ≤ T →
+      Θ fork σ σ₀ A s o a (toExecute fork σ a) g p v v d e H blobVersionedHashes blocks w =
+        (σ', g', A', z, out) →
+      Change a H T dmin σ σ'
+
+/-- A sequence of `Change` steps. -/
+def Changes (a : AccountAddress) (H : BlockHeader) (T : ℕ) (dmin : ℕ) :
+    AccountMap → AccountMap → Prop :=
+  Relation.ReflTransGen (Change a H T dmin)
+
+/-- **Locality with balances.**  A message call at depth `e` that is not sent to `a` returns the
+initial account map, or changes `a` only through `Change` steps after the value transfer; the
+runs of the code of `a` among them are at depth `e + 1` or deeper.  The sender can afford the
+value and the total balance is at most `T < 2^256`.  Proved by `balanceLocality`. -/
+def BalanceLocality : Prop :=
+  ∀ (a : AccountAddress) (H : BlockHeader) (T : ℕ), T < UInt256.size →
+    ∀ (fork : Fork) (σ σ₀ : AccountMap) (A : Substate) (s o r : AccountAddress) (c : ToExecute)
+      (g p v v' : UInt256) (d : ByteArray) (e : Fin 1025) (blobVersionedHashes : List ByteArray)
+      (blocks : ProcessedBlocks) (w : Bool) (σ' : AccountMap) (g' : UInt256) (A' : Substate)
+      (z : Bool) (out : ByteArray),
+      r ≠ a → totalEth σ ≤ T → v.toNat ≤ balOf σ s →
+      Θ fork σ σ₀ A s o r c g p v v' d e H blobVersionedHashes blocks w = (σ', g', A', z, out) →
+      σ' = σ ∨ Changes a H T (e.val + 1) (sendEth r s v true σ) σ'
 
 variable {fork : Fork} {acc : AccountAddress} {H : BlockHeader} {T : ℕ}
 

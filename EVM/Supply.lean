@@ -1,4 +1,4 @@
-import Proofs.CallDepth.Frame
+import EVM.Frame
 
 /-!
 # Message calls do not create ether
@@ -9,8 +9,8 @@ total balance before.  It can be lower: `SELFDESTRUCT` to oneself, in the transa
 created the contract, burns the balance.
 
 The proof is by induction on the call depth, together with the same statement for contract
-creation.  A run of code changes the account map through `Act` steps
-(`Proofs.CallDepth.Frame`), and no step raises the total:
+creation.  A run of code changes the account map through `Act` steps (`EVM.Frame`), and
+no step raises the total:
 
 * a write to the running account keeps or lowers its balance;
 * a transfer that the sender can afford moves value; the recipient's balance does not wrap,
@@ -30,6 +30,18 @@ open Ethereum Ethereum.EVM Ethereum.EVM.DepthLocality Reasoning.Theory
 open scoped BigOperators
 
 attribute [-simp] Std.ExtTreeMap.get?_eq_getElem?
+
+/-- **Message calls do not create ether.**  If the sender can afford the value and the total
+balance is below `2^256`, the total balance after the call is at most the one before.  Proved
+by `ethConserved`. -/
+def EthConserved : Prop :=
+  ∀ (fork : Fork) (σ σ₀ : AccountMap) (A : Substate) (s o r : AccountAddress) (c : ToExecute)
+    (g p v v' : UInt256) (d : ByteArray) (e : Fin 1025) (H : BlockHeader)
+    (blobVersionedHashes : List ByteArray) (blocks : ProcessedBlocks) (w : Bool)
+    (σ' : AccountMap) (g' : UInt256) (A' : Substate) (z : Bool) (out : ByteArray),
+    v.toNat ≤ balOf σ s → totalEth σ < UInt256.size →
+    Θ fork σ σ₀ A s o r c g p v v' d e H blobVersionedHashes blocks w = (σ', g', A', z, out) →
+    totalEth σ' ≤ totalEth σ
 
 variable {fork : Fork}
 

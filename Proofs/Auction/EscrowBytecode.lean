@@ -1,6 +1,6 @@
 import Proofs.Auction.Escrow
 import Proofs.Auction.Bytecode
-import Proofs.CallDepth.BalanceLocality
+import EVM.BalanceLocality
 
 /-!
 # Nouns auction house — escrow on the bytecode
@@ -25,10 +25,10 @@ three hypotheses about the call, because it speaks about balances and time:
 * a settled auction has ended by the time of the block: `Rest (nowOf H)`.  `createBid` relies on
   the clock to stay away from a settled auction, and the clock does not go back.
 
-The proof uses two facts about the EVM, proved in `Proofs.CallDepth`: message calls do not
-create ether (`CallDepth.ethConserved`), and a message call changes another account only through
-steps that keep its code and storage and do not lower its balance, or through complete calls to
-it (`CallDepth.balanceLocality`).
+The proof uses two facts about the EVM, proved in `EVM.Supply` and `EVM.BalanceLocality`:
+message calls do not create ether (`CallDepth.ethConserved`), and a message call changes another
+account only through steps that keep its code and storage and do not lower its balance, or
+through complete calls to it (`CallDepth.balanceLocality`).
 
 The theorems are about an account that holds the auction house bytecode itself.  A proxy that
 delegates to it is not covered.

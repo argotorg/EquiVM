@@ -30,7 +30,7 @@ which is licensed under the Apache License, Version 2.0.  Changes made here:
   `account_dead`) and their lemmas are used from EVMLean instead of being repeated.
 
 The opcode-level lemmas are private in EVMLean, so they are repeated here unchanged.  They are
-public here, because `Proofs.CallDepth.Frame` uses them.
+public here, because `EVM.Frame` uses them.
 -/
 
 namespace Ethereum

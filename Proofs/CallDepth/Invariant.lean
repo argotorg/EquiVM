@@ -1,4 +1,4 @@
-import EVM.AccountLocality
+import EVM.Accounts
 import Ethereum.Theory.StaticStorage
 import Stele.Refine
 
@@ -95,45 +95,6 @@ section Locality
 
 variable {a : AccountAddress} {code : ByteArray} {P : Storage → Prop}
 
-theorem getD_eq_of_get?_none {σ : AccountMap} {x : AccountAddress} (h : σ.get? x = none) :
-    σ.getD x default = default := by
-  simp [Std.ExtTreeMap.getD_eq_getD_getElem?, ← Std.ExtTreeMap.get?_eq_getElem?, h]
-
-theorem getD_eq_of_get?_some {σ : AccountMap} {x : AccountAddress} {acc : Account}
-    (h : σ.get? x = some acc) : σ.getD x default = acc := by
-  simp [Std.ExtTreeMap.getD_eq_getD_getElem?, ← Std.ExtTreeMap.get?_eq_getElem?, h]
-
-/-- The balance transfer that starts a contract creation changes no code and no storage. -/
-theorem sendEthCreate_code_storage (a' s : AccountAddress) (v : UInt256) (z : Bool)
-    (σ : AccountMap) (q : AccountAddress) :
-    ((sendEthCreate a' s v z σ).getD q default).code = (σ.getD q default).code ∧
-      ((sendEthCreate a' s v z σ).getD q default).storage = (σ.getD q default).storage := by
-  unfold sendEthCreate
-  cases z with
-  | false => simp
-  | true =>
-    simp only [if_true]
-    cases hs : σ.get? s with
-    | none => simp
-    | some ac =>
-      simp only
-      have h₁s := accountStorageStateEq_insert_preserve σ s { ac with balance := ac.balance - v }
-        (by rw [getD_eq_of_get?_some hs]) (by rw [getD_eq_of_get?_some hs])
-      have h₁c := accountCodeStateEq_insert_preserve σ s { ac with balance := ac.balance - v }
-        (by rw [getD_eq_of_get?_some hs])
-      set σ₁ := σ.insert s { ac with balance := ac.balance - v } with hσ₁
-      have h₂s := accountStorageStateEq_insert_preserve σ₁ a'
-        { (σ.getD a' default) with
-          nonce := (σ.getD a' default).nonce + ⟨1⟩
-          balance := v + (σ.getD a' default).balance }
-        (by exact (h₁s a').1) (by exact (h₁s a').2)
-      have h₂c := accountCodeStateEq_insert_preserve σ₁ a'
-        { (σ.getD a' default) with
-          nonce := (σ.getD a' default).nonce + ⟨1⟩
-          balance := v + (σ.getD a' default).balance }
-        (by exact h₁c a')
-      exact ⟨((h₁c q).trans (h₂c q)).symm, ((h₁s q).1.trans (h₂s q).1).symm⟩
-
 /-- `Holds` is preserved along a sequence of changes of `a`, if it is preserved by the runs of the
 code of `a` in it. -/
 theorem holds_of_changes (hcode : code.size ≠ 0) {dmin : ℕ}
@@ -186,30 +147,6 @@ end Locality
 section Induction
 
 variable {a : AccountAddress} {code : ByteArray} {P : Storage → Prop}
-
-/-- The account map a call returns when it runs `code` (not a precompiled contract): that of the
-run of `code` after the balance transfer, or the initial one when the run does not succeed. -/
-theorem Theta_code_accountMap
-    (σ σ₀ : AccountMap) (A : Substate) (s o r : AccountAddress) (code : ByteArray)
-    (g p v v' : UInt256) (d : ByteArray) (e : Fin 1025) (H : BlockHeader)
-    (blobVersionedHashes : List ByteArray) (blocks : ProcessedBlocks) (w : Bool) :
-    (Θ fork σ σ₀ A s o r (.Code code) g p v v' d e H blobVersionedHashes blocks w).1 =
-      thetaXiAccountMap σ A
-        (Ξ fork (sendEth r s v true σ) σ₀ g A
-          { codeOwner := r, sender := o, gasPrice := p.toNat, calldata := d,
-            source := s, weiValue := v', depth := e, perm := w,
-            code := code, header := H, blobVersionedHashes := blobVersionedHashes,
-            blocks := blocks }) := by
-  unfold Θ sendEth thetaXiAccountMap thetaXiResult
-  simp
-  rfl
-
-/-- Code that is not 23 bytes long is not an EIP-7702 delegation designator: an account that holds
-it runs it. -/
-theorem delegatedCode_of_size_ne (hcode23 : code.size ≠ 23) (σ : AccountMap) :
-    delegatedCode fork σ code = code := by
-  unfold delegatedCode delegationTarget?
-  simp [hcode23]
 
 /-- What a call to `a` runs: a precompiled contract, or `code`. -/
 theorem toExecute_of_holds (hcode0 : code.size ≠ 0) (hcode23 : code.size ≠ 23)

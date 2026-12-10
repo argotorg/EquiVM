@@ -30,10 +30,6 @@ attribute [-simp] Std.ExtTreeMap.get?_eq_getElem?
 
 /-! ## Storage slots -/
 
-/-- The values of the storage slots of the account `a` in `σ`. -/
-def slotsOf (σ : AccountMap) (a : AccountAddress) : UInt256 → UInt256 :=
-  fun k => (σ.getD a default).storage.getD k ⟨0⟩
-
 /-- An account that holds code exists. -/
 theorem exists_account_of_holds {a : AccountAddress} {code : ByteArray} {P : Storage → Prop}
     (hcode0 : code.size ≠ 0) {σ : AccountMap} (hσ : Holds a code P σ) :

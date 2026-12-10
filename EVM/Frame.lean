@@ -1,4 +1,4 @@
-import Proofs.CallDepth.Balance
+import EVM.Accounts
 
 /-!
 # What one run of code does to the account map
@@ -17,8 +17,8 @@ A run of code in the account `c` changes the account map only through the follow
 `acts_of_Xi` proves this for `Ξ`.  It does not look inside the nested message calls and contract
 creations: it records them, with the facts that the interpreter checks before it makes them.
 Statements about whole message calls then follow by induction on the call depth, with one case
-for each kind of step: `Proofs.CallDepth.Supply` (ether is not created) and
-`Proofs.CallDepth.BalanceLocality` (locality with balances).
+for each kind of step: `EVM.Supply` (ether is not created) and `EVM.BalanceLocality`
+(locality with balances).
 -/
 
 namespace CallDepth

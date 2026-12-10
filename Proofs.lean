@@ -8,9 +8,6 @@ import Proofs.CallDepth.Stele
 import Proofs.CallDepth.Blocks
 import Proofs.CallDepth.Balance
 import Proofs.CallDepth.BalanceStele
-import Proofs.CallDepth.Frame
-import Proofs.CallDepth.Supply
-import Proofs.CallDepth.BalanceLocality
 import Proofs.Pot.Invariant
 import Proofs.Pot.Spec
 import Proofs.Pot.Bytecode
