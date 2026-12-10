@@ -462,7 +462,6 @@ def encodePackedValue? (ty : ABIType) (v : Value) : Option (List UInt8) :=
   | .elem (.bytes n), .fixedBytes m bytes =>
       if m = n ∧ bytes.length = fixedBytesSize n then some bytes else none
   | .bytes, .bytes ba => some ba.toList
-  -- A fixed-size value under the `bytes` tag packs as its bytes: `bytes.concat(x)`.
   | .bytes, .fixedBytes n bytes =>
       if bytes.length = fixedBytesSize n then some bytes else none
   | .string, .bytes ba => some ba.toList
