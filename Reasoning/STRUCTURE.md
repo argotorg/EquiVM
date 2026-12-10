@@ -24,6 +24,7 @@ dependencies.
 | `Memory.lean` | Byte-level memory: little-endian word arithmetic, `MSTORE`/`MLOAD` read-write facts, scratch memory for mapping hashes, selector extraction, calldata decode coupling, mapping-slot keccak facts, and the `keccak_size` theorem. |
 | `Reach.lean` | The EVM trace layer. `RD` (reached-or-out-of-gas invariant), one forward step lemma per opcode (`RD.<op>`), `CALL`/`STATICCALL` with the callee treated as an opaque `Θ` result, terminal forms `RDret`/`RDrev` with the `reEquiv_*` case builders for `runtimeRefinementFor` and the `reEquivElim` eliminators, `Cursor`/`RDc`, and the `evm_run` macro that chains steps with auto-discharged decode/overflow side conditions. |
 | `ABI.lean` | Calldata decoding and return-value encoding: per-shape decode lemmas (address/uint256/bool/bytes32/string/dynamic-array combinations), decode-mode variants, failure cases (short, huge, non-canonical), return encodings. |
+| `ABICalldata.lean` | The calldata of a call with elementary arguments is the selector and one word for each argument (`encodeCallWithSelector?_size`); the calldata decoder binds the parameter names of a transition only (`decodeCalldata_get?_none`). |
 | `MemCascade.lean` | Word-write cascades, sparse writes, scratch-memory shapes, and read/size preservation, including two-word preimages written in either order. |
 | `JumpDest.lean` | The `@[valid_jumps]` attribute and `jump_dest` tactic discharging jump-target validity (via `native_decide`, deliberately). |
 | `Initcode.lean` | Constructor-time facts: decode of the initcode prefix, jump-table survival, constructor-argument arithmetic. |
@@ -75,7 +76,8 @@ Constructor ← Reach, SteleBody     Initcode ← EVMWord     JumpDest ← (Ethe
 The remaining extension modules have distinct responsibilities:
 
 - `ABIComposite` extends `ABI` with tuple and dynamic decoders; `ABIViews` connects those
-  encodings to compiler word operations and calldata guards.
+  encodings to compiler word operations and calldata guards. `ABICalldata` uses the encoder and
+  the decoder of the `ABI` library with the word facts of `Memory`.
 - `MemCascade` builds on `Memory`. `Solc` also imports it for scratch-memory layouts;
   `HeapMemory` adds heap invariants and dynamic layouts above `Solc`.
 - `PackedStorage` extends `Storage`. `WordArithmetic` supplies the higher-level word bounds
@@ -140,7 +142,8 @@ source of the constraint and the rule's reuse, rather than the absence of numeri
 - Memory bounds, byte conversions, and basic read/write facts → `Memory`.
 - Write cascades, scratch shapes, and sparse writes → `MemCascade`.
 - Compiler memory conventions → `Solc`; heap allocation and dynamic layouts → `HeapMemory`.
-- Decode calldata / encode a return value → `ABI`, `ABIComposite`, `ABIViews`.
+- Decode calldata / encode a return value → `ABI`, `ABIComposite`, `ABIViews`,
+  `ABICalldata`.
 - A code shape the compiler emits → `Solc`, `SolcRoutines`.
 - Storage, state projections, and account-map equality → `Storage`; packed values →
   `PackedStorage`; transient scalar facts → `TransientStorage`, `TransientPackedStorage`;

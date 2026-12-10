@@ -1,4 +1,5 @@
 import Proofs.CallDepth.Stele
+import Reasoning.ABICalldata
 import Reasoning.SteleBlocks
 import Proofs.Auction.Storage
 import Benchmarks.Auction.Correct
@@ -159,7 +160,7 @@ theorem encodeCall_size {sel : ByteArray} {tys : List ABIType}
     (helems : ∀ ty ∈ tys, ∃ t, ty = ABIType.elem t) {args : List Value} {calldata : EVM.Bytes}
     (h : Auction.encodeCallWithSelector? sel tys args = some calldata) :
     calldata.size = sel.size + 32 * tys.length :=
-  CallDepth.encodeCallWithSelector?_size helems h
+  Reasoning.Theory.encodeCallWithSelector?_size helems h
 
 /-- The calldata of the typed external calls (`mint`, `burn`, `transferFrom`, `deposit`,
 `transfer`) is at most 100 bytes long. -/
