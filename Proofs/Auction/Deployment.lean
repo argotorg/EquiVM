@@ -121,11 +121,6 @@ reads zero. -/
 def Deployed (a : AccountAddress) (σ : AccountMap) : Prop :=
   (σ.getD a default).code = auctionBytecode ∧ ∀ k, slotsOf σ a k = ⟨0⟩
 
-/-- A contract that was just deployed satisfies `StartInv`. -/
-theorem Deployed.start {a : AccountAddress} {σ : AccountMap} (h : Deployed a σ) :
-    AuctionHolds a StartInv σ :=
-  ⟨h.1, startInv_of_zero h.2⟩
-
 /-- A contract that was just deployed satisfies `Full`, at any block time and with any balance. -/
 theorem Deployed.full {a : AccountAddress} {σ : AccountMap} (h : Deployed a σ) (t : ℕ) :
     AuctionHoldsB a (Full t) σ :=

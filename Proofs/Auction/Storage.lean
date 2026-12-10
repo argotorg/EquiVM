@@ -30,13 +30,6 @@ abbrev Slots := UInt256 → UInt256
 def Initialized (f : Slots) : Prop :=
   UInt256.land (f ⟨0⟩) ⟨255⟩ ≠ ⟨0⟩ ∧ UInt256.land (UInt256.div (f ⟨0⟩) ⟨256⟩) ⟨255⟩ = ⟨0⟩
 
-/-- Slot 0 holding `1` is the state `initialize` leaves: `_initialized = true`,
-`_initializing = false`. -/
-theorem initialized_of_slot0 {f : Slots} (h : f ⟨0⟩ = ⟨1⟩) : Initialized f := by
-  unfold Initialized
-  rw [h]
-  decide
-
 /-- **Fixed parameters.**  The contract is initialized, and `nouns`, `weth` and `duration` hold
 the given words. -/
 def FixedInv (nouns weth duration : UInt256) (f : Slots) : Prop :=

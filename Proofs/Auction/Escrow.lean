@@ -288,23 +288,6 @@ section Reads
 
 variable {evm : EVM.State} {locals : Store} {s : Snapshot}
 
-set_option maxRecDepth 4096 in
-/-- The `settled` byte of a snapshot. -/
-theorem settledByte_toNat (s : Snapshot) :
-    s.settledByte.toNat = s.packed.toNat / 2 ^ 160 % 256 := by
-  have h255 : (⟨255⟩ : UInt256).toNat = 2 ^ 8 - 1 := by decide
-  have h160 : (⟨2 ^ 160⟩ : UInt256).toNat = 2 ^ 160 := by decide
-  unfold Snapshot.settledByte Snapshot.settledSourceWord
-  rw [uland_toNat, udiv_toNat, h255, h160]
-  exact nat_land_mask_eq_mod _ 8
-
-theorem settledByte_eq_zero_iff (s : Snapshot) :
-    s.settledByte = ⟨0⟩ ↔ s.packed.toNat / 2 ^ 160 % 256 = 0 := by
-  rw [← settledByte_toNat]
-  constructor
-  · intro h; rw [h]; rfl
-  · intro h; exact u256_inj h
-
 /-- `require(block.timestamp < _auction.endTime)`. -/
 theorem eval_timeGuard (hs : locals.get? "_auction" = some s.value) :
     evalExpr? auctionConfig { contract := auctionContract, locals := locals } evm

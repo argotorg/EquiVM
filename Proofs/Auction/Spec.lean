@@ -45,20 +45,6 @@ def PlainRef (ref : StorageRef) : Prop :=
     ref = aField "startTime" ∨ ref = aField "endTime" ∨ ref = aField "bidder" ∨
     ref = aField "settled"
 
-/-- The slot word the benchmark proofs read is the slot value. -/
-theorem solcSlotWord_eq_slotsOf (σ : AccountMap) (I : ExecutionEnv) (k : UInt256) :
-    solcSlotWord σ I k = slotsOf σ I.codeOwner k := by
-  unfold slotsOf
-  cases hget : σ.get? I.codeOwner with
-  | none =>
-    simp [solcSlotWord, hget, Std.ExtTreeMap.getD_eq_getD_getElem?,
-      ← Std.ExtTreeMap.get?_eq_getElem?]
-    rfl
-  | some acc =>
-    simp [solcSlotWord, hget, Std.ExtTreeMap.getD_eq_getD_getElem?,
-      ← Std.ExtTreeMap.get?_eq_getElem?]
-    rfl
-
 /-! ## Storage assignments -/
 
 section Assign

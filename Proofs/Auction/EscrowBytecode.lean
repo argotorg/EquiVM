@@ -23,8 +23,7 @@ three hypotheses about the call, because it speaks about balances and time:
 * the sender is not the auction house itself (a call that the contract makes takes the value from
   its own balance; such calls are covered inside the proof, not at the top);
 * a settled auction has ended by the time of the block: `Rest (nowOf H)`.  `createBid` relies on
-  the clock to stay away from a settled auction, and the clock does not go back
-  (`Rest.mono_time`).
+  the clock to stay away from a settled auction, and the clock does not go back.
 
 The proof uses two facts about the EVM, proved in `Proofs.CallDepth`: message calls do not
 create ether (`CallDepth.ethConserved`), and a message call changes another account only through
@@ -43,11 +42,6 @@ namespace Auction
 satisfy `P`. -/
 def AuctionHoldsB (a : AccountAddress) (P : Slots → ℕ → Prop) (σ : AccountMap) : Prop :=
   (σ.getD a default).code = auctionBytecode ∧ P (slotsOf σ a) (balOf σ a)
-
-/-- `Rest` at a later time. -/
-theorem Rest.mono_time {t t' : ℕ} {f : Slots} {b : ℕ} (h : Rest t f b) (ht : t ≤ t') :
-    Rest t' f b :=
-  ⟨h.1, h.2.1, fun hs => le_trans (h.2.2 hs) ht⟩
 
 /-- Every message call, at any depth, keeps every phase of the escrow invariant. -/
 theorem auction_calls_keep_escrow {T : ℕ} (hT : T < UInt256.size) (a : AccountAddress)

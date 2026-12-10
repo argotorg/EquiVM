@@ -176,9 +176,6 @@ section Bodies
 
 variable {W : StorageRef → Prop}
 
-theorem lookup_add : lookupCallable? contract "_add" = some addFunction.toCallable := by
-  simp [lookupCallable?, lookupFunction?, contract, functions, addFunction]
-
 theorem lookup_sub : lookupCallable? contract "_sub" = some subFunction.toCallable := by
   simp [lookupCallable?, lookupFunction?, contract, functions, addFunction, subFunction]
 
@@ -211,16 +208,6 @@ theorem effects_nonpayable : EffectsBlock contract storageNames W NoRaw nonpayab
 
 theorem effects_auth : EffectsBlock contract storageNames W NoRaw auth :=
   .cons .require .nil
-
-theorem effects_call_add {args : List Expr} {retVar : Ident} (hret : retVar ∉ storageNames) :
-    Effects contract storageNames W NoRaw (.internalCall "_add" args retVar) :=
-  .internalCall hret
-    (fun callee h => by
-      rw [lookup_add] at h; cases h
-      simp [FunctionDecl.toCallable, addFunction, storageNames])
-    (fun callee h => by
-      rw [lookup_add] at h; cases h
-      exact (effects_checkedAdd (by simp [storageNames])).append (.cons .return .nil))
 
 theorem effects_call_sub {args : List Expr} {retVar : Ident} (hret : retVar ∉ storageNames) :
     Effects contract storageNames W NoRaw (.internalCall "_sub" args retVar) :=

@@ -7,8 +7,8 @@ import Proofs.Auction.Bytecode
 `Proofs.Auction.Bytecode` proves the fixed parameters and the reentrancy guard for a contract
 that is initialized.  This file adds the time before `initialize`.
 
-`StartInv` holds of a contract with empty storage (`startInv_of_zero`) and is kept by every
-message call (`auction_call_keeps_start`).  It says that the contract is in one of two states:
+`StartInv` holds of a contract with empty storage and is kept by every message call
+(`auction_call_keeps_start`).  It says that the contract is in one of two states:
 
 * `Unset`: not initialized, and `nouns`, `weth` and `duration` are zero;
 * `GuardInv 1`: initialized, with the guard free.
@@ -44,10 +44,6 @@ def StartInv (f : Slots) : Prop :=
 /-- A contract whose slots are all zero is in the state `Unset`. -/
 theorem unset_of_zero {f : Slots} (h : ∀ k, f k = ⟨0⟩) : Unset f :=
   ⟨⟨by rw [h]; decide, by rw [h]; decide⟩, h _, h _, h _⟩
-
-/-- A contract whose slots are all zero satisfies `StartInv`. -/
-theorem startInv_of_zero {f : Slots} (h : ∀ k, f k = ⟨0⟩) : StartInv f :=
-  Or.inl (unset_of_zero h)
 
 /-- A write to a plain slot or to `_status` keeps `Unset`. -/
 theorem Unset.update {f : Slots} (h : Unset f) {k : UInt256} (x : UInt256)
