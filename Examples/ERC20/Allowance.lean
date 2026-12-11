@@ -45,7 +45,7 @@ theorem erc20Decode_allowance_ok {I : ExecutionEnv}
   show decodeCalldata ["owner", "spender"] [addr, addr] I.calldata = _
   simpa [allowanceStore, allowanceOwnerValue, allowanceSpenderValue, allowanceOwnerWord,
     allowanceSpenderWord, calldataWord]
-    using decodeCalldata_address_address_ok (cd := I.calldata) (x := "owner") (y := "spender")
+    using! decodeCalldata_address_address_ok (cd := I.calldata) (x := "owner") (y := "spender")
       hsz68 hbig hcanonOwner hcanonSpender
 
 theorem erc20Decode_allowance_none_short {I : ExecutionEnv}
@@ -772,7 +772,7 @@ theorem erc20AllowanceBodyCore
                   (initState σ σ₀ (Sat256.ofUInt256 g) A I)
                   (some [(.int (Int.ofNat (allowanceWord σ I).toNat))])) := by
             simpa [allowanceWord, allowanceSlot, initState, Stele.EVM.storageLoad,
-              State.lookupAccount] using erc20AllowanceBodyReturns
+              State.lookupAccount] using! erc20AllowanceBodyReturns
                 (initState σ σ₀ (Sat256.ofUInt256 g) A I) I
                 (by simp only [initState]; exact hwv)
           exact (erc20X_allowance (g := Sat256.ofUInt256 g)

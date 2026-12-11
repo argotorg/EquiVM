@@ -29,13 +29,13 @@ theorem setHookDecode_ok {I : ExecutionEnv} (hsz36 : 36 ≤ I.calldata.size)
     config.externalABI.decodeCalldata? (setHookTransition.params.map Param.name)
       (transitionSignature setHookTransition).paramTypes I.calldata = some (setHookStore I) := by
   rw [argWord_eq] at hcanon
-  simpa [config, contract, Syntax.contractSyntax, setHookTransition, setHookStore, argWord_eq] using
+  simpa [config, contract, Syntax.contractSyntax, setHookTransition, setHookStore, argWord_eq] using!
     decodeCalldataWithMode_vyper_address_ok (cd := I.calldata) (x := "target") hsz36 hcanon
 
 theorem setHookDecode_short {I : ExecutionEnv} (hsz : 4 ≤ I.calldata.size) (hshort : I.calldata.size < 36) :
     config.externalABI.decodeCalldata? (setHookTransition.params.map Param.name)
       (transitionSignature setHookTransition).paramTypes I.calldata = none := by
-  simpa [config, contract, Syntax.contractSyntax, setHookTransition] using
+  simpa [config, contract, Syntax.contractSyntax, setHookTransition] using!
     decodeCalldataWithMode_vyper_address_none_short (cd := I.calldata) (x := "target") hsz hshort
 
 theorem setHookDecode_noncanon {I : ExecutionEnv} (hsz36 : 36 ≤ I.calldata.size)
@@ -43,7 +43,7 @@ theorem setHookDecode_noncanon {I : ExecutionEnv} (hsz36 : 36 ≤ I.calldata.siz
     config.externalABI.decodeCalldata? (setHookTransition.params.map Param.name)
       (transitionSignature setHookTransition).paramTypes I.calldata = none := by
   rw [argWord_eq] at hnc
-  simpa [config, contract, Syntax.contractSyntax, setHookTransition] using
+  simpa [config, contract, Syntax.contractSyntax, setHookTransition] using!
     decodeCalldataWithMode_vyper_address_none_noncanon (cd := I.calldata) (x := "target") hsz36 hnc
 
 /-- `setHook(address)`: the theorem `Correct.lean` routes selector 1 to. -/

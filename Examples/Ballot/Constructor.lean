@@ -1148,11 +1148,11 @@ theorem ballotConstructorPrelude
     simpa using hM0
   have hM32w :
       MachineState.M (7 + n + n) ({ val := 32 } : UInt256).toNat 32 = 7 + n + n := by
-    simpa using hM32
+    simpa using! hM32
   have hM64w :
       MachineState.M (7 + n + n) ({ val := 0 } : UInt256).toNat ({ val := 64 } : UInt256).toNat =
         7 + n + n := by
-    simpa using hM64
+    simpa using! hM64
   obtain ⟨k52, C52, rd52⟩ :=
     (ctor_run h with [
       jumpdest, push0, dup1 ]).sload (by ctor_decode) (by evm_ov)

@@ -68,7 +68,7 @@ theorem uniswapDomainSeparatorBodyCore
           (some [(.fixedBytes ⟨31, by decide⟩
             (EVM.Word.toBytesBE (domainSeparatorWord σ I)))])) := by
     simpa [domainSeparatorWord, solcSlotWordAt, solcSlotWord, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+      State.lookupAccount] using!
       uniswapDomainSeparatorBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (by simp only [initState]; exact hwv) (by simp)

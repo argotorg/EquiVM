@@ -38,16 +38,16 @@ theorem RD.uniswapUpdateEmitSyncAndJump_dynamic {g : Sat256} {s0 : State}
     (mcostStore1 := Cₘ (pairDynamicWords aw ptr) - Cₘ (pairDynamicWords0 aw ptr))
     (mcostLoadLog := 0) (mcostLog := 0) rd ?_ hm64 hw64 ?_ rfl ?_ rfl ?_ hmLog hwLog ?_ ?_
     hperm hret hov
-  · have hM : M aw ⟨64⟩ ⟨32⟩ = aw := by simpa [M] using hw64
+  · have hM : M aw ⟨64⟩ ⟨32⟩ = aw := by simpa [M] using! hw64
     simp only [hM, Nat.sub_self]
   · rfl
   · rfl
   · have hM : M (pairDynamicWords aw ptr) ⟨64⟩ ⟨32⟩ = pairDynamicWords aw ptr := by
-      simpa [M, memoryWordActiveWords] using hwLog
+      simpa [M, memoryWordActiveWords] using! hwLog
     simp only [hM, Nat.sub_self]
   · simp only [M, hlen]
     change Cₘ (UInt256.ofNat (MachineState.M (pairDynamicWords aw ptr).toNat ptr.toNat 64)) - Cₘ (pairDynamicWords aw ptr) = 0
     rw [hwLog64, Nat.sub_self]
-  · simpa only [hlen] using hwLog64
+  · simpa only [hlen] using! hwLog64
 
 end UniswapV2Pair

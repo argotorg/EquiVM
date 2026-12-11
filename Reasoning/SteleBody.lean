@@ -200,17 +200,7 @@ theorem evalExpr_timestampModUint32 {cfg : Config} {stele : Frame} (evm : EVM.St
         ((2 : Int) ^ 32))) := by
   simp only [evalExpr?, envValue, EvalResult.bind, bind, pure, evalBinaryOp?]
   norm_num
-  intro _hbad
-  have hnonneg :
-      0 ≤ Int.ofNat (UInt256.ofNat evm.executionEnv.header.timestamp).toNat %
-        (4294967296 : Int) := by
-    exact Int.emod_nonneg _ (by norm_num)
-  have hlt :
-      Int.ofNat (UInt256.ofNat evm.executionEnv.header.timestamp).toNat %
-          (4294967296 : Int) <
-        4294967296 := by
-    exact Int.emod_lt_of_pos _ (by norm_num)
-  omega
+  exact ⟨Int.emod_nonneg _ (by norm_num), Int.emod_lt_of_pos _ (by norm_num)⟩
 
 /-! ## Internal calls -/
 
@@ -229,7 +219,7 @@ theorem internalCallTransitionReturn {cfg : Config} {caller : Frame} {evm callee
       (.returned calleeStele calleeEvm (some [value])) caller.immutables) :
     ExecStmt fork cfg caller evm (.internalCall name args retVar)
       (.ok { caller with locals := caller.locals.insert retVar value } calleeEvm) := by
-  simpa [TransitionDecl.toCallable, ExecTransitionBody, resumeAfterInternalCall] using
+  simpa [TransitionDecl.toCallable, ExecTransitionBody, resumeAfterInternalCall] using!
     ExecStmt.internalCallReturn (cfg := cfg) (stele := caller) (evm := evm) (name := name)
       (args := args) (retVar := retVar) (argVals := argVals) (callee := callee.toCallable)
       (locals := locals) (calleeStele := calleeStele) (calleeEvm := calleeEvm)
@@ -1429,7 +1419,7 @@ theorem normalizeRawBoolWord_true_of_u256 {word : Nat}
     normalizeRawBoolWord? (rawBoolWordValue word) = .ok (.bool true) := by
   have hword1 : word = 1 := by
     have h := congrArg UInt256.toNat hone
-    simpa [hword] using h
+    simpa [hword] using! h
   subst word
   rfl
 

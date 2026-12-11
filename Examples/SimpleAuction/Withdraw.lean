@@ -1562,7 +1562,7 @@ theorem simpleAuctionX_withdraw_loadAmount {σ σ₀ A I} {g : Sat256}
     raw keccak256 0 (withdrawPendingSlot I) (UInt256.ofNat 3) (by decide)
       mem_cost (withdrawPendingKeccak I) (by decide) (by evm_ov)]
   obtain ⟨_, _, rd825₀⟩ := rd814₀.sload (by decide) (by evm_ov)
-  exact ⟨_, _, by simpa [withdrawAmountWord, initState] using rd825₀⟩
+  exact ⟨_, _, by simpa [withdrawAmountWord, initState] using! rd825₀⟩
 
 set_option maxHeartbeats 1000000 in
 theorem simpleAuctionX_withdraw_toCall {σ σ₀ A I} {g : Sat256}
@@ -1610,7 +1610,7 @@ theorem simpleAuctionX_withdraw_toCall {σ σ₀ A I} {g : Sat256}
       mem_cost (withdrawRehashMem_mload64 I) (by decide) (by evm_ov),
     swap1, swap2, swap1, dup4, swap1, dup4, dup2, dup2, dup2, dup6, dup8]
   obtain ⟨gasArg, rd862⟩ := rd862₀.gas (by decide) (by evm_ov)
-  exact ⟨gasArg, _, _, by simpa [withdrawZeroMap] using rd862⟩
+  exact ⟨gasArg, _, _, by simpa [withdrawZeroMap] using! rd862⟩
 
 set_option maxHeartbeats 1000000 in
 theorem simpleAuctionX_withdraw_callMade {σ σ₀ A I} {g : Sat256}
@@ -1672,7 +1672,7 @@ theorem simpleAuctionX_withdraw_callMade {σ σ₀ A I} {g : Sat256}
     decide
   rw [hmin, byteArray_write_len_zero, haw] at rd863₀
   exact ⟨σ', z, o, A_in, callGas, k', C', hΘ', hosz,
-    by simpa [initState] using rd863₀⟩
+    by simpa [initState] using! rd863₀⟩
 
 set_option maxHeartbeats 1000000 in
 theorem simpleAuctionX_withdraw_callDepth {σ σ₀ A I} {g : Sat256}
@@ -1699,7 +1699,7 @@ theorem simpleAuctionX_withdraw_callDepth {σ σ₀ A I} {g : Sat256}
       (UInt256.ofNat 3) := by
     decide
   rw [hmin, byteArray_write_len_zero, haw] at rd863₀
-  exact ⟨k', C', by simpa [withdrawZeroMap, initState] using rd863₀⟩
+  exact ⟨k', C', by simpa [withdrawZeroMap, initState] using! rd863₀⟩
 
 set_option maxHeartbeats 1000000 in
 theorem simpleAuctionX_withdraw_callInsufficient {σ σ₀ A I} {g : Sat256}
@@ -1729,7 +1729,7 @@ theorem simpleAuctionX_withdraw_callInsufficient {σ σ₀ A I} {g : Sat256}
       (UInt256.ofNat 3) := by
     decide
   rw [hmin, byteArray_write_len_zero, haw] at rd863₀
-  exact ⟨k', C', by simpa [withdrawZeroMap, initState] using rd863₀⟩
+  exact ⟨k', C', by simpa [withdrawZeroMap, initState] using! rd863₀⟩
 
 theorem simpleAuctionX_withdraw_postCallEmpty_toBranch {σ σ₀ A I} {g : Sat256}
     {acc : AccountMap}
@@ -2412,7 +2412,7 @@ theorem simpleAuctionWithdrawBody {σ σ₀ A I} {g : UInt256}
               (.storage (pendingReturnsRef sender)) =
                 .ok (.int (Int.ofNat (withdrawAmountWord σ I).toNat)) := by
           simpa [evmS, initState, withdrawAmountWord, Stele.EVM.storageLoad, State.lookupAccount]
-            using evalExpr_withdraw_pendingReturns evmS
+            using! evalExpr_withdraw_pendingReturns evmS
         refine ExecBlock.consNormal (ExecStmt.letDecl hamount) ?_
         refine ExecBlock.consNormal
           (ExecStmt.iteFalse
@@ -2657,7 +2657,7 @@ theorem simpleAuctionWithdrawBody {σ σ₀ A I} {g : UInt256}
                 (contract := simpleAuctionContract) (σ := σ)
                 (Xi_error_of_X (g := g) (by
                   rw [hcode]
-                  simpa [Sat256.ofUInt256] using hoog))
+                  simpa [Sat256.ofUInt256] using! hoog))
         · let evmSFail : EVM.State :=
             { evmSZero with
               substate := (Ethereum.EVM.callSubstate fork evmSZero.accountMap

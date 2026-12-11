@@ -169,7 +169,7 @@ theorem RD.uniswapOneAddressExternalShort {σ σ₀ A I} {g : Sat256}
       UInt256.lt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨32⟩ = ⟨1⟩ := by
     apply ult_one
     rw [show (⟨32⟩ : UInt256).toNat = 32 from by decide,
-      usub_ofNat_word_toNat (c := (⟨4⟩ : UInt256)) (by simpa using hsz4) hsize,
+      usub_ofNat_word_toNat (c := (⟨4⟩ : UInt256)) (by simpa using! hsz4) hsize,
       show (⟨4⟩ : UInt256).toNat = 4 from by decide]
     omega
   rcases hwf with
@@ -194,7 +194,7 @@ theorem RD.uniswapOneAddressGetterShort {σ σ₀ A I} {g : Sat256}
       UInt256.lt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨32⟩ = ⟨1⟩ := by
     apply ult_one
     rw [show (⟨32⟩ : UInt256).toNat = 32 from by decide,
-      usub_ofNat_word_toNat (c := (⟨4⟩ : UInt256)) (by simpa using hsz4) hsize,
+      usub_ofNat_word_toNat (c := (⟨4⟩ : UInt256)) (by simpa using! hsz4) hsize,
       show (⟨4⟩ : UInt256).toNat = 4 from by decide]
     omega
   rcases hwf with
@@ -219,7 +219,7 @@ theorem RD.uniswapTwoAddressGetterShort {σ σ₀ A I} {g : Sat256}
       UInt256.lt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨64⟩ = ⟨1⟩ := by
     apply ult_one
     rw [show (⟨64⟩ : UInt256).toNat = 64 from by decide,
-      usub_ofNat_word_toNat (c := (⟨4⟩ : UInt256)) (by simpa using hsz4) hsize,
+      usub_ofNat_word_toNat (c := (⟨4⟩ : UInt256)) (by simpa using! hsz4) hsize,
       show (⟨4⟩ : UInt256).toNat = 4 from by decide]
     omega
   rcases hwf with
@@ -244,7 +244,7 @@ theorem RD.uniswapTwoAddressExternalShort {σ σ₀ A I} {g : Sat256}
       UInt256.lt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨64⟩ = ⟨1⟩ := by
     apply ult_one
     rw [show (⟨64⟩ : UInt256).toNat = 64 from by decide,
-      usub_ofNat_word_toNat (c := (⟨4⟩ : UInt256)) (by simpa using hsz4) hsize,
+      usub_ofNat_word_toNat (c := (⟨4⟩ : UInt256)) (by simpa using! hsz4) hsize,
       show (⟨4⟩ : UInt256).toNat = 4 from by decide]
     omega
   rcases hwf with
@@ -290,7 +290,7 @@ theorem RD.addressUint256ExternalShort {σ σ₀ A I} {g : Sat256}
       UInt256.lt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨64⟩ = ⟨1⟩ := by
     apply ult_one
     rw [show (⟨64⟩ : UInt256).toNat = 64 from by decide,
-      usub_ofNat_word_toNat (c := (⟨4⟩ : UInt256)) (by simpa using hsz4) hsize,
+      usub_ofNat_word_toNat (c := (⟨4⟩ : UInt256)) (by simpa using! hsz4) hsize,
       show (⟨4⟩ : UInt256).toNat = 4 from by decide]
     omega
   rcases hwf with
@@ -315,7 +315,7 @@ theorem RD.addressAddressUint256ExternalShort {σ σ₀ A I} {g : Sat256}
       UInt256.lt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨96⟩ = ⟨1⟩ := by
     apply ult_one
     rw [show (⟨96⟩ : UInt256).toNat = 96 from by decide,
-      usub_ofNat_word_toNat (c := (⟨4⟩ : UInt256)) (by simpa using hsz4) hsize,
+      usub_ofNat_word_toNat (c := (⟨4⟩ : UInt256)) (by simpa using! hsz4) hsize,
       show (⟨4⟩ : UInt256).toNat = 4 from by decide]
     omega
   rcases hwf with

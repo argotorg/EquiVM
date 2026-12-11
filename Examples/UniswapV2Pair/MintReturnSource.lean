@@ -93,7 +93,7 @@ theorem mintAssignKLastProduct
   · simp [storageTypeAt?, contract, storageDecls, uint256St]
   · rfl
   · simpa [mintKLastUpdatedState, mintKLastProductValue, mintFeeReserveProductValue,
-      uniswapUint256Value, uint256Value] using
+      uniswapUint256Value, uint256Value] using!
       storageLocStore_uint256 evm ⟨11⟩
         (mintFeeReserveProductWord (uniswapReserve0Word evm) (uniswapReserve1Word evm))
 
@@ -296,7 +296,7 @@ theorem uniswapMintLiquidityMintUpdateElapsedZeroFeeOffReturn
             (syncUpdatePackedReserveState (mintFunctionPostState evm recipient liquidity)
               balance0 balance1))
           (some [uniswapUint256Value liquidity])) := by
-    simpa [afterUpdate] using
+    simpa [afterUpdate] using!
       uniswapMintAfterUpdateFeeOffReturn (hperm := by simpa [syncUpdatePackedReserveState, syncUpdateCumulativePackedReserveStateWith, mintFunctionPostState, mintFunctionAfterTotalSupplyState] using hperm) (locals := afterUpdate.locals)
         (syncUpdatePackedReserveState (mintFunctionPostState evm recipient liquidity)
           balance0 balance1)
@@ -405,7 +405,7 @@ theorem uniswapMintLiquidityMintUpdateElapsedZeroFeeOnReturn
               (syncUpdatePackedReserveState (mintFunctionPostState evm recipient liquidity)
                 balance0 balance1)))
           (some [uniswapUint256Value liquidity])) := by
-    simpa [afterUpdate] using
+    simpa [afterUpdate] using!
       uniswapMintAfterUpdateFeeOnReturn (hperm := by simpa [syncUpdatePackedReserveState, syncUpdateCumulativePackedReserveStateWith, mintFunctionPostState, mintFunctionAfterTotalSupplyState] using hperm) (locals := afterUpdate.locals)
         (syncUpdatePackedReserveState (mintFunctionPostState evm recipient liquidity)
           balance0 balance1)
@@ -493,7 +493,7 @@ theorem uniswapMintLiquidityMintUpdateCumulativeFeeOffReturn
               (mintFunctionPostState evm recipient liquidity) balance0 balance1 reserve0
               reserve1))
           (some [uniswapUint256Value liquidity])) := by
-    simpa [afterUpdate] using
+    simpa [afterUpdate] using!
       uniswapMintAfterUpdateFeeOffReturn (hperm := by simpa [syncUpdatePackedReserveState, syncUpdateCumulativePackedReserveStateWith, mintFunctionPostState, mintFunctionAfterTotalSupplyState] using hperm) (locals := afterUpdate.locals)
         (syncUpdateCumulativePackedReserveStateWith
           (mintFunctionPostState evm recipient liquidity) balance0 balance1 reserve0 reserve1)
@@ -609,7 +609,7 @@ theorem uniswapMintLiquidityMintUpdateCumulativeFeeOnReturn
                 (mintFunctionPostState evm recipient liquidity) balance0 balance1 reserve0
                 reserve1)))
           (some [uniswapUint256Value liquidity])) := by
-    simpa [afterUpdate] using
+    simpa [afterUpdate] using!
       uniswapMintAfterUpdateFeeOnReturn (hperm := by simpa [syncUpdatePackedReserveState, syncUpdateCumulativePackedReserveStateWith, mintFunctionPostState, mintFunctionAfterTotalSupplyState] using hperm) (locals := afterUpdate.locals)
         (syncUpdateCumulativePackedReserveStateWith
           (mintFunctionPostState evm recipient liquidity) balance0 balance1 reserve0 reserve1)
@@ -794,7 +794,7 @@ theorem uniswapMintProportionalLiquidityUpdateElapsedZeroFeeOffReturn
             (syncUpdatePackedReserveState (mintFunctionPostState evm recipient liquidity)
               balance0 balance1))
           (some [uniswapUint256Value liquidity])) := by
-    simpa [afterBranch, afterMint, afterUpdate] using
+    simpa [afterBranch, afterMint, afterUpdate] using!
       uniswapMintLiquidityMintUpdateElapsedZeroFeeOffReturn (hperm := by assumption)
         (locals := afterBranch.locals) evm recipient balance0 balance1 reserve0 reserve1
         liquidity htoAfter hliqAfter hbalance0After hbalance1After hfeeOnAfter
@@ -985,7 +985,7 @@ theorem uniswapMintProportionalLiquidityUpdateCumulativeFeeOffReturn
               (mintFunctionPostState evm recipient liquidity) balance0 balance1 reserve0
               reserve1))
           (some [uniswapUint256Value liquidity])) := by
-    simpa [afterBranch, afterMint, afterUpdate] using
+    simpa [afterBranch, afterMint, afterUpdate] using!
       uniswapMintLiquidityMintUpdateCumulativeFeeOffReturn (hperm := by assumption)
         (locals := afterBranch.locals) evm recipient balance0 balance1 reserve0 reserve1
         liquidity htoAfter hliqAfter hbalance0After hbalance1After hfeeOnAfter
@@ -1190,7 +1190,7 @@ theorem uniswapMintProportionalLiquidityUpdateElapsedZeroFeeOnReturn
               (syncUpdatePackedReserveState (mintFunctionPostState evm recipient liquidity)
                 balance0 balance1)))
           (some [uniswapUint256Value liquidity])) := by
-    simpa [afterBranch, afterMint, afterUpdate] using
+    simpa [afterBranch, afterMint, afterUpdate] using!
       uniswapMintLiquidityMintUpdateElapsedZeroFeeOnReturn (hperm := by assumption)
         (locals := afterBranch.locals) evm recipient balance0 balance1 reserve0 reserve1
         liquidity htoAfter hliqAfter hbalance0After hbalance1After hfeeOnAfter
@@ -1404,7 +1404,7 @@ theorem uniswapMintProportionalLiquidityUpdateCumulativeFeeOnReturn
                 (mintFunctionPostState evm recipient liquidity) balance0 balance1 reserve0
                 reserve1)))
           (some [uniswapUint256Value liquidity])) := by
-    simpa [afterBranch, afterMint, afterUpdate] using
+    simpa [afterBranch, afterMint, afterUpdate] using!
       uniswapMintLiquidityMintUpdateCumulativeFeeOnReturn (hperm := by assumption)
         (locals := afterBranch.locals) evm recipient balance0 balance1 reserve0 reserve1
         liquidity htoAfter hliqAfter hbalance0After hbalance1After hfeeOnAfter

@@ -34,10 +34,10 @@ theorem vyperVaultFeesCollectedBody {σ σ₀ A I} {g : UInt256} (imms : Store) 
     vyperVaultDispatch_feesCollected (selIs_exclusive (by native_decide) hsel) (selIs_exclusive (by native_decide) hsel) (selIs_exclusive (by native_decide) hsel) (selIs_exclusive (by native_decide) hsel) (selIs_exclusive (by native_decide) hsel) (selIs_exclusive (by native_decide) hsel) (selIs_exclusive (by native_decide) hsel) (selIs_exclusive (by native_decide) hsel) (selIs_exclusive (by native_decide) hsel) hsel
   have hdec : config.externalABI.decodeCalldata? (feesCollectedTransition.params.map Param.name)
       (transitionSignature feesCollectedTransition).paramTypes I.calldata = some ∅ := by
-    simpa [config, contract, Syntax.contractSyntax, feesCollectedTransition] using
+    simpa [config, contract, Syntax.contractSyntax, feesCollectedTransition] using!
       (decodeCalldataWithMode_empty_ok (mode := DecodeMode.vyper) (cd := I.calldata) hsz)
   by_cases hwv : I.weiValue = ⟨0⟩
-  · have rd1 := vyperVaultBlocks.vyperVault_block_1383_fallthrough (by simp) (by simpa using hwv) rd
+  · have rd1 := vyperVaultBlocks.vyperVault_block_1383_fallthrough (by simp) (by simpa using! hwv) rd
     have rd2 := vyperVaultBlocks.vyperVault_block_1388 (by simp) rd1
     have hmemsize : (vyperVaultDispatchMem 5).size = 32 := by native_decide
     rw [ulit_toNat' 64 (by decide), ulit_toNat' 32 (by decide),
@@ -61,7 +61,7 @@ theorem vyperVaultFeesCollectedBody {σ σ₀ A I} {g : UInt256} (imms : Store) 
         storageLoad_initState_ofUInt256_solcSlotWordAt]
     exact rd2.reEquivExecution hcode' hd hdec hbody
       (returnEquiv_of_encode (uint256ReturnEncoding _))
-  · have rd1 := vyperVaultBlocks.vyperVault_block_1383_taken (by simp) (by simpa using hwv)
+  · have rd1 := vyperVaultBlocks.vyperVault_block_1383_taken (by simp) (by simpa using! hwv)
       rd
     have rd2 := vyperVaultBlocks.vyperVault_block_1403 (by simp) rd1
     exact RDrev.reEquivOfDispatch hcode' hd

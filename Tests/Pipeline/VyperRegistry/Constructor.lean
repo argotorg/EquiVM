@@ -111,8 +111,8 @@ theorem registryConstructorCorrect :
   · have rd1 := registryCreationBlocks.registryCreation_block_0_taken (by simp) (fun h => hwv h) rd0
     have rd2 := registryCreationBlocks.registryCreation_block_40 (by simp) rd1
     rcases rd2.xiResult hcode' with hoog | ⟨g', o, hxi⟩
-    · exact typedConstructorRefinementFor.outOfGas (by simpa using hoog)
-    · exact typedConstructorRefinementFor.execution (by simpa using hxi)
+    · exact typedConstructorRefinementFor.outOfGas (by simpa using! hoog)
+    · exact typedConstructorRefinementFor.execution (by simpa using! hxi)
         (steleCtorExec.intro rfl (by rfl) (by rfl) (by
           rw [ctorBody_eq]
           exact ExecFuncBody.execBlockRevert (ExecBlock.consRevert

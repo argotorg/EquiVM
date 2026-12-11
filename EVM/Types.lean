@@ -4,6 +4,18 @@ import Ethereum.Wheels
 
 namespace EVM
 
+/-! Since Lean 4.36 `simp` no longer unfolds the `Fin` bound inside `a.val.isLt` (nor closes the
+goal via `Fin.is_lt`) once `UInt256.size`/`AccountAddress.size` appears as a literal in the goal.
+These state the bounds against the literal, so `simp [UInt256.size]` closes such goals again. -/
+
+@[simp] theorem uint256_val_lt_size_lit (a : Ethereum.UInt256) :
+    a.val.val < 115792089237316195423570985008687907853269984665640564039457584007913129639936 :=
+  a.val.isLt
+
+@[simp] theorem accountAddress_val_lt_size_lit (a : Ethereum.AccountAddress) :
+    a.val < 1461501637330902918203684832716283019655932542976 :=
+  a.isLt
+
 abbrev Word := Ethereum.UInt256
 abbrev Byte := UInt8
 abbrev Bytes := ByteArray
@@ -31,8 +43,8 @@ def Word.toBytesLEWithSizeProof (val : Word) : WordBytes :=
       simp [pad]
       have hb : b.length ≤ 32 := by
         have ha : (val.toNat : ℕ) < 2 ^ (8 * 32) := by
-          simp [Ethereum.UInt256.size, Ethereum.UInt256.toNat]
-        simpa [b, BE] using Ethereum.toBytes'_le (k := 32) ha
+          simpa [Ethereum.UInt256.size, Ethereum.UInt256.toNat] using val.val.isLt
+        simpa [b, BE, Ethereum.UInt256.toNat] using Ethereum.toBytes'_le (k := 32) ha
       have h32 : 32 < USize.size := by
         rcases System.Platform.numBits_eq with h | h <;> rw [USize.size, h] <;> norm_num
       have h32' : (OfNat.ofNat 32 : USize).toNat = 32 := by

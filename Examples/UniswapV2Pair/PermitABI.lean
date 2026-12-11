@@ -354,11 +354,11 @@ theorem permitRecoveredAddress_ne_owner_of_mask_ne {I : ExecutionEnv} {o : ByteA
   apply u256_inj
   have hcanonRecovered :
       (UInt256.land (UInt256.ofNat recovered) solcAddrMask).toNat < AccountAddress.size := by
-    simpa [AccountAddress.size, EVM.addressModulus] using
+    simpa [AccountAddress.size, EVM.addressModulus] using!
       solcAddrMask_result_canonical (UInt256.ofNat recovered)
   have hcanonOwner :
       (permitOwnerMaskedWord I).toNat < AccountAddress.size := by
-    simpa [permitOwnerMaskedWord, u256_land_comm, AccountAddress.size, EVM.addressModulus] using
+    simpa [permitOwnerMaskedWord, u256_land_comm, AccountAddress.size, EVM.addressModulus] using!
       solcAddrMask_result_canonical (permitOwnerWord I)
   have hval := congrArg Fin.val haddr
   unfold AccountAddress.ofNat at hval
@@ -413,11 +413,11 @@ theorem permitRecoveredPaddedAddress_ne_owner_of_mask_ne {I : ExecutionEnv} {o :
   apply u256_inj
   have hcanonRecovered :
       (UInt256.land (UInt256.ofNat recovered) solcAddrMask).toNat < AccountAddress.size := by
-    simpa [AccountAddress.size, EVM.addressModulus] using
+    simpa [AccountAddress.size, EVM.addressModulus] using!
       solcAddrMask_result_canonical (UInt256.ofNat recovered)
   have hcanonOwner :
       (permitOwnerMaskedWord I).toNat < AccountAddress.size := by
-    simpa [permitOwnerMaskedWord, u256_land_comm, AccountAddress.size, EVM.addressModulus] using
+    simpa [permitOwnerMaskedWord, u256_land_comm, AccountAddress.size, EVM.addressModulus] using!
       solcAddrMask_result_canonical (permitOwnerWord I)
   have hval := congrArg Fin.val haddr
   unfold AccountAddress.ofNat at hval
@@ -716,7 +716,7 @@ theorem uniswapPermitX_shortarg {σ σ₀ A I} {g : Sat256} {sel : UInt256}
       UInt256.lt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨224⟩ = ⟨1⟩ := by
     apply ult_one
     rw [show (⟨224⟩ : UInt256).toNat = 224 from by decide,
-      usub_ofNat_word_toNat (c := (⟨4⟩ : UInt256)) (by simpa using hsz4) hsize,
+      usub_ofNat_word_toNat (c := (⟨4⟩ : UInt256)) (by simpa using! hsz4) hsize,
       show (⟨4⟩ : UInt256).toNat = 4 from by decide]
     omega
   exact RD.solcExternalStaticArgsShortReverts
@@ -741,7 +741,7 @@ theorem uniswapPermitX_decoded_masked {σ σ₀ A I} {g : Sat256} {sel : UInt256
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   have hlt :
       UInt256.lt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨224⟩ = ⟨0⟩ := by
-    exact solcDecodeLenCheckOkUnsigned (by simpa using hsz228) hsize
+    exact solcDecodeLenCheckOkUnsigned (by simpa using! hsz228) hsize
   obtain ⟨_, _, rd1362⟩ := RD.solcExternalStaticArgsLenOk
     (code := uniswapV2PairBytecode) (entry := ⟨1340⟩) (ret := ⟨570⟩)
     (decoded := ⟨1362⟩) (need := ⟨224⟩)
@@ -760,6 +760,6 @@ theorem uniswapPermitX_decoded_masked {σ σ₀ A I} {g : Sat256} {sel : UInt256
   exact ⟨_, _, by
     simpa [permitOwnerWord, permitOwnerMaskedWord, permitSpenderWord, permitSpenderMaskedWord,
       permitValueWord, permitDeadlineWord, permitVRawWord, permitVWord, permitRWord,
-      permitSWord] using rd5473⟩
+      permitSWord] using! rd5473⟩
 
 end UniswapV2Pair

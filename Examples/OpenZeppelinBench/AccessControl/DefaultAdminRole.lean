@@ -130,6 +130,6 @@ theorem accessControlDefaultAdminRoleBody {σ σ₀ A I}
   exact (accessControlX_defaultAdminRole (g := Sat256.ofUInt256 g) hreach)
     |>.reEquivExecution hcode hd hdec hbody
       (returnEquiv_of_encode (by
-        simpa [bytes32] using bytes32ReturnEncoding defaultAdminRoleWord))
+        simpa [bytes32] using! bytes32ReturnEncoding defaultAdminRoleWord))
 
 end OpenZeppelinBench.AccessControl

@@ -161,7 +161,7 @@ theorem wrapperConstructorCorrect :
         (by simpa using Xi_error_of_X (by rw [← hcode'] at hoog; exact hoog))
     · have hxi := Xi_success_of_X (by rw [← hcode'] at hX; exact hX)
       rw [hacc] at hxi
-      exact typedConstructorRefinementFor.execution (by simpa using hxi)
+      exact typedConstructorRefinementFor.execution (by simpa using! hxi)
         (steleCtorExec.intro rfl (by rfl) (by rfl) hbody)
         (ctorResultEquiv.success rfl rfl rfl (by
           show wrapperBytecode ++ (addrWord t).toByteArray = immutableLayout.deployed wrapperBytecode (ctorImms t)
@@ -172,8 +172,8 @@ theorem wrapperConstructorCorrect :
       rd0
     have rd2 := wrapperCreationBlocks.wrapperCreation_block_54 (by simp) rd1
     rcases rd2.xiResult hcode' with hoog | ⟨g', o, hxi⟩
-    · exact typedConstructorRefinementFor.outOfGas (by simpa using hoog)
-    · exact typedConstructorRefinementFor.execution (by simpa using hxi)
+    · exact typedConstructorRefinementFor.outOfGas (by simpa using! hoog)
+    · exact typedConstructorRefinementFor.execution (by simpa using! hxi)
         (steleCtorExec.intro rfl (by rfl) (by rfl) (by
           rw [ctorBody_eq]
           exact ExecFuncBody.execBlockRevert (ExecBlock.consRevert

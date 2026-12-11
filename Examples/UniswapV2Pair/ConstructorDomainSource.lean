@@ -28,7 +28,7 @@ theorem evalExpr_constructor_thisWord {caller : Frame} (evm : EVM.State) :
   have hlt : evm.executionEnv.codeOwner.val < EVM.twoPow 256 :=
     lt_trans evm.executionEnv.codeOwner.isLt (by decide)
   simp only [addressAsUint256, this, evalExpr?, envValue, EvalResult.bind, bind, pure,
-    castValue?, uint256St, uint256Int, Fin.toNat, if_pos hlt, EvalResult.ofOption,
+    castValue?, uint256St, uint256Int, Fin.toNat, hlt, ↓reduceIte, EvalResult.ofOption,
     uniswapUint256Value, uint256Value]
   rw [UInt256.toNat_ofNat_of_lt hlt]
 

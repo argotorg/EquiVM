@@ -168,7 +168,7 @@ theorem accessControlGetRoleAdminBodyReturns (evm : EVM.State) (I : ExecutionEnv
           .fixedBytes bytes32Width
             (EVM.Word.toBytesBE (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
               (getRoleAdminSlot I))) by
-        simpa [getRoleAdminLoc] using
+        simpa [getRoleAdminLoc] using!
           accessControlStorageLocLoad_bytes32 evm (getRoleAdminSlot I)]
       simp [getRoleAdminCurrent])
 
@@ -331,7 +331,7 @@ theorem accessControlGetRoleAdminX_decoded {σ σ₀ A I} {g : Sat256}
     jumpiT (by rw [hslt]; decide) (by jump_dest) ]
   have rd180 := evm_run rd915 with [jumpdest, pop, calldataload, swap2, swap1, pop,
     jump (by jump_dest)]
-  exact ⟨_, _, by simpa [getRoleAdminRoleWord, calldataWord] using rd180⟩
+  exact ⟨_, _, by simpa [getRoleAdminRoleWord, calldataWord] using! rd180⟩
 
 theorem accessControlGetRoleAdminX {σ σ₀ A I} {g : Sat256}
     (hsz36 : 36 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
@@ -374,7 +374,7 @@ theorem accessControlGetRoleAdminX {σ σ₀ A I} {g : Sat256}
           ⟨1⟩ : UInt256) = ⟨198⟩ := by
         decide
       simpa [hpc198, getRoleAdminWord, getRoleAdminSlot_evm I hsz36,
-        u256_add_comm] using rd198₀⟩
+        u256_add_comm] using! rd198₀⟩
   obtain ⟨_, _, rd198⟩ := rd198
   have rd200 := evm_run rd198 with [swap1, jump (by jump_dest)]
   have rd157 := evm_run rd200 with [
@@ -428,7 +428,7 @@ theorem accessControlGetRoleAdminBody {σ σ₀ A I}
               (some [(.fixedBytes bytes32Width
                 (EVM.Word.toBytesBE (getRoleAdminWord σ I)))])) := by
         simpa [getRoleAdminCurrent, getRoleAdminWord, initState, Stele.EVM.storageLoad,
-          State.lookupAccount] using
+          State.lookupAccount] using!
           accessControlGetRoleAdminBodyReturns
             (initState σ σ₀ (Sat256.ofUInt256 g) A I) I
             (by simp only [initState]; exact hwv) hsz36

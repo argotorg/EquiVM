@@ -805,7 +805,7 @@ theorem scratch_blindAuctionRevealX_loopBody_toElemSlot_curLen {I} {g : Sat256}
         rw [show (⟨64⟩ : UInt256).toNat = 64 by native_decide]
         rw [haw64]
         simp)
-      (by simpa [mem2, mem1, revealScratchSenderWord] using hbaseHash) haw64
+      (by simpa [mem2, mem1, revealScratchSenderWord] using! hbaseHash) haw64
       (by evm_ov),
     dup1]
   obtain ⟨_, _, rd1039₀⟩ := rd1033.sload (by decide) (by evm_ov)
@@ -813,7 +813,7 @@ theorem scratch_blindAuctionRevealX_loopBody_toElemSlot_curLen {I} {g : Sat256}
       [curLen, revealScratchBidsLengthSlot I, ⟨0⟩, i, refund, len, revealEnd, biddingEnd,
         secretsLen, secretsEnd, fakesLen, fakesEnd, valuesLen, valuesEnd, ⟨276⟩, sel]
       mem2 aw rdata acc k' C' := by
-    exact ⟨_, _, by simpa only [hlenLoad] using rd1039₀⟩
+    exact ⟨_, _, by simpa only [hlenLoad] using! rd1039₀⟩
   have hlt : UInt256.lt i curLen = ⟨1⟩ := ult_one hbound
   have rd1047₀ := evm_run rd1039 with [dup4, swap1, dup2, lt]
   have rd1047 := rd1047₀
@@ -837,7 +837,7 @@ theorem scratch_blindAuctionRevealX_loopBody_toElemSlot_curLen {I} {g : Sat256}
         rw [show (⟨32⟩ : UInt256).toNat = 32 by native_decide]
         rw [haw0]
         simp)
-      (by simpa [mem3, mem2, mem1, revealScratchSenderWord] using hdataHash) haw0
+      (by simpa [mem3, mem2, mem1, revealScratchSenderWord] using! hdataHash) haw0
       (by evm_ov)]
   have hslot :
       UInt256.mul ⟨2⟩ i +
@@ -910,7 +910,7 @@ theorem scratch_blindAuctionRevealX_loopBody_bounds_revert {I} {g : Sat256}
         rw [show (⟨64⟩ : UInt256).toNat = 64 by native_decide]
         rw [activeWords_keccak64_of_ge3 haw]
         simp)
-      (by simpa [mem2, mem1, revealScratchSenderWord] using hbaseHash)
+      (by simpa [mem2, mem1, revealScratchSenderWord] using! hbaseHash)
       (activeWords_keccak64_of_ge3 haw)
       (by evm_ov),
     dup1]
@@ -919,7 +919,7 @@ theorem scratch_blindAuctionRevealX_loopBody_bounds_revert {I} {g : Sat256}
       [curLen, revealScratchBidsLengthSlot I, ⟨0⟩, i, refund, len, revealEnd, biddingEnd,
         secretsLen, secretsEnd, fakesLen, fakesEnd, valuesLen, valuesEnd, ⟨276⟩, sel]
       mem2 aw rdata acc k' C' := by
-    exact ⟨_, _, by simpa only [hlenLoad] using rd1039₀⟩
+    exact ⟨_, _, by simpa only [hlenLoad] using! rd1039₀⟩
   have hlt : UInt256.lt i curLen = ⟨0⟩ := ult_zero hbound
   have rd1047₀ := evm_run rd1039 with [dup4, swap1, dup2, lt]
   have rd1047 := rd1047₀

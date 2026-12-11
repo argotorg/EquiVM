@@ -1256,7 +1256,7 @@ theorem currentLengthGeneratedLoopFinal_mload128_of_add32
     (off := (⟨128⟩ : UInt256)) (v := len)
     (by simpa [show (⟨128⟩ : UInt256).toNat = 128 from by decide] using hsize128)
     (by
-      simpa [show (⟨128⟩ : UInt256).toNat = 128 from by decide] using
+      simpa [show (⟨128⟩ : UInt256).toNat = 128 from by decide] using!
         currentLengthGeneratedLoopFinal_read128_of_add32
           (σ := σ) (I := I) (len := len) (fuel := fuel)
           (finalMloadCost := finalMloadCost) (awLoad := awLoad)
@@ -1329,9 +1329,9 @@ theorem currentLengthGeneratedFinalCopy_aw128_of_mNoWrap
   have hmToNat : (UInt256.ofNat m).toNat = m := ulit_toNat' m hmSize
   have hmul :
       (UInt256.ofNat m * (⟨32⟩ : UInt256)).toNat = m * 32 := by
-    simpa [hmToNat] using
+    simpa [hmToNat] using!
       umul_toNat (a := UInt256.ofNat m) (b := (⟨32⟩ : UInt256)) (by
-        simpa [hmToNat] using hMNoWrap)
+        simpa [hmToNat] using! hMNoWrap)
   intro hge
   have h128 : (⟨128⟩ : UInt256).toNat ≥
       (UInt256.ofNat m * (⟨32⟩ : UInt256)).toNat := by
@@ -1572,7 +1572,7 @@ theorem currentLengthFreePtr_toNat_of_len_lt_sign_pos {len : UInt256}
       ((((⟨31⟩ : UInt256) + len) / ⟨32⟩) * ⟨32⟩).toNat = (q + 1) * 32 := by
     simpa [hdivNat, show (⟨32⟩ : UInt256).toNat = 32 from by decide] using
       umul_toNat (a := (((⟨31⟩ : UInt256) + len) / ⟨32⟩))
-        (b := (⟨32⟩ : UInt256)) (by simpa [hdivNat] using hmulBound)
+        (b := (⟨32⟩ : UInt256)) (by simpa [hdivNat] using! hmulBound)
   have halloc :
       (currentLengthAllocSize len).toNat = 32 + (q + 1) * 32 := by
     rw [currentLengthAllocSize]
@@ -1954,7 +1954,7 @@ theorem stringStoreLiteX_clearCurrentLongFinalCopyToDelete {σ σ₀ A I}
       [currentLengthStorageWord σ I slot, ptr, slot, endp, len, ⟨0⟩, ⟨128⟩,
         ⟨0⟩, ⟨0⟩, ⟨153⟩, stringStoreLiteSelWord I]
       m aw ByteArray.empty σ k C := by
-    exact ⟨_, _, by simpa [currentLengthStorageWord, initState] using rd400₀⟩
+    exact ⟨_, _, by simpa [currentLengthStorageWord, initState] using! rd400₀⟩
   have rd401 := evm_run rd400 with [dup2]
   have rd402 := rd401.mstore mstoreCost memout awStore
     (by native_decide) hmstoreCost hmemout hawStore (by evm_ov)
@@ -1996,7 +1996,7 @@ theorem stringStoreLiteX_clearCurrentLongCopyContinue {σ σ₀ A I}
       [currentLengthStorageWord σ I slot, ptr, slot, endp, len, ⟨0⟩, ⟨128⟩,
         ⟨0⟩, ⟨0⟩, ⟨153⟩, stringStoreLiteSelWord I]
       m aw ByteArray.empty σ k C := by
-    exact ⟨_, _, by simpa [currentLengthStorageWord, initState] using rd400₀⟩
+    exact ⟨_, _, by simpa [currentLengthStorageWord, initState] using! rd400₀⟩
   have rd401 := evm_run rd400 with [dup2]
   have rd402 := rd401.mstore mstoreCost memout awStore
     (by native_decide) hmstoreCost hmemout hawStore (by evm_ov)
@@ -2122,7 +2122,7 @@ theorem stringStoreLiteX_clearCurrentLongReachDeleteWithSchedule
         ⟨0⟩, ⟨153⟩, stringStoreLiteSelWord I]
       (currentLengthMem len) (UInt256.ofNat 5) ByteArray.empty
       σ k C := by
-    exact ⟨_, _, by simpa [currentLengthHeaderWord, initState] using rd343₀⟩
+    exact ⟨_, _, by simpa [currentLengthHeaderWord, initState] using! rd343₀⟩
   have hdecodedCopy := stringStoreLiteX_bytesLengthDecoderLongValidMem
     (hreach := ⟨_, _, evm_run rd343' with [
       push2 ⟨351⟩, swap1, push2 ⟨869⟩, jump (by jump_dest)]⟩)
@@ -2449,7 +2449,7 @@ theorem stringStoreLiteX_clearCurrentLongValidGenerated {σ σ₀ A I}
     currentLengthGeneratedFinalCopy_mNoWrap_of_ptr_add32
       (σ := σ) (I := I) (len := len) (fuel := fuel) hadd32 hptrBound
   have hcopyAwLoadEq : copyFinal.awLoad = copyAwStore := by
-    simpa [copyFinal, copyAwStore, copyAwLoad] using
+    simpa [copyFinal, copyAwStore, copyAwLoad] using!
       currentLengthGeneratedFinalCopy_mload128_aw_eq_awStore_of_mNoWrap
         (σ := σ) (I := I) (len := len) (fuel := fuel) hMNoWrap
   have hcopyAwGe5 : 5 ≤ copyFinal.awLoad.toNat := by
@@ -2470,7 +2470,7 @@ theorem stringStoreLiteX_clearCurrentLongValidGenerated {σ σ₀ A I}
         (finalMloadCost := copyMloadCost) (awLoad := copyAwLoad)
         hcontinue hdone hcopyMloadCost hcopyLoadVal hcopyAwLoad hadd32
   have hcopySize : copyFinal.memout.size = freePtr.toNat := by
-    simpa [copyFinal, fuel, freePtr] using
+    simpa [copyFinal, fuel, freePtr] using!
       currentLengthConcreteFuel_finalCopy_size_eq_freePtr
         (σ := σ) (I := I) (len := len) hlenLt hgt31
   have hfreeGe96 : 96 ≤ freePtr.toNat :=

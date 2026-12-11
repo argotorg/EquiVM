@@ -143,7 +143,7 @@ theorem simpleAuctionHighestBidBody {σ σ₀ A I}
           (.returned { contract := simpleAuctionContract, locals := ∅ }
             (initState σ σ₀ (Sat256.ofUInt256 g) A I)
             (some [(.int (Int.ofNat (highestBidWord σ I).toNat))])) := by
-      simpa [highestBidWord, initState, Stele.EVM.storageLoad, State.lookupAccount] using
+      simpa [highestBidWord, initState, Stele.EVM.storageLoad, State.lookupAccount] using!
         simpleAuctionHighestBidBodyReturns
           (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
           (by simp only [initState]; exact hwv) (by simp)

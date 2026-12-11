@@ -107,7 +107,7 @@ theorem uniswapDecode_transfer_ok {I : ExecutionEnv}
   show config.externalABI.decodeCalldata? ["to", "value"] [legacyAddr, uint256] I.calldata = _
   simpa [addr, uint256, abiUInt256, transferStore, transferToValue, transferValueValue,
     transferToWord, transferValueWord, calldataWord]
-    using decodeCalldata_legacyAddress_uint256_ok
+    using! decodeCalldata_legacyAddress_uint256_ok
       (cd := I.calldata) (x := "to") (y := "value") hsz68
 
 theorem uniswapDecode_transfer_none_short {I : ExecutionEnv}
@@ -116,7 +116,7 @@ theorem uniswapDecode_transfer_none_short {I : ExecutionEnv}
       (transitionSignature transferTransition).paramTypes I.calldata = none := by
   show config.externalABI.decodeCalldata? ["to", "value"] [legacyAddr, uint256] I.calldata = none
   simpa [uint256, abiUInt256]
-    using decodeCalldata_legacyAddress_uint256_none_short
+    using! decodeCalldata_legacyAddress_uint256_none_short
       (cd := I.calldata) (x := "to") (y := "value") hsz4 hshort
 
 theorem uniswapDecode_transfer_ok_noncanon {I : ExecutionEnv}
@@ -127,7 +127,7 @@ theorem uniswapDecode_transfer_ok_noncanon {I : ExecutionEnv}
   show config.externalABI.decodeCalldata? ["to", "value"] [legacyAddr, uint256] I.calldata = _
   simpa [addr, uint256, abiUInt256, transferStore, transferToValue, transferValueValue,
     transferToWord, transferValueWord, calldataWord]
-    using decodeCalldata_legacyAddress_uint256_ok
+    using! decodeCalldata_legacyAddress_uint256_ok
       (cd := I.calldata) (x := "to") (y := "value") hsz68
 
 theorem transferStore_to (I : ExecutionEnv) :

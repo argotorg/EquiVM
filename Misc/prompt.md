@@ -596,6 +596,17 @@ template with every immutable site patched with `wordsOf imms`, each immutable's
   new lemma there with fast cycles. Once it compiles clean, move it
   into its proper file and delete the scratch.
 
+- Lean 4.36 tactic behavior (the toolchain in `lean-toolchain`):
+  - `simpa ... using h` closes the goal only up to *reducible* unfolding. If it reports
+    `Type mismatch: After simplification` with two types that agree up to unfolding, write
+    `simpa ... using! h`.
+  - `simp` does not unfold the `pure` of a monad instance under `bind`: when a goal is stuck on
+    `match pure v, fun x => ... with`, add `pure` to the simp set
+    (`simp only [evalExpr?, EvalResult.bind, bind, pure, ...]`).
+  - `simp` does not rewrite inside instance arguments. If `rw [if_pos h]` cannot find the `if`, or
+    two sides differ only in a `Decidable` instance, use `simp only [h, ↓reduceIte]` or close with
+    `rfl`.
+
 - Never use `native_decide` for decode or jump-destination obligations: they come from the
   contract's bytecode file. The generated summaries already take them from there. In a hand step,
   get the decode fact from `<M>.Bytecode.decodes_code … (t := <section start>) rfl` with `.head`

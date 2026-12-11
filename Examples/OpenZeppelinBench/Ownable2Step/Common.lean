@@ -206,7 +206,7 @@ theorem ownable2StepX_noMatch {σ σ₀ A I} {g : Sat256}
       ByteArray.empty σ k3 C3 := by
     simpa [ownable2StepFirstArmPc, ownable2StepSelWord, solcFirstArmPcFromPrefix,
       solcSelectorWord, solcSelectorLoadPc, solcCalldataJumpiPc, solcCalldataRevertPushPc,
-      solcDispatchBodyPc] using h3
+      solcDispatchBodyPc] using! h3
   have h5 := h4
     |>.selectorArmNotTakenAuto (ownable2StepArmsWellFormed 0 (by omega)) (heq0 0 (by omega))
         (by simp)
@@ -223,7 +223,7 @@ theorem ownable2StepX_noMatch {σ σ₀ A I} {g : Sat256}
       (UInt256.ofNat 3) ByteArray.empty σ k C := by
     refine ⟨k3 + 5 + 5 + 5 + 5 + 5, C3 + 22 + 22 + 22 + 22 + 22, ?_⟩
     simpa [ownable2StepFirstArmPc, nthArmPc, selArmNextPc, armTgtWidth, armTgt,
-      selArmJumpiPc, selArmPushTgtPc, selArmEqPc, selArmPush4Pc] using h5
+      selArmJumpiPc, selArmPushTgtPc, selArmEqPc, selArmPush4Pc] using! h5
   obtain ⟨_, _, h85rd⟩ := h85
   exact evm_run h85rd with [
     jumpdest, raw revertStub (by decide) (by decide) (by decide) (by evm_ov) ]
@@ -432,7 +432,7 @@ theorem RD.ownable2StepOnlyOwnerPass {g : Sat256} {s0 : State} {ee : ExecutionEn
   obtain ⟨_, _, rd390⟩ : ∃ k' C',
       RD fork _root_.OpenZeppelinBench.Ownable2Step.ownable2StepBenchBytecode ee g s0 ⟨390⟩
         (ownable2StepOnlyOwnerWord σ ee :: ret :: R) mem aw rdata σ k' C' := by
-    exact ⟨_, _, by simpa [ownable2StepOnlyOwnerWord] using rd390₀⟩
+    exact ⟨_, _, by simpa [ownable2StepOnlyOwnerWord] using! rd390₀⟩
   have rd401₀ := evm_run rd390 with [
     push1 ⟨1⟩, push1 ⟨1⟩, push1 ⟨160⟩, shl, sub, and, caller, eq]
   have hmask :
@@ -469,7 +469,7 @@ theorem RD.ownable2StepOnlyOwnerRevert {g : Sat256} {s0 : State} {ee : Execution
       RD fork _root_.OpenZeppelinBench.Ownable2Step.ownable2StepBenchBytecode ee g s0 ⟨390⟩
         (ownable2StepOnlyOwnerWord σ ee :: ret :: R) solcFreePtrMem (UInt256.ofNat 3) rdata
         σ k' C' := by
-    exact ⟨_, _, by simpa [ownable2StepOnlyOwnerWord] using rd390₀⟩
+    exact ⟨_, _, by simpa [ownable2StepOnlyOwnerWord] using! rd390₀⟩
   have rd401₀ := evm_run rd390 with [
     push1 ⟨1⟩, push1 ⟨1⟩, push1 ⟨160⟩, shl, sub, and, caller, eq]
   have hmask :

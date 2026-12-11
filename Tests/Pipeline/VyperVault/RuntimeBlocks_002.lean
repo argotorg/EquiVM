@@ -298,9 +298,9 @@ theorem vyperVault_block_487_taken {immWords : String → UInt256} {ee : Executi
     : ∃ (k' C' : ℕ), RD fork (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ Tests.Pipeline.VyperVault.immutableLayout.suffixWords immWords) ee g s0 (UInt256.ofNat 628) R (vyperVault_block_487_taken_memory (immWords := immWords) (mem := mem)) (M (M aw (⟨0⟩ : UInt256) (UInt256.ofNat 32)) (⟨0⟩ : UInt256) (⟨32⟩ : UInt256)) rdata (sstoreAccountMap ee.codeOwner σ (⟨0⟩ : UInt256) (UInt256.ofNat 2)) k' C' := by
   have hcode : Tests.Pipeline.VyperVault.vyperVaultBytecode.size = 1429 := by decide +kernel
   have hcopy0 : ((Tests.Pipeline.VyperVault.vyperVaultBytecode ++ Tests.Pipeline.VyperVault.immutableLayout.suffixWords immWords).write (UInt256.ofNat 1429).toNat mem (⟨0⟩ : UInt256).toNat (UInt256.ofNat 32).toNat) = ((immWords "OWNER").toByteArray.write 0 mem (⟨0⟩ : UInt256).toNat 32) := by
-    simpa [hcode] using Tests.Pipeline.VyperVault.immutableCopyWord_OWNER immWords (mem) (⟨0⟩ : UInt256).toNat
+    simpa [hcode] using! Tests.Pipeline.VyperVault.immutableCopyWord_OWNER immWords (mem) (⟨0⟩ : UInt256).toNat
   have hload0 : (memLoad (⟨0⟩ : UInt256) ((Tests.Pipeline.VyperVault.vyperVaultBytecode ++ Tests.Pipeline.VyperVault.immutableLayout.suffixWords immWords).write (UInt256.ofNat 1429).toNat mem (⟨0⟩ : UInt256).toNat (UInt256.ofNat 32).toNat)) = immWords "OWNER" := by
-    simpa [hcode] using Tests.Pipeline.VyperVault.immutableLoad_OWNER immWords (mem) (⟨0⟩ : UInt256)
+    simpa [hcode] using! Tests.Pipeline.VyperVault.immutableLoad_OWNER immWords (mem) (⟨0⟩ : UInt256)
   try simp only [hcopy0] at hload0
   have hcond_raw : (UInt256.isZero (UInt256.xor (UInt256.ofNat ee.source.val) (memLoad (⟨0⟩ : UInt256) ((Tests.Pipeline.VyperVault.vyperVaultBytecode ++ Tests.Pipeline.VyperVault.immutableLayout.suffixWords immWords).write (UInt256.ofNat 1429).toNat mem (⟨0⟩ : UInt256).toNat (UInt256.ofNat 32).toNat)))) ≠ (UInt256.ofNat 0) := by
     try simp only [hcopy0]
@@ -366,9 +366,9 @@ theorem vyperVault_block_487_fallthrough {immWords : String → UInt256} {ee : E
     : ∃ (k' C' : ℕ), RD fork (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ Tests.Pipeline.VyperVault.immutableLayout.suffixWords immWords) ee g s0 (UInt256.ofNat 507) R (vyperVault_block_487_fallthrough_memory (immWords := immWords) (mem := mem)) (M (M aw (⟨0⟩ : UInt256) (UInt256.ofNat 32)) (⟨0⟩ : UInt256) (⟨32⟩ : UInt256)) rdata (sstoreAccountMap ee.codeOwner σ (⟨0⟩ : UInt256) (UInt256.ofNat 2)) k' C' := by
   have hcode : Tests.Pipeline.VyperVault.vyperVaultBytecode.size = 1429 := by decide +kernel
   have hcopy0 : ((Tests.Pipeline.VyperVault.vyperVaultBytecode ++ Tests.Pipeline.VyperVault.immutableLayout.suffixWords immWords).write (UInt256.ofNat 1429).toNat mem (⟨0⟩ : UInt256).toNat (UInt256.ofNat 32).toNat) = ((immWords "OWNER").toByteArray.write 0 mem (⟨0⟩ : UInt256).toNat 32) := by
-    simpa [hcode] using Tests.Pipeline.VyperVault.immutableCopyWord_OWNER immWords (mem) (⟨0⟩ : UInt256).toNat
+    simpa [hcode] using! Tests.Pipeline.VyperVault.immutableCopyWord_OWNER immWords (mem) (⟨0⟩ : UInt256).toNat
   have hload0 : (memLoad (⟨0⟩ : UInt256) ((Tests.Pipeline.VyperVault.vyperVaultBytecode ++ Tests.Pipeline.VyperVault.immutableLayout.suffixWords immWords).write (UInt256.ofNat 1429).toNat mem (⟨0⟩ : UInt256).toNat (UInt256.ofNat 32).toNat)) = immWords "OWNER" := by
-    simpa [hcode] using Tests.Pipeline.VyperVault.immutableLoad_OWNER immWords (mem) (⟨0⟩ : UInt256)
+    simpa [hcode] using! Tests.Pipeline.VyperVault.immutableLoad_OWNER immWords (mem) (⟨0⟩ : UInt256)
   try simp only [hcopy0] at hload0
   have hcond_raw : (UInt256.isZero (UInt256.xor (UInt256.ofNat ee.source.val) (memLoad (⟨0⟩ : UInt256) ((Tests.Pipeline.VyperVault.vyperVaultBytecode ++ Tests.Pipeline.VyperVault.immutableLayout.suffixWords immWords).write (UInt256.ofNat 1429).toNat mem (⟨0⟩ : UInt256).toNat (UInt256.ofNat 32).toNat)))) = (UInt256.ofNat 0) := by
     try simp only [hcopy0]
@@ -603,9 +603,9 @@ theorem vyperVault_block_628 {immWords : String → UInt256} {ee : ExecutionEnv}
     : ∃ (k' C' : ℕ), RD fork (Tests.Pipeline.VyperVault.vyperVaultBytecode ++ Tests.Pipeline.VyperVault.immutableLayout.suffixWords immWords) ee g s0 (UInt256.ofNat 656) (vyperVault_block_628_stack (immWords := immWords) (ee := ee) (mem := mem) (σ := σ) (R := R)) (vyperVault_block_628_memory (immWords := immWords) (ee := ee) (mem := mem) (σ := σ)) (M (M (M (M aw (UInt256.ofNat 64) (⟨32⟩ : UInt256)) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) (⟨0⟩ : UInt256) (UInt256.ofNat 32)) (⟨0⟩ : UInt256) (⟨32⟩ : UInt256)) rdata (sstoreAccountMap ee.codeOwner σ (UInt256.ofNat 3) (⟨0⟩ : UInt256)) k' C' := by
   have hcode : Tests.Pipeline.VyperVault.vyperVaultBytecode.size = 1429 := by decide +kernel
   have hcopy0 : ((Tests.Pipeline.VyperVault.vyperVaultBytecode ++ Tests.Pipeline.VyperVault.immutableLayout.suffixWords immWords).write (UInt256.ofNat 1429).toNat ((σ.get? ee.codeOwner |>.option (⟨0⟩ : UInt256) (fun ac => ac.storage.getD (UInt256.ofNat 3) (⟨0⟩ : UInt256))).toByteArray.write 0 mem (UInt256.ofNat 64).toNat 32) (⟨0⟩ : UInt256).toNat (UInt256.ofNat 32).toNat) = ((immWords "OWNER").toByteArray.write 0 ((σ.get? ee.codeOwner |>.option (⟨0⟩ : UInt256) (fun ac => ac.storage.getD (UInt256.ofNat 3) (⟨0⟩ : UInt256))).toByteArray.write 0 mem (UInt256.ofNat 64).toNat 32) (⟨0⟩ : UInt256).toNat 32) := by
-    simpa [hcode] using Tests.Pipeline.VyperVault.immutableCopyWord_OWNER immWords (((σ.get? ee.codeOwner |>.option (⟨0⟩ : UInt256) (fun ac => ac.storage.getD (UInt256.ofNat 3) (⟨0⟩ : UInt256))).toByteArray.write 0 mem (UInt256.ofNat 64).toNat 32)) (⟨0⟩ : UInt256).toNat
+    simpa [hcode] using! Tests.Pipeline.VyperVault.immutableCopyWord_OWNER immWords (((σ.get? ee.codeOwner |>.option (⟨0⟩ : UInt256) (fun ac => ac.storage.getD (UInt256.ofNat 3) (⟨0⟩ : UInt256))).toByteArray.write 0 mem (UInt256.ofNat 64).toNat 32)) (⟨0⟩ : UInt256).toNat
   have hload0 : (memLoad (⟨0⟩ : UInt256) ((Tests.Pipeline.VyperVault.vyperVaultBytecode ++ Tests.Pipeline.VyperVault.immutableLayout.suffixWords immWords).write (UInt256.ofNat 1429).toNat ((σ.get? ee.codeOwner |>.option (⟨0⟩ : UInt256) (fun ac => ac.storage.getD (UInt256.ofNat 3) (⟨0⟩ : UInt256))).toByteArray.write 0 mem (UInt256.ofNat 64).toNat 32) (⟨0⟩ : UInt256).toNat (UInt256.ofNat 32).toNat)) = immWords "OWNER" := by
-    simpa [hcode] using Tests.Pipeline.VyperVault.immutableLoad_OWNER immWords (((σ.get? ee.codeOwner |>.option (⟨0⟩ : UInt256) (fun ac => ac.storage.getD (UInt256.ofNat 3) (⟨0⟩ : UInt256))).toByteArray.write 0 mem (UInt256.ofNat 64).toNat 32)) (⟨0⟩ : UInt256)
+    simpa [hcode] using! Tests.Pipeline.VyperVault.immutableLoad_OWNER immWords (((σ.get? ee.codeOwner |>.option (⟨0⟩ : UInt256) (fun ac => ac.storage.getD (UInt256.ofNat 3) (⟨0⟩ : UInt256))).toByteArray.write 0 mem (UInt256.ofNat 64).toNat 32)) (⟨0⟩ : UInt256)
   try simp only [hcopy0] at hload0
   let r0 := h
   have d0 := Tests.Pipeline.VyperVault.Bytecode.decodes_code (Tests.Pipeline.VyperVault.immutableLayout.suffixWords immWords) (t := 628) rfl

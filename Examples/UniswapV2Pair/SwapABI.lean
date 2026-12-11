@@ -145,7 +145,7 @@ theorem swapDecodeABIValues_ok {I : ExecutionEnv} (hsz132 : 132 ≤ I.calldata.s
   have hdec0 : decodeABIValue? uint256 (I.calldata.toList.drop 4) 0
       DecodeMode.legacySolc05 = some (.int (Int.ofNat
         (ABI.bytesToWord ((I.calldata.toList.drop 4).take 32)).toNat), 0 + 32) := by
-    simpa [List.drop_zero] using
+    simpa [List.drop_zero] using!
       decodeABIValue_legacyUint256_ok (bytes := I.calldata.toList.drop 4)
         (start := 0) htake0
   have hdec32 : decodeABIValue? uint256 (I.calldata.toList.drop 4) 32
@@ -200,7 +200,7 @@ theorem swapDecodeABIValues_ok {I : ExecutionEnv} (hsz132 : 132 ≤ I.calldata.s
       max 128 (max 96 (swapDataOffset I + 32 + paddedSize (swapDataSize I))) =
         max 128 (swapDataOffset I + 32 + paddedSize (swapDataSize I)) := by
     omega
-  simp [decodeABIValues?, uint256, uint256Int, legacyAddr, addr, isDynamicABIType,
+  simp (config := { maxSteps := 2000000 }) [decodeABIValues?, uint256, uint256Int, legacyAddr, addr, isDynamicABIType,
     staticABIEncodedSize?, hdec0r, hdec32r, hdec64r, hreadOff, hoffMax', hdecData, hword4,
     hword36', hword68', hmaxEnd, swapAmount0OutValue, swapAmount1OutValue, swapToValue]
 
@@ -293,7 +293,7 @@ theorem swapDecodeABIValues_none_offset_huge {I : ExecutionEnv}
   have hdec0 : decodeABIValue? uint256 (I.calldata.toList.drop 4) 0
       DecodeMode.legacySolc05 = some (.int (Int.ofNat
         (ABI.bytesToWord ((I.calldata.toList.drop 4).take 32)).toNat), 0 + 32) := by
-    simpa [List.drop_zero] using
+    simpa [List.drop_zero] using!
       decodeABIValue_legacyUint256_ok (bytes := I.calldata.toList.drop 4)
         (start := 0) htake0
   have hdec32 : decodeABIValue? uint256 (I.calldata.toList.drop 4) 32
@@ -326,7 +326,7 @@ theorem swapDecodeABIValues_none_offset_huge {I : ExecutionEnv}
       DecodeMode.legacySolc05 = some (.address (AccountAddress.ofNat
         (ABI.bytesToWord (((I.calldata.toList.drop 4).drop 64).take 32)).toNat), 64 + 32) := by
     simpa [legacyAddr, addr] using hdec64
-  simp [decodeABIValues?, uint256, uint256Int, legacyAddr, addr, isDynamicABIType,
+  simp (config := { maxSteps := 2000000 }) [decodeABIValues?, uint256, uint256Int, legacyAddr, addr, isDynamicABIType,
     staticABIEncodedSize?, hdec0r, hdec32r, hdec64r, hreadOff, hoff']
 
 theorem swapDecodeABIValue_bytes_none_length_short {I : ExecutionEnv}
@@ -402,7 +402,7 @@ theorem swapDecodeABIValues_none_data {I : ExecutionEnv} (hsz132 : 132 ≤ I.cal
   have hdec0 : decodeABIValue? uint256 (I.calldata.toList.drop 4) 0
       DecodeMode.legacySolc05 = some (.int (Int.ofNat
         (ABI.bytesToWord ((I.calldata.toList.drop 4).take 32)).toNat), 0 + 32) := by
-    simpa [List.drop_zero] using
+    simpa [List.drop_zero] using!
       decodeABIValue_legacyUint256_ok (bytes := I.calldata.toList.drop 4)
         (start := 0) htake0
   have hdec32 : decodeABIValue? uint256 (I.calldata.toList.drop 4) 32
@@ -433,7 +433,7 @@ theorem swapDecodeABIValues_none_data {I : ExecutionEnv} (hsz132 : 132 ≤ I.cal
       DecodeMode.legacySolc05 = some (.address (AccountAddress.ofNat
         (ABI.bytesToWord (((I.calldata.toList.drop 4).drop 64).take 32)).toNat), 64 + 32) := by
     simpa [legacyAddr, addr] using hdec64
-  simp [decodeABIValues?, uint256, uint256Int, legacyAddr, addr, isDynamicABIType,
+  simp (config := { maxSteps := 2000000 }) [decodeABIValues?, uint256, uint256Int, legacyAddr, addr, isDynamicABIType,
     staticABIEncodedSize?, hdec0r, hdec32r, hdec64r, hreadOff, hdecData]
 
 theorem uniswapDecode_swap_none_of_values_none {I : ExecutionEnv}

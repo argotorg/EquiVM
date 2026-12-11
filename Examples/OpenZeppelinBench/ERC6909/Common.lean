@@ -241,20 +241,20 @@ theorem erc6909ReachHighBody {σ σ₀ A I} {g : Sat256}
       (by simpa [erc6909SelWord, solcSelectorWord] using hpivot)
       (fun j hj => by
         simpa [erc6909HighFirstArmPc, erc6909SplitPc, selArmNextPc, armTgtWidth,
-          selArmJumpiPc, selArmPushTgtPc, selArmEqPc, selArmPush4Pc] using
+          selArmJumpiPc, selArmPushTgtPc, selArmEqPc, selArmPush4Pc] using!
           erc6909HighArmsWellFormed j (le_trans hj hi))
       (fun j hj => by
         simpa [erc6909SelWord, solcSelectorWord, erc6909HighFirstArmPc, erc6909SplitPc,
           selArmNextPc, armTgtWidth, selArmJumpiPc, selArmPushTgtPc, selArmEqPc,
-          selArmPush4Pc] using heq0 j hj)
+          selArmPush4Pc] using! heq0 j hj)
       (by
         simpa [erc6909SelWord, solcSelectorWord, erc6909HighFirstArmPc, erc6909SplitPc,
           selArmNextPc, armTgtWidth, selArmJumpiPc, selArmPushTgtPc, selArmEqPc,
-          selArmPush4Pc] using htake)
+          selArmPush4Pc] using! htake)
       hjd
       (by
         simpa [erc6909HighFirstArmPc, erc6909SplitPc, selArmNextPc, armTgtWidth,
-          selArmJumpiPc, selArmPushTgtPc, selArmEqPc, selArmPush4Pc] using hbody))
+          selArmJumpiPc, selArmPushTgtPc, selArmEqPc, selArmPush4Pc] using! hbody))
 
 /-- Reach the special `balanceOf` body through the low split and `PUSH3` selector arm. -/
 theorem erc6909ReachBalanceBody {σ σ₀ A I} {g : Sat256}
@@ -275,7 +275,7 @@ theorem erc6909ReachBalanceBody {σ σ₀ A I} {g : Sat256}
   refine ⟨k0 + 5 + 1 + 5, C0 + 22 + 1 + 22, ?_⟩
   simpa [erc6909LowFirstArmPc, erc6909LowJumpdestPc, erc6909SplitPc, selArmPushSelPcW,
     selArmEqPcW, selArmPushTgtPcW, selArmJumpiPcW, selArmNextPcW, armTgtW, armTgtWidthW]
-    using h136
+    using! h136
 
 /-- Reach a body in the low selector half after the special `balanceOf` arm. -/
 theorem erc6909ReachLowRestBody {σ σ₀ A I} {g : Sat256}

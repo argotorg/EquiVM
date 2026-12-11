@@ -75,7 +75,7 @@ theorem mintFeeSqrtPrefixSmall
         (.ok (mintFeeAfterRootKFrame reserve0 reserve1 feeTo true kLast rootK) evm) := by
     rw [hrootKValue] at hrootK
     simpa [mintFeeAfterRootKFrame, mintFeeAfterRootKStore, resumeAfterInternalCall]
-      using hrootK
+      using! hrootK
   have hrootKLast :=
     uniswapSqrtFunctionCallSuccess_le3 (fork := fork)
       (caller := mintFeeAfterRootKFrame reserve0 reserve1 feeTo true kLast rootK)
@@ -92,7 +92,7 @@ theorem mintFeeSqrtPrefixSmall
           evm) := by
     rw [hrootKLastValue] at hrootKLast
     simpa [mintFeeAfterRootKLastFrame, mintFeeAfterRootKLastStore,
-      resumeAfterInternalCall] using hrootKLast
+      resumeAfterInternalCall] using! hrootKLast
   simpa [rootK, rootKLast] using
     ExecBlock.consNormal hrootK' (ExecBlock.consNormal hrootKLast' ExecBlock.nil)
 

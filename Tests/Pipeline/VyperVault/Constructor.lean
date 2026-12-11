@@ -91,7 +91,7 @@ theorem vyperVaultConstructorCorrect :
         (by simpa using Xi_error_of_X (by rw [← hcodeC] at hoog; exact hoog))
     · have hxi := Xi_success_of_X (by rw [← hcodeC] at hX; exact hX)
       rw [hacc] at hxi
-      exact typedConstructorRefinementFor.execution (by simpa using hxi)
+      exact typedConstructorRefinementFor.execution (by simpa using! hxi)
         (steleCtorExec.intro rfl (by rfl) (by rfl) hbody)
         (ctorResultEquiv.success rfl rfl rfl (by
           show vyperVaultBytecode ++ (UInt256.ofNat I.source.val).toByteArray =
@@ -104,8 +104,8 @@ theorem vyperVaultConstructorCorrect :
     have rd2 := vyperVaultCreationBlocks.vyperVaultCreation_block_32
       (show ([] : List UInt256).length + 2 ≤ 1024 by decide) rd1
     rcases rd2.xiResult hcode' with hoog | ⟨g', o, hxi⟩
-    · exact typedConstructorRefinementFor.outOfGas (by simpa using hoog)
-    · exact typedConstructorRefinementFor.execution (by simpa using hxi)
+    · exact typedConstructorRefinementFor.outOfGas (by simpa using! hoog)
+    · exact typedConstructorRefinementFor.execution (by simpa using! hxi)
         (steleCtorExec.intro rfl (by rfl) (by rfl) (by
           rw [ctorBody_eq]
           exact ExecFuncBody.execBlockRevert (ExecBlock.consRevert

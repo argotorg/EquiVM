@@ -68,7 +68,7 @@ theorem uniswapPrice0CumulativeLastBodyCore
           (initState σ σ₀ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (price0CumulativeLastWord σ I).toNat))])) := by
     simpa [price0CumulativeLastWord, solcSlotWordAt, solcSlotWord, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+      State.lookupAccount] using!
       uniswapPrice0CumulativeLastBodyReturns
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
         (by simp only [initState]; exact hwv) (by simp)

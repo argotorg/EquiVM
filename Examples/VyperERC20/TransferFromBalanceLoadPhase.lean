@@ -63,11 +63,11 @@ theorem erc20X_transferFromAfterBalanceLoad {σ σ₀ A I} {g : Sat256}
       (UInt256.ofNat 5)
       (by vyper_erc20_transferFrom_decode) mem_cost
       (by
-        simpa using hslot)
+        simpa using! hslot)
       (by decide) (by evm_ov)]
   obtain ⟨k1, C1, rdAfterLoad⟩ := rdBeforeLoad.sload
     (by vyper_erc20_transferFrom_decode) (by evm_ov)
-  exact ⟨_, _, by simpa [transferFromFromBalanceRaw, transferFromValueWord] using rdAfterLoad⟩
+  exact ⟨_, _, by simpa [transferFromFromBalanceRaw, transferFromValueWord] using! rdAfterLoad⟩
 
 theorem erc20X_transferFromAfterBalanceGuard {σ σ₀ A I} {g : Sat256}
     (hcanonFrom : (transferFromFromWord I).toNat < EVM.addressModulus)
@@ -102,7 +102,7 @@ theorem erc20X_transferFromAfterBalanceGuard {σ σ₀ A I} {g : Sat256}
   have rd445 := evm_run rdAfterLoad with [
     lt, push2 ⟨801⟩,
     jumpiNT (by simpa [transferFromValueWord] using hbalanceGuardRaw)]
-  exact ⟨_, _, by simpa [transferFromFromBalanceRaw] using rd445⟩
+  exact ⟨_, _, by simpa [transferFromFromBalanceRaw] using! rd445⟩
 
 theorem erc20TransferFromX_insufficientBalance {σ σ₀ A I} {g : Sat256}
     (hcanonFrom : (transferFromFromWord I).toNat < EVM.addressModulus)

@@ -17,7 +17,7 @@ theorem uniswapSwapX_shortHead {σ σ₀ A I} {g : Sat256} {sel : UInt256}
       UInt256.lt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨128⟩ = ⟨1⟩ := by
     apply ult_one
     rw [show (⟨128⟩ : UInt256).toNat = 128 from by decide,
-      usub_ofNat_word_toNat (c := (⟨4⟩ : UInt256)) (by simpa using hsz4) hsize,
+      usub_ofNat_word_toNat (c := (⟨4⟩ : UInt256)) (by simpa using! hsz4) hsize,
       show (⟨4⟩ : UInt256).toNat = 4 from by decide]
     omega
   exact RD.solcExternalStaticArgsShortReverts
@@ -38,7 +38,7 @@ theorem uniswapSwapX_offsetHuge {σ σ₀ A I} {g : Sat256} {sel : UInt256}
     RDrev fork uniswapV2PairBytecode g (initState σ σ₀ g A I) := by
   have hlt :
       UInt256.lt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨128⟩ = ⟨0⟩ := by
-    exact solcDecodeLenCheckOkUnsigned (by simpa using hsz132) hsize
+    exact solcDecodeLenCheckOkUnsigned (by simpa using! hsz132) hsize
   obtain ⟨_, _, rd452⟩ := RD.solcExternalStaticArgsLenOk
     (code := uniswapV2PairBytecode) (entry := ⟨430⟩) (ret := ⟨570⟩)
     (decoded := ⟨452⟩) (need := ⟨128⟩)
@@ -59,7 +59,7 @@ theorem uniswapSwapX_offsetHuge {σ σ₀ A I} {g : Sat256} {sel : UInt256}
     apply ugt_one
     rw [show (⟨4294967296⟩ : UInt256).toNat = 4294967296 from by decide]
     have hoff' : 4294967296 < swapDataOffset I := by
-      simpa [solcLegacyMaxU32] using hoff
+      simpa [solcLegacyMaxU32] using! hoff
     simpa [swapDataOffset, swapDataOffsetWord, calldataWord,
       show (((⟨4⟩ : UInt256) + ⟨96⟩).toNat) = 100 from by decide] using hoff'
   have rd496 := rd490.pushConst ⟨4294967296⟩ (width := 5) (op := .PUSH5)
@@ -88,7 +88,7 @@ theorem uniswapSwapX_lengthShort {σ σ₀ A I} {g : Sat256} {sel : UInt256}
     RDrev fork uniswapV2PairBytecode g (initState σ σ₀ g A I) := by
   have hlt :
       UInt256.lt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨128⟩ = ⟨0⟩ := by
-    exact solcDecodeLenCheckOkUnsigned (by simpa using hsz132) hsize
+    exact solcDecodeLenCheckOkUnsigned (by simpa using! hsz132) hsize
   obtain ⟨_, _, rd452⟩ := RD.solcExternalStaticArgsLenOk
     (code := uniswapV2PairBytecode) (entry := ⟨430⟩) (ret := ⟨570⟩)
     (decoded := ⟨452⟩) (need := ⟨128⟩)
@@ -110,7 +110,7 @@ theorem uniswapSwapX_lengthShort {σ σ₀ A I} {g : Sat256} {sel : UInt256}
     rw [show (⟨4294967296⟩ : UInt256).toNat = 4294967296 from by decide]
     have hoffLe : swapDataOffset I ≤ 4294967296 := by
       have : ¬ 4294967296 < swapDataOffset I := by
-        simpa [solcLegacyMaxU32] using hoffMax
+        simpa [solcLegacyMaxU32] using! hoffMax
       omega
     simpa [swapDataOffset, swapDataOffsetWord, calldataWord,
       show (((⟨4⟩ : UInt256) + ⟨96⟩).toNat) = 100 from by decide] using hoffLe
@@ -144,7 +144,7 @@ theorem uniswapSwapX_lengthShort {σ σ₀ A I} {g : Sat256} {sel : UInt256}
         show (((⟨4⟩ : UInt256) + ⟨96⟩).toNat) = 100 from by decide]
     have hoffLe : swapDataOffset I ≤ 4294967296 := by
       have : ¬ 4294967296 < swapDataOffset I := by
-        simpa [solcLegacyMaxU32] using hoffMax
+        simpa [solcLegacyMaxU32] using! hoffMax
       omega
     have hleft1 :
         (((⟨4⟩ : UInt256) +
@@ -224,7 +224,7 @@ theorem uniswapSwapX_lengthHuge {σ σ₀ A I} {g : Sat256} {sel : UInt256}
         show (((⟨4⟩ : UInt256) + ⟨96⟩).toNat) = 100 from by decide]
     have hoffLe : swapDataOffset I ≤ 4294967296 := by
       have : ¬ 4294967296 < swapDataOffset I := by
-        simpa [solcLegacyMaxU32] using hoffMax
+        simpa [solcLegacyMaxU32] using! hoffMax
       omega
     have hlenOffset :
         (((⟨4⟩ : UInt256) +
@@ -245,7 +245,7 @@ theorem uniswapSwapX_lengthHuge {σ σ₀ A I} {g : Sat256} {sel : UInt256}
             32)).toNat = swapDataSize I := by
       simp [swapDataSize, swapDataSizeWord, calldataWord, hlenOffset]
     rw [hread]
-    simpa [solcLegacyMaxU32] using hlenHuge
+    simpa [solcLegacyMaxU32] using! hlenHuge
   have rd548 := rd548₀
   rw [show (((⟨4⟩ : UInt256) + ⟨96⟩).toNat) = 100 by rfl] at hgtHuge
   rw [hgtHuge] at rd548
@@ -300,11 +300,11 @@ theorem uniswapSwapX_payloadShort {σ σ₀ A I} {g : Sat256} {sel : UInt256}
         show (((⟨4⟩ : UInt256) + ⟨96⟩).toNat) = 100 from by decide]
     have hoffLe : swapDataOffset I ≤ 4294967296 := by
       have : ¬ 4294967296 < swapDataOffset I := by
-        simpa [solcLegacyMaxU32] using hoffMax
+        simpa [solcLegacyMaxU32] using! hoffMax
       omega
     have hlenLe : swapDataSize I ≤ 4294967296 := by
       have : ¬ 4294967296 < swapDataSize I := by
-        simpa [solcLegacyMaxU32] using hlenMax
+        simpa [solcLegacyMaxU32] using! hlenMax
       omega
     have hlenOffset :
         (((⟨4⟩ : UInt256) +

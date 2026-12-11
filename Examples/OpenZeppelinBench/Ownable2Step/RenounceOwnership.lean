@@ -160,7 +160,7 @@ theorem renounceOwnershipAssignPending (evm : EVM.State) :
   have hstore :
       storageLocStore evm (addrLoc ⟨1⟩) (.address (AccountAddress.ofNat 0)) =
         some (renounceOwnershipAfterPendingState evm) := by
-    simpa [renounceOwnershipAfterPendingState, renounceOwnershipClearAddressWord] using
+    simpa [renounceOwnershipAfterPendingState, renounceOwnershipClearAddressWord] using!
       storageLocStore_address_offset0 evm ⟨1⟩ ⟨0⟩ (by decide)
   exact assignStorageRef_storage_scalar_value (hbackend := rfl) (cfg := config)
     (stele := { contract := contract, locals := ∅ }) (evm := evm)
@@ -186,7 +186,7 @@ theorem renounceOwnershipAssignOwner (evm : EVM.State) :
       storageLocStore (renounceOwnershipAfterPendingState evm) (addrLoc ⟨0⟩)
           (.address (AccountAddress.ofNat 0)) =
         some (renounceOwnershipAfterOwnerState evm) := by
-    simpa [renounceOwnershipAfterOwnerState, renounceOwnershipClearAddressWord] using
+    simpa [renounceOwnershipAfterOwnerState, renounceOwnershipClearAddressWord] using!
       storageLocStore_address_offset0 (renounceOwnershipAfterPendingState evm) ⟨0⟩
         ⟨0⟩ (by decide)
   exact assignStorageRef_storage_scalar_value (hbackend := rfl) (cfg := config)
@@ -313,7 +313,7 @@ theorem ownable2StepX_renounceOwnership_success {σ σ₀ A I} {g : Sat256}
       [renounceOwnershipPendingOwnerWord σ I, ⟨1⟩, ⟨0⟩, ⟨200⟩, ⟨97⟩,
         ownable2StepSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
-    exact ⟨_, _, by simpa [renounceOwnershipPendingOwnerWord] using rd436₀⟩
+    exact ⟨_, _, by simpa [renounceOwnershipPendingOwnerWord] using! rd436₀⟩
   have rd446₀ := evm_run rd436 with [
     push1 ⟨1⟩, push1 ⟨1⟩, push1 ⟨160⟩, shl, sub, not, and]
   have hclear :
@@ -338,7 +338,7 @@ theorem ownable2StepX_renounceOwnership_success {σ σ₀ A I} {g : Sat256}
       [⟨0⟩, ⟨200⟩, ⟨97⟩, ownable2StepSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
       (renounceOwnershipAfterPendingMap σ I) k C := by
-    exact ⟨_, _, by simpa [renounceOwnershipAfterPendingMap] using rd448₀⟩
+    exact ⟨_, _, by simpa [renounceOwnershipAfterPendingMap] using! rd448₀⟩
   let σp := renounceOwnershipAfterPendingMap σ I
   have rd454 := evm_run rd448 with [push2 ⟨272⟩, dup2, push0, dup1]
   obtain ⟨_, _, rd455₀⟩ := rd454.sload (by decide) (by evm_ov)
@@ -347,7 +347,7 @@ theorem ownable2StepX_renounceOwnership_success {σ σ₀ A I} {g : Sat256}
       [renounceOwnershipOwnerWordAfterPending σ I, ⟨0⟩, ⟨0⟩, ⟨272⟩, ⟨0⟩,
         ⟨200⟩, ⟨97⟩, ownable2StepSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty (σp) k C := by
-    exact ⟨_, _, by simpa [σp, renounceOwnershipOwnerWordAfterPending] using rd455₀⟩
+    exact ⟨_, _, by simpa [σp, renounceOwnershipOwnerWordAfterPending] using! rd455₀⟩
   have rd478 := evm_run rd455 with [
     push1 ⟨1⟩, push1 ⟨1⟩, push1 ⟨160⟩, shl, sub, dup4, dup2, and,
     push1 ⟨1⟩, push1 ⟨1⟩, push1 ⟨160⟩, shl, sub, not, dup4, and, dup2]
@@ -375,7 +375,7 @@ theorem ownable2StepX_renounceOwnership_success {σ σ₀ A I} {g : Sat256}
         ⟨200⟩, ⟨97⟩, ownable2StepSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
       (renounceOwnershipAfterOwnerMap σ I) k C := by
-    exact ⟨_, _, by simpa [renounceOwnershipAfterOwnerMap, σp] using rd481₀⟩
+    exact ⟨_, _, by simpa [renounceOwnershipAfterOwnerMap, σp] using! rd481₀⟩
   have rd491pre := evm_run rd481 with [
     push1 ⟨64⟩,
     raw mload 0 ⟨128⟩ (UInt256.ofNat 3) (by decide)
@@ -436,7 +436,7 @@ theorem ownable2StepRenounceOwnershipBody {σ σ₀ A I}
             solcAddrMask =
           ownable2StepSourceWord evmS.executionEnv := by
       simpa [evmS, initState, Stele.EVM.storageLoad, State.lookupAccount,
-        renounceOwnershipOwnerWord, ownable2StepSourceWord] using howner
+        renounceOwnershipOwnerWord, ownable2StepSourceWord] using! howner
     by_cases hperm : I.perm = true
     · have hbody := ownable2StepRenounceOwnershipBodyReturns (fork := fork) (hperm := hperm) evmS
         (by simp only [evmS, initState]; exact hwv) hownerStele
@@ -467,7 +467,7 @@ theorem ownable2StepRenounceOwnershipBody {σ σ₀ A I}
       intro h
       apply howner
       simpa [evmS, initState, Stele.EVM.storageLoad, State.lookupAccount,
-        renounceOwnershipOwnerWord, ownable2StepSourceWord] using h
+        renounceOwnershipOwnerWord, ownable2StepSourceWord] using! h
     have hbody := ownable2StepRenounceOwnershipBodyReverts_owner (fork := fork) evmS
       (by simp only [evmS, initState]; exact hwv) hownerStele
     exact (ownable2StepX_renounceOwnership_revert_owner (g := Sat256.ofUInt256 g)

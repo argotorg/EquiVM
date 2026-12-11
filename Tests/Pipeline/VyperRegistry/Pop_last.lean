@@ -119,7 +119,7 @@ theorem registryPop_lastBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I)
       (selIs_exclusive (by native_decide) hsel) hsel
   have hdec : config.externalABI.decodeCalldata? (pop_lastTransition.params.map Param.name)
       (transitionSignature pop_lastTransition).paramTypes I.calldata = some ∅ := by
-    simpa [config, contract, Syntax.contractSyntax, pop_lastTransition] using
+    simpa [config, contract, Syntax.contractSyntax, pop_lastTransition] using!
       (decodeCalldataWithMode_empty_ok (mode := DecodeMode.vyper) (cd := I.calldata) hsz)
   by_cases hwv : I.weiValue = ⟨0⟩
   swap

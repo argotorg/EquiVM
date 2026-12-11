@@ -239,7 +239,7 @@ theorem erc20Decode_transferFrom_ok {I : ExecutionEnv}
   simpa [addr, uint256, abiUInt256, transferFromStore, transferFromFromValue,
     transferFromToValue, transferFromValueValue, transferFromFromWord, transferFromToWord,
     transferFromValueWord, calldataWord]
-    using decodeCalldataWithMode_vyper_address_address_uint256_ok
+    using! decodeCalldataWithMode_vyper_address_address_uint256_ok
       (cd := I.calldata) (x := "from") (y := "to") (z := "value")
       hsz100 hcanonFrom hcanonTo
 
@@ -250,7 +250,7 @@ theorem erc20Decode_transferFrom_none_short {I : ExecutionEnv}
   show decodeCalldataWithMode DecodeMode.vyper ["from", "to", "value"] [addr, addr, uint256]
     I.calldata = none
   simpa [addr, uint256, abiUInt256]
-    using decodeCalldataWithMode_vyper_address_address_uint256_none_short
+    using! decodeCalldataWithMode_vyper_address_address_uint256_none_short
       (cd := I.calldata) (x := "from") (y := "to") (z := "value") hsz4 hshort
 
 theorem erc20Decode_transferFrom_none_noncanon_from {I : ExecutionEnv}
@@ -261,7 +261,7 @@ theorem erc20Decode_transferFrom_none_noncanon_from {I : ExecutionEnv}
   show decodeCalldataWithMode DecodeMode.vyper ["from", "to", "value"] [addr, addr, uint256]
     I.calldata = none
   simpa [addr, uint256, abiUInt256, calldataWord, transferFromFromWord]
-    using decodeCalldataWithMode_vyper_address_address_uint256_none_noncanon0
+    using! decodeCalldataWithMode_vyper_address_address_uint256_none_noncanon0
       (cd := I.calldata) (x := "from") (y := "to") (z := "value")
       hsz100 hnc
 
@@ -274,7 +274,7 @@ theorem erc20Decode_transferFrom_none_noncanon_to {I : ExecutionEnv}
   show decodeCalldataWithMode DecodeMode.vyper ["from", "to", "value"] [addr, addr, uint256]
     I.calldata = none
   simpa [addr, uint256, abiUInt256, calldataWord, transferFromFromWord, transferFromToWord]
-    using decodeCalldataWithMode_vyper_address_address_uint256_none_noncanon1
+    using! decodeCalldataWithMode_vyper_address_address_uint256_none_noncanon1
       (cd := I.calldata) (x := "from") (y := "to") (z := "value")
       hsz100 hcanonFrom hnc
 
@@ -2366,7 +2366,7 @@ theorem erc20TransferFromX_shortarg {σ σ₀ A I} {g : Sat256}
   have hsizeGuard := calldataSizeGuardShort (n := I.calldata.size) (m := 100)
     hsize (by norm_num [UInt256.size]) hshort
   have hsizeGuard100 : UInt256.lt (UInt256.ofNat I.calldata.size) ⟨100⟩ = ⟨1⟩ := by
-    simpa using hsizeGuard
+    simpa using! hsizeGuard
   have rd801 := evm_run rd331 with [
     jumpdest,
     raw push4 transferFromSelectorWord (by vyper_erc20_transferFrom_decode) (by evm_ov),
@@ -2388,7 +2388,7 @@ theorem erc20TransferFromX_noncanon_from {σ σ₀ A I} {g : Sat256}
   obtain ⟨_, _, rd331⟩ := hreach
   have hsizeGuard := calldataSizeGuardOk (n := I.calldata.size) (m := 100) hsz100 hsize
   have hsizeGuard100 : UInt256.lt (UInt256.ofNat I.calldata.size) ⟨100⟩ = ⟨0⟩ := by
-    simpa using hsizeGuard
+    simpa using! hsizeGuard
   have hcanonGuard : UInt256.shiftRight (transferFromFromWord I) ⟨160⟩ ≠ ⟨0⟩ := by
     intro hzero
     exact hnc (u256_lt_addressModulus_of_shiftRight160_zero (transferFromFromWord I) hzero)
@@ -2420,7 +2420,7 @@ theorem erc20TransferFromX_noncanon_to {σ σ₀ A I} {g : Sat256}
   obtain ⟨_, _, rd331⟩ := hreach
   have hsizeGuard := calldataSizeGuardOk (n := I.calldata.size) (m := 100) hsz100 hsize
   have hsizeGuard100 : UInt256.lt (UInt256.ofNat I.calldata.size) ⟨100⟩ = ⟨0⟩ := by
-    simpa using hsizeGuard
+    simpa using! hsizeGuard
   have hcanonFromGuard : UInt256.shiftRight (transferFromFromWord I) ⟨160⟩ = ⟨0⟩ :=
     u256_shiftRight160_zero_of_lt (transferFromFromWord I) hcanonFrom
   have hcanonToGuard : UInt256.shiftRight (transferFromToWord I) ⟨160⟩ ≠ ⟨0⟩ := by
@@ -2433,7 +2433,7 @@ theorem erc20TransferFromX_noncanon_to {σ σ₀ A I} {g : Sat256}
     push1 ⟨100⟩, calldatasize, lt, callvalue, or, push2 ⟨801⟩,
     jumpiNT (by rw [hwv, hsizeGuard100]; decide),
     push1 ⟨4⟩, calldataload, dup1, push1 ⟨160⟩, shr, push2 ⟨801⟩,
-    jumpiNT (by simpa [transferFromFromWord, calldataWord] using hcanonFromGuard),
+    jumpiNT (by simpa [transferFromFromWord, calldataWord] using! hcanonFromGuard),
     push1 ⟨64⟩,
     raw mstore 6
       ((UInt256.toByteArray (transferFromFromWord I)).write 0 transferFromDispatchMem 64 32)

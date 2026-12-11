@@ -241,7 +241,7 @@ theorem RD.uniswapSafeTransferReturnNonemptyTrueStatusToLengthLoaded {g : Sat256
       simp [M, show (⟨32⟩ : UInt256).toNat = 32 from by decide, hawBase])
     hloadBase hawBase
     (by simp only [List.length_cons]; omega)
-  exact ⟨_, _, by simpa [hretPtr] using rd6676⟩
+  exact ⟨_, _, by simpa [hretPtr] using! rd6676⟩
 
 set_option maxHeartbeats 1000000 in
 theorem RD.uniswapSafeTransferReturnNonemptyShortReverts {g : Sat256} {s0 : State}
@@ -449,7 +449,7 @@ theorem RD.uniswapSafeTransferReturnNonemptyReturnToCheck {g : Sat256} {s0 : Sta
   have rd6646 := evm_run rd6637 with [push2 ⟨6646⟩, jump (by jump_dest), jumpdest]
   have rd6652 := evm_run rd6646 with [pop, swap2, pop, swap2, pop]
   rw [hmem4] at rd6652
-  exact ⟨_, _, by simpa using rd6652⟩
+  exact ⟨_, _, by simpa using! rd6652⟩
 
 set_option maxHeartbeats 1000000 in
 theorem RD.uniswapSkimSafeTransferNonemptyReturnToCheck {g : Sat256} {s0 : State}

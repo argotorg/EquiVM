@@ -643,7 +643,7 @@ theorem uniswapPermitBodyReverts_expired (evm : EVM.State) (I : ExecutionEnv)
       (UInt256.ofNat evm.executionEnv.header.timestamp).toNat) :
     ExecTransitionBody fork config contract evm (permitStore I) permitTransition.body .reverted := by
   refine ExecFuncBody.execBlockRevert ?_
-  simpa [permitTransition] using
+  simpa [permitTransition] using!
     (nonpayableSecondRequireReverts
       (cfg := config) (stele := { contract := contract, locals := permitStore I })
       (evm := evm)

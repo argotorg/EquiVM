@@ -263,20 +263,20 @@ theorem ballotReachHighBody {σ σ₀ A I} {g : Sat256}
       (by simpa [ballotSelWord, solcSelectorWord] using hpivot)
       (fun j hj => by
         simpa [ballotHighFirstArmPc, ballotSplitPc, selArmNextPc, armTgtWidth,
-          selArmJumpiPc, selArmPushTgtPc, selArmEqPc, selArmPush4Pc] using
+          selArmJumpiPc, selArmPushTgtPc, selArmEqPc, selArmPush4Pc] using!
           ballotHighArmsWellFormed j (le_trans hj hi))
       (fun j hj => by
         simpa [ballotSelWord, solcSelectorWord, ballotHighFirstArmPc, ballotSplitPc,
           selArmNextPc, armTgtWidth, selArmJumpiPc, selArmPushTgtPc, selArmEqPc,
-          selArmPush4Pc] using heq0 j hj)
+          selArmPush4Pc] using! heq0 j hj)
       (by
         simpa [ballotSelWord, solcSelectorWord, ballotHighFirstArmPc, ballotSplitPc,
           selArmNextPc, armTgtWidth, selArmJumpiPc, selArmPushTgtPc, selArmEqPc,
-          selArmPush4Pc] using htake)
+          selArmPush4Pc] using! htake)
       hjd
       (by
         simpa [ballotHighFirstArmPc, ballotSplitPc, selArmNextPc, armTgtWidth,
-          selArmJumpiPc, selArmPushTgtPc, selArmEqPc, selArmPush4Pc] using hbody))
+          selArmJumpiPc, selArmPushTgtPc, selArmEqPc, selArmPush4Pc] using! hbody))
 
 /-- Reach a body in Ballot's low selector half. -/
 theorem ballotReachLowBody {σ σ₀ A I} {g : Sat256}
@@ -305,19 +305,19 @@ theorem ballotReachLowBody {σ σ₀ A I} {g : Sat256}
       (by simpa [ballotSelWord, solcSelectorWord] using hpivot) (by jump_dest) (by decide)
       (fun j hj => by
         simpa [ballotLowFirstArmPc, ballotLowJumpdestPc, ballotSplitPc, armTgt, pushAt,
-          selArmPushTgtPc, selArmEqPc, selArmPush4Pc] using
+          selArmPushTgtPc, selArmEqPc, selArmPush4Pc] using!
           ballotLowArmsWellFormed j (le_trans hj hi))
       (fun j hj => by
         simpa [ballotSelWord, solcSelectorWord, ballotLowFirstArmPc, ballotLowJumpdestPc,
-          ballotSplitPc, armTgt, pushAt, selArmPushTgtPc, selArmEqPc, selArmPush4Pc] using
+          ballotSplitPc, armTgt, pushAt, selArmPushTgtPc, selArmEqPc, selArmPush4Pc] using!
           heq0 j hj)
       (by
         simpa [ballotSelWord, solcSelectorWord, ballotLowFirstArmPc, ballotLowJumpdestPc,
-          ballotSplitPc, armTgt, pushAt, selArmPushTgtPc, selArmEqPc, selArmPush4Pc] using htake)
+          ballotSplitPc, armTgt, pushAt, selArmPushTgtPc, selArmEqPc, selArmPush4Pc] using! htake)
       hjd
       (by
         simpa [ballotLowFirstArmPc, ballotLowJumpdestPc, ballotSplitPc, armTgt, pushAt,
-          selArmPushTgtPc, selArmEqPc, selArmPush4Pc] using hbody))
+          selArmPushTgtPc, selArmEqPc, selArmPush4Pc] using! hbody))
 
 /-! ## Per-function body obligations (one `…BodyCore` per `Examples/Ballot/<Fn>.lean`, TODO) -/
 
@@ -525,7 +525,7 @@ theorem ballotX_noMatch {σ σ₀ A I} {g : Sat256}
         [ballotSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
       refine ⟨kS + 5 + 5 + 5 + 5 + 5, CS + 22 + 22 + 22 + 22 + 22, ?_⟩
       simpa [ballotHighFirstArmPc, ballotSplitPc, nthArmPc, selArmNextPc, armTgtWidth,
-        selArmJumpiPc, selArmPushTgtPc, selArmEqPc, selArmPush4Pc] using h85
+        selArmJumpiPc, selArmPushTgtPc, selArmEqPc, selArmPush4Pc] using! h85
     obtain ⟨_, _, h85rd⟩ := h85'
     exact h85rd.revertStub (by decide) (by decide) (by decide) (by simp)
   · have h88 := RD.selectorSplitTakenAuto hsplit ballotSplitWellFormed hpivot (by jump_dest) (by simp)
@@ -544,7 +544,7 @@ theorem ballotX_noMatch {σ σ₀ A I} {g : Sat256}
       refine ⟨kS + 5 + 1 + 5 + 5 + 5 + 5, CS + 22 + 1 + 22 + 22 + 22 + 22, ?_⟩
       simpa [ballotLowFirstArmPc, ballotLowJumpdestPc, ballotSplitPc, nthArmPc, selArmNextPc,
         armTgtWidth, armTgt, pushAt, selArmJumpiPc, selArmPushTgtPc, selArmEqPc,
-        selArmPush4Pc] using h133
+        selArmPush4Pc] using! h133
     obtain ⟨_, _, h133rd⟩ := h133'
     have h134 := h133rd.jumpdest (by decide) (by simp)
     exact h134.revertStub (by decide) (by decide) (by decide) (by simp)

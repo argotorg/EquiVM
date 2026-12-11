@@ -776,7 +776,7 @@ theorem RD.uniswapTransferInternalStoreDebitMem {g : Sat256} {s0 : State}
       (uniswapTransferDebitHashMemOf src mem) (UInt256.ofNat 3) rdata
       (sstoreAccountMap ee.codeOwner σ (mapSlot src ⟨1⟩) debit) k' C' := by
   simpa [uniswapTransferDebitHashMemOf, mapSlot, solcMappingSlot,
-    solcSingleMappingStoreDebitOutPc] using
+    solcSingleMappingStoreDebitOutPc] using!
     RD.solcSingleMappingStoreDebitMem
       (code := UniswapV2Pair.uniswapV2PairBytecode)
       (pc := ⟨7551⟩) (baseSlot := ⟨1⟩) (newValue := debit)
@@ -1058,7 +1058,7 @@ theorem RD.uniswapTransferInternalStoreCredit {g : Sat256} {s0 : State}
       (uniswapTransferCreditHashMem src toWord) (UInt256.ofNat 3) rdata
       (sstoreAccountMap ee.codeOwner σ (mapSlot toWord ⟨1⟩) newTo) k' C' := by
   simpa [solcSingleMappingStoreCreditOutPc, uniswapTransferCreditHashMem,
-    uniswapTransferToHashMem, mapSlot, solcMappingSlot] using
+    uniswapTransferToHashMem, mapSlot, solcMappingSlot] using!
     RD.solcSingleMappingStoreCreditMem
       (code := UniswapV2Pair.uniswapV2PairBytecode) (pc := ⟨7604⟩)
       (baseSlot := ⟨1⟩) (newValue := newTo) (value := value) (key := toWord)
@@ -1482,7 +1482,7 @@ theorem RD.uniswapApproveInternalInnerHash {g : Sat256} {s0 : State} {ee : Execu
         spender :: owner :: ret :: R)
       (twoWordHashMem owner ⟨2⟩ solcFreePtrMem)
       (UInt256.ofNat 3) rdata σ k' C' := by
-  simpa [solcNestedMappingStoreInnerHashOutPc, mapSlot, solcMappingSlot] using
+  simpa [solcNestedMappingStoreInnerHashOutPc, mapSlot, solcMappingSlot] using!
     RD.solcNestedMappingStoreInnerHash
       (code := UniswapV2Pair.uniswapV2PairBytecode) (pc := ⟨7412⟩)
       (baseSlot := ⟨2⟩) (value := value) (spender := spender)
@@ -1511,7 +1511,7 @@ theorem RD.uniswapApproveInternalStore {g : Sat256} {s0 : State} {ee : Execution
       (UInt256.ofNat 3) rdata
       (sstoreAccountMap ee.codeOwner σ (mapSlot spender (mapSlot owner ⟨2⟩)) value)
       k' C' := by
-  simpa [solcNestedMappingStoreOuterSstoreOutPc, mapSlot, solcMappingSlot] using
+  simpa [solcNestedMappingStoreOuterSstoreOutPc, mapSlot, solcMappingSlot] using!
     RD.solcNestedMappingStoreOuterSstore
       (code := UniswapV2Pair.uniswapV2PairBytecode) (pc := ⟨7441⟩)
       (innerSlot := mapSlot owner ⟨2⟩) (value := value) (spender := spender)

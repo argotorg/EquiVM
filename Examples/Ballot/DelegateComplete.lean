@@ -604,7 +604,7 @@ theorem ballotDelegateChainOOGEquiv
     hsz36 hsize hbig hcanon hweight hvoted hnotself hnext0 hcycle0 hcontinue hreach
   exact reEquiv_outOfGas (Xi_error_of_X (g := g) (by
     rw [← hcode] at hoog
-    simpa [initState, Sat256.ofUInt256] using hoog))
+    simpa [initState, Sat256.ofUInt256] using! hoog))
 
 theorem ballotDelegateLoopContinuationEquiv
     {σ σ₀ A I}
@@ -645,7 +645,7 @@ theorem ballotDelegateLoopContinuationEquiv
         ∀ i, 1 ≤ i → i ≤ N → delegateChainContinuesAt σ I i := by
         intro i hi hle
         induction i using Nat.strong_induction_on with
-        | h i ih =>
+        | ind i ih =>
           have hprefix : ∀ j, 1 ≤ j → j < i → delegateChainContinuesAt σ I j := by
             intro j hj hji
             exact ih j hji hj (by omega)

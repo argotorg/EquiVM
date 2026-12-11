@@ -109,7 +109,7 @@ theorem erc6909TransferFromX_operatorApproved_toUpdate {σ σ₀ A I}
         (σ.get? I.codeOwner |>.option ⟨0⟩
           (fun ac => ac.storage.getD (transferFromOperatorSlotI I) ⟨0⟩)) ≠ ⟨0⟩ := by
     simpa [transferFromOperatorSlot_init, initState, Stele.EVM.storageLoad,
-      State.lookupAccount, Account.lookupStorage] using hopMaskRaw
+      State.lookupAccount, Account.lookupStorage] using! hopMaskRaw
   exact ⟨_, _, by
     simpa [transferFromOperatorWord, transferFromOperatorSlot_init, initState,
       Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage] using
@@ -214,7 +214,7 @@ theorem erc6909TransferFromX_operatorFalse_toAllowanceHelper {σ σ₀ A I}
         (σ.get? I.codeOwner |>.option ⟨0⟩
           (fun ac => ac.storage.getD (transferFromOperatorSlotI I) ⟨0⟩)) = ⟨0⟩ := by
     simpa [transferFromOperatorSlot_init, initState, Stele.EVM.storageLoad,
-      State.lookupAccount, Account.lookupStorage] using hopMaskRaw
+      State.lookupAccount, Account.lookupStorage] using! hopMaskRaw
   exact ⟨_, _, by
     simpa [transferFromOperatorWord, transferFromOperatorSlot_init, initState,
       Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage] using
@@ -370,7 +370,7 @@ theorem erc6909TransferFromX_from1147_afterAllowanceLoad
     simpa [transferFromCurrentAllowanceWord, transferFromAllowanceSlot_init, initState,
       Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage, idMem, idKeyMem,
       spenderMem, spenderKeyMem, ownerMem, ownerKeyMem]
-      using rd1193₀⟩
+      using! rd1193₀⟩
 
 def transferFromAllowanceScratchMem (base : ByteArray)
     (I : ExecutionEnv) : ByteArray :=

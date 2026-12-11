@@ -69,7 +69,7 @@ theorem uniswapBurnBody
             (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I)) = ⟨0⟩
       · have hbody := uniswapBurnBodyReverts_firstNoCode (fork := fork) (hperm := hperm) evmS I
           (by simpa only [evmS, initState] using hwv) hunlockedStele
-          (by simpa only [hnoCode] using hguard)
+          (by simpa only [hnoCode] using! hguard)
         exact (uniswapBurnRuntimeFirstBalanceOfMissingCodeReverts rd4267 hnoCode
           (by simp only [List.length_cons, List.length_nil]; omega)).reEquivExecutionRevert
             hcode hdispatch (uniswapDecode_burn_ok hsz36) hbody
@@ -156,7 +156,7 @@ theorem uniswapBurnBody
               by_cases hnoCode1 : extCodeSizeWord σ0 token1 = ⟨0⟩
               · have hsecond := checkedExternalCallVarNoCode (fork := fork) (retVar := "balance1")
                   (name := "balanceOf") (sendVal := 0) (args := [this]) (perm := false)
-                  (by simpa only [hnoCode1] using hguard1)
+                  (by simpa only [hnoCode1] using! hguard1)
                 exact (uniswapBurnRuntimeSecondBalanceOfMissingCodeReverts rd4387 hnoCode1
                   (by simp only [List.length_cons, List.length_nil]; omega)).reEquivExecutionRevert
                     hcode hdispatch (uniswapDecode_burn_ok hsz36)
@@ -178,7 +178,7 @@ theorem uniswapBurnBody
                   uniswapBalanceTypedCallFromState_source (evm1S := evm0) (inOff := ⟨128⟩)
                     ha0.symm hs0 he0I hdepth
                     (balanceOfThisRebuiltCalldataMem_encode I.codeOwner out hout32 houtSize)
-                    (by simpa [hσ0L, initState] using hΘ1)
+                    (by simpa [hσ0L, initState] using! hΘ1)
                 have hcall1 : typedCallViaEVM fork config evm0
                     (EVM.address (uniswapAddressAtSlot evmL ⟨7⟩)) "balanceOf" 0
                     [.address evm0.executionEnv.codeOwner] (z1, evm1, out1) false := by

@@ -36,13 +36,13 @@ theorem toDecode_ok {I : ExecutionEnv} (hsz36 : 36 ≤ I.calldata.size)
     config.externalABI.decodeCalldata? (transfer_ownershipTransition.params.map Param.name)
       (transitionSignature transfer_ownershipTransition).paramTypes I.calldata = some (toStore I) := by
   rw [argWord_eq] at hcanon
-  simpa [config, contract, Syntax.contractSyntax, transfer_ownershipTransition, toStore, argWord_eq] using
+  simpa [config, contract, Syntax.contractSyntax, transfer_ownershipTransition, toStore, argWord_eq] using!
     decodeCalldataWithMode_vyper_address_ok (cd := I.calldata) (x := "new_owner") hsz36 hcanon
 
 theorem toDecode_short {I : ExecutionEnv} (hsz : 4 ≤ I.calldata.size) (hshort : I.calldata.size < 36) :
     config.externalABI.decodeCalldata? (transfer_ownershipTransition.params.map Param.name)
       (transitionSignature transfer_ownershipTransition).paramTypes I.calldata = none := by
-  simpa [config, contract, Syntax.contractSyntax, transfer_ownershipTransition] using
+  simpa [config, contract, Syntax.contractSyntax, transfer_ownershipTransition] using!
     decodeCalldataWithMode_vyper_address_none_short (cd := I.calldata) (x := "new_owner") hsz hshort
 
 theorem toDecode_noncanon {I : ExecutionEnv} (hsz36 : 36 ≤ I.calldata.size)
@@ -50,7 +50,7 @@ theorem toDecode_noncanon {I : ExecutionEnv} (hsz36 : 36 ≤ I.calldata.size)
     config.externalABI.decodeCalldata? (transfer_ownershipTransition.params.map Param.name)
       (transitionSignature transfer_ownershipTransition).paramTypes I.calldata = none := by
   rw [argWord_eq] at hnc
-  simpa [config, contract, Syntax.contractSyntax, transfer_ownershipTransition] using
+  simpa [config, contract, Syntax.contractSyntax, transfer_ownershipTransition] using!
     decodeCalldataWithMode_vyper_address_none_noncanon (cd := I.calldata) (x := "new_owner") hsz36 hnc
 
 /-- The argument word at memory offset 256 (written by the call sequence at pc 57). -/

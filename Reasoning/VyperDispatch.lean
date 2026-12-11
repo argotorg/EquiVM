@@ -278,7 +278,7 @@ theorem storageLocStore_vyperWord_bool (evm : EVM.State) (slot : UInt256) (b : B
     storageLocStore evm (vyperWordLoc slot .bool) (.bool b) =
       some (Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot b.toUInt256) := by
   unfold storageLocStore storageLocWriteWord vyperWordLoc
-  simp only [valueToWord, bind, Option.bind]
+  simp only [valueToWord, bind, pure, Option.bind]
   have hslen := (EVM.Word.toBytesLEWithSizeProof
     (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)).2
   have hvlen := (EVM.Word.toBytesLEWithSizeProof b.toUInt256).2
@@ -339,7 +339,7 @@ theorem evalExpr_gt_zero {cfg : Config} {stele : Frame} {evm : EVM.State} {e : E
     (ha : evalExpr? cfg stele evm e = .ok (uint256Value a)) :
     evalExpr? cfg stele evm (.binary .gt e (.intLit 0)) = .ok (.bool (decide (0 < a.toNat))) := by
   rw [evalExpr_binary_nonshort (by decide) (by decide), ha, evalExpr?]
-  simp [EvalResult.bind, bind, evalBinaryOp?, uint256Value]
+  simp [EvalResult.bind, bind, pure, evalBinaryOp?, uint256Value]
 
 theorem evalExpr_uint256_add {cfg : Config} {stele : Frame} {evm : EVM.State}
     {lhs rhs : Expr} {a b : UInt256}

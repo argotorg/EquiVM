@@ -76,7 +76,7 @@ theorem erc6909Decode_transferFrom_ok {I : ExecutionEnv}
     transferFromReceiverValue, transferFromIdValue, transferFromAmountValue,
     transferFromSenderWord, transferFromReceiverWord, transferFromIdWord,
     transferFromAmountWord, calldataWord]
-    using decodeCalldata_address_address_uint256_uint256_ok
+    using! decodeCalldata_address_address_uint256_uint256_ok
       (cd := I.calldata) (x := "sender") (y := "receiver") (z := "id") (w := "amount")
       hsz132 hbig hcanonSender hcanonReceiver
 
@@ -87,7 +87,7 @@ theorem erc6909Decode_transferFrom_none_short {I : ExecutionEnv}
   show decodeCalldata ["sender", "receiver", "id", "amount"]
       [addr, addr, uint256, uint256] I.calldata = none
   simpa [addr, uint256, abiUInt256]
-    using decodeCalldata_address_address_uint256_uint256_none_short
+    using! decodeCalldata_address_address_uint256_uint256_none_short
       (cd := I.calldata) (x := "sender") (y := "receiver") (z := "id") (w := "amount")
       hsz4 hshort
 
@@ -99,7 +99,7 @@ theorem erc6909Decode_transferFrom_none_noncanon_sender {I : ExecutionEnv}
   show decodeCalldata ["sender", "receiver", "id", "amount"]
       [addr, addr, uint256, uint256] I.calldata = none
   simpa [addr, uint256, abiUInt256, calldataWord, transferFromSenderWord]
-    using decodeCalldata_address_address_uint256_uint256_none_noncanon0
+    using! decodeCalldata_address_address_uint256_uint256_none_noncanon0
       (cd := I.calldata) (x := "sender") (y := "receiver") (z := "id") (w := "amount")
       hsz132 hbig hnc
 
@@ -113,7 +113,7 @@ theorem erc6909Decode_transferFrom_none_noncanon_receiver {I : ExecutionEnv}
       [addr, addr, uint256, uint256] I.calldata = none
   simpa [addr, uint256, abiUInt256, calldataWord, transferFromSenderWord,
     transferFromReceiverWord]
-    using decodeCalldata_address_address_uint256_uint256_none_noncanon1
+    using! decodeCalldata_address_address_uint256_uint256_none_noncanon1
       (cd := I.calldata) (x := "sender") (y := "receiver") (z := "id") (w := "amount")
       hsz132 hbig hcanonSender hnc
 
@@ -124,7 +124,7 @@ theorem erc6909Decode_transferFrom_none_huge {I : ExecutionEnv}
   show decodeCalldata ["sender", "receiver", "id", "amount"]
       [addr, addr, uint256, uint256] I.calldata = none
   simpa [addr, uint256, abiUInt256]
-    using decodeCalldata_address_address_uint256_uint256_none_huge
+    using! decodeCalldata_address_address_uint256_uint256_none_huge
       (cd := I.calldata) (x := "sender") (y := "receiver") (z := "id") (w := "amount")
       hbig
 

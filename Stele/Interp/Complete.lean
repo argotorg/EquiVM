@@ -657,8 +657,7 @@ end
 /-- Equal `ByteArray`s under `==` have equal size (the twin of `Reasoning/Stepping.lean`, which
     cannot be imported here). -/
 theorem size_eq_of_beq {a b : ByteArray} (h : (a == b) = true) : a.size = b.size :=
-  congrArg ByteArray.size
-    (ByteArray.ext (eq_of_beq (by simpa [BEq.beq, ByteArray.instBEq] using h)))
+  congrArg ByteArray.size (eq_of_beq h)
 
 /-- Empty calldata matches no selector: a selector has four bytes. -/
 theorem selectorDispatchMsg_eq_none_of_size {contract : ContractDecl} {calldata : ByteArray}

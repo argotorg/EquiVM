@@ -33,14 +33,14 @@ theorem availableDecode_ok {I : ExecutionEnv} (hsz36 : 36 ≤ I.calldata.size)
     config.externalABI.decodeCalldata? (availableTransition.params.map Param.name)
       (transitionSignature availableTransition).paramTypes I.calldata = some (availableStore I) := by
   rw [argWord_eq] at hcanon
-  simpa [config, contract, Syntax.contractSyntax, availableTransition, availableStore, argWord_eq] using
+  simpa [config, contract, Syntax.contractSyntax, availableTransition, availableStore, argWord_eq] using!
     decodeCalldataWithMode_vyper_address_ok (cd := I.calldata) (x := "account") hsz36 hcanon
 
 theorem availableDecode_short {I : ExecutionEnv} (hsz : 4 ≤ I.calldata.size)
     (hshort : I.calldata.size < 36) :
     config.externalABI.decodeCalldata? (availableTransition.params.map Param.name)
       (transitionSignature availableTransition).paramTypes I.calldata = none := by
-  simpa [config, contract, Syntax.contractSyntax, availableTransition] using
+  simpa [config, contract, Syntax.contractSyntax, availableTransition] using!
     decodeCalldataWithMode_vyper_address_none_short (cd := I.calldata) (x := "account") hsz hshort
 
 theorem availableDecode_noncanon {I : ExecutionEnv} (hsz36 : 36 ≤ I.calldata.size)
@@ -48,7 +48,7 @@ theorem availableDecode_noncanon {I : ExecutionEnv} (hsz36 : 36 ≤ I.calldata.s
     config.externalABI.decodeCalldata? (availableTransition.params.map Param.name)
       (transitionSignature availableTransition).paramTypes I.calldata = none := by
   rw [argWord_eq] at hnc
-  simpa [config, contract, Syntax.contractSyntax, availableTransition] using
+  simpa [config, contract, Syntax.contractSyntax, availableTransition] using!
     decodeCalldataWithMode_vyper_address_none_noncanon (cd := I.calldata) (x := "account") hsz36 hnc
 
 /-- `available(address)`: the theorem `Correct.lean` routes selector 0 to. -/

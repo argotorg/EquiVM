@@ -30,7 +30,7 @@ theorem registryTotalWeightBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ
     registryDispatch_totalWeight (selIs_exclusive (by native_decide) hsel) (selIs_exclusive (by native_decide) hsel) (selIs_exclusive (by native_decide) hsel) (selIs_exclusive (by native_decide) hsel) (selIs_exclusive (by native_decide) hsel) (selIs_exclusive (by native_decide) hsel) (selIs_exclusive (by native_decide) hsel) hsel
   have hdec : config.externalABI.decodeCalldata? (totalWeightTransition.params.map Param.name)
       (transitionSignature totalWeightTransition).paramTypes I.calldata = some ∅ := by
-    simpa [config, contract, Syntax.contractSyntax, totalWeightTransition] using
+    simpa [config, contract, Syntax.contractSyntax, totalWeightTransition] using!
       (decodeCalldataWithMode_empty_ok (mode := DecodeMode.vyper) (cd := I.calldata) hsz)
   by_cases hwv : I.weiValue = ⟨0⟩
   · have rd1 := registryBlocks.registry_block_1407_fallthrough (by simp) (by rw [hwv]; rfl) rd

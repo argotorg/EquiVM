@@ -121,8 +121,8 @@ theorem ballotVotersBodyReturns (evm : EVM.State) (I : ExecutionEnv)
           (hty := by simp [storageTypeAt?, votersEvaledRef, ballotContract, ballotStorageDecls,
             voterStructTy, boolSt, storageTypeStep?])
           (hloc := by simpa only [votersEvaledRef, votersPackedSlot, votersBaseSlot] using
-            (ballotStorageLayout_voterVoted (.address (AccountAddress.ofNat (votersArgWord I).toNat)))),
-          storageLocLoad_bool_offset0']
+            (ballotStorageLayout_voterVoted (.address (AccountAddress.ofNat (votersArgWord I).toNat))))]
+        erw [storageLocLoad_bool_offset0']
         simp [votersVotedWord, votersPackedWord, votersPackedSlot, votersBaseSlot, howner,
           Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage]
       have hdelegate :
@@ -597,7 +597,7 @@ theorem RD.ballotDecodeAddressOk1770 {g : Sat256} {s0 : State} {ee : ExecutionEn
         (UInt256.land
           (uInt256OfByteArray (ee.calldata.readBytes (⟨4⟩ : UInt256).toNat 32))
           (UInt256.sub (UInt256.shiftLeft (⟨1⟩ : UInt256) ⟨160⟩) ⟨1⟩)) = ⟨1⟩ := by
-    simpa [calldataWord, solcAddrMask] using hclean
+    simpa [calldataWord, solcAddrMask] using! hclean
   exact ⟨_, _, evm_run h with [
     jumpdest, push0, push1 ⟨32⟩, dup3, dup5, sub, slt, iszero, push2 ⟨1786⟩,
     jumpiT (by rw [hsltval]; decide) (by jump_dest),
@@ -637,7 +637,7 @@ theorem RD.ballotDecodeAddressNoncanonRevert1770 {g : Sat256} {s0 : State} {ee :
         (UInt256.land
           (uInt256OfByteArray (ee.calldata.readBytes (⟨4⟩ : UInt256).toNat 32))
           (UInt256.sub (UInt256.shiftLeft (⟨1⟩ : UInt256) ⟨160⟩) ⟨1⟩)) = ⟨0⟩ := by
-    simpa [calldataWord, solcAddrMask] using hnc
+    simpa [calldataWord, solcAddrMask] using! hnc
   evm_run h with [
     jumpdest, push0, push1 ⟨32⟩, dup3, dup5, sub, slt, iszero, push2 ⟨1786⟩,
     jumpiT (by rw [hsltval]; decide) (by jump_dest),
@@ -857,7 +857,7 @@ theorem ballotDecode_voters_ok {I : ExecutionEnv}
       (transitionSignature votersGetter).paramTypes I.calldata = some (votersStore I) := by
   show decodeCalldata ["a"] [addr] I.calldata = some (votersStore I)
   simpa [votersStore, votersArgValue, votersArgWord, calldataWord]
-    using decodeCalldata_address_ok (cd := I.calldata) (x := "a") hsz36 hbig hcanon
+    using! decodeCalldata_address_ok (cd := I.calldata) (x := "a") hsz36 hbig hcanon
 
 theorem ballotDecode_voters_none_short {I : ExecutionEnv}
     (hsz4 : 4 ≤ I.calldata.size) (hshort : I.calldata.size < 36) :

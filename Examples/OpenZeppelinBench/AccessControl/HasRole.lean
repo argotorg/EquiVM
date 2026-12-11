@@ -579,7 +579,7 @@ theorem accessControlHasRoleBody {σ σ₀ A I}
                 (initState σ σ₀ (Sat256.ofUInt256 g) A I)
                 (some [(wordToElem .bool (hasRoleMaskedWord σ I))])) := by
           simpa [hasRoleStorageWord, hasRoleMaskedWord, hasRoleSlot, initState,
-            Stele.EVM.storageLoad, State.lookupAccount] using
+            Stele.EVM.storageLoad, State.lookupAccount] using!
               accessControlHasRoleBodyReturns
                 (initState σ σ₀ (Sat256.ofUInt256 g) A I) I
                 (by simp only [initState]; exact hwv) hsz68
@@ -587,7 +587,7 @@ theorem accessControlHasRoleBody {σ σ₀ A I}
             hsz68 hsize hbig hcanonAccount hreach)
           |>.reEquivExecution hcode hd hdec hbody
             (returnEquiv_of_encode (by
-              simpa [hasRoleMaskedWord, hasRoleReturnWord] using
+              simpa [hasRoleMaskedWord, hasRoleReturnWord] using!
                 boolWordReturnEncoding (hasRoleStorageWord σ I)))
       · have hdec := accessControlDecode_hasRole_none_noncanon_account
           (I := I) hsz68 hbig hcanonAccount

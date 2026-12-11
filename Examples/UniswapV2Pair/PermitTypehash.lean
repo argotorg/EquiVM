@@ -22,7 +22,7 @@ theorem uniswapPermitTypehashBodyReturns (evm : EVM.State) (locals : Store)
     ExecTransitionBody fork config contract evm locals permitTypehashTransition.body
       (.returned { contract := contract, locals := locals } evm
         (some [(.fixedBytes bytes32Width permitTypehashBytes)])) := by
-  simpa [permitTypehashTransition, permitTypehashBytes] using
+  simpa [permitTypehashTransition, permitTypehashBytes] using!
     uniswapFixedBytesLiteralBodyReturns evm locals bytes32Width permitTypehashBytes h
 
 /-- From `PERMIT_TYPEHASH()`'s external body entry (pc 933), bytecode returns the EIP-712 hash. -/

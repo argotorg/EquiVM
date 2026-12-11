@@ -197,7 +197,7 @@ theorem scratch_blindAuctionReveal_decoded_empty_bids
     have hcallS :
         callViaEVM fork evmStele (EVM.address evmStele.executionEnv.source)
           0 ByteArray.empty (z, evmSCall, out) := by
-      simpa [evmStele, evmSCall] using hcallE
+      simpa [evmStele, evmSCall] using! hcallE
     cases z
     · have hbody :
           ExecTransitionBody fork blindAuctionConfig blindAuctionContract

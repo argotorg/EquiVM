@@ -27,7 +27,7 @@ theorem uniswapSwapDecodeToPayloadGuard {s0 : State} {I : ExecutionEnv} {σ : Ac
       (swapPayloadGuardStack I sel) solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k' C' := by
   have hlt :
       UInt256.lt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨128⟩ = ⟨0⟩ := by
-    exact solcDecodeLenCheckOkUnsigned (by simpa using hsz132) hsize
+    exact solcDecodeLenCheckOkUnsigned (by simpa using! hsz132) hsize
   obtain ⟨_, _, rd452⟩ := RD.solcExternalStaticArgsLenOk
     (code := uniswapV2PairBytecode) (entry := ⟨430⟩) (ret := ⟨570⟩)
     (decoded := ⟨452⟩) (need := ⟨128⟩)
@@ -49,7 +49,7 @@ theorem uniswapSwapDecodeToPayloadGuard {s0 : State} {I : ExecutionEnv} {σ : Ac
     rw [show (⟨4294967296⟩ : UInt256).toNat = 4294967296 from by decide]
     have hoffLe : swapDataOffset I ≤ 4294967296 := by
       have : ¬ 4294967296 < swapDataOffset I := by
-        simpa [solcLegacyMaxU32] using hoffMax
+        simpa [solcLegacyMaxU32] using! hoffMax
       omega
     simpa [swapDataOffset, swapDataOffsetWord, calldataWord,
       show (((⟨4⟩ : UInt256) + ⟨96⟩).toNat) = 100 from by decide] using hoffLe
@@ -83,7 +83,7 @@ theorem uniswapSwapDecodeToPayloadGuard {s0 : State} {I : ExecutionEnv} {σ : Ac
         show (((⟨4⟩ : UInt256) + ⟨96⟩).toNat) = 100 from by decide]
     have hoffLe : swapDataOffset I ≤ 4294967296 := by
       have : ¬ 4294967296 < swapDataOffset I := by
-        simpa [solcLegacyMaxU32] using hoffMax
+        simpa [solcLegacyMaxU32] using! hoffMax
       omega
     have hleft1 :
         (((⟨4⟩ : UInt256) +

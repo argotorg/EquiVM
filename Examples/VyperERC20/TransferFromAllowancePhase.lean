@@ -39,12 +39,12 @@ theorem erc20X_transferFromAfterAllowanceSLoad {σ σ₀ A I} {g : Sat256}
     push1 ⟨100⟩, calldatasize, lt, callvalue, or, push2 ⟨801⟩,
     jumpiNT (by rw [u256_lor_comm, hwv, u256_lor_zero]; exact hsizeGuard),
     push1 ⟨4⟩, calldataload, dup1, push1 ⟨160⟩, shr, push2 ⟨801⟩,
-    jumpiNT (by simpa [transferFromFromWord, calldataWord] using hcanonFromGuard),
+    jumpiNT (by simpa [transferFromFromWord, calldataWord] using! hcanonFromGuard),
     push1 ⟨64⟩,
     raw mstore 6 (transferFromFromArgMem (transferFromFromWord I)) (UInt256.ofNat 3)
       (by vyper_erc20_transferFrom_decode) mem_cost rfl (by decide) (by evm_ov),
     push1 ⟨36⟩, calldataload, dup1, push1 ⟨160⟩, shr, push2 ⟨801⟩,
-    jumpiNT (by simpa [transferFromToWord, calldataWord] using hcanonToGuard),
+    jumpiNT (by simpa [transferFromToWord, calldataWord] using! hcanonToGuard),
     push1 ⟨96⟩,
     raw mstore 3
       (transferFromArgsMem (transferFromFromWord I) (transferFromToWord I))
@@ -95,7 +95,7 @@ theorem erc20X_transferFromAfterAllowanceSLoad {σ σ₀ A I} {g : Sat256}
     swap1, pop]
   obtain ⟨k1, C1, rdAfterLoad⟩ := rd412.sload
     (by vyper_erc20_transferFrom_decode) (by evm_ov)
-  exact ⟨_, _, by simpa [transferFromCurrentAllowanceRaw] using rdAfterLoad⟩
+  exact ⟨_, _, by simpa [transferFromCurrentAllowanceRaw] using! rdAfterLoad⟩
 
 theorem erc20X_transferFromAfterAllowanceLoad {σ σ₀ A I} {g : Sat256}
     (hwv : I.weiValue = ⟨0⟩)
@@ -124,7 +124,7 @@ theorem erc20X_transferFromAfterAllowanceLoad {σ σ₀ A I} {g : Sat256}
         (transferFromCurrentAllowanceRaw σ I))
       (UInt256.ofNat 5)
       (by vyper_erc20_transferFrom_decode) mem_cost rfl (by decide) (by evm_ov)]
-  exact ⟨_, _, by simpa [transferFromCurrentAllowanceRaw] using rdAfterStore⟩
+  exact ⟨_, _, by simpa [transferFromCurrentAllowanceRaw] using! rdAfterStore⟩
 
 theorem erc20X_transferFromAfterAllowanceGuard {σ σ₀ A I} {g : Sat256}
     (hallowance : (transferFromValueWord I).toNat ≤
@@ -169,7 +169,7 @@ theorem erc20X_transferFromAfterAllowanceGuard {σ σ₀ A I} {g : Sat256}
             (transferFromCurrentAllowanceRaw σ I)))
       (by decide) (by evm_ov),
     lt, push2 ⟨801⟩,
-    jumpiNT (by simpa [transferFromValueWord] using hallowanceGuardRaw)]
+    jumpiNT (by simpa [transferFromValueWord] using! hallowanceGuardRaw)]
   exact ⟨_, _, rd423⟩
 
 theorem erc20TransferFromX_insufficientAllowance {σ σ₀ A I} {g : Sat256}
@@ -213,7 +213,7 @@ theorem erc20TransferFromX_insufficientAllowance {σ σ₀ A I} {g : Sat256}
         UInt256.lt
           (transferFromCurrentAllowanceRaw σ I)
           (uInt256OfByteArray (I.calldata.readBytes (⟨68⟩ : UInt256).toNat 32)) = ⟨1⟩ by
-          simpa [transferFromValueWord] using hallowanceGuardRaw]; decide)
+          simpa [transferFromValueWord] using! hallowanceGuardRaw]; decide)
       (by jump_dest)]
   exact vyperRuntimeRevert801 (σ := σ) (σ₀ := σ₀)
     (A := A) (I := I) (g := g) rd801 rfl (by

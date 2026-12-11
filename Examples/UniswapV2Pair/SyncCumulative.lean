@@ -758,7 +758,7 @@ theorem evalExpr_sync_update_price0Cumulative_with
     exact hreserve0 (by simp [hzero])
   unfold wrapU256 uq112Price syncPrice0CumulativeValueAtWith
     syncPrice0CumulativeIntAtWith
-  simp only [evalExpr?, EvalResult.ofOption, EvalResult.bind, bind,
+  simp only [evalExpr?, EvalResult.ofOption, EvalResult.bind, pure, bind,
     evalExpr_sync_price0CumulativeLast storageEvm
       (syncUpdateTimeElapsedStoreWith updateEvm balance0 balance1 reserve0 reserve1)
       (syncUpdateTimeElapsedStoreWith_price0CumulativeLast_none updateEvm balance0 balance1
@@ -785,7 +785,7 @@ theorem evalExpr_sync_update_price1Cumulative_with
     exact hreserve1 (by simp [hzero])
   unfold wrapU256 uq112Price syncPrice1CumulativeValueAtWith
     syncPrice1CumulativeIntAtWith
-  simp only [evalExpr?, EvalResult.ofOption, EvalResult.bind, bind,
+  simp only [evalExpr?, EvalResult.ofOption, EvalResult.bind, pure, bind,
     evalExpr_sync_price1CumulativeLast storageEvm
       (syncUpdateTimeElapsedStoreWith updateEvm balance0 balance1 reserve0 reserve1)
       (syncUpdateTimeElapsedStoreWith_price1CumulativeLast_none updateEvm balance0 balance1
@@ -826,12 +826,12 @@ theorem uniswapUpdateFunctionReturns_conditionTrue_packed
   have hstoreP0 :
       storageLocStore evm (wordLoc ⟨9⟩) (syncPrice0CumulativeValueAt evm evm) =
         some evmP0 := by
-    simpa [evmP0, syncPrice0CumulativeValueAt] using
+    simpa [evmP0, syncPrice0CumulativeValueAt] using!
       storageLocStore_uint256_int evm ⟨9⟩ (syncPrice0CumulativeIntAt evm evm)
   have hstoreP1 :
       storageLocStore evmP0 (wordLoc ⟨10⟩) (syncPrice1CumulativeValueAt evmP0 evm) =
         some evmP1 := by
-    simpa [evmP1, syncPrice1CumulativeValueAt] using
+    simpa [evmP1, syncPrice1CumulativeValueAt] using!
       storageLocStore_uint256_int evmP0 ⟨10⟩ (syncPrice1CumulativeIntAt evmP0 evm)
   have hstoreR0 :
       storageLocStore evmP1 (uint112Loc0 ⟨8⟩) (uniswapUint256Value balance0) =
@@ -987,14 +987,14 @@ theorem uniswapUpdateFunctionReturns_conditionTrue_packed_with
       storageLocStore evm (wordLoc ⟨9⟩)
           (syncPrice0CumulativeValueAtWith evm evm reserve0 reserve1) =
         some evmP0 := by
-    simpa [evmP0, syncPrice0CumulativeValueAtWith] using
+    simpa [evmP0, syncPrice0CumulativeValueAtWith] using!
       storageLocStore_uint256_int evm ⟨9⟩
         (syncPrice0CumulativeIntAtWith evm evm reserve0 reserve1)
   have hstoreP1 :
       storageLocStore evmP0 (wordLoc ⟨10⟩)
           (syncPrice1CumulativeValueAtWith evmP0 evm reserve0 reserve1) =
         some evmP1 := by
-    simpa [evmP1, syncPrice1CumulativeValueAtWith] using
+    simpa [evmP1, syncPrice1CumulativeValueAtWith] using!
       storageLocStore_uint256_int evmP0 ⟨10⟩
         (syncPrice1CumulativeIntAtWith evmP0 evm reserve0 reserve1)
   have hstoreR0 :
@@ -1214,7 +1214,7 @@ theorem uniswapSyncBodyReturns_conditionTrue_packed (evm evm0 evm1 : EVM.State)
         (updateReservesStmts (.var "balance0") (.var "balance1"))
         (.ok (syncAfterUpdateFrame balance0 balance1)
           (syncUpdateCumulativePackedReserveState evm1 balance0 balance1)) := by
-    simpa [updateReservesStmts] using
+    simpa [updateReservesStmts] using!
       (ExecBlock.consNormal hupdateStmt ExecBlock.nil)
   have hlock :=
     uniswapLockExitSuffix (fork := fork) (hperm := by simpa [syncUpdateCumulativePackedReserveState] using hperm1) (syncUpdateCumulativePackedReserveState evm1 balance0 balance1)
@@ -1333,7 +1333,7 @@ theorem RD.uniswapUpdateCumulativesToReturn {g : Sat256} {s0 : State}
         native_decide)
       (by native_decide) hperm (by jump_dest)
       (by simp only [List.length_cons, List.length_nil]; omega)
-  simpa [uniswapUpdateCumulativeReturnMap] using
+  simpa [uniswapUpdateCumulativeReturnMap] using!
     RD.uniswapSyncAfterUpdateToReturn rd6363 hperm
 
 set_option maxHeartbeats 1000000 in

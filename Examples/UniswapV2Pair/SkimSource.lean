@@ -140,7 +140,7 @@ theorem uniswapSkimCachedFirstCallFailure (evm evm0 : EVM.State) (I : ExecutionE
   have hfail :
       ExecBlock fork config { contract := contract, locals := skimTokenStore evm I } evmL
         (balanceOfThisStmts (.var "_token0") "balance0") .reverted := by
-    simpa [balanceOfThisStmts] using
+    simpa [balanceOfThisStmts] using!
       checkedExternalCallVarFailure (hperm := Or.inl rfl)
       (evm := evmL) (evm' := evm0) (locals := skimTokenStore evm I)
       (receiver := "_token0") (retVar := "balance0")
@@ -174,7 +174,7 @@ theorem uniswapSkimCachedFirstCallDecodeRevert (evm evm0 : EVM.State) (I : Execu
   have hfail :
       ExecBlock fork config { contract := contract, locals := skimTokenStore evm I } evmL
         (balanceOfThisStmts (.var "_token0") "balance0") .reverted := by
-    simpa [balanceOfThisStmts] using
+    simpa [balanceOfThisStmts] using!
       checkedExternalCallVarDecodeRevert (hperm := Or.inl rfl)
       (evm := evmL) (evm' := evm0) (locals := skimTokenStore evm I)
       (receiver := "_token0") (retVar := "balance0")
@@ -209,7 +209,7 @@ theorem uniswapSkimCachedFirstCallSuccess (evm evm0 : EVM.State) (I : ExecutionE
       ExecBlock fork config { contract := contract, locals := skimTokenStore evm I } evmL
         (balanceOfThisStmts (.var "_token0") "balance0")
         (.ok { contract := contract, locals := skimFirstBalanceStore evm I balance0 } evm0) := by
-    simpa [balanceOfThisStmts, skimFirstBalanceStore] using
+    simpa [balanceOfThisStmts, skimFirstBalanceStore] using!
       checkedExternalCallVarSuccess (hperm := Or.inl rfl)
       (evm := evmL) (evm' := evm0) (locals := skimTokenStore evm I)
       (receiver := "_token0") (retVar := "balance0")
@@ -760,7 +760,7 @@ theorem uniswapSkimBodyReverts_firstNoCode (evm : EVM.State) (I : ExecutionEnv)
       ExecBlock fork config { contract := contract, locals := skimTokenStore evm I }
         (uniswapLockEnteredState evm)
         (balanceOfThisStmts (.var "_token0") "balance0") .reverted := by
-    simpa [balanceOfThisStmts] using
+    simpa [balanceOfThisStmts] using!
       checkedExternalCallVarNoCode
       (evm := uniswapLockEnteredState evm) (locals := skimTokenStore evm I)
       (receiver := "_token0") (retVar := "balance0")
@@ -858,7 +858,7 @@ theorem uniswapSkimBodyReverts_secondCallFailure (evm evm0 evm1 evm2 : EVM.State
       ExecBlock fork config
         { contract := contract, locals := skimFirstSafeTransferStore evm evm0 I balance0 } evm1
         (balanceOfThisStmts (.var "_token1") "balance1") .reverted := by
-    simpa [balanceOfThisStmts] using
+    simpa [balanceOfThisStmts] using!
       checkedExternalCallVarFailure (hperm := Or.inl rfl)
       (evm := evm1) (evm' := evm2)
       (locals := skimFirstSafeTransferStore evm evm0 I balance0)
@@ -908,7 +908,7 @@ theorem uniswapSkimBodyReverts_secondCallDecode (evm evm0 evm1 evm2 : EVM.State)
       ExecBlock fork config
         { contract := contract, locals := skimFirstSafeTransferStore evm evm0 I balance0 } evm1
         (balanceOfThisStmts (.var "_token1") "balance1") .reverted := by
-    simpa [balanceOfThisStmts] using
+    simpa [balanceOfThisStmts] using!
       checkedExternalCallVarDecodeRevert (hperm := Or.inl rfl)
       (evm := evm1) (evm' := evm2)
       (locals := skimFirstSafeTransferStore evm evm0 I balance0)
@@ -954,7 +954,7 @@ theorem uniswapSkimBodyReverts_secondNoCode (evm evm0 evm1 : EVM.State)
       ExecBlock fork config
         { contract := contract, locals := skimFirstSafeTransferStore evm evm0 I balance0 } evm1
         (balanceOfThisStmts (.var "_token1") "balance1") .reverted := by
-    simpa [balanceOfThisStmts] using
+    simpa [balanceOfThisStmts] using!
       checkedExternalCallVarNoCode
       (evm := evm1)
       (locals := skimFirstSafeTransferStore evm evm0 I balance0)
@@ -1074,7 +1074,7 @@ theorem uniswapSkimBodyReverts_secondSafeTransferFailure
           { contract := contract,
             locals := skimSecondBalanceStore evm evm0 I balance0 balance1 }
           evm2) := by
-    simpa [balanceOfThisStmts, skimSecondBalanceStore] using
+    simpa [balanceOfThisStmts, skimSecondBalanceStore] using!
       checkedExternalCallVarSuccess (hperm := Or.inl rfl)
       (evm := evm1) (evm' := evm2)
       (locals := skimFirstSafeTransferStore evm evm0 I balance0)
@@ -1183,7 +1183,7 @@ theorem uniswapSkimBodyReverts_secondSafeTransferStmt
           { contract := contract,
             locals := skimSecondBalanceStore evm evm0 I balance0 balance1 }
           evm2) := by
-    simpa [balanceOfThisStmts, skimSecondBalanceStore] using
+    simpa [balanceOfThisStmts, skimSecondBalanceStore] using!
       checkedExternalCallVarSuccess (hperm := Or.inl rfl)
       (evm := evm1) (evm' := evm2)
       (locals := skimFirstSafeTransferStore evm evm0 I balance0)
@@ -1515,7 +1515,7 @@ theorem uniswapSkimBodyReverts_secondExcessUnderflow
           { contract := contract,
             locals := skimSecondBalanceStore evm evm0 I balance0 balance1 }
           evm2) := by
-    simpa [balanceOfThisStmts, skimSecondBalanceStore] using
+    simpa [balanceOfThisStmts, skimSecondBalanceStore] using!
       checkedExternalCallVarSuccess (hperm := Or.inl rfl)
       (evm := evm1) (evm' := evm2)
       (locals := skimFirstSafeTransferStore evm evm0 I balance0)
@@ -1596,7 +1596,7 @@ theorem uniswapSkimBodyReturns (evm evm0 evm1 evm2 evm3 : EVM.State)
             { contract := contract,
               locals := skimSecondBalanceStore evm evm0 I balance0 balance1 }
             evm2) := by
-      simpa [balanceOfThisStmts, skimSecondBalanceStore] using
+      simpa [balanceOfThisStmts, skimSecondBalanceStore] using!
         checkedExternalCallVarSuccess (hperm := Or.inl rfl)
         (evm := evm1) (evm' := evm2)
         (locals := skimFirstSafeTransferStore evm evm0 I balance0)
