@@ -1314,7 +1314,7 @@ theorem storageLocLoad_addrLoc (evm : EVM.State) (slot : UInt256) :
       .address (AccountAddress.ofNat
         (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)
           solcAddrMask).toNat) := by
-  unfold storageLocLoad addrLoc wordToElem
+  unfold storageLocLoad storageLocDecode addrLoc wordToElem
   simp only [Fin.val_zero, Nat.zero_add]
   change Value.address (AccountAddress.ofNat
       (fromBytes' (((EVM.Word.toBytesLEWithSizeProof
