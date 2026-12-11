@@ -159,8 +159,51 @@ its length slot's encoding to the list. The index affects the element location
 and subsequent hashes. Array locations are unchecked. The list covers only
 location hashes, excluding any hashes used to read the payload of long bytes.
 
-These functions read persistent storage directly. A proof about the result of
-actually calling a getter still uses that contract's bytecode refinement.
+Use `--anchored` for a layout rooted at a caller-supplied slot.
+To add a Solidity getter as a method on the view, supply its contract, source
+and underlying fields alongside the storage layout from the same build.
+
+```sh
+python3 scripts/solc_snapshot_readers.py Limits.storage.json \
+  --namespace Example.Snapshot --field rules.active --field rules.limit \
+  --field fallbackLimit --unit Limits.sol --contract Limits --getter limit
+```
+
+The getter frontend follows solc declaration IDs through initialized locals,
+struct members, mapping lookups, conditionals and internal view calls, including
+library methods. It accepts unsigned comparisons, constant division, masks,
+right shifts, bounded products and a subset of casts. It rejects modifiers,
+external calls, loops, unbounded arithmetic and unsupported expressions.
+Unsigned getter arguments and results use `Nat`. The source interpretation
+requires in-range inputs. Storage observations alone do not establish what a
+bytecode call returns. That still takes a refinement proof.
+
+## Solidity encoders
+
+For a pure Solidity library function that returns an ABI byte sequence or its
+hash, compile the source unit and translate the typed function body:
+
+```sh
+python3 scripts/solc_pure_encoders.py --solc /path/to/solc \
+  --sources-root contracts-root --main libraries/Encoding.sol \
+  --library Encoding --function encodeObject --namespace Example.Encoding
+```
+
+The encoder frontend supports a single return expression, built from parameters,
+supported constants, `abi.encode`, full-word `abi.encodePacked`, `bytes.concat`, and
+`keccak256`. It supports `bytes4(keccak256("..."))` constant tags and casts between
+`bytes32` and `uint256`. For a top-level Keccak digest, `--with-preimages` also
+emits a `<name>Input` function and uses it to compute the digest. Unsupported
+expressions fail during generation. `Reasoning.TypedEncode` relates its address and bytes encoders to
+EquiVM's ABI encoder.
+
+Use `solc_struct_codecs.abi_fields(abi, solidity_name)` to get the component list of a
+struct present in the compiler ABI. Pass its fields to
+`generate_struct(lean_name, fields, packed=False)` for a Lean structure and its ABI
+encoding and hash. Use `packed=True` for a fixed-width packed preimage. Set
+`argument_list=True` for the arguments of a call, which omit the outer offset
+of a single dynamic struct. Set `with_hash=False` to emit just the encoder. A source
+consumer can also supply fields from the typed AST if the struct has no ABI entry.
 
 ## Conventions the generators follow
 
@@ -204,41 +247,3 @@ The differential suite (`lake exe stele-difftest`, `Tests/DiffTest/README.md`) r
 specification against its bytecode.  `scaffold.py difftest` registers a contract; once its
 specification compiles, `lake exe stele-difftest --only <Name> --count 50` tests it before any
 proof is attempted, and `finish_check.py` runs it again at acceptance.
-
-## Solidity storage snapshots and pure encoders
-
-Build account-map snapshot readers from the compiler's storage layout:
-
-```sh
-python3 scripts/solc_snapshot_readers.py Contract.storage.json \
-  --namespace Example.Snapshot --field owner --field 'records.balance'
-```
-
-A path may traverse struct members and mappings. Use `.[]` for a dynamic array
-index, `.@slot` for the containing storage slot, and `.@word` for a raw word.
-`--anchored` puts the layout at a caller-supplied base slot.
-
-For a pure Solidity library function that returns an ABI byte sequence or its
-hash, compile the source unit and translate the typed function body:
-
-```sh
-python3 scripts/solc_pure_encoders.py --solc /path/to/solc \
-  --sources-root contracts-root --main libraries/Encoding.sol \
-  --library Encoding --function encodeObject --namespace Example.Encoding
-```
-
-The encoder frontend supports a single return expression, built from parameters,
-supported constants, `abi.encode`, full-word `abi.encodePacked`, `bytes.concat`, and
-`keccak256`. It supports `bytes4(keccak256("..."))` constant tags and casts between
-`bytes32` and `uint256`. For a top-level Keccak digest, `--with-preimages` also
-emits a `<name>Input` function and uses it to compute the digest. Unsupported
-expressions fail during generation. `Reasoning.TypedEncode` relates its address and bytes encoders to
-EquiVM's ABI encoder.
-
-Use `solc_struct_codecs.abi_fields(abi, solidity_name)` to get the component list of a
-struct present in the compiler ABI. Pass its fields to
-`generate_struct(lean_name, fields, packed=False)` for a Lean structure and its ABI
-encoding and hash. Use `packed=True` for a fixed-width packed preimage. Set
-`argument_list=True` for the arguments of a call, which omit the outer offset
-of a single dynamic struct. Set `with_hash=False` to emit just the encoder. A source
-consumer can also supply fields from the typed AST if the struct has no ABI entry.

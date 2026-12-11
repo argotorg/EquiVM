@@ -1,0 +1,224 @@
+"""Lower side-effect-free Solidity getters to functions on a generated storage view.
+
+Only the selected function bodies and their internal callees are interpreted.
+This is a source observation. It makes no assertion about bytecode execution,
+dispatch, revert behavior on malformed storage, or out-of-range arguments.
+"""
+
+from __future__ import annotations
+
+import re
+
+from evm_tools import walk
+
+
+def one(items):
+    values = list(items)
+    if len(values) != 1:
+        raise ValueError(f"expected one item, found {len(values)}")
+    return values[0]
+
+
+def typ(node: dict) -> str:
+    return node["typeDescriptions"]["typeString"].split("(")[0].split()[0]
+
+
+def width(t: str) -> int:
+    return int(t[4:]) if re.fullmatch(r"uint[0-9]+", t) else 0
+
+
+def lean_type(t: str) -> str:
+    if width(t):
+        return "Nat"
+    if t not in ("address", "bool", "bytes32"):
+        raise ValueError(f"unsupported getter type {t}")
+    return {"address": "AccountAddress", "bool": "Bool", "bytes32": "UInt256"}[t]
+
+
+def project_getters(trees: dict, unit: str, contract: str, names: list[str]) -> tuple[list[dict], list[str]]:
+    """Project selected scalar getters from one solc invocation, tracking contributing sources."""
+    nodes = {n["id"]: n for tree in trees.values() for n in walk(tree)
+             if "nodeType" in n and "id" in n}
+    target = one(n for n in trees[unit]["nodes"]
+                 if n["nodeType"] == "ContractDefinition" and n["name"] == contract)
+    bases = [nodes[i] for i in target["linearizedBaseContracts"]]
+    functions = [n for base in bases for n in base["nodes"]
+                 if n["nodeType"] == "FunctionDefinition" and n.get("body")]
+    units = {tree["id"]: name for name, tree in trees.items()}
+    sources = {unit}
+    base_ids = set(target["linearizedBaseContracts"])
+
+    def call(fn, args, stack):
+        if (fn["nodeType"] != "FunctionDefinition" or fn.get("stateMutability") != "view"
+                or fn["modifiers"] or fn["id"] in stack or not fn.get("body")):
+            raise ValueError("expected an unmodified, nonrecursive view function")
+        owner = nodes[fn["scope"]]
+        sources.add(units[owner["scope"]])
+        if owner["contractKind"] != "library":
+            if owner["id"] not in base_ids or (fn.get("virtual") and
+                    one(f for f in functions if f["name"] == fn["name"])["id"] != fn["id"]):
+                raise ValueError("ambiguous dispatch")
+        result = one(fn["returnParameters"]["parameters"])
+        env = {p["id"]: arg for p, arg in zip(fn["parameters"]["parameters"], args, strict=True)}
+
+        def expr(n):
+            kind = n["nodeType"]
+            t = typ(n)
+            if kind == "Identifier":
+                ref = n["referencedDeclaration"]
+                if ref in env:
+                    return env[ref]
+                decl = nodes.get(ref, {})
+                if (decl.get("stateVariable") and decl.get("mutability") == "mutable"
+                        and decl["scope"] in base_ids):
+                    sources.add(units[nodes[decl["scope"]]["scope"]])
+                    return {"field": decl["name"], "keys": [], "type": t}
+            if kind == "MemberAccess":
+                base = expr(n["expression"])
+                if base["type"] == "struct" and "field" in base:
+                    return {**base, "field": base["field"] + "." + n["memberName"], "type": t}
+            if kind == "IndexAccess":
+                base = expr(n["baseExpression"])
+                if base["type"] == "mapping" and "field" in base:
+                    desc = n["baseExpression"]["typeDescriptions"]["typeString"]
+                    key_type = desc.removeprefix("mapping(").split(" => ")[0]
+                    key = expr(n["indexExpression"])
+                    if lean_type(key_type) != lean_type(key["type"]):
+                        raise ValueError("unsupported mapping key conversion")
+                    if key_type == "uint256":
+                        key = {"op": "word", "args": [key], "type": key_type}
+                    return {**base, "keys": [*base["keys"], key], "type": t}
+            if kind == "Literal" and n["kind"] == "number" and not n.get("subdenomination"):
+                return {"num": int(n["value"], 0), "type": "uint256"}
+            if kind == "TupleExpression":
+                return expr(one(n["components"]))
+            if kind == "Conditional":
+                return branch(expr(n["condition"]), expr(n["trueExpression"]), expr(n["falseExpression"]))
+            if kind == "FunctionCall" and not n.get("names"):
+                args = [expr(x) for x in n["arguments"]]
+                if n["kind"] == "typeConversion":
+                    arg = one(args)
+                    src = typ(one(n["arguments"]))
+                    if width(t) and width(src):
+                        if width(t) >= width(src):
+                            return arg
+                        return {"op": "truncate", "args": args, "type": t}
+                    if (src, t) in (("address", "uint160"), ("uint256", "bytes32")):
+                        return {"op": "word" if t == "bytes32" else "value", "args": args, "type": t}
+                callee = n["expression"]
+                identifier = callee["typeDescriptions"]["typeIdentifier"]
+                if n["kind"] == "functionCall" and identifier.startswith("t_function_internal_view"):
+                    body = nodes[callee["referencedDeclaration"]]
+                    if (callee["nodeType"] == "MemberAccess"
+                            and nodes[body["scope"]]["contractKind"] == "library"):
+                        args.insert(0, expr(callee["expression"]))
+                    elif callee["nodeType"] != "Identifier":
+                        raise ValueError("unsupported view call")
+                    return call(body, args, stack | {fn["id"]})
+            if kind == "BinaryOperation" and not n.get("function"):
+                a, b = expr(n["leftExpression"]), expr(n["rightExpression"])
+                op = n["operator"]
+                if not width(a["type"]) or not width(b["type"]):
+                    raise ValueError("expected unsigned operands")
+                # Multiplication must be statically bounded even inside unchecked blocks.
+                if op == "*":
+                    mask = a["args"][1].get("num") if a.get("op") == "&" else None
+                    if mask is None or "num" not in b or mask * b["num"] >= 2 ** width(t):
+                        raise ValueError("unbounded getter multiplication")
+                elif op == "/":
+                    if not b.get("num"):
+                        raise ValueError("expected positive constant divisor")
+                elif op not in ("&", ">>", ">", "<", "==", "!="):
+                    raise ValueError(f"unsupported getter operator {op}")
+                return {"op": op, "args": [a, b], "type": t}
+            raise ValueError(f"unsupported getter expression {kind} ({t})")
+
+        def branch(cond, yes, no):
+            if cond["type"] != "bool" or lean_type(yes["type"]) != lean_type(no["type"]):
+                raise ValueError("invalid getter conditional")
+            return {"op": "if", "args": [cond, yes, no], "type": yes["type"]}
+
+        def finish(stmt):
+            kind = stmt["nodeType"]
+            if kind in ("Block", "UncheckedBlock"):
+                return block(stmt["statements"])
+            if kind == "Return":
+                return expr(stmt["expression"])
+            if kind == "IfStatement" and stmt.get("falseBody"):
+                return branch(expr(stmt["condition"]), finish(stmt["trueBody"]), finish(stmt["falseBody"]))
+            if kind == "ExpressionStatement":
+                assign = stmt["expression"]
+                if (assign["nodeType"] == "Assignment" and assign["operator"] == "="
+                        and assign["leftHandSide"]["nodeType"] == "Identifier"
+                        and assign["leftHandSide"]["referencedDeclaration"] == result["id"]):
+                    return expr(assign["rightHandSide"])
+            raise ValueError(f"unsupported getter statement {kind}")
+
+        def block(statements):
+            *locals_, last = statements
+            for stmt in locals_:
+                if stmt["nodeType"] != "VariableDeclarationStatement" or not stmt.get("initialValue"):
+                    raise ValueError("expected initialized local before result")
+                env[one(stmt["declarations"])["id"]] = expr(stmt["initialValue"])
+            return finish(last)
+
+        return finish(fn["body"])
+
+    out = []
+    for name in names:
+        fn = one(f for f in functions if f["name"] == name)
+        if fn["visibility"] not in ("external", "public"):
+            raise ValueError(f"{name}: expected a public or external getter")
+        params = [typ(p) for p in fn["parameters"]["parameters"]]
+        for t in params:
+            lean_type(t)
+        body = call(fn, [{"arg": i, "type": t} for i, t in enumerate(params)], set())
+        result = typ(one(fn["returnParameters"]["parameters"]))
+        if lean_type(body["type"]) != lean_type(result):
+            raise ValueError(f"{name}: unexpected getter result")
+        out.append({"name": name, "params": params, "result": result, "body": body})
+    return out, sorted(sources)
+
+
+def generate_getters(getters: list[dict], readers: dict[str, str]) -> str:
+    """Emit methods in the same namespace as the layout's View."""
+    def render(node):
+        if "arg" in node:
+            return f"arg{int(node['arg'])}"
+        if "num" in node:
+            return str(int(node["num"]))
+        if "field" in node:
+            path = node["field"]
+            if path not in readers:
+                raise ValueError(f"getter requires a snapshot reader for {path}")
+            value = " ".join([f"view.«{readers[path]}»", *map(render, node["keys"])])
+            return f"({value}).toNat" if node["type"] == "uint256" else f"({value})"
+        op = node["op"]
+        args = [render(x) for x in node["args"]]
+        if op == "if":
+            c, a, b = args
+            return f"(if {c} then {a} else {b})"
+        if op == "word":
+            return f"(UInt256.ofNat {one(args)})"
+        if op == "value":
+            return f"{one(args)}.val"
+        if op == "truncate":
+            return f"({one(args)} % 2 ^ {width(node['type'])})"
+        a, b = args
+        if op in ("<", ">"):
+            return f"(decide ({a} {op} {b}))"
+        operator = {"&": "&&&", ">>": ">>>", "==": "==", "!=": "!=", "/": "/", "*": "*"}[op]
+        return f"({a} {operator} {b})"
+
+    methods = []
+    used = {"accountMap", "storageOwner", "baseSlot", "read", *readers.values()}
+    for getter in getters:
+        name = getter["name"]
+        if not re.fullmatch(r"[a-zA-Z_][a-zA-Z0-9_]*", name) or name in used:
+            raise ValueError(f"invalid or duplicate getter name {name}")
+        used.add(name)
+        params = "".join(f" (arg{i} : {lean_type(t)})" for i, t in enumerate(getter["params"]))
+        methods.append(f"/-- Storage observation of `{name}` on in-range arguments. -/\n"
+                       f"def View.«{name}» (view : View){params} : {lean_type(getter['result'])} :=\n"
+                       f"  {render(getter['body'])}")
+    return "\n\n".join(methods)

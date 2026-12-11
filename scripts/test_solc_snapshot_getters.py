@@ -1,0 +1,104 @@
+import shutil
+import tempfile
+import unittest
+from pathlib import Path
+
+from solc_pure_encoders import compile_asts
+from solc_snapshot_getters import generate_getters, project_getters
+
+
+@unittest.skipUnless(shutil.which("solc"), "solc required for typed AST tests")
+class SnapshotGetterTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "Packed.sol").write_text("""
+                pragma solidity ^0.8.20;
+                library Packed {
+                    struct Words { mapping(uint256 => uint256) words; }
+                    function at(Words storage self, uint256 i) internal view returns (uint16 result) {
+                        unchecked {
+                            uint256 word = self.words[i / 16];
+                            uint256 offset = (i & 15) * 16;
+                            result = uint16(word >> offset);
+                        }
+                    }
+                }
+            """)
+            (root / "Sample.sol").write_text("""
+                pragma solidity ^0.8.20;
+                import "./Packed.sol";
+                contract Sample {
+                    using Packed for Packed.Words;
+                    struct Rule { bool active; uint32 limit; }
+                    mapping(address => Rule) rules;
+                    mapping(address => Packed.Words) history;
+                    mapping(bytes32 => uint256) indexes;
+                    uint32 fallbackLimit;
+                    function limit(address user) public view returns (uint32) {
+                        Rule memory r = rules[user];
+                        if (r.active) return r.limit;
+                        else return fallbackLimit;
+                    }
+                    function at(address user, uint256 index) external view returns (uint256) {
+                        return history[user].at(index);
+                    }
+                    function contains(address account) external view returns (bool) {
+                        return indexes[bytes32(uint256(uint160(account)))] != 0;
+                    }
+                    function lowBits() external view returns (uint256) {
+                        return uint256(uint8(fallbackLimit));
+                    }
+                    function current(address user) public view returns (uint32) {
+                        uint32 local = limit(user);
+                        return local > fallbackLimit ? local : fallbackLimit;
+                    }
+                    modifier guarded() { require(fallbackLimit > 0); _; }
+                    function checked() external view guarded returns (uint32) { return fallbackLimit; }
+                    function unsafeProduct(uint256 i) external view returns (uint256) { return i * 2; }
+                    function externalCall(address user) public view returns (uint32) { return this.limit(user); }
+                    function zeroDivisor(uint256 i) external view returns (uint256) { return i / fallbackLimit; }
+                    function recursive() public view returns (uint256) { return recursive(); }
+                }
+            """)
+            cls.trees = compile_asts("solc", root, "Sample.sol", [])
+
+    def project(self, *names):
+        return project_getters(self.trees, "Sample.sol", "Sample", list(names))
+
+    def test_inlines_storage_library_and_retains_both_sources(self):
+        getters, sources = self.project("at")
+        self.assertEqual(sources, ["Packed.sol", "Sample.sol"])
+        text = generate_getters(getters, {"history.words": "history_words"})
+        self.assertIn("view.«history_words» arg0 (UInt256.ofNat (arg1 / 16))", text)
+        self.assertIn(">>> ((arg1 &&& 15) * 16)) % 2 ^ 16", text)
+
+    def test_branch_through_internal_call_and_struct_local(self):
+        getters, _ = self.project("current")
+        text = generate_getters(getters, {"rules.active": "active", "rules.limit": "limit",
+                                          "fallbackLimit": "fallbackLimit"})
+        self.assertIn("if (view.«active» arg0) then (view.«limit» arg0) else (view.«fallbackLimit»)", text)
+        self.assertIn(" > (view.«fallbackLimit»)", text)
+
+    def test_casts_preserve_low_bits_and_address_keys(self):
+        getters, _ = self.project("contains", "lowBits")
+        text = generate_getters(getters, {"indexes": "indexes", "fallbackLimit": "fallbackLimit"})
+        self.assertIn("(view.«indexes» (UInt256.ofNat arg0.val)).toNat != 0", text)
+        self.assertIn("(view.«fallbackLimit») % 2 ^ 8", text)
+
+    def test_reject_unsupported_bodies(self):
+        for name in ("checked", "unsafeProduct", "externalCall", "zeroDivisor", "recursive"):
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                self.project(name)
+
+    def test_reject_missing_or_ambiguous_reader(self):
+        getters, _ = self.project("contains")
+        with self.assertRaisesRegex(ValueError, "requires a snapshot reader"):
+            generate_getters(getters, {})
+        with self.assertRaisesRegex(ValueError, "duplicate getter"):
+            generate_getters(getters, {"indexes": "contains"})
+
+
+if __name__ == "__main__":
+    unittest.main()
