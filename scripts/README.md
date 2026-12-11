@@ -180,14 +180,18 @@ bytecode call returns. That still takes a refinement proof.
 
 ## Solidity encoders
 
-For a pure Solidity library function that returns an ABI byte sequence or its
-hash, compile the source unit and translate the typed function body:
+Compile the source unit to generate the ABI bytes or hash returned by a pure Solidity function.
 
 ```sh
 python3 scripts/solc_pure_encoders.py --solc /path/to/solc \
   --sources-root contracts-root --main libraries/Encoding.sol \
   --library Encoding --function encodeObject --namespace Example.Encoding
 ```
+
+Use `--contract Name` for a function declared directly on a contract. This selects its
+concrete body, including internal functions. The generator rejects inherited or
+virtual functions and functions with modifiers. Connecting a deployed call to the
+generated expression requires a separate proof.
 
 The encoder frontend supports a single return expression, built from parameters,
 supported constants, `abi.encode`, full-word `abi.encodePacked`, `bytes.concat`, and

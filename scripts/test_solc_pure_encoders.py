@@ -88,6 +88,35 @@ class PureEncoderTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unsupported expression"):
             project_encoders(asts, unit, "Example", {"truncate"})
 
+    @unittest.skipUnless(shutil.which("solc"), "solc required for typed AST test")
+    def test_contract_encoders_only_use_concrete_pure_bodies(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, unit = Path(tmp), "Receipt.sol"
+            (root / unit).write_text("""
+                contract Base {
+                    function inherited() internal pure returns (bytes memory) { return abi.encode(); }
+                }
+                contract Receipt is Base {
+                    function _commit(bytes32 a, bytes32 b) internal pure returns (bytes32) {
+                        return keccak256(abi.encodePacked(a, b));
+                    }
+                    function vary() internal virtual pure returns (bytes memory) { return abi.encode(); }
+                    function read() internal view returns (bytes memory) { return abi.encode(msg.sender); }
+                    modifier guard() { _; }
+                    function guarded() internal pure guard returns (bytes memory) { return abi.encode(); }
+                }
+            """)
+            trees = compile_asts("solc", root, unit, [])
+        with self.assertRaisesRegex(ValueError, "expected one library"):
+            project_encoders(trees, unit, "Receipt", {"_commit"})
+        encoders = project_encoders(trees, unit, "Receipt", {"_commit"}, kind="contract")
+        text = generate(encoders, "Sample.Receipt", with_preimages=True)
+        self.assertIn("def _commitInput (a : UInt256) (b : UInt256)", text)
+        self.assertIn("KEC (_commitInput a b)", text)
+        for name in ("inherited", "vary", "read", "guarded"):
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                project_encoders(trees, unit, "Receipt", {name}, kind="contract")
+
     def test_multi_statement_body_is_rejected(self):
         fn = {"body": {"statements": [{"nodeType": "IfStatement"}, {"nodeType": "Return"}]}}
         with self.assertRaisesRegex(ValueError, "expected one statement"):

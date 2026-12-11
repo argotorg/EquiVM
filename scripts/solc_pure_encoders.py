@@ -134,20 +134,25 @@ def returned_expression(fn: dict, ret: dict) -> dict:
     raise ValueError("expected a return or assignment to the named return value")
 
 
-def project_encoders(sources: dict[str, dict], unit: str, library: str, names: set[str]) -> list[dict]:
-    """Collect every overload of the requested functions from solc's source-unit ASTs."""
+def project_encoders(sources: dict[str, dict], unit: str, owner: str, names: set[str],
+                     *, kind: str = "library") -> list[dict]:
+    """Project the named library or contract's own pure, non-virtual definitions."""
+    if kind not in ("contract", "library"):
+        raise ValueError(f"unsupported Solidity declaration kind {kind}")
     constants = {node["id"]: node for ast in sources.values() for node in walk(ast)
                  if node.get("nodeType") == "VariableDeclaration" and node.get("constant")}
     matches = [n for n in sources[unit]["nodes"] if n["nodeType"] == "ContractDefinition"
-               and n["name"] == library and n["contractKind"] == "library"]
+               and n["name"] == owner and n["contractKind"] == kind]
     if len(matches) != 1:
-        raise ValueError(f"expected one library named {library} in {unit}")
+        raise ValueError(f"expected one {kind} named {owner} in {unit}")
     encoders = []
     for fn in matches[0]["nodes"]:
         if fn["nodeType"] != "FunctionDefinition" or fn["name"] not in names:
             continue
         params = fn["parameters"]["parameters"]
         returns = fn["returnParameters"]["parameters"]
+        if fn.get("virtual") or not fn.get("body"):
+            raise ValueError(f"{fn['name']}: expected a concrete non-virtual definition")
         if fn["stateMutability"] != "pure" or fn.get("modifiers") or len(returns) != 1:
             raise ValueError(f"{fn['name']}: expected a pure encoder with one return value")
         ret = returns[0]
@@ -165,7 +170,7 @@ def project_encoders(sources: dict[str, dict], unit: str, library: str, names: s
                          "parameters": [{"name": ident[p["id"]], "type": solidity_type(p)} for p in params],
                          "body": body})
     if {fn["name"] for fn in encoders} != names:
-        raise ValueError(f"missing pure encoders in {library}")
+        raise ValueError(f"missing pure encoders in {owner}")
     return encoders
 
 
@@ -276,7 +281,9 @@ def main() -> None:
     parser.add_argument("--solc", default="solc")
     parser.add_argument("--sources-root", type=Path, required=True)
     parser.add_argument("--main", required=True)
-    parser.add_argument("--library", required=True)
+    owner = parser.add_mutually_exclusive_group(required=True)
+    owner.add_argument("--library")
+    owner.add_argument("--contract")
     parser.add_argument("--function", action="append", required=True)
     parser.add_argument("--remapping", action="append", default=[])
     parser.add_argument("--namespace", required=True)
@@ -285,8 +292,9 @@ def main() -> None:
     args = parser.parse_args()
     try:
         asts = compile_asts(args.solc, args.sources_root, args.main, args.remapping)
-        code = generate(project_encoders(asts, args.main, args.library, set(args.function)),
-                        args.namespace, with_preimages=args.with_preimages)
+        encoders = project_encoders(asts, args.main, args.library or args.contract, set(args.function),
+                                    kind="library" if args.library else "contract")
+        code = generate(encoders, args.namespace, with_preimages=args.with_preimages)
     except (OSError, subprocess.CalledProcessError, KeyError, ValueError) as err:
         parser.error(str(err))
     if args.output:
