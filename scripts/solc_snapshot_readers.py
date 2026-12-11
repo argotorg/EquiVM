@@ -31,6 +31,11 @@ BOOL = Scalar("Bool", 1, ".bool", "{key}.toUInt256", ".bool value", "value", "fa
 SCALARS = {"uint256": WORD, "bytes32": WORD, "address": ADDRESS, "bool": BOOL}
 
 
+def unsigned(width: int) -> Scalar:
+    return Scalar("Nat", width, f".int (.uint ⟨{8 * width}, by decide⟩)", "(UInt256.ofNat {key})",
+                  ".int value", "value.toNat", "0")
+
+
 def scalar(types: dict, type_id: str) -> Scalar:
     entry = types[type_id]
     label = entry["label"]
@@ -39,34 +44,42 @@ def scalar(types: dict, type_id: str) -> Scalar:
     match = re.fullmatch(r"uint([0-9]+)", label)
     if found is None and ((match and int(match[1]) == 8 * width and 1 <= width < 32)
                           or (label.startswith("enum ") and width == 1)):
-        found = Scalar("Nat", width, f".int (.uint ⟨{8 * width}, by decide⟩)",
-                       "(UInt256.ofNat {key})",
-                       ".int value", "value.toNat", "0")
+        found = unsigned(width)
     if entry["encoding"] != "inplace" or found is None or width != found.width:
         raise ValueError(f"unsupported storage type {label}")
     return found
 
 
 def reader_name(path: str) -> str:
-    special = {"[]": "Item", "@word": "Word"}
+    special = {"[]": "Item", "@word": "Word", "@raw": "Raw"}
     parts = path.split(".")
-    prefix = "slot" if parts[-1] == "@slot" else "read"
-    if parts[-1] == "@slot":
-        parts.pop()
+    prefix = parts.pop()[1:] if parts[-1] in ("@slot", "@inputs") else "read"
     return prefix + "_".join(special.get(part, part[:1].upper() + part[1:]) for part in parts)
 
 
-def mapping_key(types: dict, type_id: str, param: str) -> tuple[str, str, str | None]:
+@dataclass(frozen=True)
+class SlotStep:
+    offset: int
+    slot: str
+    preimage: str
+
+
+def mapping_step(types: dict, type_id: str, param: str, offset: int) -> tuple[str, SlotStep, str | None]:
     entry = types[type_id]
     label = entry["label"]
     if entry["encoding"] == "bytes" and label in ("bytes", "string"):
-        return "ByteArray", f"uInt256OfByteArray (KEC ({param} ++ {{base}}.toByteArray))", (
+        raw = f"{param} ++ {{base}}.toByteArray"
+        return "ByteArray", SlotStep(offset, f"uInt256OfByteArray (KEC ({raw}))", raw), (
             f"`{param}` supplies the raw bytes of the Solidity `{label}` key.")
     if re.fullmatch(r"bytes(?:[1-9]|[12][0-9]|3[01])", label):
-        return "UInt256", f"solidityMappingSlot {{base}} {param}", (
-            f"`{param}` supplies the pre-encoded 32-byte `{label}` key word.")
-    key = scalar(types, type_id)
-    return key.lean_type, "solidityMappingSlot {base} " + key.key_word.format(key=param), None
+        key = WORD
+        note = f"`{param}` supplies the pre-encoded 32-byte `{label}` key word."
+    else:
+        key = scalar(types, type_id)
+        note = None
+    word = key.key_word.format(key=param)
+    return key.lean_type, SlotStep(offset, f"solidityMappingSlot {{base}} {word}",
+                                   f"{word}.toByteArray ++ {{base}}.toByteArray"), note
 
 
 def member(entries: list[dict], label: str) -> dict:
@@ -78,21 +91,17 @@ def member(entries: list[dict], label: str) -> dict:
 
 def reader(path: str, layout: dict, *, anchored: bool = False) -> str:
     parts = path.split(".")
-    raw_word = parts[-1] == "@word"
-    slot_only = parts[-1] == "@slot"
-    if raw_word or slot_only:
-        parts.pop()
+    mode = parts.pop() if parts[-1] in ("@word", "@raw", "@slot", "@inputs") else None
     if not parts or parts[0] == "[]":
         raise ValueError("a path must start with a Solidity storage variable")
     types = layout["types"]
     entries = layout["storage"]
-    parameters = [" (baseSlot : UInt256)"] if anchored else []
+    parameters = []
     notes = []
     slot_steps = []
     slot = 0
     offset = 0
     for part in parts:
-        step = len(slot_steps)
         if part == "[]":
             if current["encoding"] != "dynamic_array" or offset != 0:
                 raise ValueError("expected a slot-aligned dynamic array")
@@ -102,10 +111,11 @@ def reader(path: str, layout: dict, *, anchored: bool = False) -> str:
             if width < 17:
                 raise ValueError("packed dynamic array elements are unsupported")
             stride = (width + 31) // 32
-            index = f"index{step}"
-            parameters.append(f" ({index} : UInt256)")
+            index = f"index{len(slot_steps)}"
+            parameters.append((index, "UInt256"))
             delta = index if stride == 1 else f"{index} * UInt256.ofNat {stride}"
-            slot_steps.append((slot, "solidityBytesDataBaseSlot {base} + " + delta))
+            slot_steps.append(SlotStep(slot, "solidityBytesDataBaseSlot {base} + " + delta,
+                                       "{base}.toByteArray"))
             slot = 0
         else:
             if not re.fullmatch(r"[A-Za-z_][A-Za-z_0-9]*", part):
@@ -119,20 +129,29 @@ def reader(path: str, layout: dict, *, anchored: bool = False) -> str:
             if offset != 0:
                 raise ValueError("nonzero byte offset for mapping")
             param = f"key{len(slot_steps)}"
-            lean_type, expr, note = mapping_key(types, current["key"], param)
-            parameters.append(f" ({param} : {lean_type})")
-            slot_steps.append((slot, expr))
+            lean_type, step, note = mapping_step(types, current["key"], param, slot)
+            parameters.append((param, lean_type))
+            slot_steps.append(step)
             if note is not None:
                 notes.append(note)
             type_id = current["value"]
             current = types[type_id]
             slot = 0
         entries = current.get("members", [])
-    raw_bytes = current["encoding"] == "bytes" and not (raw_word or slot_only)
-    result = None if raw_bytes else (WORD if raw_word or slot_only else scalar(types, type_id))
-    if raw_word or slot_only:
+    if mode == "@inputs" and not slot_steps:
+        raise ValueError("no mapping or array hashes in this path")
+    raw_bytes = current["encoding"] == "bytes" and mode is None
+    if mode in ("@slot", "@inputs", "@word"):
+        result = WORD
         offset = 0
-    if raw_word:
+    elif raw_bytes:
+        result = None
+    else:
+        result = scalar(types, type_id)
+        if mode == "@raw":
+            result = unsigned(result.width)
+            notes.append("Returns the field's unsigned bits before Solidity type conversion.")
+    if mode == "@word":
         notes.append("Returns the entire containing word before any field decoding.")
     if "[]" in parts:
         notes.append("Computes raw array locations without checking lengths.")
@@ -145,12 +164,23 @@ def reader(path: str, layout: dict, *, anchored: bool = False) -> str:
         raise ValueError("invalid Solidity storage byte offset")
     name = reader_name(path)
     field = ".".join(parts)
-    description = f"The word location containing `{field}`." if slot_only else (
-        f"Read `{field}` from the account's storage.")
+    if mode == "@inputs" and parameters[-1][0].startswith("index"):
+        # The last array's element offset changes the slot, not its Keccak input.
+        key, typ = parameters[-1]
+        parameters[-1] = ("_" + key, typ)
+    params = " (baseSlot : UInt256)" if anchored else ""
+    params += "".join(f" ({key} : {typ})" for key, typ in parameters)
+    if mode == "@inputs":
+        description = f"Keccak inputs for the location of `{field}`, in path order."
+        lean_type = "List ByteArray"
+    elif mode == "@slot":
+        description = f"The word location containing `{field}`."
+        lean_type = "UInt256"
+    else:
+        description = f"Read `{field}` from the account's storage."
+        params = " (accounts : AccountMap) (owner : AccountAddress)" + params
+        lean_type = result.lean_type if result else "ByteArray"
     doc = "\n".join(["/-- " + description, *notes]) + " -/"
-    params = "".join(parameters) if slot_only else (
-        " (accounts : AccountMap) (owner : AccountAddress)" + "".join(parameters))
-    lean_type = result.lean_type if result else "ByteArray"
     lines = [doc, f"def {name}{params} :", f"    {lean_type} :="]
 
     def add_slot(base: str | None, offset: int) -> str:
@@ -162,10 +192,18 @@ def reader(path: str, layout: dict, *, anchored: bool = False) -> str:
         return f"({base} + {delta})" if offset else base
 
     base = "baseSlot" if anchored else None
-    for i, (delta, expr) in enumerate(slot_steps):
-        lines.append(f"  let slot{i} := {expr.format(base=add_slot(base, delta))}")
+    preimages = []
+    for i, step in enumerate(slot_steps):
+        location = add_slot(base, step.offset)
+        if mode == "@inputs":
+            preimages.append(step.preimage.format(base=location))
+            if i == len(slot_steps) - 1:
+                break
+        lines.append(f"  let slot{i} := {step.slot.format(base=location)}")
         base = f"slot{i}"
-    if slot_only:
+    if mode == "@inputs":
+        return "\n".join(lines + ["  [" + ",\n   ".join(preimages) + "]"])
+    if mode == "@slot":
         return "\n".join(lines + [f"  {add_slot(base, slot)}"])
     if raw_bytes:
         return "\n".join(lines + [
@@ -189,7 +227,7 @@ def view_method(path: str, root: str | None = None) -> str:
         if len(parts) < 2 or parts[0] != root:
             raise ValueError(f"{path}: expected a member of {root}")
         parts.pop(0)
-    keywords = {"[]": "item", "@word": "word"}
+    keywords = {"[]": "item", "@word": "word", "@raw": "raw"}
     return "_".join(keywords.get(part, part) for part in parts)
 
 
@@ -199,7 +237,7 @@ def view_section(fields: list[str], *, anchored: bool, root: str | None) -> str:
     used = set()
     for field in fields:
         reader = reader_name(field)
-        if reader.startswith("slot"):
+        if not reader.startswith("read"):
             continue
         method = view_method(field, root)
         if method in ("accountMap", "storageOwner", "baseSlot", "read") or method in used:
@@ -258,7 +296,8 @@ def main() -> None:
     parser.add_argument("--namespace", required=True)
     parser.add_argument("--field", action="append", required=True,
                         help="field path (repeatable): .[] indexes an array, .@word reads the raw word, "
-                             ".@slot returns the location")
+                             ".@raw reads the unsigned field, .@slot returns the location, "
+                             ".@inputs lists the Keccak inputs for that location")
     parser.add_argument("--anchored", action="store_true", help="take a root storage slot as an argument")
     parser.add_argument("--view", action="store_true", help="also emit a view bound to one account")
     parser.add_argument("--view-root", help="emit view methods relative to this wrapper struct")
