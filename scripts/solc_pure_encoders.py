@@ -1,7 +1,7 @@
 """Project solc AST bodies for small pure ABI encoders and emit typed Lean bindings.
 
 This subset accepts a single returned expression built from parameters, supported
-constants, abi.encode, bytes.concat, and keccak256. Unsupported bodies fail at pin time.
+constants, abi.encode, full-word abi.encodePacked, bytes.concat, and keccak256. Unsupported bodies fail at pin time.
 """
 
 from __future__ import annotations
@@ -71,7 +71,14 @@ def project_expression(node: dict, parameters: dict[int, str], constants: dict[i
         if ref in parameters:
             return {"type": typ, "parameter": parameters[ref]}
         if ref in constants:
-            value = declaration_value(constants[ref]["value"], constants)
+            init = constants[ref]["value"]
+            if (typ == "bytes32" and init["nodeType"] == "FunctionCall"
+                    and init["expression"]["typeDescriptions"]["typeIdentifier"].startswith("t_function_keccak256_")):
+                arg, = init["arguments"]
+                if arg["nodeType"] != "Literal" or arg["kind"] not in ("string", "hexString", "unicodeString"):
+                    raise ValueError("expected a literal hash domain")
+                return {"type": typ, "keccakLiteral": arg["hexValue"]}
+            value = declaration_value(init, constants)
             width = {"uint256": 256, "bytes32": 256, "address": 160, "bytes1": 8}.get(typ)
             if width is None or not 0 <= value < 2 ** width:
                 raise ValueError(f"unsupported constant of type {typ}")
@@ -82,6 +89,7 @@ def project_expression(node: dict, parameters: dict[int, str], constants: dict[i
         builtin = next((name for prefix, name in (
             ("t_function_keccak256_", "keccak256"),
             ("t_function_abiencode_", "abi.encode"),
+            ("t_function_abiencodepacked_", "abi.encodePacked"),
             ("t_function_bytesconcat_", "bytes.concat"),
         ) if target_type.startswith(prefix)), None)
         if builtin:
@@ -162,10 +170,29 @@ def abi_parts(args: list[dict]) -> list[str]:
     return head + tail
 
 
+def literal_hash(digits: str) -> str:
+    raw = bytes.fromhex(digits)
+    if re.fullmatch(rb"[a-zA-Z0-9:._ -]+", raw):
+        return f'KEC "{raw.decode("ascii")}".toUTF8'
+    return "KEC ⟨#[" + ", ".join(map(str, raw)) + "]⟩"
+
+
 def byte_parts(expr: dict) -> list[str]:
     builtin = expr.get("builtin")
     if builtin == "abi.encode":
         return abi_parts(expr["args"])
+    if builtin == "abi.encodePacked":
+        parts = []
+        for arg in expr["args"]:
+            if arg["type"] not in ("uint256", "bytes32"):
+                raise ValueError(f"unsupported packed field {arg['type']}")
+            if "keccakLiteral" in arg:
+                parts.append(literal_hash(arg["keccakLiteral"]))
+            else:
+                parts.append(f"({expression(arg)}).toByteArray")
+        if not parts:
+            raise ValueError("expected packed fields")
+        return parts
     if builtin == "bytes.concat":
         return [part for a in expr["args"] for part in byte_parts(a)]
     if expr["type"] == "bytes1":
@@ -178,6 +205,8 @@ def byte_parts(expr: dict) -> list[str]:
 def expression(expr: dict) -> str:
     if "parameter" in expr:
         return expr["parameter"]
+    if "keccakLiteral" in expr:
+        return "(uInt256OfByteArray (" + literal_hash(expr["keccakLiteral"]) + "))"
     if "literal" in expr:
         return f"({LEAN_TYPES[expr['type']]}.ofNat {expr['literal']})"
     if expr["builtin"] == "keccak256":

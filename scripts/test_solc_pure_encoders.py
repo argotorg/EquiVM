@@ -1,6 +1,6 @@
 import unittest
 
-from solc_pure_encoders import generate, returned_expression
+from solc_pure_encoders import byte_parts, generate, returned_expression
 from solc_struct_codecs import abi_fields, generate_struct
 
 
@@ -13,6 +13,18 @@ class PureEncoderTests(unittest.TestCase):
                           "Example.Encoding")
         self.assertIn("ABI.TypedEncode.bytesTail ((UInt256.ofNat (32)).toByteArray", output)
         self.assertIn("ABI.TypedEncode.bytesTail payload)", output)
+
+    def test_packed_words_preserve_hash_domain_and_order(self):
+        expr = {"builtin": "abi.encodePacked", "args": [
+            {"type": "bytes32", "keccakLiteral": "01ff"},
+            {"type": "bytes32", "parameter": "root"},
+            {"type": "uint256", "parameter": "n"}]}
+        self.assertEqual(byte_parts(expr), ["KEC ⟨#[1, 255]⟩", "(root).toByteArray", "(n).toByteArray"])
+
+    def test_packed_non_words_rejected(self):
+        for ty in ("address", "bytes1", "bytes"):
+            with self.assertRaisesRegex(ValueError, "unsupported packed field"):
+                byte_parts({"builtin": "abi.encodePacked", "args": [{"type": ty, "parameter": "x"}]})
 
     def test_multi_statement_body_is_rejected(self):
         fn = {"body": {"statements": [{"nodeType": "IfStatement"}, {"nodeType": "Return"}]}}
