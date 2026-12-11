@@ -6,3 +6,8 @@ import EVM.Disassembly.Sound
 import EVM.Disassembly.Tree
 import EVM.Disassembly.JumpTable
 import EVM.Disassembly.Compute
+import EVM.AccountLocality
+import EVM.Accounts
+import EVM.Frame
+import EVM.Supply
+import EVM.BalanceLocality

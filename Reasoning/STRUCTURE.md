@@ -32,6 +32,7 @@ dependencies.
 | `Memory.lean` | Byte-level memory: little-endian word arithmetic, `MSTORE`/`MLOAD` read-write facts, scratch memory for mapping hashes, selector extraction, calldata decode coupling, mapping-slot keccak facts, and the `keccak_size` theorem. |
 | `Reach.lean` | The EVM trace layer. `RD` (reached-or-out-of-gas invariant), one forward step lemma per opcode (`RD.<op>`), `CALL`/`STATICCALL` with the callee treated as an opaque `Θ` result, terminal forms `RDret`/`RDrev` with the `reEquiv_*` case builders for `runtimeRefinementFor` and the `reEquivElim` eliminators, `Cursor`/`RDc`, and the `evm_run` macro that chains steps with auto-discharged decode/overflow side conditions. |
 | `ABI.lean` | Calldata decoding and return-value encoding: per-shape decode lemmas (address/uint256/bool/bytes32/string/dynamic-array combinations), decode-mode variants, failure cases (short, huge, non-canonical), return encodings. |
+| `ABICalldata.lean` | The calldata of a call with elementary arguments is the selector and one word for each argument (`encodeCallWithSelector?_size`); the calldata decoder binds the parameter names of a transition only (`decodeCalldata_get?_none`). |
 | `MemCascade.lean` | Word-write cascades, sparse writes, scratch-memory shapes, and read/size preservation, including two-word preimages written in either order. |
 | `JumpDest.lean` | The `@[valid_jumps]` attribute and `jump_dest` tactic discharging jump-target validity: rewrite by the contract's `@[valid_jumps]` equation (membership as a lookup in the tree of the contract's sections; a bytecode file written with `gen_bytecode.py --valid-jumps`, proved by `EVM/Disassembly/JumpTable.lean`), then `decide +kernel`. A bytecode file also gives each destination through its `jumpdest_code`. |
 | `Disassembly/Immutables.lean` | The code the block summaries name (`fooBytecode`, or `layout.runtime fooBytecode words`) is the sections' filled code, from a closed check. |
@@ -55,6 +56,8 @@ dependencies.
 | `Immutables.lean` | Named immutable layouts, runtime construction, preserved decode windows, and decoding of patched PUSH20/PUSH32 operands for generated block summaries. |
 | `SolcRoutines.lean` | Bytecode-parameterized getter, authorization, storage-update, checked-arithmetic, and revert routines. |
 | `SteleArithmetic.lean` | Source arithmetic expressions, checked and wrapping operations, local-variable frames, and exponentiation-frame evaluation facts. |
+| `SteleEffects.lean` | What a Stele body can do to the EVM state: a relation that holds across the storage assignments and external calls of a body holds across the body (`ExecStmt.effects`, `ExecBlock.effects`, `ExecFuncBody.effects`). An assignment to an elementary storage location writes one slot, and the write changes no code and no balance. |
+| `SteleBlocks.lean` | Blocks that run to their end: a run of `s₁ ++ s₂` taken apart at `s₂` (`execBlock_append_inv`), blocks without `return`, `break`, `continue` and loops that fall through (`ExecBlock.falls`), and statements that change no state (`Quiet`, `ExecBlock.quiet`). |
 | `Vyper.lean` | Vyper mapping-slot hashes with `baseSlot ++ key` preimages, including both scratch-memory write orders and address keys; full-word scalar storage reads and writes through a Vyper layout. Nested mappings use the same hash helper at each level. |
 
 ## Dependencies
@@ -84,7 +87,8 @@ Constructor ← Reach, SteleBody     Initcode ← EVMWord     JumpDest ← (Ethe
 The remaining extension modules have distinct responsibilities:
 
 - `ABIComposite` extends `ABI` with tuple and dynamic decoders; `ABIViews` connects those
-  encodings to compiler word operations and calldata guards.
+  encodings to compiler word operations and calldata guards. `ABICalldata` uses the encoder and
+  the decoder of the `ABI` library with the word facts of `Memory`.
 - `MemCascade` builds on `Memory`. `Solc` also imports it for scratch-memory layouts;
   `HeapMemory` adds heap invariants and dynamic layouts above `Solc`.
 - `PackedStorage` extends `Storage`. `WordArithmetic` supplies the higher-level word bounds
@@ -98,6 +102,8 @@ The remaining extension modules have distinct responsibilities:
 - `SolcRoutines` combines compiler primitives with heap, packed-storage, and word facts.
 - `SteleArithmetic` combines source evaluation, ABI types, and word arithmetic. Its `RpowB`
   and `RpowBase` namespaces retain the two local-variable conventions for exponentiation.
+- `SteleEffects` combines `SteleBody` and `Storage` with the balances and slot values of
+  `EVM.Accounts`. `SteleBlocks` extends `SteleBody`.
 - `StorageLoops` combines storage updates and word arithmetic for clearing and copying loops.
 - `Vyper` combines the generic memory and storage facts with `Stele.VyperLayout`; it does not
   depend on a particular contract or bytecode.
@@ -147,7 +153,8 @@ source of the constraint and the rule's reuse, rather than the absence of numeri
 - Memory bounds, byte conversions, and basic read/write facts → `Memory`.
 - Write cascades, scratch shapes, and sparse writes → `MemCascade`.
 - Compiler memory conventions → `Solc`; heap allocation and dynamic layouts → `HeapMemory`.
-- Decode calldata / encode a return value → `ABI`, `ABIComposite`, `ABIViews`.
+- Decode calldata / encode a return value → `ABI`, `ABIComposite`, `ABIViews`,
+  `ABICalldata`.
 - A code shape the compiler emits → `Solc`, `SolcRoutines`.
 - Storage, state projections, and account-map equality → `Storage`; packed values →
   `PackedStorage`; transient scalar facts → `TransientStorage`, `TransientPackedStorage`;
@@ -155,6 +162,8 @@ source of the constraint and the rule's reuse, rather than the absence of numeri
 - Code-size guards and precompile results → `ExternalCall`.
 - Elementary source evaluation → `SteleBody`; arithmetic and exponentiation frames →
   `SteleArithmetic`.
+- What a function body can do to the EVM state → `SteleEffects`; taking a body apart at a
+  statement → `SteleBlocks`.
 - Immutable bytecode patching and decode preservation → `BytecodePatching`.
 - Named immutable layouts and generated-summary decoding → `Immutables`.
 - Selector dispatch, connecting a trace to `runtimeRefinement` → `Dispatch`.
