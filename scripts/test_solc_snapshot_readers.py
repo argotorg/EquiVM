@@ -55,6 +55,22 @@ class SnapshotReaderTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "packed dynamic array elements are unsupported"):
             generate(self.layout, "Sample.Snapshot", ["flags.[]"])
 
+    def test_view_binds_the_account_and_retains_mapping_keys(self):
+        output = generate(self.layout, "Sample.Snapshot", ["owner", "allowance", "data.@slot"],
+                          anchored=True, with_view=True)
+        self.assertIn("reader view.accountMap view.storageOwner view.baseSlot", output)
+        self.assertIn("abbrev View.«owner» (view : View) := view.read readOwner", output)
+        self.assertIn("abbrev View.«allowance» (view : View) := view.read readAllowance", output)
+        self.assertNotIn("abbrev View.«data»", output)
+
+    def test_view_names_can_be_relative_to_a_wrapper_struct(self):
+        self.layout["types"]["struct"] = {"encoding": "inplace", "members": [
+            {"label": "owner", "type": "addr", "slot": "0", "offset": 0},
+        ]}
+        self.layout["storage"].append({"label": "state", "type": "struct", "slot": "7", "offset": 0})
+        output = generate(self.layout, "Sample.Snapshot", ["state.owner"], view_root="state")
+        self.assertIn("abbrev View.«owner» (view : View) := view.read readState_Owner", output)
+
     def test_ambiguous_name(self):
         self.layout["storage"].append(self.layout["storage"][0])
         with self.assertRaisesRegex(ValueError, "owner: expected one storage entry, found 2"):
