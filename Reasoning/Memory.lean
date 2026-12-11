@@ -212,7 +212,12 @@ theorem zeroes_zero {n : Nat} (hn : n = 0) : ByteArray.zeroes n = ByteArray.empt
 
 theorem zero_toByteArray_eq_zeroes32 :
     UInt256.toByteArray (⟨0⟩ : UInt256) = ByteArray.zeroes 32 := by
-  native_decide
+  have empty : BE 0 = ByteArray.empty := by
+    simp [BE, toBytesBigEndian, toBytes', List.toByteArray, List.toByteArray.loop]
+  change ByteArray.zeroes (32 - (BE 0).size) ++ BE 0 = ByteArray.zeroes 32
+  rw [empty]
+  apply ByteArray.ext
+  simp
 
 /-- Reading zero bytes with padding returns the empty bytearray. -/
 theorem byteArray_readWithPadding_zero (mem : ByteArray) (addr : ℕ) :
@@ -1629,6 +1634,31 @@ abbrev memoryWordLoad (mem : ByteArray) (offset : UInt256) : UInt256 :=
   if offset.toNat ≥ mem.size then ⟨0⟩
   else UInt256.ofNat (fromByteArrayBigEndian (mem.readWithPadding offset.toNat 32))
 
+/-- Equal memory suffixes give the same `MLOAD` anywhere in the suffix, even
+when the read needs zero padding. -/
+theorem memoryWordLoad_eq_of_suffix {a b : ByteArray} {start : Nat} {offset : UInt256}
+    (above : start ≤ offset.toNat) (suffix : a.extract start a.size = b.extract start b.size) :
+    memoryWordLoad a offset = memoryWordLoad b offset := by
+  have sizes := congrArg ByteArray.size suffix
+  simp only [ByteArray.size_extract, Nat.min_self] at sizes
+  have sameRange : offset.toNat ≥ a.size ↔ offset.toNat ≥ b.size := by omega
+  have window (m : ByteArray) :
+      (m.extract start m.size).extract (offset.toNat - start) (offset.toNat + 32 - start) =
+        m.extract offset.toNat (offset.toNat + 32) := by
+    rw [extract_extract_BA, show start + (offset.toNat - start) = offset.toNat by omega,
+      show start + (offset.toNat + 32 - start) = offset.toNat + 32 by omega]
+    by_cases within : offset.toNat + 32 ≤ m.size
+    · rw [min_eq_left within]
+    · rw [min_eq_right (by omega)]
+      apply ByteArray.ext
+      simp only [ByteArray.data_extract]
+      exact (Array.extract_eq_of_size_le_stop (by change m.size ≤ offset.toNat + 32; omega)).symm
+  have bytes : a.readWithPadding offset.toNat 32 = b.readWithPadding offset.toNat 32 := by
+    apply readWithPadding_eq_of_extract'_eq
+    simp only [byteArray_extract'_eq_extract]
+    rw [← window a, ← window b, suffix]
+  simp only [memoryWordLoad, sameRange, bytes]
+
 theorem MachineState_M_mul32_lt_of_bounds {s f l : Nat}
     (hs : s * 32 < UInt256.size) (hf : f + l + 31 < UInt256.size) :
     MachineState.M s f l * 32 < UInt256.size := by
@@ -1792,6 +1822,16 @@ theorem memoryWords_bounds (aw off size : Nat) (ha : aw ≤ 2 ^ 200)
   unfold MachineState.M
   split <;> omega
 
+/-! ## Copying in-bounds source windows
+
+The `copyWindow_*` lemmas require a nonempty copy, `srcOff + len ≤ src.size`, and
+`dest ≤ mem.size`. The destination may extend past `mem.size`, but its start cannot leave a
+gap. The source and destination may be the same buffer: all copied bytes come from the old
+source. Preserved-word lemmas also require that the word be fully present in the old destination
+and disjoint from the destination window. These byte-array lemmas are not complete `MCOPY`
+coverage and do not replace the opcode-specific source bounds on `RETURNDATACOPY`.
+-/
+
 theorem copyWindow_eq (src mem : ByteArray) (srcOff dest len : Nat)
     (hpos : len ≠ 0) (hsrc : srcOff + len ≤ src.size) (hdest : dest ≤ mem.size) :
     src.write srcOff mem dest len = mem.extract 0 dest ++ src.extract srcOff (srcOff + len) ++
@@ -1859,6 +1899,123 @@ theorem copyWindow_read_preserved (src mem : ByteArray) (srcOff dest len read : 
   · rw [extract_append_right_window _ _ _ _ (by rw [ByteArray.size_append, hp, hs]; omega),
       ByteArray.size_append, hp, hs, extract_extract_BA]
     congr 1 <;> omega
+
+/-- Read a complete word inside the destination of an in-bounds source copy.
+The source and destination may be the same buffer, as in `MCOPY`. -/
+theorem memoryWordLoad_copyWindow (src mem : ByteArray)
+    {srcOff dest len off : Nat} {srcWord destWord : UInt256}
+    (source : srcWord.toNat = srcOff + off) (target : destWord.toNat = dest + off)
+    (covered : srcOff + len ≤ src.size) (destIn : dest ≤ mem.size)
+    (within : off + 32 ≤ len) :
+    memoryWordLoad (src.write srcOff mem dest len) destWord = memoryWordLoad src srcWord := by
+  have nonempty : len ≠ 0 := by omega
+  have size := copyWindow_size src mem srcOff dest len nonempty covered destIn
+  have srcIn : ¬ srcWord.toNat ≥ src.size := by omega
+  have dstIn : ¬ destWord.toNat ≥ (src.write srcOff mem dest len).size := by omega
+  simp only [memoryWordLoad, if_neg srcIn, if_neg dstIn]
+  rw [source, target, copyWindow_read_word src mem srcOff dest len off nonempty covered destIn within]
+
+/-- A word entirely outside the destination of an in-bounds source copy is
+unchanged when it was already present in the destination memory. -/
+theorem memoryWordLoad_copyWindow_preserved (src mem : ByteArray)
+    {srcOff dest len : Nat} {word : UInt256}
+    (nonempty : len ≠ 0) (covered : srcOff + len ≤ src.size) (destIn : dest ≤ mem.size)
+    (wordIn : word.toNat + 32 ≤ mem.size) (disjoint : word.toNat + 32 ≤ dest ∨ dest + len ≤ word.toNat) :
+    memoryWordLoad (src.write srcOff mem dest len) word = memoryWordLoad mem word := by
+  have size := copyWindow_size src mem srcOff dest len nonempty covered destIn
+  have srcIn : ¬ word.toNat ≥ mem.size := by omega
+  have dstIn : ¬ word.toNat ≥ (src.write srcOff mem dest len).size := by omega
+  simp only [memoryWordLoad, srcIn, dstIn, if_false,
+    copyWindow_read_preserved src mem srcOff dest len word.toNat nonempty covered destIn wordIn disjoint]
+
+/-- A full, zero-offset returndata copy reads back exactly its source,
+including empty data. No machine-sized length or base-memory bound is needed. -/
+theorem readWithPadding_write_full_zero (output mem : ByteArray) :
+    (output.write 0 mem 0 output.size).readWithPadding 0 output.size = output := by
+  by_cases empty : output.size = 0
+  · rw [empty, byteArray_readWithPadding_zero, byteArray_eq_empty_of_size_eq_zero _ empty]
+  · have bytes := write0_data output mem output.size empty (Nat.le_refl _)
+    rw [Array.extract_eq_self_of_le (show output.data.size ≤ output.size from Nat.le_refl _)] at bytes
+    have bound : output.size ≤ (output.write 0 mem 0 output.size).size := by
+      change output.data.size ≤ (output.write 0 mem 0 output.size).data.size
+      rw [bytes, Array.size_append]
+      omega
+    rw [readWithPadding_eq_extract_unbounded _ _ _ (by omega) (by simpa using bound)]
+    apply ByteArray.ext
+    rw [ByteArray.data_extract, bytes, Array.extract_append_of_stop_le_size_left (by simp),
+      Array.extract_eq_self_of_le (by simpa only [Nat.zero_add] using Nat.le_refl output.size)]
+
+/-- With the source offset exactly `src.size` and a nonzero length, the pinned `write`
+zeroes the requested destination window only where it intersects existing memory; it does not
+grow the buffer. A padded read wholly within that window sees zeroes, including beyond the
+buffer. This is a byte-array fact, not a way to discharge `RETURNDATACOPY` bounds. -/
+theorem readWithPadding_writePastEnd (src mem : ByteArray)
+    {dest len off width : Nat} (nonempty : len ≠ 0)
+    (hdest : dest ≤ off) (covered : off + width ≤ dest + len) :
+    (src.write src.size mem dest len).readWithPadding off width = ByteArray.zeroes width := by
+  let d := min dest mem.size
+  let n := min len (mem.size - dest)
+  let front := mem.extract 0 d ++ ByteArray.zeroes n
+  let suffix := mem.extract (d + n) mem.size
+  have hd : d ≤ mem.size := Nat.min_le_right ..
+  have hn : d + n ≤ mem.size := by dsimp [d, n]; omega
+  have frontSize : front.size = d + n := by
+    simp only [front, ByteArray.size_append, ByteArray.size_extract, ByteArray_zeroes_size]
+    omega
+  have size : (front ++ suffix).size = mem.size := by
+    simp only [ByteArray.size_append, frontSize, suffix, ByteArray.size_extract]
+    omega
+  have copy : src.write src.size mem dest len = front ++ suffix := by
+    apply ByteArray.ext
+    simp only [ByteArray.write, if_neg nonempty, if_pos (Nat.le_refl src.size),
+      front, suffix, ByteArray.data_copySlice, ByteArray.data_extract, ByteArray.data_append,
+      Nat.zero_add, Nat.sub_zero, show (ByteArray.zeroes (min len (mem.size - dest))).data.size =
+        min len (mem.size - dest) from ByteArray_zeroes_size _, Nat.min_self]
+    change (mem.data.extract 0 d ++ (ByteArray.zeroes n).data.extract 0 n ++
+      mem.data.extract (d + n) mem.size) =
+      mem.data.extract 0 d ++ (ByteArray.zeroes n).data ++ mem.data.extract (d + n) mem.size
+    rw [show (ByteArray.zeroes n).data.extract 0 n = (ByteArray.zeroes n).data from
+      Array.extract_eq_self_of_le (ByteArray_zeroes_size n).le]
+  rw [copy, readWithPadding_eq_padded_extract', byteArray_extract'_eq_extract]
+  let stop := min (off + width) mem.size
+  have bounded : (front ++ suffix).extract off (off + width) =
+      (front ++ suffix).extract off stop := by
+    dsimp only [stop]
+    rcases Nat.le_total (off + width) mem.size with h | h
+    · rw [Nat.min_eq_left h]
+    · rw [Nat.min_eq_right h]
+      apply ByteArray.ext
+      simp only [ByteArray.data_extract]
+      have dataSize : (front ++ suffix).data.size = mem.size := size
+      rw [← dataSize]
+      exact Array.extract_eq_of_size_le_stop (dataSize.trans_le h)
+  have inside : stop ≤ front.size := by
+    rw [frontSize]
+    dsimp [stop, d, n]
+    omega
+  rw [bounded, extract_append_left _ _ _ _ inside, show front = _ from rfl,
+    extract_append_right_window _ _ _ _ (by
+      rw [ByteArray.size_extract]
+      exact (Nat.min_le_left ..).trans (Nat.min_le_left dest mem.size |>.trans hdest))]
+  have z : (ByteArray.zeroes n).extract (off - (mem.extract 0 d).size)
+      (stop - (mem.extract 0 d).size) = ByteArray.zeroes (stop - off) := by
+    apply ByteArray.ext
+    apply Array.toList_inj.mp
+    rw [ByteArray.data_extract, Array.toList_extract, byteArray_zeroes_toList,
+      byteArray_zeroes_toList, List.extract_eq_take_drop, List.drop_replicate,
+      List.take_replicate]
+    simp only [ByteArray.size_extract, Nat.min_eq_left hd, Nat.sub_zero]
+    have below : d ≤ off := (Nat.min_le_left ..).trans hdest
+    have bound : stop ≤ d + n := inside.trans_eq frontSize
+    rw [Nat.min_eq_left (by omega), show stop - d - (off - d) = stop - off by omega]
+  rw [z, ByteArray_zeroes_size]
+  apply ByteArray.ext
+  apply Array.toList_inj.mp
+  rw [ByteArray.data_append, Array.toList_append, byteArray_zeroes_toList,
+    byteArray_zeroes_toList, byteArray_zeroes_toList, ← List.replicate_add]
+  congr 1
+  dsimp [stop]
+  omega
 
 
 theorem byteArray_write_size_of_inBounds (src base : ByteArray) (dest len : Nat)
