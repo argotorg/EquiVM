@@ -193,9 +193,7 @@ private partial def generateCases (structs : List StructDecl)
       let slotName <- mkFreshUserName `mappedSlot
       let index := mkIdent indexName
       let mappedSlot := mkIdent slotName
-      let slotValue <- `(term|
-        Ethereum.uInt256OfByteArray
-          (Ethereum.KEC ((keyValueToWord $index).toByteArray ++ ($(loc.slot)).toByteArray)))
+      let slotValue <- `(term| solidityMappingSlot $(loc.slot) (keyValueToWord $index))
       let zero <- finTerm 32 0
       let cases <- generateCases structs value
         { slot := mappedSlot, offset := zero } (path ++ [.mindex indexName])

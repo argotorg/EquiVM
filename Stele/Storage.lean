@@ -106,6 +106,10 @@ theorem storageLocLoadFromAccountMap_eq (self : EVM.State) (loc : StorageLoc) :
     storageLocLoadFromAccountMap self.accountMap self.executionEnv.codeOwner loc =
       storageLocLoad self loc := rfl
 
+/-- The Solidity mapping slot for a key already encoded as one ABI word. -/
+def solidityMappingSlot (baseSlot key : EVM.Word) : EVM.Word :=
+  Ethereum.uInt256OfByteArray (Ethereum.KEC (key.toByteArray ++ baseSlot.toByteArray))
+
 def storageLocWriteWord (slot : EVM.Word) (startByte : Nat)
     (bitOffset : Option (Fin 8)) (valueWord : EVM.Word) : EVM.Word :=
   match bitOffset with
