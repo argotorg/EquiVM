@@ -29,9 +29,13 @@ def codec(ty: str, term: str, *, packed: bool) -> tuple[str, int | None, str]:
         if packed:
             return "Bool", 1, f"(⟨#[if {term} then 1 else 0]⟩ : ByteArray)"
         return "Bool", 32, word(f"if {term} then 1 else 0")
+    if ty == "bytes1":
+        value = f"(⟨#[{term}]⟩ : ByteArray)"
+        tail = "" if packed else " ++ ⟨Array.replicate 31 0⟩"
+        return "UInt8", 1 if packed else 32, f"{value}{tail}"
     if ty == "bytes" and not packed:
         return "ByteArray", None, f"ABI.TypedEncode.bytesTail {term}"
-    if ty == "uint256[]" and not packed:
+    if ty in ("uint256[]", "bytes32[]") and not packed:
         return "List UInt256", None, (
             f"{term}.foldl (fun acc item => acc ++ item.toByteArray) ({word(f'{term}.length')})"
         )

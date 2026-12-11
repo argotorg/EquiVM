@@ -38,6 +38,12 @@ class StructCodecTests(unittest.TestCase):
         self.assertEqual(abi_fields([{"inputs": inputs}], "Test.Data"), fields)
         self.assertIn(".extract 30 32", generate_struct("Data", fields, packed=True))
 
+    def test_fixed_byte_is_left_aligned(self):
+        fields = [{"name": "tag", "type": "bytes1"}, {"name": "keys", "type": "bytes32[]"}]
+        output = generate_struct("Example", fields)
+        self.assertIn("⟨#[value.«tag»]⟩ : ByteArray) ++ ⟨Array.replicate 31 0⟩", output)
+        self.assertIn("(UInt256.ofNat (64)).toByteArray", output)
+
     def test_unsupported_packed_bytes_are_rejected(self):
         with self.assertRaisesRegex(ValueError, "unsupported packed ABI type bytes"):
             generate_struct("Example", [{"name": "payload", "type": "bytes"}], packed=True)
