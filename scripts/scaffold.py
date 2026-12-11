@@ -150,25 +150,34 @@ def resolve_import(unit: str, target: str, remappings: list[str]) -> str:
 def collect_sources(root: Path, main: str | None, remappings: list[str], closure: bool) -> dict[str, str]:
     """Source units under `root` keyed by relative path; with `closure`, only the import closure of
     `main`."""
-    all_sources: dict[str, str] = {}
-    for path in sorted(root.rglob("*.sol")):
-        all_sources[path.relative_to(root).as_posix()] = path.read_text(encoding="utf-8")
-    if not all_sources:
-        raise SystemExit(f"no .sol files under {root}")
     if not closure or main is None:
-        return all_sources
-    if main not in all_sources:
-        raise SystemExit(f"main source {main} is not under {root}")
+        sources = {p.relative_to(root).as_posix(): p.read_text(encoding="utf-8")
+                   for p in sorted(root.rglob("*.sol"))}
+        if not sources:
+            raise SystemExit(f"no .sol files under {root}")
+        return sources
+
+    # Walk only the requested import closure. A dependency directory can be a
+    # symlink to a sibling checkout. Keep the source unit names seen by solc.
+    root = root.resolve()
+    mapped = [Path(r.split("=", 1)[1]) for r in remappings if "=" in r]
+    roots = {dest: (root / dest).resolve() for dest in mapped}
     wanted: dict[str, str] = {}
     queue = [main]
     while queue:
         unit = queue.pop()
         if unit in wanted:
             continue
-        if unit not in all_sources:
-            raise SystemExit(f"{unit} (imported) is not under {root}; add a remapping or the file")
-        wanted[unit] = all_sources[unit]
-        text = re.sub(r"//[^\n]*|/\*.*?\*/", "", all_sources[unit], flags=re.S)
+        relative = Path(unit)
+        path = (root / relative).resolve()
+        if (relative.is_absolute() or ".." in relative.parts or relative.as_posix() != unit
+                or relative.suffix != ".sol" or not path.is_file()
+                or not (path.is_relative_to(root)
+                        or any(relative.is_relative_to(dest) and path.is_relative_to(resolved)
+                               for dest, resolved in roots.items()))):
+            raise SystemExit(f"{unit} is outside the sources or missing; check the remappings")
+        wanted[unit] = path.read_text(encoding="utf-8")
+        text = re.sub(r"//[^\n]*|/\*.*?\*/", "", wanted[unit], flags=re.S)
         for match in IMPORT_RE.finditer(text):
             queue.append(resolve_import(unit, match.group(1), remappings))
     return dict(sorted(wanted.items()))
