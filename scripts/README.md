@@ -130,6 +130,38 @@ for a complete Vyper proof and `Examples/VyperImmutable` for the immutable suffi
 | `finish_check.py` | report | Build, differential suite on the contract (`--difftest-count`, `--skip-difftest`), `sorry`/`admit`/`axiom` grep, `#print axioms` against the accepted trusted base. |
 | `check_all_benchmark_blocks.py` | report | Check that benchmark block summaries compile, excluding temporary contracts under `Benchmarks/Scaffolds/`. A contract is a directory with a generated `Bytecode.lean`. CI selects `UniswapV3/Pool`. |
 
+## Reading storage snapshots
+
+`solc_snapshot_readers.py` takes a solc `storageLayout` object (such as a scaffold
+`.storage.json` file) and a list of fields. It generates typed Lean readers that
+take an `AccountMap`, an explicit storage owner, and any mapping keys. The layout
+determines the key and result types, slot, and packed byte offset. Use a dotted
+path to select struct members and `.[]` for an unpacked dynamic array element.
+A requested field with an unsupported type or ambiguous name is an error.
+
+```bash
+python3 scripts/solc_snapshot_readers.py Token.storage.json \
+  --namespace Token.Snapshot --field balanceOf --field allowance \
+  --field allowance.@inputs --field paused.@raw --view -o Snapshot.lean
+```
+
+| Suffix | Observation |
+| --- | --- |
+| none | A typed value, such as an address, a Boolean or an unsigned integer |
+| `.@raw` | The unsigned bits of a supported scalar before conversion, so a Boolean byte of 2 is distinguishable from 1 |
+| `.@word` | The entire containing word |
+| `.@slot` | The storage location |
+| `.@inputs` | Keccak inputs used to locate the field, from the outermost key to the innermost |
+
+The last two take the same keys without an account or owner. For example,
+`inputsAllowance owner spender` lists both mapping preimages. An array contributes
+its length slot's encoding to the list. The index affects the element location
+and subsequent hashes. Array locations are unchecked. The list covers only
+location hashes, excluding any hashes used to read the payload of long bytes.
+
+These functions read persistent storage directly. A proof about the result of
+actually calling a getter still uses that contract's bytecode refinement.
+
 ## Conventions the generators follow
 
 - Transition order is the `SpecSyntax.lean` function order; the translator writes them in selector
