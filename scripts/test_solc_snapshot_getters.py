@@ -15,6 +15,7 @@ class SnapshotGetterTests(unittest.TestCase):
             root = Path(tmp)
             (root / "Packed.sol").write_text("""
                 pragma solidity ^0.8.20;
+                uint32 constant DEFAULT_LIMIT = uint32(1) << 20;
                 library Packed {
                     struct Words { mapping(uint256 => uint256) words; }
                     function at(Words storage self, uint256 i) internal view returns (uint16 result) {
@@ -54,6 +55,24 @@ class SnapshotGetterTests(unittest.TestCase):
                         uint32 local = limit(user);
                         return local > fallbackLimit ? local : fallbackLimit;
                     }
+                    enum Mode { First, Second }
+                    Mode mode;
+                    uint256 id;
+                    bool enabled;
+                    uint256 constant VERSION = 2;
+                    function effectiveLimit() internal view returns (uint32) {
+                        return fallbackLimit == 0 ? DEFAULT_LIMIT : fallbackLimit;
+                    }
+                    function configHash() external view returns (bytes32) {
+                        return keccak256(abi.encodePacked(id, VERSION, uint256(effectiveLimit()),
+                                                          uint256(mode), uint256(enabled ? 1 : 0)));
+                    }
+                    function narrow() external view returns (bytes32) {
+                        return keccak256(abi.encodePacked(id, fallbackLimit));
+                    }
+                    function repeated() external view returns (bytes32) {
+                        return keccak256(abi.encode(id, id));
+                    }
                     modifier guarded() { require(fallbackLimit > 0); _; }
                     function checked() external view guarded returns (uint32) { return fallbackLimit; }
                     function unsafeProduct(uint256 i) external view returns (uint256) { return i * 2; }
@@ -86,6 +105,25 @@ class SnapshotGetterTests(unittest.TestCase):
         text = generate_getters(getters, {"indexes": "indexes", "fallbackLimit": "fallbackLimit"})
         self.assertIn("(view.«indexes» (UInt256.ofNat arg0.val)).toNat != 0", text)
         self.assertIn("(view.«fallbackLimit») % 2 ^ 8", text)
+
+    def test_hash_preserves_effective_inputs_and_fixed_words(self):
+        getters, sources = self.project("configHash")
+        self.assertEqual(sources, ["Packed.sol", "Sample.sol"])
+        fields = ["id", "fallbackLimit", "mode", "enabled"]
+        text = generate_getters(getters, {k: k for k in fields})
+        self.assertIn("structure ConfigHashInput where\n  «id» : UInt256\n  «fallbackLimit» : Nat"
+                      "\n  «mode» : Nat\n  «enabled» : Bool", text)
+        self.assertIn("input.«id».toByteArray ++\n    (UInt256.ofNat 2).toByteArray", text)
+        self.assertIn("if input.«enabled» then 1 else 0", text)
+        self.assertIn("then 1048576 else (view.«fallbackLimit»)", text)
+        self.assertIn("view.«configHashInput».hash", text)
+
+    def test_hash_rejects_non_words_and_ambiguous_inputs(self):
+        with self.assertRaisesRegex(ValueError, "full ABI words"):
+            self.project("narrow")
+        getters, _ = self.project("repeated")
+        with self.assertRaisesRegex(ValueError, "distinct snapshot field"):
+            generate_getters(getters, {"id": "id"})
 
     def test_reject_unsupported_bodies(self):
         for name in ("checked", "unsafeProduct", "externalCall", "zeroDivisor", "recursive"):

@@ -178,6 +178,13 @@ Unsigned getter arguments and results use `Nat`. The source interpretation
 requires in-range inputs. Storage observations alone do not establish what a
 bytecode call returns. That still takes a refinement proof.
 
+For a parameterless getter hashing full `uint256` and `bytes32` words via
+`keccak256(abi.encode(...))` or `keccak256(abi.encodePacked(...))`, the frontend
+also emits an input structure with `encoding` and `hash` methods. Each varying
+word must come from a distinct storage field. The view supplies effective
+values after any supported fallback. The encoder keeps constants in position
+and expands Boolean flags written as `flag ? 1 : 0` to full words.
+
 ## Solidity encoders
 
 Compile the source unit to generate the ABI bytes or hash returned by a pure Solidity function.

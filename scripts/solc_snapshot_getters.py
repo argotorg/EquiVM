@@ -69,6 +69,13 @@ def project_getters(trees: dict, unit: str, contract: str, names: list[str]) -> 
                 if ref in env:
                     return env[ref]
                 decl = nodes.get(ref, {})
+                if decl.get("constant") and width(t):
+                    owner = nodes[decl["scope"]]
+                    sources.add(units[owner["id"] if owner["nodeType"] == "SourceUnit" else owner["scope"]])
+                    value = expr(decl["value"])
+                    if "num" not in value or not 0 <= value["num"] < 2 ** width(t):
+                        raise ValueError("expected a constant unsigned value")
+                    return {**value, "type": t}
                 if (decl.get("stateVariable") and decl.get("mutability") == "mutable"
                         and decl["scope"] in base_ids):
                     sources.add(units[nodes[decl["scope"]]["scope"]])
@@ -95,18 +102,30 @@ def project_getters(trees: dict, unit: str, contract: str, names: list[str]) -> 
             if kind == "Conditional":
                 return branch(expr(n["condition"]), expr(n["trueExpression"]), expr(n["falseExpression"]))
             if kind == "FunctionCall" and not n.get("names"):
+                callee = n["expression"]
+                identifier = callee["typeDescriptions"]["typeIdentifier"]
+                if identifier.startswith("t_function_keccak256_"):
+                    data = one(n["arguments"])
+                    encoder = data.get("expression", {}).get("typeDescriptions", {}).get("typeIdentifier", "")
+                    if (data["nodeType"] != "FunctionCall" or not data["arguments"]
+                            or not encoder.startswith(("t_function_abiencodepacked_", "t_function_abiencode_"))
+                            or any(typ(a) not in ("uint256", "bytes32") for a in data["arguments"])):
+                        raise ValueError("expected a hash of full ABI words")
+                    return {"op": "keccakWords", "args": [expr(a) for a in data["arguments"]], "type": t}
                 args = [expr(x) for x in n["arguments"]]
                 if n["kind"] == "typeConversion":
                     arg = one(args)
                     src = typ(one(n["arguments"]))
+                    if width(t) and "num" in arg and (width(src) or src == "int_const"):
+                        return {"num": arg["num"] % 2 ** width(t), "type": t}
+                    if t == "uint256" and src == "enum" and "field" in arg:
+                        return {**arg, "type": "uint8"}
                     if width(t) and width(src):
                         if width(t) >= width(src):
                             return arg
                         return {"op": "truncate", "args": args, "type": t}
                     if (src, t) in (("address", "uint160"), ("uint256", "bytes32")):
                         return {"op": "word" if t == "bytes32" else "value", "args": args, "type": t}
-                callee = n["expression"]
-                identifier = callee["typeDescriptions"]["typeIdentifier"]
                 if n["kind"] == "functionCall" and identifier.startswith("t_function_internal_view"):
                     body = nodes[callee["referencedDeclaration"]]
                     if (callee["nodeType"] == "MemberAccess"
@@ -120,6 +139,9 @@ def project_getters(trees: dict, unit: str, contract: str, names: list[str]) -> 
                 op = n["operator"]
                 if not width(a["type"]) or not width(b["type"]):
                     raise ValueError("expected unsigned operands")
+                if op == "<<" and "num" in a and "num" in b and width(t):
+                    bits = width(t)
+                    return {"num": 0 if b["num"] >= bits else (a["num"] << b["num"]) % 2 ** bits, "type": t}
                 # Multiplication must be statically bounded even inside unchecked blocks.
                 if op == "*":
                     mask = a["args"][1].get("num") if a.get("op") == "&" else None
@@ -182,7 +204,7 @@ def project_getters(trees: dict, unit: str, contract: str, names: list[str]) -> 
 
 def generate_getters(getters: list[dict], readers: dict[str, str]) -> str:
     """Emit methods in the same namespace as the layout's View."""
-    def render(node):
+    def render(node, *, raw=False):
         if "arg" in node:
             return f"arg{int(node['arg'])}"
         if "num" in node:
@@ -192,7 +214,7 @@ def generate_getters(getters: list[dict], readers: dict[str, str]) -> str:
             if path not in readers:
                 raise ValueError(f"getter requires a snapshot reader for {path}")
             value = " ".join([f"view.«{readers[path]}»", *map(render, node["keys"])])
-            return f"({value}).toNat" if node["type"] == "uint256" else f"({value})"
+            return f"({value}).toNat" if node["type"] == "uint256" and not raw else f"({value})"
         op = node["op"]
         args = [render(x) for x in node["args"]]
         if op == "if":
@@ -204,12 +226,57 @@ def generate_getters(getters: list[dict], readers: dict[str, str]) -> str:
             return f"{one(args)}.val"
         if op == "truncate":
             return f"({one(args)} % 2 ^ {width(node['type'])})"
+        if op == "keccakWords":
+            raise ValueError("a hash must be the entire getter result")
         a, b = args
         if op in ("<", ">"):
             return f"(decide ({a} {op} {b}))"
         operator = {"&": "&&&", ">>": ">>>", "==": "==", "!=": "!=", "/": "/", "*": "*"}[op]
         return f"({a} {operator} {b})"
 
+    def hash_input(name, args):
+        """Keep the ABI order and literal words in the encoder, exposing just the varying inputs."""
+        record = name[0].upper() + name[1:] + "Input"
+        if record in records:
+            raise ValueError(f"duplicate input type {record}")
+        records.add(record)
+        declarations, values, words = {}, [], []
+        for arg in args:
+            if "num" in arg:
+                words.append(f"(UInt256.ofNat {render(arg)}).toByteArray")
+                continue
+            # A flag expanded to a full word still has a Boolean input.
+            if arg.get("op") == "if" and [a.get("num") for a in arg["args"][1:]] == [1, 0]:
+                arg = arg["args"][0]
+            field = one({n["field"] for n in walk(arg) if "field" in n})
+            label = readers.get(field)
+            if not label or label in declarations or label in ("hash", "encoding"):
+                raise ValueError(f"expected a distinct snapshot field for {field}")
+            direct_word = "field" in arg and arg["type"] == "uint256"
+            kind = "UInt256" if direct_word else lean_type(arg["type"])
+            declarations[label] = kind
+            values.append(render(arg, raw=direct_word))
+            value = f"input.«{label}»"
+            if kind == "Bool":
+                value = f"(if {value} then 1 else 0)"
+            if kind != "UInt256":
+                value = f"(UInt256.ofNat {value})"
+            words.append(value + ".toByteArray")
+        if not declarations:
+            raise ValueError("expected a storage-dependent hash")
+        return "\n".join([
+            f"/-- Effective inputs of `{name}` in ABI order, omitting constants. -/",
+            f"structure {record} where",
+            *(f"  «{label}» : {kind}" for label, kind in declarations.items()),
+            "", f"def {record}.encoding (input : {record}) : ByteArray :=",
+            "  " + " ++\n    ".join(words),
+            "", f"def {record}.hash (input : {record}) : UInt256 :=",
+            "  uInt256OfByteArray (KEC input.encoding)",
+            "", f"def View.«{name}Input» (view : View) : {record} :=",
+            "  ⟨" + ",\n   ".join(values) + "⟩",
+        ])
+
+    records = set()
     methods = []
     used = {"accountMap", "storageOwner", "baseSlot", "read", *readers.values()}
     for getter in getters:
@@ -217,8 +284,17 @@ def generate_getters(getters: list[dict], readers: dict[str, str]) -> str:
         if not re.fullmatch(r"[a-zA-Z_][a-zA-Z0-9_]*", name) or name in used:
             raise ValueError(f"invalid or duplicate getter name {name}")
         used.add(name)
+        body = getter["body"]
+        if body.get("op") == "keccakWords":
+            if getter["params"] or name + "Input" in used:
+                raise ValueError("expected a parameterless hash getter with a distinct input name")
+            used.add(name + "Input")
+            methods.append(hash_input(name, body["args"]))
+            result = f"view.«{name}Input».hash"
+        else:
+            result = render(body)
         params = "".join(f" (arg{i} : {lean_type(t)})" for i, t in enumerate(getter["params"]))
         methods.append(f"/-- Storage observation of `{name}` on in-range arguments. -/\n"
                        f"def View.«{name}» (view : View){params} : {lean_type(getter['result'])} :=\n"
-                       f"  {render(getter['body'])}")
+                       f"  {result}")
     return "\n\n".join(methods)
