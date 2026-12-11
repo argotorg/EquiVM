@@ -3,7 +3,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from solc_pure_encoders import byte_parts, compile_asts, generate, project_encoders, returned_expression
+from solc_pure_encoders import (byte_parts, compile_asts, compile_units, generate, project_encoders,
+                                returned_expression)
 from solc_struct_codecs import abi_fields, generate_struct
 
 
@@ -41,6 +42,26 @@ class PureEncoderTests(unittest.TestCase):
         for encoders in ([fn, other], [other, fn]):
             with self.assertRaisesRegex(ValueError, "duplicate Lean encoder"):
                 generate(encoders, "Example", with_preimages=True)
+
+    @unittest.skipUnless(shutil.which("solc"), "solc required for typed AST test")
+    def test_select_ast_and_interface_abi_in_one_compilation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "I.sol").write_text("interface I { function read() external view returns (address); }")
+            (root / "Impl.sol").write_text("""
+                import "./I.sol";
+                contract Impl is I {
+                    function read() external view returns (address) { return address(this); }
+                }
+            """)
+            outputs = {"I.sol": {"I": ["abi"]}, "Impl.sol": {"": ["ast"], "Impl": ["abi"]}}
+            result = compile_units("solc", root, outputs.keys(), [], outputs)
+            self.assertEqual(result["contracts"]["I.sol"]["I"]["abi"], result["contracts"]["Impl.sol"]["Impl"]["abi"])
+            self.assertNotIn("ast", result["sources"]["I.sol"])
+            self.assertEqual(result["sources"]["Impl.sol"]["ast"]["nodeType"], "SourceUnit")
+            (root / "I.sol").write_text("interface I {")
+            with self.assertRaisesRegex(ValueError, "ParserError"):
+                compile_units("solc", root, outputs.keys(), [], outputs)
 
     @unittest.skipUnless(shutil.which("solc"), "solc required for typed AST test")
     def test_solc_hash_tag_and_result_cast(self):

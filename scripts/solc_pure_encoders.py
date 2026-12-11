@@ -10,6 +10,7 @@ import argparse
 import json
 import re
 import subprocess
+from collections.abc import Iterable
 from pathlib import Path
 
 from evm_tools import keccak256, walk
@@ -19,12 +20,12 @@ LEAN_TYPES = {"uint256": "UInt256", "bytes32": "UInt256", "address": "AccountAdd
               "bytes1": "UInt8", "bytes4": "UInt32", "bytes": "ByteArray"}
 
 
-def compile_asts(solc: str, root: Path, unit: str, remappings: list[str]) -> dict:
-    """Compile a source unit and read the typed ASTs, including its imported units."""
+def compile_units(solc: str, root: Path, units: Iterable[str], remappings: list[str], outputs: dict) -> dict:
+    """Compile related source units together, selecting only the required solc outputs."""
     request = {
         "language": "Solidity",
-        "sources": {unit: {"content": (root / unit).read_text(encoding="utf-8")}},
-        "settings": {"remappings": remappings, "outputSelection": {"*": {"": ["ast"]}}},
+        "sources": {unit: {"content": (root / unit).read_text(encoding="utf-8")} for unit in units},
+        "settings": {"remappings": remappings, "outputSelection": outputs},
     }
     base = root.resolve()
     external_imports = {(base / remapping.split("=", 1)[1]).resolve() for remapping in remappings}
@@ -41,6 +42,12 @@ def compile_asts(solc: str, root: Path, unit: str, remappings: list[str]) -> dic
               if item["severity"] == "error"]
     if errors:
         raise ValueError("\n".join(errors))
+    return compiled
+
+
+def compile_asts(solc: str, root: Path, unit: str, remappings: list[str]) -> dict:
+    """Compile a source unit and read the typed ASTs, including its imported units."""
+    compiled = compile_units(solc, root, [unit], remappings, {"*": {"": ["ast"]}})
     return {name: output["ast"] for name, output in compiled["sources"].items()}
 
 
