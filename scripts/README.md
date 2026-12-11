@@ -190,3 +190,30 @@ The differential suite (`lake exe stele-difftest`, `Tests/DiffTest/README.md`) r
 specification against its bytecode.  `scaffold.py difftest` registers a contract; once its
 specification compiles, `lake exe stele-difftest --only <Name> --count 50` tests it before any
 proof is attempted, and `finish_check.py` runs it again at acceptance.
+
+## Solidity storage snapshots and pure encoders
+
+Build account-map snapshot readers from the compiler's storage layout:
+
+```sh
+python3 scripts/solc_snapshot_readers.py Contract.storage.json \
+  --namespace Example.Snapshot --field owner --field 'records.balance'
+```
+
+A path may traverse struct members and mappings. Use `.[]` for a dynamic array
+index, `.@slot` for the containing storage slot, and `.@word` for a raw word.
+`--anchored` puts the layout at a caller-supplied base slot.
+
+For a pure Solidity library function that returns an ABI byte sequence or its
+hash, compile the source unit and translate the typed function body:
+
+```sh
+python3 scripts/solc_pure_encoders.py --solc /path/to/solc \
+  --sources-root contracts-root --main libraries/Encoding.sol \
+  --library Encoding --function encodeObject --namespace Example.Encoding
+```
+
+The encoder frontend supports a single return expression, built from parameters,
+supported constants, `abi.encode`, `bytes.concat`, and `keccak256`. It rejects
+other bodies. `Reasoning.TypedEncode` relates its address and bytes encoders to
+EquiVM's ABI encoder.

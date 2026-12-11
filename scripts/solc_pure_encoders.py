@@ -1,0 +1,230 @@
+"""Project solc AST bodies for small pure ABI encoders and emit typed Lean bindings.
+
+This subset accepts a single returned expression built from parameters, supported
+constants, abi.encode, bytes.concat, and keccak256. Unsupported bodies fail at pin time.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import subprocess
+from pathlib import Path
+
+from evm_tools import walk
+
+LEAN_TYPES = {"uint256": "UInt256", "bytes32": "UInt256", "address": "AccountAddress",
+              "bytes1": "UInt8", "bytes": "ByteArray"}
+
+
+def compile_asts(solc: str, root: Path, unit: str, remappings: list[str]) -> dict:
+    """Compile a source unit and read the typed ASTs, including its imported units."""
+    request = {
+        "language": "Solidity",
+        "sources": {unit: {"content": (root / unit).read_text(encoding="utf-8")}},
+        "settings": {"remappings": remappings, "outputSelection": {"*": {"": ["ast"]}}},
+    }
+    result = subprocess.run(
+        [solc, "--base-path", str(root), "--standard-json"],
+        input=json.dumps(request), text=True, capture_output=True, check=True,
+    )
+    compiled = json.loads(result.stdout)
+    errors = [item["formattedMessage"] for item in compiled.get("errors", [])
+              if item["severity"] == "error"]
+    if errors:
+        raise ValueError("\n".join(errors))
+    return {name: output["ast"] for name, output in compiled["sources"].items()}
+
+
+def solidity_type(node: dict) -> str:
+    return node["typeDescriptions"]["typeString"].split()[0]
+
+
+def declaration_value(node: dict, constants: dict[int, dict]) -> int:
+    if node["nodeType"] == "Literal" and node["kind"] == "number":
+        value = node["value"]
+        return int(value, 16 if value.startswith("0x") else 10)
+    if node["nodeType"] == "Identifier":
+        return declaration_value(constants[node["referencedDeclaration"]]["value"], constants)
+    if node["nodeType"] == "FunctionCall" and node["kind"] == "typeConversion":
+        if solidity_type(node) == "address":
+            return declaration_value(node["arguments"][0], constants) % (2 ** 160)
+    if node["nodeType"] == "BinaryOperation" and node["operator"] == "+":
+        return (declaration_value(node["leftExpression"], constants)
+                + declaration_value(node["rightExpression"], constants))
+    raise ValueError("unsupported constant expression")
+
+
+def project_expression(node: dict, parameters: dict[int, str], constants: dict[int, dict]) -> dict:
+    typ = solidity_type(node)
+    if typ not in LEAN_TYPES:
+        raise ValueError(f"unsupported expression type {typ}")
+    if node["nodeType"] == "Identifier":
+        ref = node["referencedDeclaration"]
+        if ref in parameters:
+            return {"type": typ, "parameter": parameters[ref]}
+        if ref in constants:
+            value = declaration_value(constants[ref]["value"], constants)
+            width = {"uint256": 256, "bytes32": 256, "address": 160, "bytes1": 8}.get(typ)
+            if width is None or not 0 <= value < 2 ** width:
+                raise ValueError(f"unsupported constant of type {typ}")
+            return {"type": typ, "literal": value}
+    if node["nodeType"] == "FunctionCall" and node["kind"] == "functionCall":
+        target = node["expression"]
+        target_type = target["typeDescriptions"]["typeIdentifier"]
+        builtin = next((name for prefix, name in (
+            ("t_function_keccak256_", "keccak256"),
+            ("t_function_abiencode_", "abi.encode"),
+            ("t_function_bytesconcat_", "bytes.concat"),
+        ) if target_type.startswith(prefix)), None)
+        if builtin:
+            return {"type": typ, "builtin": builtin,
+                    "args": [project_expression(a, parameters, constants) for a in node["arguments"]]}
+    raise ValueError(f"unsupported expression {node['nodeType']}")
+
+
+def returned_expression(fn: dict, ret: dict) -> dict:
+    statements = fn["body"]["statements"]
+    if len(statements) != 1:
+        raise ValueError("expected one statement in pure encoder")
+    statement = statements[0]
+    if statement["nodeType"] == "Return":
+        return statement["expression"]
+    if statement["nodeType"] == "ExpressionStatement":
+        expr = statement["expression"]
+        if (expr["nodeType"] == "Assignment" and expr["operator"] == "="
+                and expr["leftHandSide"].get("referencedDeclaration") == ret["id"]):
+            return expr["rightHandSide"]
+    raise ValueError("expected a return or assignment to the named return value")
+
+
+def project_encoders(sources: dict[str, dict], unit: str, library: str, names: set[str]) -> list[dict]:
+    """Collect every overload of the requested functions from solc's source-unit ASTs."""
+    constants = {node["id"]: node for ast in sources.values() for node in walk(ast)
+                 if node.get("nodeType") == "VariableDeclaration" and node.get("constant")}
+    matches = [n for n in sources[unit]["nodes"] if n["nodeType"] == "ContractDefinition"
+               and n["name"] == library and n["contractKind"] == "library"]
+    if len(matches) != 1:
+        raise ValueError(f"expected one library named {library} in {unit}")
+    encoders = []
+    for fn in matches[0]["nodes"]:
+        if fn["nodeType"] != "FunctionDefinition" or fn["name"] not in names:
+            continue
+        params = fn["parameters"]["parameters"]
+        returns = fn["returnParameters"]["parameters"]
+        if fn["stateMutability"] != "pure" or fn.get("modifiers") or len(returns) != 1:
+            raise ValueError(f"{fn['name']}: expected a pure encoder with one return value")
+        ret = returns[0]
+        ident = {param["id"]: param["name"].removeprefix("_") or f"arg{index}"
+                 for index, param in enumerate(params)}
+        if len(set(ident.values())) != len(ident):
+            raise ValueError(f"{fn['name']}: ambiguous parameter names")
+        try:
+            body = project_expression(returned_expression(fn, ret), ident, constants)
+        except (KeyError, ValueError) as err:
+            raise ValueError(f"{fn['name']}: {err}") from err
+        if body["type"] != solidity_type(ret):
+            raise ValueError(f"{fn['name']}: return type differs from the expression type")
+        encoders.append({"name": fn["name"],
+                         "parameters": [{"name": ident[p["id"]], "type": solidity_type(p)} for p in params],
+                         "body": body})
+    if {fn["name"] for fn in encoders} != names:
+        raise ValueError(f"missing pure encoders in {library}")
+    return encoders
+
+
+def abi_parts(args: list[dict]) -> list[str]:
+    head, tail = [], []
+    for arg in args:
+        typ = arg["type"]
+        lean = expression(arg)
+        if "builtin" in arg:
+            lean = f"({lean})"
+        if typ == "bytes":
+            offset = f"{32 * len(args)}" + "".join(f" + ({item}).size" for item in tail)
+            head.append(f"(UInt256.ofNat ({offset})).toByteArray")
+            tail.append(f"ABI.TypedEncode.bytesTail {lean}")
+        elif typ in ("uint256", "bytes32"):
+            head.append(f"{lean}.toByteArray")
+        elif typ == "address":
+            head.append(f"ABI.TypedEncode.addressWord {lean}")
+        elif typ == "bytes1":
+            head.append(f"(⟨#[{lean}]⟩ : ByteArray) ++ ⟨Array.replicate 31 0⟩")
+        else:
+            raise ValueError(f"unsupported ABI field {typ}")
+    return head + tail
+
+
+def byte_parts(expr: dict) -> list[str]:
+    builtin = expr.get("builtin")
+    if builtin == "abi.encode":
+        return abi_parts(expr["args"])
+    if builtin == "bytes.concat":
+        return [part for a in expr["args"] for part in byte_parts(a)]
+    if expr["type"] == "bytes1":
+        return [f"⟨#[{expression(expr)}]⟩"]
+    if expr["type"] == "bytes":
+        return [expression(expr)]
+    raise ValueError("expected bytes or bytes1")
+
+
+def expression(expr: dict) -> str:
+    if "parameter" in expr:
+        return expr["parameter"]
+    if "literal" in expr:
+        return f"({LEAN_TYPES[expr['type']]}.ofNat {expr['literal']})"
+    if expr["builtin"] == "keccak256":
+        args = expr["args"]
+        if len(args) != 1 or args[0]["type"] != "bytes":
+            raise ValueError("expected one bytes argument for keccak256")
+        payload = " ++\n      ".join(byte_parts(args[0]))
+        return f"uInt256OfByteArray (KEC ({payload}))"
+    return " ++\n    ".join(byte_parts(expr))
+
+
+def generate(encoders: list[dict], namespace: str) -> str:
+    if not re.fullmatch(r"[A-Za-z_][\w]*(\.[A-Za-z_][\w]*)*", namespace):
+        raise ValueError("invalid Lean namespace")
+    lines = ["-- Generated by EquiVM from solc AST. Do not edit.",
+             "import ABI.TypedEncode", "", "open Ethereum", "", f"namespace {namespace}", ""]
+    names = [fn["name"] for fn in encoders]
+    seen = set()
+    for fn in encoders:
+        name, body, params = fn["name"], fn["body"], fn["parameters"]
+        if names.count(name) > 1:
+            name += "_" + "_".join(p["type"] for p in params)
+        if name in seen:
+            raise ValueError(f"duplicate Lean encoder {name}")
+        seen.add(name)
+        signature = " ".join(f"({p['name']} : {LEAN_TYPES[p['type']]})" for p in params)
+        lines.extend([f"def {name} {signature} : {LEAN_TYPES[body['type']]} :=",
+                      f"  {expression(body)}", ""])
+    return "\n".join(lines + [f"end {namespace}", ""])
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--solc", default="solc")
+    parser.add_argument("--sources-root", type=Path, required=True)
+    parser.add_argument("--main", required=True)
+    parser.add_argument("--library", required=True)
+    parser.add_argument("--function", action="append", required=True)
+    parser.add_argument("--remapping", action="append", default=[])
+    parser.add_argument("--namespace", required=True)
+    parser.add_argument("--output", type=Path)
+    args = parser.parse_args()
+    try:
+        asts = compile_asts(args.solc, args.sources_root, args.main, args.remapping)
+        code = generate(project_encoders(asts, args.main, args.library, set(args.function)),
+                        args.namespace)
+    except (OSError, subprocess.CalledProcessError, KeyError, ValueError) as err:
+        parser.error(str(err))
+    if args.output:
+        args.output.write_text(code, encoding="utf-8")
+    else:
+        print(code, end="")
+
+
+if __name__ == "__main__":
+    main()
