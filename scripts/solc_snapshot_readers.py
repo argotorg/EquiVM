@@ -34,40 +34,148 @@ SCALARS = {"uint256": WORD, "bytes32": WORD, "address": ADDRESS, "bool": BOOL}
 def scalar(types: dict, type_id: str) -> Scalar:
     entry = types[type_id]
     label = entry["label"]
+    width = int(entry["numberOfBytes"])
     found = ADDRESS if label.startswith("contract ") else SCALARS.get(label)
-    if entry["encoding"] != "inplace" or found is None or int(entry["numberOfBytes"]) != found.width:
+    match = re.fullmatch(r"uint([0-9]+)", label)
+    if found is None and ((match and int(match[1]) == 8 * width and 1 <= width < 32)
+                          or (label.startswith("enum ") and width == 1)):
+        found = Scalar("Nat", width, f".int (.uint ⟨{8 * width}, by decide⟩)",
+                       "(UInt256.ofNat {key})",
+                       ".int value", "value.toNat", "0")
+    if entry["encoding"] != "inplace" or found is None or width != found.width:
         raise ValueError(f"unsupported storage type {label}")
     return found
 
 
-def reader(entry: dict, types: dict) -> str:
-    field = entry["label"]
-    if not re.fullmatch(r"[A-Za-z_][A-Za-z_0-9]*", field):
-        raise ValueError(f"unsupported Solidity field name {field!r}")
-    type_id = entry["type"]
-    keys = []
-    while types[type_id]["encoding"] == "mapping":
-        mapping = types[type_id]
-        keys.append(scalar(types, mapping["key"]))
-        type_id = mapping["value"]
-    result = scalar(types, type_id)
-    offset = int(entry["offset"])
-    slot = int(entry["slot"])
-    if not 0 <= slot < 2**256 or not 0 <= offset <= 32 - result.width or (keys and offset != 0):
-        raise ValueError("invalid Solidity storage location")
-    name = "read" + field[0].upper() + field[1:]
-    parameters = "".join(f" (key{i} : {key.lean_type})" for i, key in enumerate(keys))
-    lines = [f"/-- Read `{field}` from the account's storage. -/",
-             f"def {name} (accounts : AccountMap) (owner : AccountAddress){parameters} :",
-             f"    {result.lean_type} :="]
-    slot_term = f"(UInt256.ofNat {slot})"
-    for i, key in enumerate(keys):
-        word = key.key_word.format(key=f"key{i}")
-        lines.append(f"  let slot{i} := solidityMappingSlot {slot_term} {word}")
-        slot_term = f"slot{i}"
+def reader_name(path: str) -> str:
+    special = {"[]": "Item", "@word": "Word"}
+    parts = path.split(".")
+    prefix = "slot" if parts[-1] == "@slot" else "read"
+    if parts[-1] == "@slot":
+        parts.pop()
+    return prefix + "_".join(special.get(part, part[:1].upper() + part[1:]) for part in parts)
+
+
+def mapping_key(types: dict, type_id: str, param: str) -> tuple[str, str, str | None]:
+    entry = types[type_id]
+    label = entry["label"]
+    if entry["encoding"] == "bytes" and label in ("bytes", "string"):
+        return "ByteArray", f"uInt256OfByteArray (KEC ({param} ++ {{base}}.toByteArray))", (
+            f"`{param}` supplies the raw bytes of the Solidity `{label}` key.")
+    if re.fullmatch(r"bytes(?:[1-9]|[12][0-9]|3[01])", label):
+        return "UInt256", f"solidityMappingSlot {{base}} {param}", (
+            f"`{param}` supplies the pre-encoded 32-byte `{label}` key word.")
+    key = scalar(types, type_id)
+    return key.lean_type, "solidityMappingSlot {base} " + key.key_word.format(key=param), None
+
+
+def member(entries: list[dict], label: str) -> dict:
+    matches = [entry for entry in entries if entry["label"] == label]
+    if len(matches) != 1:
+        raise ValueError(f"{label}: expected one storage entry, found {len(matches)}")
+    return matches[0]
+
+
+def reader(path: str, layout: dict, *, anchored: bool = False) -> str:
+    parts = path.split(".")
+    raw_word = parts[-1] == "@word"
+    slot_only = parts[-1] == "@slot"
+    if raw_word or slot_only:
+        parts.pop()
+    if not parts or parts[0] == "[]":
+        raise ValueError("a path must start with a Solidity storage variable")
+    types = layout["types"]
+    entries = layout["storage"]
+    parameters = [" (baseSlot : UInt256)"] if anchored else []
+    notes = []
+    slot_steps = []
+    slot = 0
+    offset = 0
+    for part in parts:
+        step = len(slot_steps)
+        if part == "[]":
+            if current["encoding"] != "dynamic_array" or offset != 0:
+                raise ValueError("expected a slot-aligned dynamic array")
+            type_id = current["base"]
+            current = types[type_id]
+            width = int(current["numberOfBytes"])
+            if width < 17:
+                raise ValueError("packed dynamic array elements are unsupported")
+            stride = (width + 31) // 32
+            index = f"index{step}"
+            parameters.append(f" ({index} : UInt256)")
+            delta = index if stride == 1 else f"{index} * UInt256.ofNat {stride}"
+            slot_steps.append((slot, "solidityBytesDataBaseSlot {base} + " + delta))
+            slot = 0
+        else:
+            if not re.fullmatch(r"[A-Za-z_][A-Za-z_0-9]*", part):
+                raise ValueError(f"unsupported Solidity field name {part!r}")
+            entry = member(entries, part)
+            slot += int(entry["slot"])
+            offset = int(entry["offset"])
+            type_id = entry["type"]
+            current = types[type_id]
+        while current["encoding"] == "mapping":
+            if offset != 0:
+                raise ValueError("nonzero byte offset for mapping")
+            param = f"key{len(slot_steps)}"
+            lean_type, expr, note = mapping_key(types, current["key"], param)
+            parameters.append(f" ({param} : {lean_type})")
+            slot_steps.append((slot, expr))
+            if note is not None:
+                notes.append(note)
+            type_id = current["value"]
+            current = types[type_id]
+            slot = 0
+        entries = current.get("members", [])
+    raw_bytes = current["encoding"] == "bytes" and not (raw_word or slot_only)
+    result = None if raw_bytes else (WORD if raw_word or slot_only else scalar(types, type_id))
+    if raw_word or slot_only:
+        offset = 0
+    if raw_word:
+        notes.append("Returns the entire containing word before any field decoding.")
+    if "[]" in parts:
+        notes.append("Computes raw array locations without checking lengths.")
+    if raw_bytes:
+        notes.append("Observes the byte storage image without validating its header.")
+    if anchored:
+        notes.append("Solidity layout offsets are relative to `baseSlot`.")
+    width = result.width if result else 32
+    if not 0 <= offset <= 32 - width:
+        raise ValueError("invalid Solidity storage byte offset")
+    name = reader_name(path)
+    field = ".".join(parts)
+    description = f"The word location containing `{field}`." if slot_only else (
+        f"Read `{field}` from the account's storage.")
+    doc = "\n".join(["/-- " + description, *notes]) + " -/"
+    params = "".join(parameters) if slot_only else (
+        " (accounts : AccountMap) (owner : AccountAddress)" + "".join(parameters))
+    lean_type = result.lean_type if result else "ByteArray"
+    lines = [doc, f"def {name}{params} :", f"    {lean_type} :="]
+
+    def add_slot(base: str | None, offset: int) -> str:
+        if not 0 <= offset < 2**256:
+            raise ValueError("invalid Solidity storage slot")
+        delta = f"(UInt256.ofNat {offset})"
+        if base is None:
+            return delta
+        return f"({base} + {delta})" if offset else base
+
+    base = "baseSlot" if anchored else None
+    for i, (delta, expr) in enumerate(slot_steps):
+        lines.append(f"  let slot{i} := {expr.format(base=add_slot(base, delta))}")
+        base = f"slot{i}"
+    if slot_only:
+        return "\n".join(lines + [f"  {add_slot(base, slot)}"])
+    if raw_bytes:
+        return "\n".join(lines + [
+            "  let load (location : UInt256) : UInt256 :=",
+            "    ((accounts.get? owner).getD default).storage.getD location (UInt256.ofNat 0)",
+            f"  solidityStorageBytesUnchecked load {add_slot(base, slot)}",
+        ])
     lines.extend([
         "  match storageLocLoadFromAccountMap accounts owner",
-        f"      {{ slot := {slot_term}, offset := {offset}, size := {result.width},",
+        f"      {{ slot := {add_slot(base, slot)}, offset := {offset}, size := {result.width},",
         f"        hbound := by decide, type := {result.element} }} with",
         f"  | {result.result_pattern} => {result.result_value}",
         f"  | _ => {result.fallback}",
@@ -75,27 +183,27 @@ def reader(entry: dict, types: dict) -> str:
     return "\n".join(lines)
 
 
-def generate(layout: dict, namespace: str, fields: list[str]) -> str:
+def generate(layout: dict, namespace: str, fields: list[str], *, anchored: bool = False) -> str:
     """Emit just the requested fields, so unsupported unused layouts can coexist."""
     if not re.fullmatch(r"[A-Za-z_][A-Za-z_0-9]*(\.[A-Za-z_][A-Za-z_0-9]*)*", namespace):
         raise ValueError(f"invalid Lean namespace {namespace!r}")
-    storage = layout["storage"]
     definitions = []
     names = set()
     for field in fields:
-        entries = [entry for entry in storage if entry["label"] == field]
-        if len(entries) != 1:
-            raise ValueError(f"{field}: expected one storage entry, found {len(entries)}")
-        name = field[0].upper() + field[1:]
+        name = reader_name(field)
         if name in names:
             raise ValueError(f"{field}: duplicate Lean reader name")
         names.add(name)
         try:
-            definitions.append(reader(entries[0], layout["types"]))
+            definitions.append(reader(field, layout, anchored=anchored))
         except (KeyError, ValueError) as error:
             raise ValueError(f"{field}: {error}") from error
+    solidity_layout = any("solidityBytesDataBaseSlot" in definition
+                          or "solidityStorageBytesUnchecked" in definition
+                          for definition in definitions)
+    imports = "import Stele.SolidityLayout" if solidity_layout else "import Stele.Storage"
     return "\n\n".join([
-        "-- Generated by solc_snapshot_readers.py. Do not edit.\nimport Stele.Storage",
+        "-- Generated by solc_snapshot_readers.py. Do not edit.\n" + imports,
         f"namespace {namespace}\n\nopen Ethereum Stele",
         *definitions,
         f"end {namespace}\n",
@@ -106,11 +214,15 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("layout", type=Path, help="solc storageLayout object or scaffold .storage.json")
     parser.add_argument("--namespace", required=True)
-    parser.add_argument("--field", action="append", required=True, help="storage field to emit (repeatable)")
+    parser.add_argument("--field", action="append", required=True,
+                        help="field path (repeatable): .[] indexes an array, .@word reads the raw word, "
+                             ".@slot returns the location")
+    parser.add_argument("--anchored", action="store_true", help="take a root storage slot as an argument")
     parser.add_argument("--output", "-o", type=Path)
     args = parser.parse_args()
     try:
-        output = generate(json.loads(args.layout.read_text(encoding="utf-8")), args.namespace, args.field)
+        output = generate(json.loads(args.layout.read_text(encoding="utf-8")), args.namespace, args.field,
+                          anchored=args.anchored)
     except (KeyError, TypeError, ValueError) as error:
         parser.error(str(error))
     if args.output:

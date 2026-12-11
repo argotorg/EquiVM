@@ -32,9 +32,28 @@ class SnapshotReaderTests(unittest.TestCase):
         self.assertIn("solidityMappingSlot (UInt256.ofNat 5) (UInt256.ofNat key0.val)", output)
         self.assertIn("solidityMappingSlot slot0 (UInt256.ofNat key1.val)", output)
 
-    def test_unsupported_requested_field(self):
-        with self.assertRaisesRegex(ValueError, "data: unsupported storage type bytes"):
-            generate(self.layout, "Sample.Snapshot", ["data"])
+    def test_bytes_and_anchored_location(self):
+        output = generate(self.layout, "Sample.Snapshot", ["data", "data.@slot"], anchored=True)
+        self.assertIn("solidityStorageBytesUnchecked load (baseSlot + (UInt256.ofNat 6))", output)
+        self.assertIn("def slotData (baseSlot : UInt256)", output)
+
+    def test_mapping_to_struct_then_array(self):
+        types = self.layout["types"]
+        types["inner"]["value"] = "config"
+        types["config"] = {"encoding": "inplace", "members": [
+            {"label": "values", "type": "array", "slot": "1", "offset": 0},
+        ]}
+        types["array"] = {"encoding": "dynamic_array", "base": "word"}
+        output = generate(self.layout, "Sample.Snapshot", ["allowance.values.[].@word"])
+        self.assertIn("solidityMappingSlot slot0 (UInt256.ofNat key1.val)", output)
+        self.assertIn("solidityBytesDataBaseSlot (slot1 + (UInt256.ofNat 1)) + index2", output)
+
+    def test_reject_packed_array_elements(self):
+        self.layout["types"]["array"] = {"encoding": "dynamic_array", "base": "bool"}
+        self.layout["types"]["bool"] = {"encoding": "inplace", "label": "bool", "numberOfBytes": "1"}
+        self.layout["storage"].append({"label": "flags", "type": "array", "slot": "7", "offset": 0})
+        with self.assertRaisesRegex(ValueError, "packed dynamic array elements are unsupported"):
+            generate(self.layout, "Sample.Snapshot", ["flags.[]"])
 
     def test_ambiguous_name(self):
         self.layout["storage"].append(self.layout["storage"][0])
