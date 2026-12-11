@@ -68,10 +68,9 @@ structure StorageLoc where
 -- Or will it prove more convenient to actually define the loads through such bitmasking?
 -- In that case maybe the loads should be also be layout-parametric..
 
--- May not actually need the proof that there is no wraparound
-def storageLocLoad (self : EVM.State) (loc : StorageLoc) : Value :=
-  let slot := EVM.storageLoad self self.executionEnv.codeOwner loc.slot
-  let ⟨slotBytes, hprevStorageRefSize⟩ := EVM.Word.toBytesLEWithSizeProof slot -- LITTLE ENDIAN! easier extraction
+/-- Decode the field at `loc` from the word already loaded from `loc.slot`. -/
+def storageLocDecode (loc : StorageLoc) (slotWord : EVM.Word) : Value :=
+  let ⟨slotBytes, hprevStorageRefSize⟩ := EVM.Word.toBytesLEWithSizeProof slotWord
   let startByte := loc.offset.val
   let endByte := loc.offset.val + loc.size.val
   let bytes := slotBytes.extract startByte endByte
@@ -91,6 +90,21 @@ def storageLocLoad (self : EVM.State) (loc : StorageLoc) : Value :=
   match loc.bitOffset with
   | .some bo => wordToElem loc.type (word.shiftRight ⟨Fin.castLE (by simp [Ethereum.UInt256.size]) bo⟩ : EVM.Word)
   | .none => wordToElem loc.type word
+
+/-- Read a field from the current frame's storage owner. -/
+def storageLocLoad (self : EVM.State) (loc : StorageLoc) : Value :=
+  storageLocDecode loc (EVM.storageLoad self self.executionEnv.codeOwner loc.slot)
+
+/-- Read a field from the given account's persistent storage in a snapshot.
+An absent account or slot supplies a zero word, as in `EVM.storageLoad`. -/
+def storageLocLoadFromAccountMap (accounts : Ethereum.AccountMap) (owner : EVM.Address)
+    (loc : StorageLoc) : Value :=
+  let slotWord := (accounts.get? owner).option ⟨0⟩ (Ethereum.Account.lookupStorage (k := loc.slot))
+  storageLocDecode loc slotWord
+
+theorem storageLocLoadFromAccountMap_eq (self : EVM.State) (loc : StorageLoc) :
+    storageLocLoadFromAccountMap self.accountMap self.executionEnv.codeOwner loc =
+      storageLocLoad self loc := rfl
 
 def storageLocWriteWord (slot : EVM.Word) (startByte : Nat)
     (bitOffset : Option (Fin 8)) (valueWord : EVM.Word) : EVM.Word :=
