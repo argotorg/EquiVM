@@ -10,7 +10,7 @@ theorem storageLocLoad_bool_offset (evm : EVM.State) (slot : UInt256) (offset : 
     storageLocLoad evm {slot := slot, offset := offset, size := 1, hbound := hbound, type := .bool} =
       wordToElem .bool (UInt256.land (UInt256.div (EVM.storageLoad evm evm.executionEnv.codeOwner slot)
         (UInt256.ofNat (256^offset.val))) ⟨255⟩) := by
-  unfold storageLocLoad
+  unfold storageLocLoad storageLocDecode
   apply congrArg (wordToElem .bool)
   apply u256_inj
   change fromBytes' ((EVM.Word.toBytesLEWithSizeProof

@@ -55,7 +55,7 @@ theorem storageLocLoad_address_word (evm : EVM.State) (slot : UInt256) :
     exact List.take_of_length_le (le_of_eq
       (EVM.Word.toBytesLEWithSizeProof
         (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)).2)
-  unfold storageLocLoad wordToElem
+  unfold storageLocLoad storageLocDecode wordToElem
   simp only [Fin.val_zero, Nat.zero_add]
   change Value.address (AccountAddress.ofNat (fromBytes'
     ((EVM.Word.toBytesLEWithSizeProof

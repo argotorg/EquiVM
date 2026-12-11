@@ -42,7 +42,7 @@ theorem packedSint_load (evm : EVM.State) (slot : UInt256)
       .int (normalizeInt (.sint width)
         (packedUint (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)
           offset.val size.val).toNat) := by
-  unfold storageLocLoad wordToElem
+  unfold storageLocLoad storageLocDecode wordToElem
   change Value.int (normalizeInt (.sint width) (Int.ofNat (fromBytes'
     ((EVM.Word.toBytesLEWithSizeProof
       (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)).1.extract

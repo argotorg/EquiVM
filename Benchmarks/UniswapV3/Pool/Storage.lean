@@ -99,7 +99,7 @@ theorem storageLocLoad_elem_offset (evm : EVM.State) (slot : UInt256)
       wordToElem ty (UInt256.land
         (UInt256.div (EVM.storageLoad evm evm.executionEnv.codeOwner slot)
           (UInt256.ofNat (256 ^ offset.val))) (UInt256.ofNat (256 ^ size.val - 1))) := by
-  unfold storageLocLoad
+  unfold storageLocLoad storageLocDecode
   dsimp only
   congr
   change fromBytes' ((EVM.Word.toBytesLEWithSizeProof
