@@ -25,8 +25,14 @@ def compile_asts(solc: str, root: Path, unit: str, remappings: list[str]) -> dic
         "sources": {unit: {"content": (root / unit).read_text(encoding="utf-8")}},
         "settings": {"remappings": remappings, "outputSelection": {"*": {"": ["ast"]}}},
     }
+    base = root.resolve()
+    external_imports = {(base / remapping.split("=", 1)[1]).resolve() for remapping in remappings}
+    external_imports = sorted(path for path in external_imports if not path.is_relative_to(base))
+    command = [solc, "--base-path", str(base), "--standard-json"]
+    if external_imports:
+        command += ["--allow-paths", ",".join(map(str, external_imports))]
     result = subprocess.run(
-        [solc, "--base-path", str(root), "--standard-json"],
+        command,
         input=json.dumps(request), text=True, capture_output=True, check=True,
     )
     compiled = json.loads(result.stdout)
