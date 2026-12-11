@@ -214,12 +214,17 @@ python3 scripts/solc_pure_encoders.py --solc /path/to/solc \
 ```
 
 The encoder frontend supports a single return expression, built from parameters,
-supported constants, `abi.encode`, `bytes.concat`, and `keccak256`. It rejects
-other bodies. `Reasoning.TypedEncode` relates its address and bytes encoders to
+supported constants, `abi.encode`, full-word `abi.encodePacked`, `bytes.concat`, and
+`keccak256`. It supports `bytes4(keccak256("..."))` constant tags and casts between
+`bytes32` and `uint256`. For a top-level Keccak digest, `--with-preimages` also
+emits a `<name>Input` function and uses it to compute the digest. Unsupported
+expressions fail during generation. `Reasoning.TypedEncode` relates its address and bytes encoders to
 EquiVM's ABI encoder.
 
 Use `solc_struct_codecs.abi_fields(abi, solidity_name)` to get the component list of a
 struct present in the compiler ABI. Pass its fields to
 `generate_struct(lean_name, fields, packed=False)` for a Lean structure and its ABI
-encoding and hash. Use `packed=True` for a fixed-width packed preimage. A source
+encoding and hash. Use `packed=True` for a fixed-width packed preimage. Set
+`argument_list=True` for the arguments of a call, which omit the outer offset
+of a single dynamic struct. Set `with_hash=False` to emit just the encoder. A source
 consumer can also supply fields from the typed AST if the struct has no ABI entry.

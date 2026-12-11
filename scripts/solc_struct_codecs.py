@@ -33,6 +33,10 @@ def codec(ty: str, term: str, *, packed: bool) -> tuple[str, int | None, str]:
         value = f"(⟨#[{term}]⟩ : ByteArray)"
         tail = "" if packed else " ++ ⟨Array.replicate 31 0⟩"
         return "UInt8", 1 if packed else 32, f"{value}{tail}"
+    if ty == "bytes4":
+        prefix = f"((UInt256.ofNat {term}.toNat).toByteArray.extract 28 32)"
+        tail = "" if packed else " ++ ⟨Array.replicate 28 0⟩"
+        return "UInt32", 4 if packed else 32, prefix + tail
     if ty == "bytes" and not packed:
         return "ByteArray", None, f"ABI.TypedEncode.bytesTail {term}"
     if ty in ("uint256[]", "bytes32[]") and not packed:
@@ -55,8 +59,10 @@ def abi_fields(abi: list[dict], struct_name: str) -> list[dict]:
     return json.loads(shapes.pop())
 
 
-def generate_struct(name: str, fields: list[dict], *, packed: bool = False) -> str:
-    """Encode a struct as one ABI argument, or generate a fixed-width packed preimage."""
+def generate_struct(
+    name: str, fields: list[dict], *, packed: bool = False, argument_list: bool = False, with_hash: bool = True,
+) -> str:
+    """Encode a struct, an ABI argument list, or a fixed-width packed preimage."""
     if not re.fullmatch(r"[A-Za-z_][A-Za-z_0-9]*", name):
         raise ValueError(f"invalid Lean struct name {name}")
     rows = []
@@ -84,8 +90,10 @@ def generate_struct(name: str, fields: list[dict], *, packed: bool = False) -> s
             lines.append(f"  let {tail} := {expr}")
             head.append(word(offset))
             tails.append(tail)
-    prefix = [word("32")] if tails else []
+    prefix = [word("32")] if tails and not argument_list else []
     lines.append("  " + " ++\n    ".join(prefix + head + tails))
-    lines.extend(["", f"def {name}.hash (value : {name}) : UInt256 :=",
-                  "  uInt256OfByteArray (KEC value.encoding)", ""])
+    if with_hash:
+        lines.extend(["", f"def {name}.hash (value : {name}) : UInt256 :=",
+                      "  uInt256OfByteArray (KEC value.encoding)"])
+    lines.append("")
     return "\n".join(lines)

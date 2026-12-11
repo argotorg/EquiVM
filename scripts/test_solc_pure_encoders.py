@@ -1,6 +1,9 @@
+import shutil
+import tempfile
 import unittest
+from pathlib import Path
 
-from solc_pure_encoders import byte_parts, generate, returned_expression
+from solc_pure_encoders import byte_parts, compile_asts, generate, project_encoders, returned_expression
 from solc_struct_codecs import abi_fields, generate_struct
 
 
@@ -26,6 +29,44 @@ class PureEncoderTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "unsupported packed field"):
                 byte_parts({"builtin": "abi.encodePacked", "args": [{"type": ty, "parameter": "x"}]})
 
+    def test_preimage_is_used_by_digest_and_cannot_shadow_an_encoder(self):
+        payload = {"type": "bytes", "parameter": "data"}
+        fn = {"name": "digest", "parameters": [{"name": "data", "type": "bytes"}],
+              "body": {"type": "bytes32", "builtin": "keccak256", "args": [payload]}}
+        self.assertNotIn("digestInput", generate([fn], "Example"))
+        text = generate([fn], "Example", with_preimages=True)
+        self.assertIn("def digestInput (data : ByteArray) : ByteArray :=", text)
+        self.assertIn("KEC (digestInput data)", text)
+        other = {**fn, "name": "digestInput", "body": payload}
+        for encoders in ([fn, other], [other, fn]):
+            with self.assertRaisesRegex(ValueError, "duplicate Lean encoder"):
+                generate(encoders, "Example", with_preimages=True)
+
+    @unittest.skipUnless(shutil.which("solc"), "solc required for typed AST test")
+    def test_solc_hash_tag_and_result_cast(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            unit = "Example.sol"
+            (Path(tmp) / unit).write_text("""
+                pragma solidity ^0.8.20;
+                bytes4 constant TAG = bytes4(keccak256("transfer(address,uint256)"));
+                library Example {
+                    function digest(bytes32 item) internal pure returns (uint256) {
+                        return uint256(keccak256(abi.encode(TAG, item)));
+                    }
+                    function truncate(bytes32 item) internal pure returns (bytes4) {
+                        return bytes4(item);
+                    }
+                }
+            """)
+            asts = compile_asts("solc", Path(tmp), unit, [])
+        encoders = project_encoders(asts, unit, "Example", {"digest"})
+        text = generate(encoders, "Example", with_preimages=True)
+        self.assertIn(f"UInt32.ofNat {0xa9059cbb}", text)
+        self.assertIn("Array.replicate 28 0", text)
+        self.assertIn("def digest (item : UInt256) : UInt256 :=", text)
+        with self.assertRaisesRegex(ValueError, "unsupported expression"):
+            project_encoders(asts, unit, "Example", {"truncate"})
+
     def test_multi_statement_body_is_rejected(self):
         fn = {"body": {"statements": [{"nodeType": "IfStatement"}, {"nodeType": "Return"}]}}
         with self.assertRaisesRegex(ValueError, "expected one statement"):
@@ -33,6 +74,16 @@ class PureEncoderTests(unittest.TestCase):
 
 
 class StructCodecTests(unittest.TestCase):
+    def test_argument_list_omits_outer_offset_only(self):
+        fields = [{"name": "tag", "type": "bytes4"}, {"name": "data", "type": "bytes"}]
+        text = generate_struct("Call", fields, argument_list=True, with_hash=False)
+        self.assertIn("«tag» : UInt32", text)
+        self.assertIn("(UInt256.ofNat (64)).toByteArray", text)
+        self.assertNotIn("(UInt256.ofNat (32)).toByteArray", text)
+        self.assertNotIn("def Call.hash", text)
+        self.assertIn("(UInt256.ofNat (32)).toByteArray", generate_struct("Call", fields))
+        self.assertNotIn("replicate", generate_struct("Tag", fields[:1], packed=True))
+
     def test_dynamic_offsets_include_inline_arrays(self):
         output = generate_struct("Example", [
             {"name": "words", "type": "uint256[4]"},
