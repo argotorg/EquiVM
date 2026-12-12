@@ -18,7 +18,7 @@ attribute [-simp] Std.ExtTreeMap.get?_eq_getElem?
 
 section Framework
 
-variable {fork : Fork} {ι : Type} {a : AccountAddress} {code : ByteArray} {H : BlockHeader}
+variable {fork : Fork} {ι : Type} {a : AccountAddress} {code : ByteArray} {H : BlockEnv}
   {T : ℕ} {Q : ι → Storage → ℕ → Prop}
 
 /-- In `σ`, the account `a` has code `code`, and its storage and its balance satisfy `Q`. -/
@@ -44,11 +44,10 @@ theorem debitedBal_le (a s : AccountAddress) (v : UInt256) (σ : AccountMap) :
 starts in a state whose total balance is at most `T`, and its sender can afford the value.  `Q i`
 is assumed of the storage of `a` and of its balance after the sender has been debited: when `a`
 itself sends the value, of its balance without the value. -/
-def CallsKeep (a : AccountAddress) (code : ByteArray) (H : BlockHeader) (T : ℕ)
+def CallsKeep (a : AccountAddress) (code : ByteArray) (H : BlockEnv) (T : ℕ)
     (Q : ι → Storage → ℕ → Prop) (depth : ℕ) : Prop :=
-  ∀ (i : ι) (fork : Fork) (σ σ₀ : AccountMap) (A : Substate) (s o r : AccountAddress)
-    (g p v : UInt256) (d : ByteArray) (e : Fin 1025) (blobVersionedHashes : List ByteArray)
-    (blocks : ProcessedBlocks) (w : Bool) (σ' : AccountMap) (g' : UInt256) (A' : Substate)
+  ∀ (i : ι) (fork : Fork) (σ : AccountMap) (A : Substate) (s r : AccountAddress)
+    (g v : UInt256) (d : ByteArray) (e : Fin 1025) (tx : TransactionEnv) (w : Bool) (σ' : AccountMap) (g' : UInt256) (A' : Substate)
     (z : Bool) (out : ByteArray),
     depth ≤ e.val →
     (r = a → d.size < UInt256.size) →
@@ -56,44 +55,44 @@ def CallsKeep (a : AccountAddress) (code : ByteArray) (H : BlockHeader) (T : ℕ
     v.toNat ≤ balOf σ s →
     (σ.getD a default).code = code →
     Q i (σ.getD a default).storage (debitedBal a s v σ) →
-    Θ fork σ σ₀ A s o r (toExecute fork σ r) g p v v d e H blobVersionedHashes blocks w =
+    Θ fork σ A s r (toExecute fork σ r) g v v d e H tx w =
       (σ', g', A', z, out) →
     HoldsB a code (Q i) σ'
 
 theorem CallsKeep.mono {d₁ d₂ : ℕ} (h : d₁ ≤ d₂) (hc : CallsKeep a code H T Q d₁) :
     CallsKeep a code H T Q d₂ :=
-  fun i fork σ σ₀ A s o r g p v d e bvh blocks w σ' g' A' z out he =>
-    hc i fork σ σ₀ A s o r g p v d e bvh blocks w σ' g' A' z out (Nat.le_trans h he)
+  fun i fork σ A s r g v d e tx w σ' g' A' z out he =>
+    hc i fork σ A s r g v d e tx w σ' g' A' z out (Nat.le_trans h he)
 
 /-- A run of `code` in the account `a`, in the block `H`, keeps each `Q i`, provided the calls
 one level deeper keep every `Q j`.  The run starts after the value of the call has been credited:
 the balance of `a` is `b₀` plus the value, and `Q i` holds of the storage and of `b₀`. -/
-def OwnRunsKeep (a : AccountAddress) (code : ByteArray) (H : BlockHeader) (T : ℕ)
+def OwnRunsKeep (a : AccountAddress) (code : ByteArray) (H : BlockEnv) (T : ℕ)
     (Q : ι → Storage → ℕ → Prop) : Prop :=
-  ∀ (i : ι) (fork : Fork) (σ σ₀ : AccountMap) (g : UInt256) (A : Substate) (I : ExecutionEnv)
+  ∀ (i : ι) (fork : Fork) (σ : AccountMap) (g : UInt256) (A : Substate) (I : ExecutionEnv)
     (b₀ : ℕ) (σ' : AccountMap) (g' : UInt256) (A' : Substate) (out : ByteArray),
     I.code = code →
     I.codeOwner = a →
     I.calldata.size < UInt256.size →
-    I.header = H →
+    I.block = H →
     totalEth σ ≤ T →
     (σ.getD a default).code = code →
     balOf σ a = b₀ + I.weiValue.toNat →
     Q i (σ.getD a default).storage b₀ →
     CallsKeep a code H T Q (I.depth.val + 1) →
-    Ξ fork σ σ₀ g A I = .ok (.success (σ', g', A') out) →
+    Ξ fork σ g A I = .ok (.success (σ', g', A') out) →
     HoldsB a code (Q i) σ'
 
 /-- `HoldsB` along a sequence of changes of `a`, if the message calls to `a` in it keep it. -/
 theorem holdsB_of_changes (hcode0 : code.size ≠ 0) (hT : T < UInt256.size)
     {P : Storage → ℕ → Prop} (hmono : BalMono P) {dmin : ℕ}
-    (hown : ∀ (σ σ₀ σ' : AccountMap) (A A' : Substate) (s o : AccountAddress)
-      (g g' p v : UInt256) (d out : ByteArray) (e : Fin 1025)
-      (blobVersionedHashes : List ByteArray) (blocks : ProcessedBlocks) (w z : Bool)
+    (hown : ∀ (σ σ' : AccountMap) (A A' : Substate) (s : AccountAddress)
+      (g g' v : UInt256) (d out : ByteArray) (e : Fin 1025)
+      (tx : TransactionEnv) (w z : Bool)
       (fork : Fork),
       dmin ≤ e.val → d.size < UInt256.size → s ≠ a → v.toNat ≤ balOf σ s → totalEth σ ≤ T →
       HoldsB a code P σ →
-      Θ fork σ σ₀ A s o a (toExecute fork σ a) g p v v d e H blobVersionedHashes blocks w =
+      Θ fork σ A s a (toExecute fork σ a) g v v d e H tx w =
         (σ', g', A', z, out) →
       HoldsB a code P σ')
     {σ σ' : AccountMap} (hσ : HoldsB a code P σ) (h : Changes a H T dmin σ σ') :
@@ -143,7 +142,7 @@ theorem holdsB_of_changes (hcode0 : code.size ≠ 0) (hT : T < UInt256.size)
               · exact le_of_eq (Nat.sub_zero _).symm
               · exact le_refl _
     | own hd hsize hs hv htot hΘ =>
-      exact hown _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hd hsize hs hv htot hσ₁ hΘ
+      exact hown _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hd hsize hs hv htot hσ₁ hΘ
 
 /-- **Call-depth induction with balances.**  If every run of `code` in the account `a` keeps each
 `Q i` whenever the calls one level deeper keep every `Q j`, then every message call keeps each
@@ -156,13 +155,13 @@ theorem calls_keep (hloc : BalanceLocality) (hcode0 : code.size ≠ 0)
     intro k
     induction k with
     | zero =>
-      intro i fork σ σ₀ A s o r g p v d e bvh blocks w σ' g' A' z out he
+      intro i fork σ A s r g v d e tx w σ' g' A' z out he
       have := e.isLt
       omega
     | succ k ih =>
-      intro i fork σ σ₀ A s o r g p v d e bvh blocks w σ' g' A' z out he hsize htot hv hcode hQ hΘ
+      intro i fork σ A s r g v d e tx w σ' g' A' z out he hsize htot hv hcode hQ hΘ
       by_cases hdeep : 1025 - k ≤ e.val
-      · exact ih i fork σ σ₀ A s o r g p v d e bvh blocks w σ' g' A' z out hdeep hsize htot hv
+      · exact ih i fork σ A s r g v d e tx w σ' g' A' z out hdeep hsize htot hv
           hcode hQ hΘ
       · have hrely : CallsKeep a code H T Q (e.val + 1) := ih.mono (by omega)
         have htotlt : totalEth σ < UInt256.size := lt_of_le_of_lt htot hT
@@ -173,8 +172,7 @@ theorem calls_keep (hloc : BalanceLocality) (hcode0 : code.size ≠ 0)
           ⟨hcode, hmono i _ _ _ (debitedBal_le a s v σ) hQ⟩
         by_cases hr : r = a
         · subst hr
-          have hσ'eq : σ' = (Θ fork σ σ₀ A s o r (toExecute fork σ r) g p v v d e H bvh
-              blocks w).1 := by rw [hΘ]
+          have hσ'eq : σ' = (Θ fork σ A s r (toExecute fork σ r) g v v d e H tx w).1 := by rw [hΘ]
           -- the state after the transfer
           have hcode₁ : ((sendEth r s v true σ).getD r default).code = code := by
             rw [← sendEth_accountCodeStateEq r s v true σ r]; exact hcode
@@ -196,17 +194,16 @@ theorem calls_keep (hloc : BalanceLocality) (hcode0 : code.size ≠ 0)
           rcases toExecute_of_holds (fork := fork) (P := fun _ => True) hcode0 hcode23
               ⟨hcode, trivial⟩ with hpre | hrun
           · rw [hpre] at hσ'eq
-            rcases Theta_precompiled_accountMap (fork := fork) σ σ₀ A s o r r g p v v d e H bvh
-                blocks w with h | h
+            rcases Theta_precompiled_accountMap (fork := fork) σ A s r r g v v d e H tx
+                w with h | h
             · rw [hσ'eq, h]; exact hsame
             · rw [hσ'eq, h]; exact hholds₁
           · rw [hrun] at hσ'eq
             rw [hσ'eq, Theta_code_accountMap]
-            cases hΞ : Ξ fork (sendEth r s v true σ) σ₀ g A
-                { codeOwner := r, sender := o, gasPrice := p.toNat, calldata := d,
+            cases hΞ : Ξ fork (sendEth r s v true σ) g A
+                { codeOwner := r, calldata := d,
                   source := s, weiValue := v, depth := e, perm := w,
-                  code := code, header := H, blobVersionedHashes := bvh,
-                  blocks := blocks } with
+                  code := code, block := H, tx := tx } with
             | error err => simpa [thetaXiAccountMap, thetaXiResult] using hsame
             | ok result =>
               cases result with
@@ -216,11 +213,11 @@ theorem calls_keep (hloc : BalanceLocality) (hcode0 : code.size ≠ 0)
                 by_cases hempty : (σ'' == (∅ : AccountMap)) = true
                 · simpa [thetaXiAccountMap, thetaXiResult, hempty] using hsame
                 · have h'' : HoldsB r code (Q i) σ'' :=
-                    hown i fork _ σ₀ g A _ (debitedBal r s v σ) σ'' g'' A'' outs rfl rfl
+                    hown i fork _ g A _ (debitedBal r s v σ) σ'' g'' A'' outs rfl rfl
                       (hsize rfl) rfl
                       (by rw [totalEth_sendEth hv hno]; exact htot) hcode₁ hbal₁ hQ₁ hrely hΞ
                   simpa [thetaXiAccountMap, thetaXiResult, hempty] using h''
-        · rcases hloc a H T hT fork σ σ₀ A s o r (toExecute fork σ r) g p v v d e bvh blocks w
+        · rcases hloc a H T hT fork σ A s r (toExecute fork σ r) g v v d e tx w
               σ' g' A' z out hr htot hv hΘ with rfl | hch
           · exact hsame
           · have hholds₁ : HoldsB a code (Q i) (sendEth r s v true σ) := by
@@ -240,9 +237,9 @@ theorem calls_keep (hloc : BalanceLocality) (hcode0 : code.size ≠ 0)
                 rw [hb]
                 exact hQ
             refine holdsB_of_changes hcode0 hT (hmono i) ?_ hholds₁ hch
-            intro σ₁ σ₀₁ σ₁' A₁ A₁' s₁ o₁ g₁ g₁' p₁ v₁ d₁ out₁ e₁ bvh₁ blocks₁ w₁ z₁ fork₁
+            intro σ₁ σ₁' A₁ A₁' s₁ g₁ g₁' v₁ d₁ out₁ e₁ tx₁ w₁ z₁ fork₁
               hd hsz hs₁ hv₁ htot₁ hσ₁ hΘ₁
-            refine hrely i fork₁ σ₁ σ₀₁ A₁ s₁ o₁ a g₁ p₁ v₁ d₁ e₁ bvh₁ blocks₁ w₁ σ₁' g₁' A₁' z₁
+            refine hrely i fork₁ σ₁ A₁ s₁ a g₁ v₁ d₁ e₁ tx₁ w₁ σ₁' g₁' A₁' z₁
               out₁ hd (fun _ => hsz) htot₁ hv₁ hσ₁.1 ?_ hΘ₁
             unfold debitedBal
             rw [if_neg hs₁]

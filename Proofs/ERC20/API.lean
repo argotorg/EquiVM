@@ -417,11 +417,11 @@ structure CallClean (I : ExecutionEnv) : Prop where
     (`CallClean`) — the returned state satisfies `Inv` (and belongs to the same contract: its
     environment is the call's). -/
 theorem erc20_steleExec_preserves_inv
-    {σ σ₀ : AccountMap} {g : UInt256} {A : Substate} {I : ExecutionEnv} {rc : ReturnConvention}
+    {σ : AccountMap} {g : UInt256} {A : Substate} {I : ExecutionEnv} {rc : ReturnConvention}
     {fr : Frame} {evm' : EVM.State} {ret : Option (List Value)}
     (hclean : CallClean I)
-    (hInv : Inv (initState σ σ₀ (Sat256.ofUInt256 g) A I))
-    (hexec : steleExec fork erc20Config erc20Contract ∅ σ σ₀ g A I (.returned fr evm' ret) rc) :
+    (hInv : Inv (initState σ (Sat256.ofUInt256 g) A I))
+    (hexec : steleExec fork erc20Config erc20Contract ∅ σ g A I (.returned fr evm' ret) rc) :
     evm'.executionEnv = I ∧ Inv evm' := by
   cases hexec with
   | intro hsel hsig hdec hst hbody =>
@@ -456,31 +456,31 @@ theorem erc20_steleExec_preserves_inv
     for a well-typed `initialSupply` from a state without balances, the returned state satisfies
     `Inv`, assuming no balance slot is the `totalSupply` slot and the deployer's is unshared. -/
 theorem erc20_steleCtorExec_establishes_inv (hsup : SupplyClean)
-    {σ σ₀ : AccountMap} {g : UInt256} {A : Substate} {I : ExecutionEnv} {i : Int}
+    {σ : AccountMap} {g : UInt256} {A : Substate} {I : ExecutionEnv} {i : Int}
     {fr : Frame} {evm' : EVM.State} {ret : Option (List Value)}
     (hcd : BalClean I.source)
     (h0 : 0 ≤ i) (hlt : i < Int.ofNat (EVM.twoPow 256))
-    (hzero : ∀ a, balOf (initState σ σ₀ (Sat256.ofUInt256 g) A I) a = 0)
-    (hexec : steleCtorExec fork erc20Config erc20Contract [.int i] σ σ₀ g A I (.returned fr evm' ret)) :
+    (hzero : ∀ a, balOf (initState σ (Sat256.ofUInt256 g) A I) a = 0)
+    (hexec : steleCtorExec fork erc20Config erc20Contract [.int i] σ g A I (.returned fr evm' ret)) :
     evm'.executionEnv = I ∧ Inv evm' := by
   cases hexec with
   | intro hst _ hargs hbody =>
     subst hst hargs
     obtain ⟨r, hb, hr⟩ := execFuncBody_block hbody
     have hb' : ExecBlock fork erc20Config { contract := erc20Contract, locals := erc20CtorLocals i }
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) erc20Contract.ctor.body r := hb
+        (initState σ (Sat256.ofUInt256 g) A I) erc20Contract.ctor.body r := hb
     exact ctor_block_inv hsup hcd h0 hlt hb' hzero (hr.trans (resultState?_returned fr evm' ret))
 
 /-- The constructor, for any arguments the deployment relation admits
     (`erc20Config.selfDeployment`), establishes `Inv`. -/
 theorem erc20_deployment_establishes_inv (hsup : SupplyClean)
-    {σ σ₀ : AccountMap} {g : UInt256} {A : Substate} {I : ExecutionEnv}
+    {σ : AccountMap} {g : UInt256} {A : Substate} {I : ExecutionEnv}
     {args : List Value} {code : ByteArray}
     {fr : Frame} {evm' : EVM.State} {ret : Option (List Value)}
     (hcd : BalClean I.source)
     (hdeploy : erc20Config.selfDeployment erc20Initcode args = some code)
-    (hzero : ∀ a, balOf (initState σ σ₀ (Sat256.ofUInt256 g) A I) a = 0)
-    (hexec : steleCtorExec fork erc20Config erc20Contract args σ σ₀ g A I (.returned fr evm' ret)) :
+    (hzero : ∀ a, balOf (initState σ (Sat256.ofUInt256 g) A I) a = 0)
+    (hexec : steleCtorExec fork erc20Config erc20Contract args σ g A I (.returned fr evm' ret)) :
     evm'.executionEnv = I ∧ Inv evm' := by
   obtain ⟨i, rfl, h0, hlt, -⟩ := erc20Deployment_shape hdeploy
   exact erc20_steleCtorExec_establishes_inv hsup hcd h0 hlt hzero hexec
