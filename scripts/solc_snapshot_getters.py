@@ -1,6 +1,7 @@
 """Lower side-effect-free Solidity getters to functions on a generated storage view.
 
-Only the selected function bodies and their internal callees are interpreted.
+Only the selected Solidity 0.8+ function bodies and their internal callees are interpreted.
+For a final checked addition, expose both the mathematical sum and the result with overflow.
 This is a source observation. It makes no assertion about bytecode execution,
 dispatch, revert behavior on malformed storage, or out-of-range arguments.
 """
@@ -61,7 +62,7 @@ def project_getters(trees: dict, unit: str, contract: str, names: list[str]) -> 
         result = one(fn["returnParameters"]["parameters"])
         env = {p["id"]: arg for p, arg in zip(fn["parameters"]["parameters"], args, strict=True)}
 
-        def expr(n):
+        def expr(n, *, tail=False):
             kind = n["nodeType"]
             t = typ(n)
             if kind == "Identifier":
@@ -139,7 +140,10 @@ def project_getters(trees: dict, unit: str, contract: str, names: list[str]) -> 
                         args.insert(0, expr(callee["expression"]))
                     elif callee["nodeType"] != "Identifier":
                         raise ValueError("unsupported view call")
-                    return call(body, args, stack | {fn["id"]})
+                    inner = call(body, args, stack | {fn["id"]})
+                    if not tail and inner.get("op") == "checkedSum":
+                        raise ValueError("checked addition must be the final getter result")
+                    return inner
             if kind == "BinaryOperation" and not n.get("function"):
                 a, b = expr(n["leftExpression"]), expr(n["rightExpression"])
                 op = n["operator"]
@@ -166,18 +170,28 @@ def project_getters(trees: dict, unit: str, contract: str, names: list[str]) -> 
             raise ValueError(f"unsupported getter expression {kind} ({t})")
 
         def branch(cond, yes, no):
+            if any(value.get("op") == "checkedSum" for value in (yes, no)):
+                raise ValueError("checked addition must be the final getter result")
             if cond["type"] != "bool" or lean_type(yes["type"]) != lean_type(no["type"]):
                 raise ValueError("invalid getter conditional")
             return {"op": "if", "args": [cond, yes, no], "type": yes["type"]}
 
-        def finish(stmt):
+        def finish(stmt, *, unchecked=False):
             kind = stmt["nodeType"]
             if kind in ("Block", "UncheckedBlock"):
-                return block(stmt["statements"])
+                return block(stmt["statements"], unchecked=unchecked or kind == "UncheckedBlock")
             if kind == "Return":
-                return expr(stmt["expression"])
+                value = stmt["expression"]
+                if (not unchecked and value["nodeType"] == "BinaryOperation" and value["operator"] == "+"
+                        and not value.get("function") and typ(value) == "uint256"):
+                    args = [expr(value[part]) for part in ("leftExpression", "rightExpression")]
+                    if all("field" in arg and width(arg["type"]) for arg in args):
+                        return {"op": "checkedSum", "args": args, "type": "uint256"}
+                    raise ValueError("expected two unsigned storage fields")
+                return expr(value, tail=True)
             if kind == "IfStatement" and stmt.get("falseBody"):
-                return branch(expr(stmt["condition"]), finish(stmt["trueBody"]), finish(stmt["falseBody"]))
+                return branch(expr(stmt["condition"]), finish(stmt["trueBody"], unchecked=unchecked),
+                              finish(stmt["falseBody"], unchecked=unchecked))
             if kind == "ExpressionStatement":
                 assign = stmt["expression"]
                 if (assign["nodeType"] == "Assignment" and assign["operator"] == "="
@@ -186,7 +200,7 @@ def project_getters(trees: dict, unit: str, contract: str, names: list[str]) -> 
                     return expr(assign["rightHandSide"])
             raise ValueError(f"unsupported getter statement {kind}")
 
-        def block(statements):
+        def block(statements, *, unchecked):
             *locals_, last = statements
             for stmt in locals_:
                 # A call with fixed arguments can make a leading guard unreachable.
@@ -197,7 +211,7 @@ def project_getters(trees: dict, unit: str, contract: str, names: list[str]) -> 
                 if stmt["nodeType"] != "VariableDeclarationStatement" or not stmt.get("initialValue"):
                     raise ValueError("expected initialized local before result")
                 env[one(stmt["declarations"])["id"]] = expr(stmt["initialValue"])
-            return finish(last)
+            return finish(last, unchecked=unchecked)
 
         return finish(fn["body"])
 
@@ -303,6 +317,20 @@ def generate_getters(getters: list[dict], readers: dict[str, str]) -> str:
             raise ValueError(f"invalid or duplicate getter name {name}")
         used.add(name)
         body = getter["body"]
+        params = "".join(f" (arg{i} : {lean_type(t)})" for i, t in enumerate(getter["params"]))
+        if body.get("op") == "checkedSum":
+            if getter["result"] != "uint256" or name + "Sum" in used:
+                raise ValueError("expected a uint256 getter with a distinct sum name")
+            used.add(name + "Sum")
+            left, right = map(render, body["args"])
+            arguments = "".join(f" arg{i}" for i in range(len(getter["params"])))
+            methods.append(f"/-- Mathematical sum in `{name}`, before the uint256 overflow check. -/\n"
+                           f"def View.«{name}Sum» (view : View){params} : Nat :=\n  {left} + {right}")
+            methods.append(f"/-- Checked addition in `{name}`. Overflow gives `none`. -/\n"
+                           f"def View.«{name}» (view : View){params} : Option Nat :=\n"
+                           f"  let sum := view.«{name}Sum»{arguments}\n"
+                           "  if sum < 2 ^ 256 then some sum else none")
+            continue
         if body.get("op") == "keccakWords":
             if getter["params"] or name + "Input" in used:
                 raise ValueError("expected a parameterless hash getter with a distinct input name")
@@ -311,7 +339,6 @@ def generate_getters(getters: list[dict], readers: dict[str, str]) -> str:
             result = f"view.«{name}Input».hash"
         else:
             result = render(body)
-        params = "".join(f" (arg{i} : {lean_type(t)})" for i, t in enumerate(getter["params"]))
         methods.append(f"/-- Storage observation of `{name}` on in-range arguments. -/\n"
                        f"def View.«{name}» (view : View){params} : {lean_type(getter['result'])} :=\n"
                        f"  {result}")

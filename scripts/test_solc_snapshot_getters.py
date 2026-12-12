@@ -94,6 +94,18 @@ class SnapshotGetterTests(unittest.TestCase):
                     function unsafeProduct(uint256 i) external view returns (uint256) { return i * 2; }
                     function externalCall(address user) public view returns (uint32) { return this.limit(user); }
                     function zeroDivisor(uint256 i) external view returns (uint256) { return i / fallbackLimit; }
+                    function total(address user) public view returns (uint256) {
+                        return id + rules[user].limit;
+                    }
+                    function indirect(address user) external view returns (uint256) { return total(user); }
+                    function wrapping() external view returns (uint256) { unchecked { return id + id; } }
+                    function narrowSum() external view returns (uint32) { return fallbackLimit + fallbackLimit; }
+                    function conditional() external view returns (uint256) {
+                        if (enabled) return id + id;
+                        else return id;
+                    }
+                    function ignores(uint256) internal view returns (uint256) { return id; }
+                    function discarded(address user) external view returns (uint256) { return ignores(total(user)); }
                     function recursive() public view returns (uint256) { return recursive(); }
                 }
             """)
@@ -150,6 +162,19 @@ class SnapshotGetterTests(unittest.TestCase):
         getters, _ = self.project("repeated")
         with self.assertRaisesRegex(ValueError, "distinct snapshot field"):
             generate_getters(getters, {"id": "id"})
+
+    def test_final_storage_sum_retains_overflow_check_and_arguments(self):
+        getters, _ = self.project("total", "indirect")
+        readers = {"id": "id", "rules.limit": "limit"}
+        text = generate_getters(getters, readers)
+        self.assertIn("(view.«id»).toNat + (view.«limit» arg0)", text)
+        self.assertIn("let sum := view.«indirectSum» arg0", text)
+        self.assertIn("if sum < 2 ^ 256 then some sum else none", text)
+        with self.assertRaisesRegex(ValueError, "distinct sum name"):
+            generate_getters(getters, {**readers, "other": "totalSum"})
+        for name in ("wrapping", "narrowSum", "conditional", "discarded"):
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                self.project(name)
 
     def test_reject_unsupported_bodies(self):
         for name in ("checked", "unsafeProduct", "externalCall", "zeroDivisor", "recursive"):
