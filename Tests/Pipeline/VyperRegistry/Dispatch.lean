@@ -281,14 +281,14 @@ theorem registryDispatch_none_nomatch {I : ExecutionEnv}
 def registryDispatchMem (m : Nat) : ByteArray := registryBytecode.write (1665 + 2 * m) ByteArray.empty 30 2
 
 /-- The lookup lands bucket `m` at the entry it names. -/
-theorem registryBucket {σ σ₀ A I} {g : Sat256} (m : Nat) (entry : UInt256)
+theorem registryBucket {σ A I} {g : Sat256} (m : Nat) (entry : UInt256)
     (hcode : I.code = registryBytecode) (hm : (solcSelectorWord I).toNat % 10 = m)
     (hload : memLoad ⟨0⟩ (registryDispatchMem m) = entry)
     (hvalid : (D_J registryBytecode 0).contains entry = true) :
-    ∃ k C, RD fork registryBytecode I g (initState σ σ₀ g A I) entry
+    ∃ k C, RD fork registryBytecode I g (initState σ g A I) entry
       [solcSelectorWord I] (registryDispatchMem m) (UInt256.ofNat 1) ByteArray.empty σ k C := by
   have hmlt : m < 10 := by rw [← hm]; exact Nat.mod_lt _ (by decide)
-  have rd0 := RD.initState (fork := fork) (g := g) (σ := σ) (σ₀ := σ₀) (A := A) hcode
+  have rd0 := RD.initState (fork := fork) (g := g) (σ := σ) (A := A) hcode
   have hoff : ((UInt256.ofNat 1665) + (UInt256.shiftLeft (UInt256.mod (solcSelectorWord I) (UInt256.ofNat 10)) (UInt256.ofNat 1))).toNat = 1665 + 2 * m :=
     offset_toNat (mod_eq_ofNat (by decide) (by decide) hm) (lt_of_lt_of_le (by omega : 1665 + 2 * m < 1686) (by decide))
   have hmem : registryBytecode.write ((UInt256.ofNat 1665) + (UInt256.shiftLeft (UInt256.mod (solcSelectorWord I) (UInt256.ofNat 10)) (UInt256.ofNat 1))).toNat ByteArray.empty (UInt256.ofNat 30).toNat (UInt256.ofNat 2).toNat = registryDispatchMem m := by
@@ -308,82 +308,82 @@ theorem registryBucket {σ σ₀ A I} {g : Sat256} (m : Nat) (entry : UInt256)
   exact ⟨_, _, rd1⟩
 
 /-- Bucket 0 enters at pc 1533. -/
-theorem registryBucket0 {σ σ₀ A I} {g : Sat256}
+theorem registryBucket0 {σ A I} {g : Sat256}
     (hcode : I.code = registryBytecode) (hm : (solcSelectorWord I).toNat % 10 = 0) :
-    ∃ k C, RD fork registryBytecode I g (initState σ σ₀ g A I) (UInt256.ofNat 1533)
+    ∃ k C, RD fork registryBytecode I g (initState σ g A I) (UInt256.ofNat 1533)
       [solcSelectorWord I] (registryDispatchMem 0) (UInt256.ofNat 1) ByteArray.empty σ k C :=
   registryBucket 0 (UInt256.ofNat 1533) hcode hm (by native_decide) (Bytecode.jumpdest_code rfl rfl)
 
 /-- Bucket 1 enters at pc 1123. -/
-theorem registryBucket1 {σ σ₀ A I} {g : Sat256}
+theorem registryBucket1 {σ A I} {g : Sat256}
     (hcode : I.code = registryBytecode) (hm : (solcSelectorWord I).toNat % 10 = 1) :
-    ∃ k C, RD fork registryBytecode I g (initState σ σ₀ g A I) (UInt256.ofNat 1123)
+    ∃ k C, RD fork registryBytecode I g (initState σ g A I) (UInt256.ofNat 1123)
       [solcSelectorWord I] (registryDispatchMem 1) (UInt256.ofNat 1) ByteArray.empty σ k C :=
   registryBucket 1 (UInt256.ofNat 1123) hcode hm (by native_decide) (Bytecode.jumpdest_code rfl rfl)
 
 /-- Bucket 2 enters at pc 704. -/
-theorem registryBucket2 {σ σ₀ A I} {g : Sat256}
+theorem registryBucket2 {σ A I} {g : Sat256}
     (hcode : I.code = registryBytecode) (hm : (solcSelectorWord I).toNat % 10 = 2) :
-    ∃ k C, RD fork registryBytecode I g (initState σ σ₀ g A I) (UInt256.ofNat 704)
+    ∃ k C, RD fork registryBytecode I g (initState σ g A I) (UInt256.ofNat 704)
       [solcSelectorWord I] (registryDispatchMem 2) (UInt256.ofNat 1) ByteArray.empty σ k C :=
   registryBucket 2 (UInt256.ofNat 704) hcode hm (by native_decide) (Bytecode.jumpdest_code rfl rfl)
 
 /-- Bucket 3 enters at pc 1367. -/
-theorem registryBucket3 {σ σ₀ A I} {g : Sat256}
+theorem registryBucket3 {σ A I} {g : Sat256}
     (hcode : I.code = registryBytecode) (hm : (solcSelectorWord I).toNat % 10 = 3) :
-    ∃ k C, RD fork registryBytecode I g (initState σ σ₀ g A I) (UInt256.ofNat 1367)
+    ∃ k C, RD fork registryBytecode I g (initState σ g A I) (UInt256.ofNat 1367)
       [solcSelectorWord I] (registryDispatchMem 3) (UInt256.ofNat 1) ByteArray.empty σ k C :=
   registryBucket 3 (UInt256.ofNat 1367) hcode hm (by native_decide) (Bytecode.jumpdest_code rfl rfl)
 
 /-- Bucket 4 enters at pc 24. -/
-theorem registryBucket4 {σ σ₀ A I} {g : Sat256}
+theorem registryBucket4 {σ A I} {g : Sat256}
     (hcode : I.code = registryBytecode) (hm : (solcSelectorWord I).toNat % 10 = 4) :
-    ∃ k C, RD fork registryBytecode I g (initState σ σ₀ g A I) (UInt256.ofNat 24)
+    ∃ k C, RD fork registryBytecode I g (initState σ g A I) (UInt256.ofNat 24)
       [solcSelectorWord I] (registryDispatchMem 4) (UInt256.ofNat 1) ByteArray.empty σ k C :=
   registryBucket 4 (UInt256.ofNat 24) hcode hm (by native_decide) (Bytecode.jumpdest_code rfl rfl)
 
 /-- Bucket 5 enters at pc 391. -/
-theorem registryBucket5 {σ σ₀ A I} {g : Sat256}
+theorem registryBucket5 {σ A I} {g : Sat256}
     (hcode : I.code = registryBytecode) (hm : (solcSelectorWord I).toNat % 10 = 5) :
-    ∃ k C, RD fork registryBytecode I g (initState σ σ₀ g A I) (UInt256.ofNat 391)
+    ∃ k C, RD fork registryBytecode I g (initState σ g A I) (UInt256.ofNat 391)
       [solcSelectorWord I] (registryDispatchMem 5) (UInt256.ofNat 1) ByteArray.empty σ k C :=
   registryBucket 5 (UInt256.ofNat 391) hcode hm (by native_decide) (Bytecode.jumpdest_code rfl rfl)
 
 /-- Bucket 6 enters at pc 1423. -/
-theorem registryBucket6 {σ σ₀ A I} {g : Sat256}
+theorem registryBucket6 {σ A I} {g : Sat256}
     (hcode : I.code = registryBytecode) (hm : (solcSelectorWord I).toNat % 10 = 6) :
-    ∃ k C, RD fork registryBytecode I g (initState σ σ₀ g A I) (UInt256.ofNat 1423)
+    ∃ k C, RD fork registryBytecode I g (initState σ g A I) (UInt256.ofNat 1423)
       [solcSelectorWord I] (registryDispatchMem 6) (UInt256.ofNat 1) ByteArray.empty σ k C :=
   registryBucket 6 (UInt256.ofNat 1423) hcode hm (by native_decide) (Bytecode.jumpdest_code rfl rfl)
 
 /-- Bucket 7 enters at pc 764. -/
-theorem registryBucket7 {σ σ₀ A I} {g : Sat256}
+theorem registryBucket7 {σ A I} {g : Sat256}
     (hcode : I.code = registryBytecode) (hm : (solcSelectorWord I).toNat % 10 = 7) :
-    ∃ k C, RD fork registryBytecode I g (initState σ σ₀ g A I) (UInt256.ofNat 764)
+    ∃ k C, RD fork registryBytecode I g (initState σ g A I) (UInt256.ofNat 764)
       [solcSelectorWord I] (registryDispatchMem 7) (UInt256.ofNat 1) ByteArray.empty σ k C :=
   registryBucket 7 (UInt256.ofNat 764) hcode hm (by native_decide) (Bytecode.jumpdest_code rfl rfl)
 
 /-- Bucket 8 enters at pc 1486. -/
-theorem registryBucket8 {σ σ₀ A I} {g : Sat256}
+theorem registryBucket8 {σ A I} {g : Sat256}
     (hcode : I.code = registryBytecode) (hm : (solcSelectorWord I).toNat % 10 = 8) :
-    ∃ k C, RD fork registryBytecode I g (initState σ σ₀ g A I) (UInt256.ofNat 1486)
+    ∃ k C, RD fork registryBytecode I g (initState σ g A I) (UInt256.ofNat 1486)
       [solcSelectorWord I] (registryDispatchMem 8) (UInt256.ofNat 1) ByteArray.empty σ k C :=
   registryBucket 8 (UInt256.ofNat 1486) hcode hm (by native_decide) (Bytecode.jumpdest_code rfl rfl)
 
 /-- Bucket 9 enters at pc 1533. -/
-theorem registryBucket9 {σ σ₀ A I} {g : Sat256}
+theorem registryBucket9 {σ A I} {g : Sat256}
     (hcode : I.code = registryBytecode) (hm : (solcSelectorWord I).toNat % 10 = 9) :
-    ∃ k C, RD fork registryBytecode I g (initState σ σ₀ g A I) (UInt256.ofNat 1533)
+    ∃ k C, RD fork registryBytecode I g (initState σ g A I) (UInt256.ofNat 1533)
       [solcSelectorWord I] (registryDispatchMem 9) (UInt256.ofNat 1) ByteArray.empty σ k C :=
   registryBucket 9 (UInt256.ofNat 1533) hcode hm (by native_decide) (Bytecode.jumpdest_code rfl rfl)
 
 /-! ## Runtime dispatcher paths -/
 
 /-- Dispatcher path to `count()` (bucket 3, arm entry pc 1379). -/
-theorem registryReachCountBody {σ σ₀ A I} {g : Sat256}
+theorem registryReachCountBody {σ A I} {g : Sat256}
     (hcode : I.code = registryBytecode) (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I (registrySelBytes 0)) :
-    ∃ k C, RD fork registryBytecode I g (initState σ σ₀ g A I) (UInt256.ofNat 1379)
+    ∃ k C, RD fork registryBytecode I g (initState σ g A I) (UInt256.ofNat 1379)
       [(solcSelectorWord I)] (registryDispatchMem 3) (UInt256.ofNat 1) ByteArray.empty σ k C := by
   have hword : solcSelectorWord I = ⟨107354813⟩ :=
     solcSelectorWord_eq_of_beq I hsz 0x06 0x66 0x1a 0xbd ⟨107354813⟩ (by native_decide)
@@ -394,10 +394,10 @@ theorem registryReachCountBody {σ σ₀ A I} {g : Sat256}
   exact ⟨_, _, rd1⟩
 
 /-- Dispatcher path to `active_weight()` (bucket 4, arm entry pc 268). -/
-theorem registryReachActive_weightBody {σ σ₀ A I} {g : Sat256}
+theorem registryReachActive_weightBody {σ A I} {g : Sat256}
     (hcode : I.code = registryBytecode) (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I (registrySelBytes 1)) :
-    ∃ k C, RD fork registryBytecode I g (initState σ σ₀ g A I) (UInt256.ofNat 268)
+    ∃ k C, RD fork registryBytecode I g (initState σ g A I) (UInt256.ofNat 268)
       [(solcSelectorWord I)] (registryDispatchMem 4) (UInt256.ofNat 1) ByteArray.empty σ k C := by
   have hword : solcSelectorWord I = ⟨665025254⟩ :=
     solcSelectorWord_eq_of_beq I hsz 0x27 0xa3 0x7a 0xe6 ⟨665025254⟩ (by native_decide)
@@ -409,10 +409,10 @@ theorem registryReachActive_weightBody {σ σ₀ A I} {g : Sat256}
   exact ⟨_, _, rd2⟩
 
 /-- Dispatcher path to `register(address)` (bucket 2, arm entry pc 716). -/
-theorem registryReachRegister_addressBody {σ σ₀ A I} {g : Sat256}
+theorem registryReachRegister_addressBody {σ A I} {g : Sat256}
     (hcode : I.code = registryBytecode) (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I (registrySelBytes 2)) :
-    ∃ k C, RD fork registryBytecode I g (initState σ σ₀ g A I) (UInt256.ofNat 716)
+    ∃ k C, RD fork registryBytecode I g (initState σ g A I) (UInt256.ofNat 716)
       [(solcSelectorWord I)] (registryDispatchMem 2) (UInt256.ofNat 1) ByteArray.empty σ k C := by
   have hword : solcSelectorWord I = ⟨1143006342⟩ :=
     solcSelectorWord_eq_of_beq I hsz 0x44 0x20 0xe4 0x86 ⟨1143006342⟩ (by native_decide)
@@ -423,10 +423,10 @@ theorem registryReachRegister_addressBody {σ σ₀ A I} {g : Sat256}
   exact ⟨_, _, rd1⟩
 
 /-- Dispatcher path to `register(address,uint256)` (bucket 7, arm entry pc 776). -/
-theorem registryReachRegister_address_uint256Body {σ σ₀ A I} {g : Sat256}
+theorem registryReachRegister_address_uint256Body {σ A I} {g : Sat256}
     (hcode : I.code = registryBytecode) (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I (registrySelBytes 3)) :
-    ∃ k C, RD fork registryBytecode I g (initState σ σ₀ g A I) (UInt256.ofNat 776)
+    ∃ k C, RD fork registryBytecode I g (initState σ g A I) (UInt256.ofNat 776)
       [(solcSelectorWord I)] (registryDispatchMem 7) (UInt256.ofNat 1) ByteArray.empty σ k C := by
   have hword : solcSelectorWord I = ⟨1836080827⟩ :=
     solcSelectorWord_eq_of_beq I hsz 0x6d 0x70 0x5e 0xbb ⟨1836080827⟩ (by native_decide)
@@ -437,10 +437,10 @@ theorem registryReachRegister_address_uint256Body {σ σ₀ A I} {g : Sat256}
   exact ⟨_, _, rd1⟩
 
 /-- Dispatcher path to `nextId()` (bucket 2, arm entry pc 748). -/
-theorem registryReachNextIdBody {σ σ₀ A I} {g : Sat256}
+theorem registryReachNextIdBody {σ A I} {g : Sat256}
     (hcode : I.code = registryBytecode) (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I (registrySelBytes 4)) :
-    ∃ k C, RD fork registryBytecode I g (initState σ σ₀ g A I) (UInt256.ofNat 748)
+    ∃ k C, RD fork registryBytecode I g (initState σ g A I) (UInt256.ofNat 748)
       [(solcSelectorWord I)] (registryDispatchMem 2) (UInt256.ofNat 1) ByteArray.empty σ k C := by
   have hword : solcSelectorWord I = ⟨1639501452⟩ :=
     solcSelectorWord_eq_of_beq I hsz 0x61 0xb8 0xce 0x8c ⟨1639501452⟩ (by native_decide)
@@ -452,10 +452,10 @@ theorem registryReachNextIdBody {σ σ₀ A I} {g : Sat256}
   exact ⟨_, _, rd2⟩
 
 /-- Dispatcher path to `owner()` (bucket 5, arm entry pc 403). -/
-theorem registryReachOwnerBody {σ σ₀ A I} {g : Sat256}
+theorem registryReachOwnerBody {σ A I} {g : Sat256}
     (hcode : I.code = registryBytecode) (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I (registrySelBytes 5)) :
-    ∃ k C, RD fork registryBytecode I g (initState σ σ₀ g A I) (UInt256.ofNat 403)
+    ∃ k C, RD fork registryBytecode I g (initState σ g A I) (UInt256.ofNat 403)
       [(solcSelectorWord I)] (registryDispatchMem 5) (UInt256.ofNat 1) ByteArray.empty σ k C := by
   have hword : solcSelectorWord I = ⟨2376452955⟩ :=
     solcSelectorWord_eq_of_beq I hsz 0x8d 0xa5 0xcb 0x5b ⟨2376452955⟩ (by native_decide)
@@ -466,10 +466,10 @@ theorem registryReachOwnerBody {σ σ₀ A I} {g : Sat256}
   exact ⟨_, _, rd1⟩
 
 /-- Dispatcher path to `deactivate(uint256)` (bucket 1, arm entry pc 1135). -/
-theorem registryReachDeactivateBody {σ σ₀ A I} {g : Sat256}
+theorem registryReachDeactivateBody {σ A I} {g : Sat256}
     (hcode : I.code = registryBytecode) (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I (registrySelBytes 6)) :
-    ∃ k C, RD fork registryBytecode I g (initState σ σ₀ g A I) (UInt256.ofNat 1135)
+    ∃ k C, RD fork registryBytecode I g (initState σ g A I) (UInt256.ofNat 1135)
       [(solcSelectorWord I)] (registryDispatchMem 1) (UInt256.ofNat 1) ByteArray.empty σ k C := by
   have hword : solcSelectorWord I = ⟨2439748591⟩ :=
     solcSelectorWord_eq_of_beq I hsz 0x91 0x6b 0x9b 0xef ⟨2439748591⟩ (by native_decide)
@@ -480,10 +480,10 @@ theorem registryReachDeactivateBody {σ σ₀ A I} {g : Sat256}
   exact ⟨_, _, rd1⟩
 
 /-- Dispatcher path to `totalWeight()` (bucket 3, arm entry pc 1407). -/
-theorem registryReachTotalWeightBody {σ σ₀ A I} {g : Sat256}
+theorem registryReachTotalWeightBody {σ A I} {g : Sat256}
     (hcode : I.code = registryBytecode) (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I (registrySelBytes 7)) :
-    ∃ k C, RD fork registryBytecode I g (initState σ σ₀ g A I) (UInt256.ofNat 1407)
+    ∃ k C, RD fork registryBytecode I g (initState σ g A I) (UInt256.ofNat 1407)
       [(solcSelectorWord I)] (registryDispatchMem 3) (UInt256.ofNat 1) ByteArray.empty σ k C := by
   have hword : solcSelectorWord I = ⟨2529701463⟩ :=
     solcSelectorWord_eq_of_beq I hsz 0x96 0xc8 0x2e 0x57 ⟨2529701463⟩ (by native_decide)
@@ -495,10 +495,10 @@ theorem registryReachTotalWeightBody {σ σ₀ A I} {g : Sat256}
   exact ⟨_, _, rd2⟩
 
 /-- Dispatcher path to `entries(uint256)` (bucket 6, arm entry pc 1435). -/
-theorem registryReachEntriesBody {σ σ₀ A I} {g : Sat256}
+theorem registryReachEntriesBody {σ A I} {g : Sat256}
     (hcode : I.code = registryBytecode) (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I (registrySelBytes 8)) :
-    ∃ k C, RD fork registryBytecode I g (initState σ σ₀ g A I) (UInt256.ofNat 1435)
+    ∃ k C, RD fork registryBytecode I g (initState σ g A I) (UInt256.ofNat 1435)
       [(solcSelectorWord I)] (registryDispatchMem 6) (UInt256.ofNat 1) ByteArray.empty σ k C := by
   have hword : solcSelectorWord I = ⟨3003713236⟩ :=
     solcSelectorWord_eq_of_beq I hsz 0xb3 0x09 0x06 0xd4 ⟨3003713236⟩ (by native_decide)
@@ -509,10 +509,10 @@ theorem registryReachEntriesBody {σ σ₀ A I} {g : Sat256}
   exact ⟨_, _, rd1⟩
 
 /-- Dispatcher path to `pop_last()` (bucket 5, arm entry pc 430). -/
-theorem registryReachPop_lastBody {σ σ₀ A I} {g : Sat256}
+theorem registryReachPop_lastBody {σ A I} {g : Sat256}
     (hcode : I.code = registryBytecode) (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I (registrySelBytes 9)) :
-    ∃ k C, RD fork registryBytecode I g (initState σ σ₀ g A I) (UInt256.ofNat 430)
+    ∃ k C, RD fork registryBytecode I g (initState σ g A I) (UInt256.ofNat 430)
       [(solcSelectorWord I)] (registryDispatchMem 5) (UInt256.ofNat 1) ByteArray.empty σ k C := by
   have hword : solcSelectorWord I = ⟨4026400085⟩ :=
     solcSelectorWord_eq_of_beq I hsz 0xef 0xfd 0xfd 0x55 ⟨4026400085⟩ (by native_decide)
@@ -524,10 +524,10 @@ theorem registryReachPop_lastBody {σ σ₀ A I} {g : Sat256}
   exact ⟨_, _, rd2⟩
 
 /-- Dispatcher path to `transfer_ownership(address)` (bucket 4, arm entry pc 36). -/
-theorem registryReachTransfer_ownershipBody {σ σ₀ A I} {g : Sat256}
+theorem registryReachTransfer_ownershipBody {σ A I} {g : Sat256}
     (hcode : I.code = registryBytecode) (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I (registrySelBytes 10)) :
-    ∃ k C, RD fork registryBytecode I g (initState σ σ₀ g A I) (UInt256.ofNat 36)
+    ∃ k C, RD fork registryBytecode I g (initState σ g A I) (UInt256.ofNat 36)
       [(solcSelectorWord I)] (registryDispatchMem 4) (UInt256.ofNat 1) ByteArray.empty σ k C := by
   have hword : solcSelectorWord I = ⟨4030008324⟩ :=
     solcSelectorWord_eq_of_beq I hsz 0xf0 0x35 0x0c 0x04 ⟨4030008324⟩ (by native_decide)
@@ -538,10 +538,10 @@ theorem registryReachTransfer_ownershipBody {σ σ₀ A I} {g : Sat256}
   exact ⟨_, _, rd1⟩
 
 /-- Dispatcher path to `ids(uint256)` (bucket 8, arm entry pc 1498). -/
-theorem registryReachIdsBody {σ σ₀ A I} {g : Sat256}
+theorem registryReachIdsBody {σ A I} {g : Sat256}
     (hcode : I.code = registryBytecode) (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I (registrySelBytes 11)) :
-    ∃ k C, RD fork registryBytecode I g (initState σ σ₀ g A I) (UInt256.ofNat 1498)
+    ∃ k C, RD fork registryBytecode I g (initState σ g A I) (UInt256.ofNat 1498)
       [(solcSelectorWord I)] (registryDispatchMem 8) (UInt256.ofNat 1) ByteArray.empty σ k C := by
   have hword : solcSelectorWord I = ⟨4207096748⟩ :=
     solcSelectorWord_eq_of_beq I hsz 0xfa 0xc3 0x33 0xac ⟨4207096748⟩ (by native_decide)
@@ -552,10 +552,10 @@ theorem registryReachIdsBody {σ σ₀ A I} {g : Sat256}
   exact ⟨_, _, rd1⟩
 
 /-- Calldata shorter than a selector: the padded word matches no bucket entry. -/
-theorem registryX_short {σ σ₀ A I} {g : Sat256}
+theorem registryX_short {σ A I} {g : Sat256}
     (hcode : I.code = registryBytecode)
     (hshort : I.calldata.size < 4) :
-    RDrev fork registryBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork registryBytecode g (initState σ g A I) := by
   have hmlt : (solcSelectorWord I).toNat % 10 < 10 := Nat.mod_lt _ (by decide)
   generalize hm : (solcSelectorWord I).toNat % 10 = m at hmlt
   interval_cases m
@@ -603,11 +603,11 @@ theorem registryX_short {σ σ₀ A I} {g : Sat256}
     exact rd1
 
 /-- No selector matches. -/
-theorem registryX_noMatch {σ σ₀ A I} {g : Sat256}
+theorem registryX_noMatch {σ A I} {g : Sat256}
     (hcode : I.code = registryBytecode)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hnm : ∀ i, i < 12 → (registrySelBytes i == I.calldata.extract 0 4) = false) :
-    RDrev fork registryBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork registryBytecode g (initState σ g A I) := by
   have hmlt : (solcSelectorWord I).toNat % 10 < 10 := Nat.mod_lt _ (by decide)
   generalize hm : (solcSelectorWord I).toNat % 10 = m at hmlt
   interval_cases m

@@ -121,9 +121,9 @@ abbrev rσ6 (σ : AccountMap) (I : ExecutionEnv) (wgt : UInt256) : AccountMap :=
 abbrev rTw (σ : AccountMap) (I : ExecutionEnv) (wgt : UInt256) : UInt256 := solcSlotWordAt (UInt256.ofNat 20) (rσ6 σ I wgt) I
 
 /-- The shared body from pc 805 (after the address validation) to the end. -/
-theorem registerTail {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I) (hcode : I.code = registryBytecode)
+theorem registerTail {σ A I} {g : UInt256} (hwf : storageWF σ I) (hcode : I.code = registryBytecode)
     (m : Nat) (hm : m < 10) (wgt : UInt256) {aw : UInt256} {k C : Nat}
-    (rd : RD fork registryBytecode I (Sat256.ofUInt256 g) (initState σ σ₀ (Sat256.ofUInt256 g) A I) (UInt256.ofNat 805)
+    (rd : RD fork registryBytecode I (Sat256.ofUInt256 g) (initState σ (Sat256.ofUInt256 g) A I) (UInt256.ofNat 805)
       [argWord I, solcSelectorWord I] (rM0 m wgt) aw ByteArray.empty σ k C)
     (hcanon : (argWord I).toNat < EVM.addressModulus)
     (t : TransitionDecl) (hd : dispatchMsg contract I.calldata = some t) (callargs : Store)
@@ -134,13 +134,13 @@ theorem registerTail {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I) (hcode 
     (hLw : L.get? "weight" = some (uint256Value wgt))
     (hL1 : L.get? "nextId" = none) (hL2 : L.get? "entries" = none) (hL3 : L.get? "ids" = none)
     (hL4 : L.get? "totalWeight" = none)
-    (hprefix : ∀ result, ExecBlock fork config (frame L) (initState σ σ₀ (Sat256.ofUInt256 g) A I) registerTailStmts result →
-      ExecBlock fork config (frame callargs) (initState σ σ₀ (Sat256.ofUInt256 g) A I) t.body result) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    (hprefix : ∀ result, ExecBlock fork config (frame L) (initState σ (Sat256.ofUInt256 g) A I) registerTailStmts result →
+      ExecBlock fork config (frame callargs) (initState σ (Sat256.ofUInt256 g) A I) t.body result) :
+    runtimeRefinementFor fork config contract σ g A I := by
   have rd1 := registryBlocks.registry_block_805 (by simp) rd
   simp only [registryBlocks.registry_block_805_stack, registryBlocks.registry_block_805_memory,
     ulit_toNat' 256 (by decide)] at rd1
-  have howner : evalExpr? config (frame ∅) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+  have howner : evalExpr? config (frame ∅) (initState σ (Sat256.ofUInt256 g) A I)
       (.binary .eq (.env .caller) (.storage ownerRef)) =
       .ok (.bool (decide (UInt256.ofNat I.source.val = solcSlotWordAt ⟨0⟩ σ I))) := by
     rw [evalCallerEqOwner _ (by simp) (by rw [storageLoad_initState_ofUInt256_solcSlotWordAt]; exact hwf.1),
@@ -158,16 +158,16 @@ theorem registerTail {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I) (hcode 
     (by rw [slotWord_eq]; exact isZero_xor_ne_zero_of_eq hown) rd1
   have rd3 := registryBlocks.registry_block_1659 (by simp) (by exact Bytecode.jumpdest_code rfl rfl) rd2
   simp only [registryBlocks.registry_block_1659_stack] at rd3
-  have hcheck : ExecStmt fork config (frame L) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+  have hcheck : ExecStmt fork config (frame L) (initState σ (Sat256.ofUInt256 g) A I)
       (.internalCall "ownable__check_owner" [] "__c0")
-      (.ok (resumeAfterInternalCall (frame L) "__c0" none) (initState σ σ₀ (Sat256.ofUInt256 g) A I)) :=
+      (.ok (resumeAfterInternalCall (frame L) "__c0" none) (initState σ (Sat256.ofUInt256 g) A I)) :=
     ExecStmt.internalCallReturn (callee := checkOwnerCallee) rfl checkOwnerCallee_lookup rfl
       (ExecFuncBody.execBlockOK (ExecBlock.consNormal (ExecStmt.requireTrue (by rw [howner, decide_eq_true hown]))
         ExecBlock.nil))
   set L1 : Store := L.insert "__c0" .unit with hL1def
   have hw1 : ∀ evm, evalExpr? config (frame L1) evm (.var "weight") = .ok (uint256Value wgt) := fun evm =>
     evalVar _ _ "weight" _ (by rw [hL1def, store_get_ne _ _ (by decide), hLw])
-  have hgt : evalExpr? config (frame L1) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+  have hgt : evalExpr? config (frame L1) (initState σ (Sat256.ofUInt256 g) A I)
       (.binary .gt (.var "weight") (.intLit 0)) = .ok (.bool (decide (0 < wgt.toNat))) :=
     evalExpr_gt_zero (hw1 _)
   -- pc 816: `weight > 0`
@@ -180,12 +180,12 @@ theorem registerTail {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I) (hcode 
   have rd4 := registryBlocks.registry_block_816_taken (by simp) (by rw [rM1_load288 m hm]; exact fun h => hwpos h) rd3
   have hwpos' : 0 < wgt.toNat := by
     by_contra h; exact hwpos (uint256_toNat_eq_zero (by omega))
-  have hgt' : evalExpr? config (frame L1) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+  have hgt' : evalExpr? config (frame L1) (initState σ (Sat256.ofUInt256 g) A I)
       (.binary .gt (.var "weight") (.intLit 0)) = .ok (.bool true) := by
     rw [hgt, decide_eq_true hwpos']
   -- pc 944: `id = nextId`, `id + 1`
   set nid := solcSlotWordAt (UInt256.ofNat 19) σ I with hnid
-  have hidRead : evalExpr? config (frame L1) (initState σ σ₀ (Sat256.ofUInt256 g) A I) (.storage nextIdRef) =
+  have hidRead : evalExpr? config (frame L1) (initState σ (Sat256.ofUInt256 g) A I) (.storage nextIdRef) =
       .ok (uint256Value nid) := by
     rw [evalExpr_storage_vyper_uint256_backend (hbackend := rfl) (hcheck := by rfl)
         (er := { base := "nextId", steps := [] }) (physicalSlot := UInt256.ofNat 19)
@@ -230,11 +230,11 @@ theorem registerTail {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I) (hcode 
   rw [slotWord_eq, show memLoad (UInt256.ofNat 320) (nid.toByteArray.write 0 (rM1 m wgt I) 320 32) = nid from
     rM2_load320 m hm wgt I nid] at rd5
   -- Stele: `nextId = id + 1`
-  have hadd1 := evalExpr_uint256_add (hid (initState σ σ₀ (Sat256.ofUInt256 g) A I)) (evalExpr_intLit_word _ 1 (by decide))
+  have hadd1 := evalExpr_uint256_add (hid (initState σ (Sat256.ofUInt256 g) A I)) (evalExpr_intLit_word _ 1 (by decide))
     (by rw [ulit_toNat' 1 (by decide)]; exact hfit1)
-  have hassign1 : assignStorageRef? config (frame L2) (initState σ σ₀ (Sat256.ofUInt256 g) A I) .storage nextIdRef
+  have hassign1 : assignStorageRef? config (frame L2) (initState σ (Sat256.ofUInt256 g) A I) .storage nextIdRef
       (uint256Value (nid + UInt256.ofNat 1)) =
-      .ok (frame L2, Stele.EVM.storageStore (initState σ σ₀ (Sat256.ofUInt256 g) A I) I.codeOwner (UInt256.ofNat 19)
+      .ok (frame L2, Stele.EVM.storageStore (initState σ (Sat256.ofUInt256 g) A I) I.codeOwner (UInt256.ofNat 19)
         (nid + UInt256.ofNat 1)) := by
     apply assignStorageRef_storage_vyper_scalar (hbackend := rfl) (hcheck := by rfl)
       (er := { base := "nextId", steps := [] })
@@ -254,9 +254,9 @@ theorem registerTail {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I) (hcode 
     exact ExecBlock.consNormal hcheck (ExecBlock.consNormal (ExecStmt.requireTrue hgt')
       (ExecBlock.consNormal (ExecStmt.letDecl hidRead)
         (ExecBlock.consStatic (ExecStmt.assignStatic hadd1 hassign1 (by show I.perm = false; exact hpf)))))
-  set evm1 := Stele.EVM.storageStore (initState σ σ₀ (Sat256.ofUInt256 g) A I) I.codeOwner (UInt256.ofNat 19) (nid + UInt256.ofNat 1)
+  set evm1 := Stele.EVM.storageStore (initState σ (Sat256.ofUInt256 g) A I) I.codeOwner (UInt256.ofNat 19) (nid + UInt256.ofNat 1)
     with hevm1
-  have hs1 : SourceState (initState σ σ₀ (Sat256.ofUInt256 g) A I) I (rσ1 σ I) evm1 := SourceState.init.storageWrite _ _
+  have hs1 : SourceState (initState σ (Sat256.ofUInt256 g) A I) I (rσ1 σ I) evm1 := SourceState.init.storageWrite _ _
   have hlit := evalEntryLit L2 evm1 (AccountAddress.ofNat (argWord I).toNat) wgt
     (by rw [hL2def, store_get_ne _ _ (by decide), hL1def, store_get_ne _ _ (by decide), hLacc])
     (by rw [hL2def, store_get_ne _ _ (by decide), hL1def, store_get_ne _ _ (by decide), hLw])
@@ -268,7 +268,7 @@ theorem registerTail {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I) (hcode 
     have h2 := assignEntry L2 evm1 nid (AccountAddress.ofNat (argWord I).toNat) wgt (by rw [hL2def, store_get_self]) hnone2.2.1
     simp only [hs1.env, word_roundtrip hcanon] at h2
     exact h2
-  have hs4 : SourceState (initState σ σ₀ (Sat256.ofUInt256 g) A I) I (rσ4 σ I wgt) evm4 :=
+  have hs4 : SourceState (initState σ (Sat256.ofUInt256 g) A I) I (rσ4 σ I wgt) evm4 :=
     ((hs1.storageWrite _ _).storageWrite _ _).storageWrite _ _
   -- pc 967: the capacity check on the length word as it is after the entry stores (both sides
   -- read it raw, so the entry slots may even alias it)
@@ -320,7 +320,7 @@ theorem registerTail {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I) (hcode 
       (UInt256.ofNat 2 + UInt256.ofNat 1 + UInt256.ofNat ((keyValueToWord (.int (Int.ofNat (rLen σ I wgt).toNat))).toNat * 1)) nid)
       I.codeOwner (UInt256.ofNat 2) (UInt256.ofNat ((rLen σ I wgt).toNat + 1))) = _
     rw [idsSlot_eq, hofnat]
-  have hs6 : SourceState (initState σ σ₀ (Sat256.ofUInt256 g) A I) I (rσ6 σ I wgt) evm6 :=
+  have hs6 : SourceState (initState σ (Sat256.ofUInt256 g) A I) I (rσ6 σ I wgt) evm6 :=
     (hs4.storageWrite _ _).storageWrite _ _
   have htw : evalExpr? config (frame L2) evm6 (.storage twRef') = .ok (uint256Value (rTw σ I wgt)) := by
     rw [evalExpr_storage_vyper_uint256_backend (hbackend := rfl) (hcheck := by rfl)
@@ -369,7 +369,7 @@ theorem registerTail {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I) (hcode 
       .ok [uint256Value nid, .address (AccountAddress.ofNat (argWord I).toNat), uint256Value wgt] := by
     rw [evalExprs?, hid, evalExprs?, hacc2, evalExprs?, hw2, evalExprs?]
     rfl
-  have hbody : ExecTransitionBody fork config contract (initState σ σ₀ (Sat256.ofUInt256 g) A I) callargs t.body
+  have hbody : ExecTransitionBody fork config contract (initState σ (Sat256.ofUInt256 g) A I) callargs t.body
       (.returned (frame L2) (Stele.EVM.storageStore evm6 I.codeOwner (UInt256.ofNat 20) (rTw σ I wgt + wgt))
         (some [uint256Value nid])) :=
     ExecFuncBody.execBlockRet (hprefix _
@@ -412,12 +412,12 @@ theorem raDecode_noncanon {I : ExecutionEnv} (hsz36 : 36 ≤ I.calldata.size)
     decodeCalldataWithMode_vyper_address_none_noncanon (cd := I.calldata) (x := "account") hsz36 hnc
 
 /-- `register(address)`: the theorem `Correct.lean` routes selector 2 to. -/
-theorem registryRegister_addressBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I)
+theorem registryRegister_addressBody {σ A I} {g : UInt256} (hwf : storageWF σ I)
     (hcode : I.code = registryBytecode) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I (registrySelBytes 2)) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   have hsz : 4 ≤ I.calldata.size := calldata_size_ge_of_selIs I (registrySelBytes 2) rfl hsel
-  obtain ⟨_, _, rd⟩ := registryReachRegister_addressBody (σ := σ) (σ₀ := σ₀) (A := A) (g := Sat256.ofUInt256 g) hcode hsz hsize hsel
+  obtain ⟨_, _, rd⟩ := registryReachRegister_addressBody (σ := σ) (A := A) (g := Sat256.ofUInt256 g) hcode hsz hsize hsel
   have hd : dispatchMsg contract I.calldata = some register_addressTransition :=
     registryDispatch_register_address (selIs_exclusive (by native_decide) hsel) (selIs_exclusive (by native_decide) hsel) hsel
   by_cases hshort : I.calldata.size < 36
@@ -442,7 +442,7 @@ theorem registryRegister_addressBody {σ σ₀ A I} {g : UInt256} (hwf : storage
     exact RDrev.reEquivDecodingFailed hcode rd4 hd (raDecode_noncanon hsz36 hcanon)
   have rd3 := registryBlocks.registry_block_793_fallthrough (by simp) (u256_shiftRight160_zero_of_lt _ hcanon) rd2
   simp only [registryBlocks.registry_block_793_fallthrough_stack] at rd3
-  have hcv : evalExpr? config (frame (raStore I)) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+  have hcv : evalExpr? config (frame (raStore I)) (initState σ (Sat256.ofUInt256 g) A I)
       (.binary .eq (.env .callvalue) (.intLit 0)) = .ok (.bool true) :=
     evalCallvalueEq_true (by simpa [initState] using hwv)
   refine registerTail hwf hcode 2 (by decide) (UInt256.ofNat 1) rd3 hcanon register_addressTransition hd (raStore I)

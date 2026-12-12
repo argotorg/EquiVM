@@ -63,12 +63,12 @@ theorem mem57_size (I : ExecutionEnv) : (mem57 I).size = 288 :=
   toByteArray_write32_size_of_ge _ _ 256 32 288 (dispatchMem_size 4 (by decide)) (by omega) (lt_usize _ (by decide)) rfl
 
 /-- `transfer_ownership(address)`: the theorem `Correct.lean` routes selector 10 to. -/
-theorem registryTransfer_ownershipBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I)
+theorem registryTransfer_ownershipBody {σ A I} {g : UInt256} (hwf : storageWF σ I)
     (hcode : I.code = registryBytecode) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I (registrySelBytes 10)) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   have hsz : 4 ≤ I.calldata.size := calldata_size_ge_of_selIs I (registrySelBytes 10) rfl hsel
-  obtain ⟨_, _, rd⟩ := registryReachTransfer_ownershipBody (σ := σ) (σ₀ := σ₀) (A := A) (g := Sat256.ofUInt256 g) hcode hsz hsize hsel
+  obtain ⟨_, _, rd⟩ := registryReachTransfer_ownershipBody (σ := σ) (A := A) (g := Sat256.ofUInt256 g) hcode hsz hsize hsel
   have hd : dispatchMsg contract I.calldata = some transfer_ownershipTransition :=
     registryDispatch_transfer_ownership (selIs_exclusive (by native_decide) hsel) (selIs_exclusive (by native_decide) hsel)
       (selIs_exclusive (by native_decide) hsel) (selIs_exclusive (by native_decide) hsel)
@@ -99,11 +99,11 @@ theorem registryTransfer_ownershipBody {σ σ₀ A I} {g : UInt256} (hwf : stora
   simp only [registryBlocks.registry_block_57_stack, registryBlocks.registry_block_57_memory,
     ulit_toNat' 256 (by decide)] at rd3
   have hdec := toDecode_ok (I := I) hsz36 hcanon
-  have hcv : evalExpr? config (frame (toStore I)) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+  have hcv : evalExpr? config (frame (toStore I)) (initState σ (Sat256.ofUInt256 g) A I)
       (.binary .eq (.env .callvalue) (.intLit 0)) = .ok (.bool true) :=
     evalCallvalueEq_true (by simpa [initState] using hwv)
   -- the owner check runs with an empty frame
-  have howner : evalExpr? config (frame ∅) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+  have howner : evalExpr? config (frame ∅) (initState σ (Sat256.ofUInt256 g) A I)
       (.binary .eq (.env .caller) (.storage ownerRef)) =
       .ok (.bool (decide (UInt256.ofNat I.source.val = solcSlotWordAt ⟨0⟩ σ I))) := by
     rw [evalCallerEqOwner _ (by simp) (by rw [storageLoad_initState_ofUInt256_solcSlotWordAt]; exact hwf.1),
@@ -124,15 +124,15 @@ theorem registryTransfer_ownershipBody {σ σ₀ A I} {g : UInt256} (hwf : stora
     (by rw [slotWord_eq]; exact isZero_xor_ne_zero_of_eq hown) rd3
   have rd5 := registryBlocks.registry_block_1659 (by simp) (by exact Bytecode.jumpdest_code rfl rfl) rd4
   simp only [registryBlocks.registry_block_1659_stack] at rd5
-  have hcheck : ExecStmt fork config (frame (toStore I)) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+  have hcheck : ExecStmt fork config (frame (toStore I)) (initState σ (Sat256.ofUInt256 g) A I)
       (.internalCall "ownable__check_owner" [] "__c0")
-      (.ok (resumeAfterInternalCall (frame (toStore I)) "__c0" none) (initState σ σ₀ (Sat256.ofUInt256 g) A I)) :=
+      (.ok (resumeAfterInternalCall (frame (toStore I)) "__c0" none) (initState σ (Sat256.ofUInt256 g) A I)) :=
     ExecStmt.internalCallReturn (callee := checkOwnerCallee) rfl checkOwnerCallee_lookup rfl
       (ExecFuncBody.execBlockOK (ExecBlock.consNormal (ExecStmt.requireTrue (by rw [howner, decide_eq_true hown]))
         ExecBlock.nil))
-  have h0 : evalExpr? config (frame (toL1 I)) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+  have h0 : evalExpr? config (frame (toL1 I)) (initState σ (Sat256.ofUInt256 g) A I)
       (.cast (.intLit 0) (.elem .address)) = .ok (.address 0) := evalAddressLiteral config _ _ 0
-  have hne0 : evalExpr? config (frame (toL1 I)) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+  have hne0 : evalExpr? config (frame (toL1 I)) (initState σ (Sat256.ofUInt256 g) A I)
       (.binary .ne (.var "new_owner") (.cast (.intLit 0) (.elem .address))) =
       .ok (.bool (!decide (AccountAddress.ofNat (argWord I).toNat = 0))) := by
     rw [evalExpr_binary_nonshort (by decide) (by decide),
@@ -160,18 +160,18 @@ theorem registryTransfer_ownershipBody {σ σ₀ A I} {g : UInt256} (hwf : stora
           rw [hne0, decide_eq_true (hzero_iff.mpr hzero)]; rfl)))))
   have rd6 := registryBlocks.registry_block_68_taken (by simp) (by rw [memLoad256_mem57]; exact fun h => hzero h)
     rd5
-  have hne0' : evalExpr? config (frame (toL1 I)) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+  have hne0' : evalExpr? config (frame (toL1 I)) (initState σ (Sat256.ofUInt256 g) A I)
       (.binary .ne (.var "new_owner") (.cast (.intLit 0) (.elem .address))) = .ok (.bool true) := by
     rw [hne0, decide_eq_false (fun h => hzero (hzero_iff.mp h))]; rfl
-  have hprev : evalExpr? config (frame (toL1 I)) (initState σ σ₀ (Sat256.ofUInt256 g) A I) (.storage ownerRef) =
+  have hprev : evalExpr? config (frame (toL1 I)) (initState σ (Sat256.ofUInt256 g) A I) (.storage ownerRef) =
       .ok (.address (AccountAddress.ofNat (solcSlotWordAt ⟨0⟩ σ I).toNat)) := by
     rw [evalOwnerRead _ (by simp), storageLoad_initState_ofUInt256_solcSlotWordAt]
-  have hnew : evalExpr? config (frame (toL2 σ I)) (initState σ σ₀ (Sat256.ofUInt256 g) A I) (.var "new_owner") =
+  have hnew : evalExpr? config (frame (toL2 σ I)) (initState σ (Sat256.ofUInt256 g) A I) (.var "new_owner") =
       .ok (.address (AccountAddress.ofNat (argWord I).toNat)) :=
     evalVar _ _ "new_owner" _ (by rw [store_get_ne2 _ _ _ (by decide) (by decide), store_get_self])
-  have hassign : assignStorageRef? config (frame (toL2 σ I)) (initState σ σ₀ (Sat256.ofUInt256 g) A I) .storage ownerRef
+  have hassign : assignStorageRef? config (frame (toL2 σ I)) (initState σ (Sat256.ofUInt256 g) A I) .storage ownerRef
       (.address (AccountAddress.ofNat (argWord I).toNat)) =
-      .ok (frame (toL2 σ I), Stele.EVM.storageStore (initState σ σ₀ (Sat256.ofUInt256 g) A I) I.codeOwner ⟨0⟩ (argWord I)) := by
+      .ok (frame (toL2 σ I), Stele.EVM.storageStore (initState σ (Sat256.ofUInt256 g) A I) I.codeOwner ⟨0⟩ (argWord I)) := by
     apply assignStorageRef_storage_vyper_scalar_value (hbackend := rfl) (hcheck := by rfl)
       (er := { base := "ownable_owner", steps := [] })
       (hleaf := Or.inl ⟨_, rfl⟩) (ty := .elem .address) (loc := vyperWordLoc ⟨0⟩ .address)
@@ -185,16 +185,16 @@ theorem registryTransfer_ownershipBody {σ σ₀ A I} {g : UInt256} (hwf : stora
       memLoad_below_write _ _ 288 256 (by rw [mem57_size]) (by omega)
         (by rw [mem57_size]; exact lt_usize _ (by decide)) (by decide), memLoad256_mem57] at rd7
     have hemit : evalExprs? config (frame (toL2 σ I))
-        (Stele.EVM.storageStore (initState σ σ₀ (Sat256.ofUInt256 g) A I) I.codeOwner ⟨0⟩ (argWord I))
+        (Stele.EVM.storageStore (initState σ (Sat256.ofUInt256 g) A I) I.codeOwner ⟨0⟩ (argWord I))
         [.var "previous", .var "new_owner"] =
         .ok [.address (AccountAddress.ofNat (solcSlotWordAt ⟨0⟩ σ I).toNat), .address (AccountAddress.ofNat (argWord I).toNat)] := by
       rw [evalExprs?, evalVar _ _ "previous" _ (store_get_self _ _ _), evalExprs?,
         evalVar _ _ "new_owner" _ (by rw [store_get_ne2 _ _ _ (by decide) (by decide), store_get_self]), evalExprs?]
       rfl
-    have hbody : ExecTransitionBody fork config contract (initState σ σ₀ (Sat256.ofUInt256 g) A I) (toStore I)
+    have hbody : ExecTransitionBody fork config contract (initState σ (Sat256.ofUInt256 g) A I) (toStore I)
         transfer_ownershipTransition.body
         (.returned (frame (toL2 σ I))
-          (Stele.EVM.storageStore (initState σ σ₀ (Sat256.ofUInt256 g) A I) I.codeOwner ⟨0⟩ (argWord I)) none) := by
+          (Stele.EVM.storageStore (initState σ (Sat256.ofUInt256 g) A I) I.codeOwner ⟨0⟩ (argWord I)) none) := by
       rw [transfer_ownershipBody_eq]
       exact ExecFuncBody.execBlockOK (ExecBlock.consNormal (ExecStmt.requireTrue hcv)
         (ExecBlock.consNormal hcheck

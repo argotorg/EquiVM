@@ -52,15 +52,15 @@ theorem availableDecode_noncanon {I : ExecutionEnv} (hsz36 : 36 ≤ I.calldata.s
     decodeCalldataWithMode_vyper_address_none_noncanon (cd := I.calldata) (x := "account") hsz36 hnc
 
 /-- `available(address)`: the theorem `Correct.lean` routes selector 0 to. -/
-theorem vyperVaultAvailableBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit : immutablesFit contract imms)
+theorem vyperVaultAvailableBody {σ A I} {g : UInt256} (imms : Store) (hfit : immutablesFit contract imms)
     (hwf : storageWF σ I)
     (hcode : I.code = immutableLayout.deployed vyperVaultBytecode imms) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I (vyperVaultSelBytes 0)) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I (restrictImmutables contract imms) := by
+    runtimeRefinementFor fork config contract σ g A I (restrictImmutables contract imms) := by
   have hsz : 4 ≤ I.calldata.size := calldata_size_ge_of_selIs I (vyperVaultSelBytes 0) rfl hsel
   have hcode' : I.code = vyperVaultBytecode ++ immutableLayout.suffixWords (wordsOf imms) := by
     rw [hcode, deployed_of_fit hfit]
-  obtain ⟨_, _, rd⟩ := vyperVaultReachAvailableBody (σ := σ) (σ₀ := σ₀) (A := A)
+  obtain ⟨_, _, rd⟩ := vyperVaultReachAvailableBody (σ := σ) (A := A)
     (g := Sat256.ofUInt256 g) hcode' hsz hsize hsel
   have hd : dispatchMsg contract I.calldata = some availableTransition := vyperVaultDispatch_available hsel
   have hmemsize : (vyperVaultDispatchMem 7).size = 32 := by native_decide
@@ -126,16 +126,16 @@ theorem vyperVaultAvailableBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfi
     rw [hL2, store_get_ne _ _ (by decide), hL1, store_get_self]
   have hget1 : L2.get? "__v1" = some (.int (Int.ofNat sb.toNat)) := by
     rw [hL2, store_get_self]
-  have hbody : ExecTransitionBody fork config contract (initState σ σ₀ (Sat256.ofUInt256 g) A I) (availableStore I)
+  have hbody : ExecTransitionBody fork config contract (initState σ (Sat256.ofUInt256 g) A I) (availableStore I)
       availableTransition.body
-      (.returned (frame imms L2) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+      (.returned (frame imms L2) (initState σ (Sat256.ofUInt256 g) A I)
         (some [.int (Int.ofNat (if bal.toNat < sb.toNat then bal else sb).toNat)]))
       (restrictImmutables contract imms) := by
     rw [availableBody_eq]
     refine ExecFuncBody.execBlockRet
       ((((ABlock.start.requireStep (evalCallvalueEq_true (by simpa [initState] using hwv))).letStep
         (value := .int (Int.ofNat bal.toNat)) ?_).letStep (value := .int (Int.ofNat sb.toNat)) ?_).returns ?_)
-    · have her : evalStorageRef config (frame imms (availableStore I)) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+    · have her : evalStorageRef config (frame imms (availableStore I)) (initState σ (Sat256.ofUInt256 g) A I)
           { base := "balances", steps := [.mindex (.var "account")] } =
           .ok { base := "balances", steps := [.mindex (.address (AccountAddress.ofNat (argWord I).toNat))] } := by
         simp [evalStorageRef, evalStorageRefSteps, evalStorageRefStep, availableStore, valueToKey?,

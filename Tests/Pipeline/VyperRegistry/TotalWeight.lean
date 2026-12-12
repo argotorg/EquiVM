@@ -20,12 +20,12 @@ theorem totalWeightBody_eq : totalWeightTransition.body =
      .return [.storage { base := "totalWeight", steps := [] }]] := by rfl
 
 /-- `totalWeight()`: the theorem `Correct.lean` routes selector 7 to. -/
-theorem registryTotalWeightBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I)
+theorem registryTotalWeightBody {σ A I} {g : UInt256} (hwf : storageWF σ I)
     (hcode : I.code = registryBytecode) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I (registrySelBytes 7)) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   have hsz : 4 ≤ I.calldata.size := calldata_size_ge_of_selIs I (registrySelBytes 7) rfl hsel
-  obtain ⟨_, _, rd⟩ := registryReachTotalWeightBody (σ := σ) (σ₀ := σ₀) (A := A) (g := Sat256.ofUInt256 g) hcode hsz hsize hsel
+  obtain ⟨_, _, rd⟩ := registryReachTotalWeightBody (σ := σ) (A := A) (g := Sat256.ofUInt256 g) hcode hsz hsize hsel
   have hd : dispatchMsg contract I.calldata = some totalWeightTransition :=
     registryDispatch_totalWeight (selIs_exclusive (by native_decide) hsel) (selIs_exclusive (by native_decide) hsel) (selIs_exclusive (by native_decide) hsel) (selIs_exclusive (by native_decide) hsel) (selIs_exclusive (by native_decide) hsel) (selIs_exclusive (by native_decide) hsel) (selIs_exclusive (by native_decide) hsel) hsel
   have hdec : config.externalABI.decodeCalldata? (totalWeightTransition.params.map Param.name)
@@ -39,9 +39,9 @@ theorem registryTotalWeightBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ
     rw [ulit_toNat' 64 (by decide), ulit_toNat' 32 (by decide),
       toByteArray_write_read_back_of_gap _ (registryDispatchMem 3) 64
         (by rw [hmemsize]; exact lt_usize _ (by decide)), slotWord_eq] at rd2
-    have hbody : ExecTransitionBody fork config contract (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
+    have hbody : ExecTransitionBody fork config contract (initState σ (Sat256.ofUInt256 g) A I) ∅
         totalWeightTransition.body
-        (.returned (frame ∅) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+        (.returned (frame ∅) (initState σ (Sat256.ofUInt256 g) A I)
           (some [uint256Value (solcSlotWordAt (UInt256.ofNat 20) σ I)])) := by
       rw [totalWeightBody_eq]
       refine ExecFuncBody.execBlockRet

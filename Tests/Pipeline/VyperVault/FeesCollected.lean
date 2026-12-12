@@ -20,15 +20,15 @@ theorem feesCollectedBody_eq : feesCollectedTransition.body =
      .return [.storage { base := "feesCollected", steps := [] }]] := by rfl
 
 /-- `feesCollected()`: the theorem `Correct.lean` routes selector 9 to. -/
-theorem vyperVaultFeesCollectedBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit : immutablesFit contract imms)
+theorem vyperVaultFeesCollectedBody {σ A I} {g : UInt256} (imms : Store) (hfit : immutablesFit contract imms)
     (hwf : storageWF σ I)
     (hcode : I.code = immutableLayout.deployed vyperVaultBytecode imms) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I (vyperVaultSelBytes 9)) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I (restrictImmutables contract imms) := by
+    runtimeRefinementFor fork config contract σ g A I (restrictImmutables contract imms) := by
   have hsz : 4 ≤ I.calldata.size := calldata_size_ge_of_selIs I (vyperVaultSelBytes 9) rfl hsel
   have hcode' : I.code = vyperVaultBytecode ++ immutableLayout.suffixWords (wordsOf imms) := by
     rw [hcode, deployed_of_fit hfit]
-  obtain ⟨_, _, rd⟩ := vyperVaultReachFeesCollectedBody (σ := σ) (σ₀ := σ₀) (A := A)
+  obtain ⟨_, _, rd⟩ := vyperVaultReachFeesCollectedBody (σ := σ) (A := A)
     (g := Sat256.ofUInt256 g) hcode' hsz hsize hsel
   have hd : dispatchMsg contract I.calldata = some feesCollectedTransition :=
     vyperVaultDispatch_feesCollected (selIs_exclusive (by native_decide) hsel) (selIs_exclusive (by native_decide) hsel) (selIs_exclusive (by native_decide) hsel) (selIs_exclusive (by native_decide) hsel) (selIs_exclusive (by native_decide) hsel) (selIs_exclusive (by native_decide) hsel) (selIs_exclusive (by native_decide) hsel) (selIs_exclusive (by native_decide) hsel) (selIs_exclusive (by native_decide) hsel) hsel
@@ -44,15 +44,15 @@ theorem vyperVaultFeesCollectedBody {σ σ₀ A I} {g : UInt256} (imms : Store) 
       toByteArray_write_read_back_of_gap _ (vyperVaultDispatchMem 5) 64
         (by rw [hmemsize]; exact lt_usize _ (by decide)),
       slotWord_eq] at rd2
-    have hbody : ExecTransitionBody fork config contract (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
+    have hbody : ExecTransitionBody fork config contract (initState σ (Sat256.ofUInt256 g) A I) ∅
         feesCollectedTransition.body
-        (.returned (frame imms ∅) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+        (.returned (frame imms ∅) (initState σ (Sat256.ofUInt256 g) A I)
           (some [.int (Int.ofNat (solcSlotWordAt (UInt256.ofNat 3) σ I).toNat)]))
         (restrictImmutables contract imms) := by
       rw [feesCollectedBody_eq]
       refine ExecFuncBody.execBlockRet
         ((ABlock.start.requireStep (evalCallvalueEq_true (by simpa [initState] using hwv))).returns ?_)
-      have her : evalStorageRef config (frame imms ∅) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+      have her : evalStorageRef config (frame imms ∅) (initState σ (Sat256.ofUInt256 g) A I)
           { base := "feesCollected", steps := [] } = .ok { base := "feesCollected", steps := [] } := by
         simp [evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind]
       rw [evalExpr_storage_vyper_uint256_backend (hbackend := rfl) (hcheck := by rfl)

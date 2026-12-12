@@ -105,12 +105,12 @@ theorem evalExpr_sub_one {cfg : Config} {stele : Frame} {evm : EVM.State} {e : E
   omega
 
 /-- `pop_last()`: the theorem `Correct.lean` routes selector 9 to. -/
-theorem registryPop_lastBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I)
+theorem registryPop_lastBody {σ A I} {g : UInt256} (hwf : storageWF σ I)
     (hcode : I.code = registryBytecode) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I (registrySelBytes 9)) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   have hsz : 4 ≤ I.calldata.size := calldata_size_ge_of_selIs I (registrySelBytes 9) rfl hsel
-  obtain ⟨_, _, rd⟩ := registryReachPop_lastBody (σ := σ) (σ₀ := σ₀) (A := A) (g := Sat256.ofUInt256 g) hcode hsz hsize hsel
+  obtain ⟨_, _, rd⟩ := registryReachPop_lastBody (σ := σ) (A := A) (g := Sat256.ofUInt256 g) hcode hsz hsize hsel
   have hd : dispatchMsg contract I.calldata = some pop_lastTransition :=
     registryDispatch_pop_last (selIs_exclusive (by native_decide) hsel) (selIs_exclusive (by native_decide) hsel)
       (selIs_exclusive (by native_decide) hsel) (selIs_exclusive (by native_decide) hsel)
@@ -130,10 +130,10 @@ theorem registryPop_lastBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I)
   have rd1 := registryBlocks.registry_block_430_fallthrough (by simp) (by rw [hwv]; rfl) rd
   have rd2 := registryBlocks.registry_block_435 (by simp) rd1
   simp only [registryBlocks.registry_block_435_stack] at rd2
-  have hcv : evalExpr? config (frame ∅) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+  have hcv : evalExpr? config (frame ∅) (initState σ (Sat256.ofUInt256 g) A I)
       (.binary .eq (.env .callvalue) (.intLit 0)) = .ok (.bool true) :=
     evalCallvalueEq_true (by simpa [initState] using hwv)
-  have howner : evalExpr? config (frame ∅) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+  have howner : evalExpr? config (frame ∅) (initState σ (Sat256.ofUInt256 g) A I)
       (.binary .eq (.env .caller) (.storage ownerRef)) =
       .ok (.bool (decide (UInt256.ofNat I.source.val = solcSlotWordAt ⟨0⟩ σ I))) := by
     rw [evalCallerEqOwner _ (by simp) (by rw [storageLoad_initState_ofUInt256_solcSlotWordAt]; exact hwf.1),
@@ -154,18 +154,18 @@ theorem registryPop_lastBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I)
     (by rw [slotWord_eq]; exact isZero_xor_ne_zero_of_eq hown) rd2
   have rd4 := registryBlocks.registry_block_1659 (by simp) (by exact Bytecode.jumpdest_code rfl rfl) rd3
   simp only [registryBlocks.registry_block_1659_stack] at rd4
-  have hcheck : ExecStmt fork config (frame ∅) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+  have hcheck : ExecStmt fork config (frame ∅) (initState σ (Sat256.ofUInt256 g) A I)
       (.internalCall "ownable__check_owner" [] "__c0")
-      (.ok (resumeAfterInternalCall (frame ∅) "__c0" none) (initState σ σ₀ (Sat256.ofUInt256 g) A I)) :=
+      (.ok (resumeAfterInternalCall (frame ∅) "__c0" none) (initState σ (Sat256.ofUInt256 g) A I)) :=
     ExecStmt.internalCallReturn (callee := checkOwnerCallee) rfl checkOwnerCallee_lookup rfl
       (ExecFuncBody.execBlockOK (ExecBlock.consNormal (ExecStmt.requireTrue (by rw [howner, decide_eq_true hown]))
         ExecBlock.nil))
   set L1 : Store := (∅ : Store).insert "__c0" .unit with hL1def
   have hszL : (pLen σ I).toNat < UInt256.size := (pLen σ I).val.isLt
-  have hlenE : evalExpr? config (frame L1) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+  have hlenE : evalExpr? config (frame L1) (initState σ (Sat256.ofUInt256 g) A I)
       (.arrayLength .storage pIds) = .ok (uint256Value (pLen σ I)) :=
     evalIdsLength L1 (by simp [hL1def])
-  have hgt : evalExpr? config (frame L1) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+  have hgt : evalExpr? config (frame L1) (initState σ (Sat256.ofUInt256 g) A I)
       (.binary .gt (.arrayLength .storage pIds) (.intLit 0)) = .ok (.bool (decide (0 < (pLen σ I).toNat))) :=
     evalExpr_gt_zero hlenE
   -- pc 442: `len(self.ids) > 0`
@@ -182,7 +182,7 @@ theorem registryPop_lastBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I)
     rcases Nat.eq_zero_or_pos (pLen σ I).toNat with h | h
     · exact absurd (u256_inj (b := (⟨0⟩ : UInt256)) h) hpos
     · exact h
-  have hgtT : evalExpr? config (frame L1) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+  have hgtT : evalExpr? config (frame L1) (initState σ (Sat256.ofUInt256 g) A I)
       (.binary .gt (.arrayLength .storage pIds) (.intLit 0)) = .ok (.bool true) := by
     rw [hgt, decide_eq_true hposN]
   obtain ⟨_, _, rd5⟩ := registryBlocks.registry_block_442_taken (by simp) (by rw [slotWord_eq]; exact fun h => hpos h)
@@ -199,9 +199,9 @@ theorem registryPop_lastBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I)
     u256_inj (by rw [ulit_toNat' _ (by omega), hpw])
   have hidx := evalExpr_sub_one hlenE hposN
   rw [← hpw] at hidx
-  have hlenB := idsLength_initState (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)
+  have hlenB := idsLength_initState (σ := σ) (A := A) (I := I) (g := g)
   have hlt : (pw σ I).toNat < (pLen σ I).toNat := by omega
-  have hidRead : evalExpr? config (frame L1) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+  have hidRead : evalExpr? config (frame L1) (initState σ (Sat256.ofUInt256 g) A I)
       (.storage { base := "ids", steps := [.aindex (.binary .sub (.arrayLength .storage pIds) (.intLit 1))] }) =
       .ok (uint256Value (pId σ I)) := by
     rw [evalExpr_storage_vyper_uint256_backend (hbackend := rfl)
@@ -219,8 +219,8 @@ theorem registryPop_lastBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I)
     evalVar _ _ "id" _ (by rw [hL2def]; exact store_get_self _ _ _)
   have hL2id : L2.get? "id" = some (uint256Value (pId σ I)) := by rw [hL2def]; exact store_get_self _ _ _
   -- Stele: `ids.pop()`
-  have hpop : popArray? config (frame L2) (initState σ σ₀ (Sat256.ofUInt256 g) A I) pIds =
-      .ok (Stele.EVM.storageStore (initState σ σ₀ (Sat256.ofUInt256 g) A I) I.codeOwner (UInt256.ofNat 2) (pw σ I)) := by
+  have hpop : popArray? config (frame L2) (initState σ (Sat256.ofUInt256 g) A I) pIds =
+      .ok (Stele.EVM.storageStore (initState σ (Sat256.ofUInt256 g) A I) I.codeOwner (UInt256.ofNat 2) (pw σ I)) := by
     rw [popArray_vyper_ok (hbackend := rfl) (hcheck := rfl) (hbounds := rfl) (hanchor := rfl)
         (hbase := by simp [hL2def, hL1def]) (er := { base := "ids", steps := [] }) (elem := .elem (.int (.uint ⟨256, by decide⟩)))
         (s := UInt256.ofNat 2) (cap := 16)
@@ -257,9 +257,9 @@ theorem registryPop_lastBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I)
   have hM2 : (pH (pId σ I) (pM1 σ I)).size = 288 := pH_size _ _ (pM1_size σ I)
   have hM3 : (pH (pId σ I) (pH (pId σ I) (pM1 σ I))).size = 288 := pH_size _ _ hM2
   -- Stele after the pop
-  set evm1 := Stele.EVM.storageStore (initState σ σ₀ (Sat256.ofUInt256 g) A I) I.codeOwner (UInt256.ofNat 2) (pw σ I)
+  set evm1 := Stele.EVM.storageStore (initState σ (Sat256.ofUInt256 g) A I) I.codeOwner (UInt256.ofNat 2) (pw σ I)
     with hevm1
-  have hs1 : SourceState (initState σ σ₀ (Sat256.ofUInt256 g) A I) I (pσ1 σ I) evm1 := SourceState.init.storageWrite _ _
+  have hs1 : SourceState (initState σ (Sat256.ofUInt256 g) A I) I (pσ1 σ I) evm1 := SourceState.init.storageWrite _ _
   have hactE : evalExpr? config (frame L2) evm1 (.storage pActiveRef) =
       .ok (wordToElem .bool (solcSlotWordAt (entrySlot (pId σ I) + UInt256.ofNat 2) (pσ1 σ I) I)) := by
     rw [evalExpr_storage_vyper_scalar (hbackend := rfl) (hcheck := by rfl) (t := .bool)
@@ -326,7 +326,7 @@ theorem registryPop_lastBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I)
     simp only [hs1.env] at hz
     have hs3 := ((hs1.storageWrite (entrySlot (pId σ I)) ⟨0⟩).storageWrite (entrySlot (pId σ I) + UInt256.ofNat 1) ⟨0⟩).storageWrite
       (entrySlot (pId σ I) + UInt256.ofNat 2) ⟨0⟩
-    have hbody : ExecTransitionBody fork config contract (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅ pop_lastTransition.body
+    have hbody : ExecTransitionBody fork config contract (initState σ (Sat256.ofUInt256 g) A I) ∅ pop_lastTransition.body
         (.returned (frame L2) (Stele.EVM.storageStore (Stele.EVM.storageStore (Stele.EVM.storageStore evm1
           I.codeOwner (entrySlot (pId σ I)) ⟨0⟩) I.codeOwner (entrySlot (pId σ I) + UInt256.ofNat 1) ⟨0⟩)
           I.codeOwner (entrySlot (pId σ I) + UInt256.ofNat 2) ⟨0⟩) (some [uint256Value (pId σ I)])) := by
@@ -386,7 +386,7 @@ theorem registryPop_lastBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I)
     pH_load256 _ _ hM2, pH_load256 _ _ (pM1_size σ I), pM1_load256, pH_kec _ _ hM3, pH_read256 _ _ hM3,
     pH_read256 _ _ hM2, pH_read256 _ _ (pM1_size σ I), pM1_read256] at rd10
   set evm2 := Stele.EVM.storageStore evm1 I.codeOwner (UInt256.ofNat 20) (UInt256.sub (pTw σ I) (pWt σ I)) with hevm2
-  have hs2 : SourceState (initState σ σ₀ (Sat256.ofUInt256 g) A I) I
+  have hs2 : SourceState (initState σ (Sat256.ofUInt256 g) A I) I
       (sstoreAccountMap I.codeOwner (pσ1 σ I) (UInt256.ofNat 20) (UInt256.sub (pTw σ I) (pWt σ I))) evm2 :=
     hs1.storageWrite _ _
   have hsub := evalExpr_uint256_sub htw hwt hund
@@ -402,7 +402,7 @@ theorem registryPop_lastBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I)
   simp only [hs2.env] at hz
   have hs3 := ((hs2.storageWrite (entrySlot (pId σ I)) ⟨0⟩).storageWrite (entrySlot (pId σ I) + UInt256.ofNat 1) ⟨0⟩).storageWrite
     (entrySlot (pId σ I) + UInt256.ofNat 2) ⟨0⟩
-  have hbody : ExecTransitionBody fork config contract (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅ pop_lastTransition.body
+  have hbody : ExecTransitionBody fork config contract (initState σ (Sat256.ofUInt256 g) A I) ∅ pop_lastTransition.body
       (.returned (frame L2) (Stele.EVM.storageStore (Stele.EVM.storageStore (Stele.EVM.storageStore evm2
         I.codeOwner (entrySlot (pId σ I)) ⟨0⟩) I.codeOwner (entrySlot (pId σ I) + UInt256.ofNat 1) ⟨0⟩)
         I.codeOwner (entrySlot (pId σ I) + UInt256.ofNat 2) ⟨0⟩) (some [uint256Value (pId σ I)])) := by

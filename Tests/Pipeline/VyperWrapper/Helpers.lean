@@ -28,12 +28,12 @@ view of the slot must agree with the raw word after the callee ran; the contract
 only stores validated words, which this clause records for arbitrary (possibly re-entrant)
 callees. -/
 def hookStableAcrossCalls (fork : Ethereum.Fork) (σ : AccountMap) (I : ExecutionEnv) : Prop :=
-  ∀ (σ₀ : AccountMap) (A_in : Substate) (r : AccountAddress) (c : ToExecute) (callGas p v v' : UInt256)
-    (d : ByteArray) (e : Fin 1025) (H : BlockHeader) (blob : List ByteArray) (blocks : ProcessedBlocks) (w : Bool)
+  ∀ (A_in : Substate) (r : AccountAddress) (c : ToExecute) (callGas v v' : UInt256)
+    (d : ByteArray) (e : Fin 1025) (H : BlockEnv) (tx : TransactionEnv) (w : Bool)
     (σ' : AccountMap) (g' : UInt256) (A' : Substate) (z : Bool) (out : ByteArray),
-    (σ', g', A', z, out) = Ethereum.EVM.Θ fork σ σ₀ A_in (AccountAddress.ofUInt256 (UInt256.ofNat
-      I.codeOwner)) I.sender
-      r c callGas p v v' d e H blob blocks w →
+    (σ', g', A', z, out) = Ethereum.EVM.Θ fork σ A_in (AccountAddress.ofUInt256 (UInt256.ofNat
+      I.codeOwner))
+      r c callGas v v' d e H tx w →
     (solcSlotWordAt ⟨0⟩ σ' I).toNat < EVM.addressModulus
 
 /-- The storage precondition: `hook` (slot 0) holds a canonical address word (Vyper compares and

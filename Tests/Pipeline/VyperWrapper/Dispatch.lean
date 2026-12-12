@@ -187,14 +187,14 @@ theorem wrapperDispatch_none_nomatch {I : ExecutionEnv}
 def wrapperDispatchMem (m : Nat) : ByteArray := wrapperBytecode.write (1764 + 2 * m) ByteArray.empty 30 2
 
 /-- The lookup lands bucket `m` at the entry it names. -/
-theorem wrapperBucket {σ σ₀ A I} {g : Sat256} {suffix : ByteArray} (m : Nat) (entry : UInt256)
+theorem wrapperBucket {σ A I} {g : Sat256} {suffix : ByteArray} (m : Nat) (entry : UInt256)
     (hcode : I.code = (wrapperBytecode ++ suffix)) (hm : (solcSelectorWord I).toNat % 8 = m)
     (hload : memLoad ⟨0⟩ (wrapperDispatchMem m) = entry)
     (hvalid : (D_J wrapperBytecode 0).contains entry = true) :
-    ∃ k C, RD fork (wrapperBytecode ++ suffix) I g (initState σ σ₀ g A I) entry
+    ∃ k C, RD fork (wrapperBytecode ++ suffix) I g (initState σ g A I) entry
       [solcSelectorWord I] (wrapperDispatchMem m) (UInt256.ofNat 1) ByteArray.empty σ k C := by
   have hmlt : m < 8 := by rw [← hm]; exact Nat.mod_lt _ (by decide)
-  have rd0 := RD.initState (fork := fork) (g := g) (σ := σ) (σ₀ := σ₀) (A := A) hcode
+  have rd0 := RD.initState (fork := fork) (g := g) (σ := σ) (A := A) hcode
   have hoff : ((UInt256.ofNat 1764) + (UInt256.shiftLeft (UInt256.land (solcSelectorWord I) (UInt256.ofNat 7)) (UInt256.ofNat 1))).toNat = 1764 + 2 * m :=
     offset_toNat (land_eq_ofNat (mask := 7) (b := 3) (n := 8) (by norm_num) (by norm_num) (by decide) hm) (lt_of_lt_of_le (by omega : 1764 + 2 * m < 1781) (by decide))
   have hmem : (wrapperBytecode ++ suffix).write ((UInt256.ofNat 1764) + (UInt256.shiftLeft (UInt256.land (solcSelectorWord I) (UInt256.ofNat 7)) (UInt256.ofNat 1))).toNat ByteArray.empty (UInt256.ofNat 30).toNat (UInt256.ofNat 2).toNat = wrapperDispatchMem m := by
@@ -214,68 +214,68 @@ theorem wrapperBucket {σ σ₀ A I} {g : Sat256} {suffix : ByteArray} (m : Nat)
   exact ⟨_, _, rd1⟩
 
 /-- Bucket 0 enters at pc 213. -/
-theorem wrapperBucket0 {σ σ₀ A I} {g : Sat256} {suffix : ByteArray}
+theorem wrapperBucket0 {σ A I} {g : Sat256} {suffix : ByteArray}
     (hcode : I.code = (wrapperBytecode ++ suffix)) (hm : (solcSelectorWord I).toNat % 8 = 0) :
-    ∃ k C, RD fork (wrapperBytecode ++ suffix) I g (initState σ σ₀ g A I) (UInt256.ofNat 213)
+    ∃ k C, RD fork (wrapperBytecode ++ suffix) I g (initState σ g A I) (UInt256.ofNat 213)
       [solcSelectorWord I] (wrapperDispatchMem 0) (UInt256.ofNat 1) ByteArray.empty σ k C :=
   wrapperBucket 0 (UInt256.ofNat 213) hcode hm (by native_decide) (wrapperJumpdest rfl rfl)
 
 /-- Bucket 1 enters at pc 1728. -/
-theorem wrapperBucket1 {σ σ₀ A I} {g : Sat256} {suffix : ByteArray}
+theorem wrapperBucket1 {σ A I} {g : Sat256} {suffix : ByteArray}
     (hcode : I.code = (wrapperBytecode ++ suffix)) (hm : (solcSelectorWord I).toNat % 8 = 1) :
-    ∃ k C, RD fork (wrapperBytecode ++ suffix) I g (initState σ σ₀ g A I) (UInt256.ofNat 1728)
+    ∃ k C, RD fork (wrapperBytecode ++ suffix) I g (initState σ g A I) (UInt256.ofNat 1728)
       [solcSelectorWord I] (wrapperDispatchMem 1) (UInt256.ofNat 1) ByteArray.empty σ k C :=
   wrapperBucket 1 (UInt256.ofNat 1728) hcode hm (by native_decide) (wrapperJumpdest rfl rfl)
 
 /-- Bucket 2 enters at pc 1639. -/
-theorem wrapperBucket2 {σ σ₀ A I} {g : Sat256} {suffix : ByteArray}
+theorem wrapperBucket2 {σ A I} {g : Sat256} {suffix : ByteArray}
     (hcode : I.code = (wrapperBytecode ++ suffix)) (hm : (solcSelectorWord I).toNat % 8 = 2) :
-    ∃ k C, RD fork (wrapperBytecode ++ suffix) I g (initState σ σ₀ g A I) (UInt256.ofNat 1639)
+    ∃ k C, RD fork (wrapperBytecode ++ suffix) I g (initState σ g A I) (UInt256.ofNat 1639)
       [solcSelectorWord I] (wrapperDispatchMem 2) (UInt256.ofNat 1) ByteArray.empty σ k C :=
   wrapperBucket 2 (UInt256.ofNat 1639) hcode hm (by native_decide) (wrapperJumpdest rfl rfl)
 
 /-- Bucket 3 enters at pc 24. -/
-theorem wrapperBucket3 {σ σ₀ A I} {g : Sat256} {suffix : ByteArray}
+theorem wrapperBucket3 {σ A I} {g : Sat256} {suffix : ByteArray}
     (hcode : I.code = (wrapperBytecode ++ suffix)) (hm : (solcSelectorWord I).toNat % 8 = 3) :
-    ∃ k C, RD fork (wrapperBytecode ++ suffix) I g (initState σ σ₀ g A I) (UInt256.ofNat 24)
+    ∃ k C, RD fork (wrapperBytecode ++ suffix) I g (initState σ g A I) (UInt256.ofNat 24)
       [solcSelectorWord I] (wrapperDispatchMem 3) (UInt256.ofNat 1) ByteArray.empty σ k C :=
   wrapperBucket 3 (UInt256.ofNat 24) hcode hm (by native_decide) (wrapperJumpdest rfl rfl)
 
 /-- Bucket 4 enters at pc 1756. -/
-theorem wrapperBucket4 {σ σ₀ A I} {g : Sat256} {suffix : ByteArray}
+theorem wrapperBucket4 {σ A I} {g : Sat256} {suffix : ByteArray}
     (hcode : I.code = (wrapperBytecode ++ suffix)) (hm : (solcSelectorWord I).toNat % 8 = 4) :
-    ∃ k C, RD fork (wrapperBytecode ++ suffix) I g (initState σ σ₀ g A I) (UInt256.ofNat 1756)
+    ∃ k C, RD fork (wrapperBytecode ++ suffix) I g (initState σ g A I) (UInt256.ofNat 1756)
       [solcSelectorWord I] (wrapperDispatchMem 4) (UInt256.ofNat 1) ByteArray.empty σ k C :=
   wrapperBucket 4 (UInt256.ofNat 1756) hcode hm (by native_decide) (wrapperJumpdest rfl rfl)
 
 /-- Bucket 5 enters at pc 1756. -/
-theorem wrapperBucket5 {σ σ₀ A I} {g : Sat256} {suffix : ByteArray}
+theorem wrapperBucket5 {σ A I} {g : Sat256} {suffix : ByteArray}
     (hcode : I.code = (wrapperBytecode ++ suffix)) (hm : (solcSelectorWord I).toNat % 8 = 5) :
-    ∃ k C, RD fork (wrapperBytecode ++ suffix) I g (initState σ σ₀ g A I) (UInt256.ofNat 1756)
+    ∃ k C, RD fork (wrapperBytecode ++ suffix) I g (initState σ g A I) (UInt256.ofNat 1756)
       [solcSelectorWord I] (wrapperDispatchMem 5) (UInt256.ofNat 1) ByteArray.empty σ k C :=
   wrapperBucket 5 (UInt256.ofNat 1756) hcode hm (by native_decide) (wrapperJumpdest rfl rfl)
 
 /-- Bucket 6 enters at pc 897. -/
-theorem wrapperBucket6 {σ σ₀ A I} {g : Sat256} {suffix : ByteArray}
+theorem wrapperBucket6 {σ A I} {g : Sat256} {suffix : ByteArray}
     (hcode : I.code = (wrapperBytecode ++ suffix)) (hm : (solcSelectorWord I).toNat % 8 = 6) :
-    ∃ k C, RD fork (wrapperBytecode ++ suffix) I g (initState σ σ₀ g A I) (UInt256.ofNat 897)
+    ∃ k C, RD fork (wrapperBytecode ++ suffix) I g (initState σ g A I) (UInt256.ofNat 897)
       [solcSelectorWord I] (wrapperDispatchMem 6) (UInt256.ofNat 1) ByteArray.empty σ k C :=
   wrapperBucket 6 (UInt256.ofNat 897) hcode hm (by native_decide) (wrapperJumpdest rfl rfl)
 
 /-- Bucket 7 enters at pc 1756. -/
-theorem wrapperBucket7 {σ σ₀ A I} {g : Sat256} {suffix : ByteArray}
+theorem wrapperBucket7 {σ A I} {g : Sat256} {suffix : ByteArray}
     (hcode : I.code = (wrapperBytecode ++ suffix)) (hm : (solcSelectorWord I).toNat % 8 = 7) :
-    ∃ k C, RD fork (wrapperBytecode ++ suffix) I g (initState σ σ₀ g A I) (UInt256.ofNat 1756)
+    ∃ k C, RD fork (wrapperBytecode ++ suffix) I g (initState σ g A I) (UInt256.ofNat 1756)
       [solcSelectorWord I] (wrapperDispatchMem 7) (UInt256.ofNat 1) ByteArray.empty σ k C :=
   wrapperBucket 7 (UInt256.ofNat 1756) hcode hm (by native_decide) (wrapperJumpdest rfl rfl)
 
 /-! ## Runtime dispatcher paths -/
 
 /-- Dispatcher path to `totalShares()` (bucket 1, arm entry pc 1740). -/
-theorem wrapperReachTotalSharesBody {σ σ₀ A I} {g : Sat256} {suffix : ByteArray}
+theorem wrapperReachTotalSharesBody {σ A I} {g : Sat256} {suffix : ByteArray}
     (hcode : I.code = (wrapperBytecode ++ suffix)) (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I (wrapperSelBytes 0)) :
-    ∃ k C, RD fork (wrapperBytecode ++ suffix) I g (initState σ σ₀ g A I) (UInt256.ofNat 1740)
+    ∃ k C, RD fork (wrapperBytecode ++ suffix) I g (initState σ g A I) (UInt256.ofNat 1740)
       [(solcSelectorWord I)] (wrapperDispatchMem 1) (UInt256.ofNat 1) ByteArray.empty σ k C := by
   have hword : solcSelectorWord I = ⟨983101241⟩ :=
     solcSelectorWord_eq_of_beq I hsz 0x3a 0x98 0xef 0x39 ⟨983101241⟩ (by native_decide)
@@ -286,10 +286,10 @@ theorem wrapperReachTotalSharesBody {σ σ₀ A I} {g : Sat256} {suffix : ByteAr
   exact ⟨_, _, rd1⟩
 
 /-- Dispatcher path to `setHook(address)` (bucket 3, arm entry pc 36). -/
-theorem wrapperReachSetHookBody {σ σ₀ A I} {g : Sat256} {suffix : ByteArray}
+theorem wrapperReachSetHookBody {σ A I} {g : Sat256} {suffix : ByteArray}
     (hcode : I.code = (wrapperBytecode ++ suffix)) (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I (wrapperSelBytes 1)) :
-    ∃ k C, RD fork (wrapperBytecode ++ suffix) I g (initState σ σ₀ g A I) (UInt256.ofNat 36)
+    ∃ k C, RD fork (wrapperBytecode ++ suffix) I g (initState σ g A I) (UInt256.ofNat 36)
       [(solcSelectorWord I)] (wrapperDispatchMem 3) (UInt256.ofNat 1) ByteArray.empty σ k C := by
   have hword : solcSelectorWord I = ⟨1040005235⟩ :=
     solcSelectorWord_eq_of_beq I hsz 0x3d 0xfd 0x38 0x73 ⟨1040005235⟩ (by native_decide)
@@ -300,10 +300,10 @@ theorem wrapperReachSetHookBody {σ σ₀ A I} {g : Sat256} {suffix : ByteArray}
   exact ⟨_, _, rd1⟩
 
 /-- Dispatcher path to `hook()` (bucket 3, arm entry pc 198). -/
-theorem wrapperReachHookBody {σ σ₀ A I} {g : Sat256} {suffix : ByteArray}
+theorem wrapperReachHookBody {σ A I} {g : Sat256} {suffix : ByteArray}
     (hcode : I.code = (wrapperBytecode ++ suffix)) (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I (wrapperSelBytes 2)) :
-    ∃ k C, RD fork (wrapperBytecode ++ suffix) I g (initState σ σ₀ g A I) (UInt256.ofNat 198)
+    ∃ k C, RD fork (wrapperBytecode ++ suffix) I g (initState σ g A I) (UInt256.ofNat 198)
       [(solcSelectorWord I)] (wrapperDispatchMem 3) (UInt256.ofNat 1) ByteArray.empty σ k C := by
   have hword : solcSelectorWord I = ⟨2136636539⟩ :=
     solcSelectorWord_eq_of_beq I hsz 0x7f 0x5a 0x7c 0x7b ⟨2136636539⟩ (by native_decide)
@@ -315,10 +315,10 @@ theorem wrapperReachHookBody {σ σ₀ A I} {g : Sat256} {suffix : ByteArray}
   exact ⟨_, _, rd2⟩
 
 /-- Dispatcher path to `previewUnwrap(uint256)` (bucket 6, arm entry pc 1498). -/
-theorem wrapperReachPreviewUnwrapBody {σ σ₀ A I} {g : Sat256} {suffix : ByteArray}
+theorem wrapperReachPreviewUnwrapBody {σ A I} {g : Sat256} {suffix : ByteArray}
     (hcode : I.code = (wrapperBytecode ++ suffix)) (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I (wrapperSelBytes 3)) :
-    ∃ k C, RD fork (wrapperBytecode ++ suffix) I g (initState σ σ₀ g A I) (UInt256.ofNat 1498)
+    ∃ k C, RD fork (wrapperBytecode ++ suffix) I g (initState σ g A I) (UInt256.ofNat 1498)
       [(solcSelectorWord I)] (wrapperDispatchMem 6) (UInt256.ofNat 1) ByteArray.empty σ k C := by
   have hword : solcSelectorWord I = ⟨2862286670⟩ :=
     solcSelectorWord_eq_of_beq I hsz 0xaa 0x9b 0x07 0x4e ⟨2862286670⟩ (by native_decide)
@@ -330,10 +330,10 @@ theorem wrapperReachPreviewUnwrapBody {σ σ₀ A I} {g : Sat256} {suffix : Byte
   exact ⟨_, _, rd2⟩
 
 /-- Dispatcher path to `shares(address)` (bucket 2, arm entry pc 1681). -/
-theorem wrapperReachSharesBody {σ σ₀ A I} {g : Sat256} {suffix : ByteArray}
+theorem wrapperReachSharesBody {σ A I} {g : Sat256} {suffix : ByteArray}
     (hcode : I.code = (wrapperBytecode ++ suffix)) (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I (wrapperSelBytes 4)) :
-    ∃ k C, RD fork (wrapperBytecode ++ suffix) I g (initState σ σ₀ g A I) (UInt256.ofNat 1681)
+    ∃ k C, RD fork (wrapperBytecode ++ suffix) I g (initState σ g A I) (UInt256.ofNat 1681)
       [(solcSelectorWord I)] (wrapperDispatchMem 2) (UInt256.ofNat 1) ByteArray.empty σ k C := by
   have hword : solcSelectorWord I = ⟨3464243906⟩ :=
     solcSelectorWord_eq_of_beq I hsz 0xce 0x7c 0x2a 0xc2 ⟨3464243906⟩ (by native_decide)
@@ -345,10 +345,10 @@ theorem wrapperReachSharesBody {σ σ₀ A I} {g : Sat256} {suffix : ByteArray}
   exact ⟨_, _, rd2⟩
 
 /-- Dispatcher path to `unwrap(uint256)` (bucket 6, arm entry pc 909). -/
-theorem wrapperReachUnwrapBody {σ σ₀ A I} {g : Sat256} {suffix : ByteArray}
+theorem wrapperReachUnwrapBody {σ A I} {g : Sat256} {suffix : ByteArray}
     (hcode : I.code = (wrapperBytecode ++ suffix)) (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I (wrapperSelBytes 5)) :
-    ∃ k C, RD fork (wrapperBytecode ++ suffix) I g (initState σ σ₀ g A I) (UInt256.ofNat 909)
+    ∃ k C, RD fork (wrapperBytecode ++ suffix) I g (initState σ g A I) (UInt256.ofNat 909)
       [(solcSelectorWord I)] (wrapperDispatchMem 6) (UInt256.ofNat 1) ByteArray.empty σ k C := by
   have hword : solcSelectorWord I = ⟨3725498942⟩ :=
     solcSelectorWord_eq_of_beq I hsz 0xde 0x0e 0x9a 0x3e ⟨3725498942⟩ (by native_decide)
@@ -359,10 +359,10 @@ theorem wrapperReachUnwrapBody {σ σ₀ A I} {g : Sat256} {suffix : ByteArray}
   exact ⟨_, _, rd1⟩
 
 /-- Dispatcher path to `wrap(uint256)` (bucket 0, arm entry pc 225). -/
-theorem wrapperReachWrapBody {σ σ₀ A I} {g : Sat256} {suffix : ByteArray}
+theorem wrapperReachWrapBody {σ A I} {g : Sat256} {suffix : ByteArray}
     (hcode : I.code = (wrapperBytecode ++ suffix)) (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I (wrapperSelBytes 6)) :
-    ∃ k C, RD fork (wrapperBytecode ++ suffix) I g (initState σ σ₀ g A I) (UInt256.ofNat 225)
+    ∃ k C, RD fork (wrapperBytecode ++ suffix) I g (initState σ g A I) (UInt256.ofNat 225)
       [(solcSelectorWord I)] (wrapperDispatchMem 0) (UInt256.ofNat 1) ByteArray.empty σ k C := by
   have hword : solcSelectorWord I = ⟨3931737264⟩ :=
     solcSelectorWord_eq_of_beq I hsz 0xea 0x59 0x8c 0xb0 ⟨3931737264⟩ (by native_decide)
@@ -373,10 +373,10 @@ theorem wrapperReachWrapBody {σ σ₀ A I} {g : Sat256} {suffix : ByteArray}
   exact ⟨_, _, rd1⟩
 
 /-- Dispatcher path to `token()` (bucket 2, arm entry pc 1651). -/
-theorem wrapperReachTokenBody {σ σ₀ A I} {g : Sat256} {suffix : ByteArray}
+theorem wrapperReachTokenBody {σ A I} {g : Sat256} {suffix : ByteArray}
     (hcode : I.code = (wrapperBytecode ++ suffix)) (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I (wrapperSelBytes 7)) :
-    ∃ k C, RD fork (wrapperBytecode ++ suffix) I g (initState σ σ₀ g A I) (UInt256.ofNat 1651)
+    ∃ k C, RD fork (wrapperBytecode ++ suffix) I g (initState σ g A I) (UInt256.ofNat 1651)
       [(solcSelectorWord I)] (wrapperDispatchMem 2) (UInt256.ofNat 1) ByteArray.empty σ k C := by
   have hword : solcSelectorWord I = ⟨4228666474⟩ :=
     solcSelectorWord_eq_of_beq I hsz 0xfc 0x0c 0x54 0x6a ⟨4228666474⟩ (by native_decide)
@@ -387,10 +387,10 @@ theorem wrapperReachTokenBody {σ σ₀ A I} {g : Sat256} {suffix : ByteArray}
   exact ⟨_, _, rd1⟩
 
 /-- Calldata shorter than a selector: the padded word matches no bucket entry. -/
-theorem wrapperX_short {σ σ₀ A I} {g : Sat256} {suffix : ByteArray}
+theorem wrapperX_short {σ A I} {g : Sat256} {suffix : ByteArray}
     (hcode : I.code = (wrapperBytecode ++ suffix))
     (hshort : I.calldata.size < 4) :
-    RDrev fork (wrapperBytecode ++ suffix) g (initState σ σ₀ g A I) := by
+    RDrev fork (wrapperBytecode ++ suffix) g (initState σ g A I) := by
   have hmlt : (solcSelectorWord I).toNat % 8 < 8 := Nat.mod_lt _ (by decide)
   generalize hm : (solcSelectorWord I).toNat % 8 = m at hmlt
   interval_cases m
@@ -428,11 +428,11 @@ theorem wrapperX_short {σ σ₀ A I} {g : Sat256} {suffix : ByteArray}
     exact rd1
 
 /-- No selector matches. -/
-theorem wrapperX_noMatch {σ σ₀ A I} {g : Sat256} {suffix : ByteArray}
+theorem wrapperX_noMatch {σ A I} {g : Sat256} {suffix : ByteArray}
     (hcode : I.code = (wrapperBytecode ++ suffix))
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hnm : ∀ i, i < 8 → (wrapperSelBytes i == I.calldata.extract 0 4) = false) :
-    RDrev fork (wrapperBytecode ++ suffix) g (initState σ σ₀ g A I) := by
+    RDrev fork (wrapperBytecode ++ suffix) g (initState σ g A I) := by
   have hmlt : (solcSelectorWord I).toNat % 8 < 8 := Nat.mod_lt _ (by decide)
   generalize hm : (solcSelectorWord I).toNat % 8 = m at hmlt
   interval_cases m

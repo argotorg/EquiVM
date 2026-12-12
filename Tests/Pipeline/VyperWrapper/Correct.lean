@@ -26,10 +26,10 @@ namespace Tests.Pipeline.VyperWrapper
 
 set_option maxRecDepth 2000000
 
-theorem wrapperNoDispatch {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit : immutablesFit contract imms)
+theorem wrapperNoDispatch {σ A I} {g : UInt256} (imms : Store) (hfit : immutablesFit contract imms)
     (hcode : I.code = immutableLayout.deployed wrapperBytecode imms) (hsize : I.calldata.size < UInt256.size)
     (hnm : ∀ i, i < 8 → (wrapperSelBytes i == I.calldata.extract 0 4) = false) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I (restrictImmutables contract imms) := by
+    runtimeRefinementFor fork config contract σ g A I (restrictImmutables contract imms) := by
   have hcode' : I.code = wrapperBytecode ++ immutableLayout.suffixWords (wordsOf imms) := by
     rw [hcode, deployed_of_fit hfit]
   by_cases hsz : 4 ≤ I.calldata.size
@@ -61,7 +61,7 @@ the only writer, stores a validated word. -/
 theorem wrapperCorrect (imms : Store) (hfit : immutablesFit contract imms) :
     runtimeRefinementWithWF storageWF noGasBound config (immutableLayout.deployed wrapperBytecode imms) contract
       (restrictImmutables contract imms) := by
-  refine ⟨fun fork _hfork σ σ₀ g A I hcode hsize hwf _ ↦ ?_⟩
+  refine ⟨fun fork _hfork σ g A I hcode hsize hwf _ ↦ ?_⟩
   by_cases h0 : selIs I (wrapperSelBytes 0)
   · exact wrapperTotalSharesBody imms hfit hwf hcode hsize h0
   · by_cases h1 : selIs I (wrapperSelBytes 1)

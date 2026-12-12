@@ -95,16 +95,16 @@ theorem setPausedDecode_short {I : ExecutionEnv} (hsz : 4 ≤ I.calldata.size)
   rfl
 
 /-- `setPaused(bool)`: the theorem `Correct.lean` routes selector 1 to. -/
-theorem vyperVaultSetPausedBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit : immutablesFit contract imms)
+theorem vyperVaultSetPausedBody {σ A I} {g : UInt256} (imms : Store) (hfit : immutablesFit contract imms)
     (hwf : storageWF σ I)
     (hcode : I.code = immutableLayout.deployed vyperVaultBytecode imms) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I (vyperVaultSelBytes 1)) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I (restrictImmutables contract imms) := by
+    runtimeRefinementFor fork config contract σ g A I (restrictImmutables contract imms) := by
   have hsz : 4 ≤ I.calldata.size := calldata_size_ge_of_selIs I (vyperVaultSelBytes 1) rfl hsel
   have hcode' : I.code = vyperVaultBytecode ++ immutableLayout.suffixWords (wordsOf imms) := by
     rw [hcode, deployed_of_fit hfit]
   obtain ⟨a, hget⟩ := owner_of_fit hfit
-  obtain ⟨_, _, rd⟩ := vyperVaultReachSetPausedBody (σ := σ) (σ₀ := σ₀) (A := A)
+  obtain ⟨_, _, rd⟩ := vyperVaultReachSetPausedBody (σ := σ) (A := A)
     (g := Sat256.ofUInt256 g) hcode' hsz hsize hsel
   have hd : dispatchMsg contract I.calldata = some setPausedTransition :=
     vyperVaultDispatch_setPaused (selIs_exclusive (by native_decide) hsel) hsel
@@ -136,10 +136,10 @@ theorem vyperVaultSetPausedBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfi
     (u256_shiftRight1_zero_of_lt _ hlt) rd1
   simp only [vyperVaultBlocks.vyperVault_block_994_fallthrough_stack] at rd2
   have hdec := setPausedDecode_ok hsz36 hlt
-  have hcv : evalExpr? config (frame imms (setPausedStore I)) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+  have hcv : evalExpr? config (frame imms (setPausedStore I)) (initState σ (Sat256.ofUInt256 g) A I)
       (.binary .eq (.env .callvalue) (.intLit 0)) = .ok (.bool true) :=
     evalCallvalueEq_true (by simpa [initState] using hwv)
-  have hcaller := evalCallerEqOwner (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := Sat256.ofUInt256 g) hget
+  have hcaller := evalCallerEqOwner (σ := σ) (A := A) (I := I) (g := Sat256.ofUInt256 g) hget
     (setPausedStore I)
   by_cases hown : I.source = a
   swap
@@ -165,15 +165,15 @@ theorem vyperVaultSetPausedBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfi
     unfold vyperVaultBlocks.vyperVault_block_1005_taken_memory
     rw [memLoad64_write0 _ _ (by rw [toByteArray_size]) (argMem_size 10 _ hmemsize),
       memLoad_argMem 10 _ hmemsize]
-  have hflag : evalExpr? config (frame imms (setPausedStore I)) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+  have hflag : evalExpr? config (frame imms (setPausedStore I)) (initState σ (Sat256.ofUInt256 g) A I)
       (.var "flag") = .ok (.bool (decide ((argWord I).toNat = 1))) :=
     evalVar imms _ _ "flag" _ (store_get_self _ _ _)
   have hassign : assignStorageRef? config (frame imms (setPausedStore I))
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) .storage { base := "paused", steps := [] }
+      (initState σ (Sat256.ofUInt256 g) A I) .storage { base := "paused", steps := [] }
       (.bool (decide ((argWord I).toNat = 1))) =
       .ok (frame imms (setPausedStore I),
-        Stele.EVM.storageStore (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner (UInt256.ofNat 4) (argWord I)) := by
+        Stele.EVM.storageStore (initState σ (Sat256.ofUInt256 g) A I)
+          (initState σ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner (UInt256.ofNat 4) (argWord I)) := by
     apply assignStorageRef_storage_vyper_scalar_value (hbackend := rfl) (hcheck := by rfl)
       (er := { base := "paused", steps := [] })
       (hleaf := Or.inl ⟨_, rfl⟩) (ty := .elem .bool) (loc := vyperWordLoc (UInt256.ofNat 4) .bool)
@@ -184,11 +184,11 @@ theorem vyperVaultSetPausedBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfi
   by_cases hperm : I.perm = true
   · have rd4 := vyperVaultBlocks.vyperVault_block_1145 (by simp) hperm rd3
     rw [hmem] at rd4
-    have hbody : ExecTransitionBody fork config contract (initState σ σ₀ (Sat256.ofUInt256 g) A I) (setPausedStore I)
+    have hbody : ExecTransitionBody fork config contract (initState σ (Sat256.ofUInt256 g) A I) (setPausedStore I)
         setPausedTransition.body
         (.returned (frame imms (setPausedStore I))
-          (Stele.EVM.storageStore (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner (UInt256.ofNat 4) (argWord I)) none)
+          (Stele.EVM.storageStore (initState σ (Sat256.ofUInt256 g) A I)
+            (initState σ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner (UInt256.ofNat 4) (argWord I)) none)
         (restrictImmutables contract imms) := by
       rw [setPausedBody_eq]
       exact ExecFuncBody.execBlockOK (ExecBlock.consNormal (ExecStmt.requireTrue hcv)

@@ -101,12 +101,12 @@ theorem hashMem6_size (I : ExecutionEnv) : (hashMem6 I).size = 64 := by
   rw [byteArray_write_size_of_inBounds _ _ _ _ (by rw [toByteArray_size]) (by rw [h1]; omega), h1]
 
 /-- `entries(uint256)`: the theorem `Correct.lean` routes selector 8 to. -/
-theorem registryEntriesBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I)
+theorem registryEntriesBody {σ A I} {g : UInt256} (hwf : storageWF σ I)
     (hcode : I.code = registryBytecode) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I (registrySelBytes 8)) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   have hsz : 4 ≤ I.calldata.size := calldata_size_ge_of_selIs I (registrySelBytes 8) rfl hsel
-  obtain ⟨_, _, rd⟩ := registryReachEntriesBody (σ := σ) (σ₀ := σ₀) (A := A) (g := Sat256.ofUInt256 g) hcode hsz hsize hsel
+  obtain ⟨_, _, rd⟩ := registryReachEntriesBody (σ := σ) (A := A) (g := Sat256.ofUInt256 g) hcode hsz hsize hsel
   have hd : dispatchMsg contract I.calldata = some entriesTransition :=
     registryDispatch_entries (selIs_exclusive (by native_decide) hsel) (selIs_exclusive (by native_decide) hsel)
       (selIs_exclusive (by native_decide) hsel) (selIs_exclusive (by native_decide) hsel)
@@ -132,10 +132,10 @@ theorem registryEntriesBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I)
   have hdec := entriesDecode_ok (I := I) hsz36
   obtain ⟨hacc, hact⟩ := hwf.2 (argWord I)
   have hbase : (entriesStore I).get? "entries" = none := by simp
-  have hcv : evalExpr? config (frame (entriesStore I)) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+  have hcv : evalExpr? config (frame (entriesStore I)) (initState σ (Sat256.ofUInt256 g) A I)
       (.binary .eq (.env .callvalue) (.intLit 0)) = .ok (.bool true) :=
     evalCallvalueEq_true (by simpa [initState] using hwv)
-  have h1 : evalExpr? config (frame (entriesStore I)) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+  have h1 : evalExpr? config (frame (entriesStore I)) (initState σ (Sat256.ofUInt256 g) A I)
       (.storage (entryField (.var "arg0") "account")) =
       .ok (.address (AccountAddress.ofNat (solcSlotWordAt (entrySlot (argWord I)) σ I).toNat)) := by
     rw [evalExpr_storage_vyper_scalar (hbackend := rfl) (hcheck := by rfl) (t := .address)
@@ -144,7 +144,7 @@ theorem registryEntriesBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I)
         (her := evalEntryRef _ _ _ _ (store_get_self _ _ _)) (hty := rfl) (hloc := rfl),
       storageLocLoad_vyperWord, storageLoad_initState_ofUInt256_solcSlotWordAt]
     rfl
-  have h2 : evalExpr? config (frame (entriesStore I)) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+  have h2 : evalExpr? config (frame (entriesStore I)) (initState σ (Sat256.ofUInt256 g) A I)
       (.storage (entryField (.var "arg0") "weight")) =
       .ok (uint256Value (solcSlotWordAt (entrySlot (argWord I) + UInt256.ofNat 1) σ I)) := by
     rw [evalExpr_storage_vyper_uint256_backend (hbackend := rfl) (hcheck := by rfl)
@@ -152,7 +152,7 @@ theorem registryEntriesBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I)
         (physicalSlot := entrySlot (argWord I) + UInt256.ofNat 1) (hbase := hbase)
         (her := evalEntryRef _ _ _ _ (store_get_self _ _ _)) (hty := rfl) (hloc := rfl),
       storageLoad_initState_ofUInt256_solcSlotWordAt]
-  have h3 : evalExpr? config (frame (entriesStore I)) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+  have h3 : evalExpr? config (frame (entriesStore I)) (initState σ (Sat256.ofUInt256 g) A I)
       (.storage (entryField (.var "arg0") "active")) =
       .ok (wordToElem .bool (solcSlotWordAt (entrySlot (argWord I) + UInt256.ofNat 2) σ I)) := by
     rw [evalExpr_storage_vyper_scalar (hbackend := rfl) (hcheck := by rfl) (t := .bool)
@@ -160,9 +160,9 @@ theorem registryEntriesBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I)
         (loc := vyperWordLoc (entrySlot (argWord I) + UInt256.ofNat 2) .bool) (hbase := hbase)
         (her := evalEntryRef _ _ _ _ (store_get_self _ _ _)) (hty := rfl) (hloc := rfl),
       storageLocLoad_vyperWord, storageLoad_initState_ofUInt256_solcSlotWordAt]
-  have hbody : ExecTransitionBody fork config contract (initState σ σ₀ (Sat256.ofUInt256 g) A I) (entriesStore I)
+  have hbody : ExecTransitionBody fork config contract (initState σ (Sat256.ofUInt256 g) A I) (entriesStore I)
       entriesTransition.body
-      (.returned (frame (entriesStore I)) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+      (.returned (frame (entriesStore I)) (initState σ (Sat256.ofUInt256 g) A I)
         (some [.address (AccountAddress.ofNat (solcSlotWordAt (entrySlot (argWord I)) σ I).toNat),
           uint256Value (solcSlotWordAt (entrySlot (argWord I) + UInt256.ofNat 1) σ I),
           wordToElem .bool (solcSlotWordAt (entrySlot (argWord I) + UInt256.ofNat 2) σ I)])) := by

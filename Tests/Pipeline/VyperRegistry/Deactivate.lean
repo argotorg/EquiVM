@@ -90,12 +90,12 @@ theorem memLoad288_dMem2 (σ : AccountMap) (I : ExecutionEnv) : memLoad (UInt256
   exact memLoad288_dMem σ I
 
 /-- `deactivate(uint256)`: the theorem `Correct.lean` routes selector 6 to. -/
-theorem registryDeactivateBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I)
+theorem registryDeactivateBody {σ A I} {g : UInt256} (hwf : storageWF σ I)
     (hcode : I.code = registryBytecode) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I (registrySelBytes 6)) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   have hsz : 4 ≤ I.calldata.size := calldata_size_ge_of_selIs I (registrySelBytes 6) rfl hsel
-  obtain ⟨_, _, rd⟩ := registryReachDeactivateBody (σ := σ) (σ₀ := σ₀) (A := A) (g := Sat256.ofUInt256 g) hcode hsz hsize hsel
+  obtain ⟨_, _, rd⟩ := registryReachDeactivateBody (σ := σ) (A := A) (g := Sat256.ofUInt256 g) hcode hsz hsize hsel
   have hd : dispatchMsg contract I.calldata = some deactivateTransition :=
     registryDispatch_deactivate (selIs_exclusive (by native_decide) hsel) (selIs_exclusive (by native_decide) hsel)
       (selIs_exclusive (by native_decide) hsel) (selIs_exclusive (by native_decide) hsel)
@@ -115,10 +115,10 @@ theorem registryDeactivateBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ 
   have rd2 := registryBlocks.registry_block_1145 (by simp) rd1
   simp only [registryBlocks.registry_block_1145_stack] at rd2
   have hdec := dDecode_ok (I := I) hsz36
-  have hcv : evalExpr? config (frame (dStore I)) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+  have hcv : evalExpr? config (frame (dStore I)) (initState σ (Sat256.ofUInt256 g) A I)
       (.binary .eq (.env .callvalue) (.intLit 0)) = .ok (.bool true) :=
     evalCallvalueEq_true (by simpa [initState] using hwv)
-  have howner : evalExpr? config (frame ∅) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+  have howner : evalExpr? config (frame ∅) (initState σ (Sat256.ofUInt256 g) A I)
       (.binary .eq (.env .caller) (.storage ownerRef)) =
       .ok (.bool (decide (UInt256.ofNat I.source.val = solcSlotWordAt ⟨0⟩ σ I))) := by
     rw [evalCallerEqOwner _ (by simp) (by rw [storageLoad_initState_ofUInt256_solcSlotWordAt]; exact hwf.1),
@@ -139,15 +139,15 @@ theorem registryDeactivateBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ 
     (by rw [slotWord_eq]; exact isZero_xor_ne_zero_of_eq hown) rd2
   have rd4 := registryBlocks.registry_block_1659 (by simp) (by exact Bytecode.jumpdest_code rfl rfl) rd3
   simp only [registryBlocks.registry_block_1659_stack] at rd4
-  have hcheck : ExecStmt fork config (frame (dStore I)) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+  have hcheck : ExecStmt fork config (frame (dStore I)) (initState σ (Sat256.ofUInt256 g) A I)
       (.internalCall "ownable__check_owner" [] "__c0")
-      (.ok (resumeAfterInternalCall (frame (dStore I)) "__c0" none) (initState σ σ₀ (Sat256.ofUInt256 g) A I)) :=
+      (.ok (resumeAfterInternalCall (frame (dStore I)) "__c0" none) (initState σ (Sat256.ofUInt256 g) A I)) :=
     ExecStmt.internalCallReturn (callee := checkOwnerCallee) rfl checkOwnerCallee_lookup rfl
       (ExecFuncBody.execBlockOK (ExecBlock.consNormal (ExecStmt.requireTrue (by rw [howner, decide_eq_true hown]))
         ExecBlock.nil))
   -- pc 1152: the struct read
   have hkec := keccak_entry 1 (by decide) (argWord I)
-  have hentry : evalExpr? config (frame (dL1 I)) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+  have hentry : evalExpr? config (frame (dL1 I)) (initState σ (Sat256.ofUInt256 g) A I)
       (.storage { base := "entries", steps := [.mindex (.var "id")] }) =
       .ok (.struct "Entry" [("account", .address (AccountAddress.ofNat (dAcc σ I).toNat)),
         ("weight", uint256Value (dWt σ I)), ("active", wordToElem .bool (dAct σ I))]) := by
@@ -155,7 +155,7 @@ theorem registryDeactivateBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ 
     simp only [entryValue, storageLoad_initState_ofUInt256_solcSlotWordAt]
   set L2 : Store := (dL1 I).insert "entry" (.struct "Entry" [("account", .address (AccountAddress.ofNat (dAcc σ I).toNat)),
         ("weight", uint256Value (dWt σ I)), ("active", wordToElem .bool (dAct σ I))]) with hL2
-  have hactive : evalExpr? config (frame L2) (initState σ σ₀ (Sat256.ofUInt256 g) A I) (.field (.var "entry") "active") =
+  have hactive : evalExpr? config (frame L2) (initState σ (Sat256.ofUInt256 g) A I) (.field (.var "entry") "active") =
       .ok (wordToElem .bool (dAct σ I)) :=
     evalExpr_field_local (store_get_self _ _ _) rfl
   have hweight : ∀ evm, evalExpr? config (frame L2) evm (.field (.var "entry") "weight") = .ok (uint256Value (dWt σ I)) :=
@@ -183,15 +183,15 @@ theorem registryDeactivateBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ 
   simp only [registryBlocks.registry_block_1152_taken_memory, ulit_toNat' 32 (by decide), ulit_toNat' 256 (by decide),
     ulit_toNat' 288 (by decide), ulit_toNat' 320 (by decide), show (⟨0⟩ : UInt256).toNat = 0 from rfl] at rd5
   rw [hkec, slotWord_eq, slotWord_eq, slotWord_eq] at rd5
-  have hactTrue : evalExpr? config (frame L2) (initState σ σ₀ (Sat256.ofUInt256 g) A I) (.field (.var "entry") "active") =
+  have hactTrue : evalExpr? config (frame L2) (initState σ (Sat256.ofUInt256 g) A I) (.field (.var "entry") "active") =
       .ok (.bool true) := by
     rw [hactive]
     rcases hwf.2 (argWord I) with ⟨_, h | h⟩
     · exact absurd h hact
     · show EvalResult.ok (wordToElem .bool (solcSlotWordAt (entrySlot (argWord I) + UInt256.ofNat 2) σ I)) = _
       rw [h]; rfl
-  have hassignA : assignStorageRef? config (frame L2) (initState σ σ₀ (Sat256.ofUInt256 g) A I) .storage activeRef
-      (.bool false) = .ok (frame L2, Stele.EVM.storageStore (initState σ σ₀ (Sat256.ofUInt256 g) A I) I.codeOwner
+  have hassignA : assignStorageRef? config (frame L2) (initState σ (Sat256.ofUInt256 g) A I) .storage activeRef
+      (.bool false) = .ok (frame L2, Stele.EVM.storageStore (initState σ (Sat256.ofUInt256 g) A I) I.codeOwner
         (entrySlot (argWord I) + UInt256.ofNat 2) ⟨0⟩) := by
     apply assignStorageRef_storage_vyper_scalar_value (hbackend := rfl) (hcheck := by rfl)
       (er := { base := "entries", steps := [.mindex (.int (Int.ofNat (argWord I).toNat)), .field "active"] })
@@ -203,7 +203,7 @@ theorem registryDeactivateBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ 
     rfl
   have hkec2 := keccak_entry_over (dMem σ I) (by rw [(dMem_sizes σ I).2.2]; omega) (argWord I)
   have htw : evalExpr? config (frame L2)
-      (Stele.EVM.storageStore (initState σ σ₀ (Sat256.ofUInt256 g) A I) I.codeOwner (entrySlot (argWord I) + UInt256.ofNat 2) ⟨0⟩)
+      (Stele.EVM.storageStore (initState σ (Sat256.ofUInt256 g) A I) I.codeOwner (entrySlot (argWord I) + UInt256.ofNat 2) ⟨0⟩)
       (.storage twRef) =
       .ok (uint256Value (solcSlotWordAt (UInt256.ofNat 20)
         (sstoreAccountMap I.codeOwner σ (entrySlot (argWord I) + UInt256.ofNat 2) ⟨0⟩) I)) := by
@@ -275,11 +275,11 @@ theorem registryDeactivateBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ 
   have rd7 := registryBlocks.registry_block_1359 (by simp) hperm rd6
   have hsub := evalExpr_uint256_sub htw (hweight _) hund
   have hassignT : assignStorageRef? config (frame L2)
-      (Stele.EVM.storageStore (initState σ σ₀ (Sat256.ofUInt256 g) A I) I.codeOwner (entrySlot (argWord I) + UInt256.ofNat 2) ⟨0⟩)
+      (Stele.EVM.storageStore (initState σ (Sat256.ofUInt256 g) A I) I.codeOwner (entrySlot (argWord I) + UInt256.ofNat 2) ⟨0⟩)
       .storage twRef (uint256Value (UInt256.sub (solcSlotWordAt (UInt256.ofNat 20)
         (sstoreAccountMap I.codeOwner σ (entrySlot (argWord I) + UInt256.ofNat 2) ⟨0⟩) I) (dWt σ I))) =
       .ok (frame L2, Stele.EVM.storageStore
-        (Stele.EVM.storageStore (initState σ σ₀ (Sat256.ofUInt256 g) A I) I.codeOwner (entrySlot (argWord I) + UInt256.ofNat 2) ⟨0⟩)
+        (Stele.EVM.storageStore (initState σ (Sat256.ofUInt256 g) A I) I.codeOwner (entrySlot (argWord I) + UInt256.ofNat 2) ⟨0⟩)
         I.codeOwner (UInt256.ofNat 20) (UInt256.sub (solcSlotWordAt (UInt256.ofNat 20)
           (sstoreAccountMap I.codeOwner σ (entrySlot (argWord I) + UInt256.ofNat 2) ⟨0⟩) I) (dWt σ I))) := by
     apply assignStorageRef_storage_vyper_scalar (hbackend := rfl) (hcheck := by rfl)
@@ -289,11 +289,11 @@ theorem registryDeactivateBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ 
       (hty := by show storageTypeAt? contract.storage _ = _; decide) (hloc := rfl)
     erw [storageLocStore_uint256, storageStore_executionEnv]
     rfl
-  have hbody : ExecTransitionBody fork config contract (initState σ σ₀ (Sat256.ofUInt256 g) A I) (dStore I)
+  have hbody : ExecTransitionBody fork config contract (initState σ (Sat256.ofUInt256 g) A I) (dStore I)
       deactivateTransition.body
       (.returned (frame L2)
         (Stele.EVM.storageStore
-          (Stele.EVM.storageStore (initState σ σ₀ (Sat256.ofUInt256 g) A I) I.codeOwner (entrySlot (argWord I) + UInt256.ofNat 2) ⟨0⟩)
+          (Stele.EVM.storageStore (initState σ (Sat256.ofUInt256 g) A I) I.codeOwner (entrySlot (argWord I) + UInt256.ofNat 2) ⟨0⟩)
           I.codeOwner (UInt256.ofNat 20) (UInt256.sub (solcSlotWordAt (UInt256.ofNat 20)
             (sstoreAccountMap I.codeOwner σ (entrySlot (argWord I) + UInt256.ofNat 2) ⟨0⟩) I) (dWt σ I))) none) := by
     rw [deactivateBody_eq]

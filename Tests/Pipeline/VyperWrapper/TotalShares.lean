@@ -19,15 +19,15 @@ theorem totalSharesBody_eq : totalSharesTransition.body =
     [.require (.binary .eq (.env .callvalue) (.intLit 0)), .return [.storage tsRef]] := by rfl
 
 /-- `totalShares()`: the theorem `Correct.lean` routes selector 0 to. -/
-theorem wrapperTotalSharesBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit : immutablesFit contract imms)
+theorem wrapperTotalSharesBody {σ A I} {g : UInt256} (imms : Store) (hfit : immutablesFit contract imms)
     (hwf : storageWF σ I)
     (hcode : I.code = immutableLayout.deployed wrapperBytecode imms) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I (wrapperSelBytes 0)) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I (restrictImmutables contract imms) := by
+    runtimeRefinementFor fork config contract σ g A I (restrictImmutables contract imms) := by
   have hsz : 4 ≤ I.calldata.size := calldata_size_ge_of_selIs I (wrapperSelBytes 0) rfl hsel
   have hcode' : I.code = wrapperBytecode ++ immutableLayout.suffixWords (wordsOf imms) := by
     rw [hcode, deployed_of_fit hfit]
-  obtain ⟨_, _, rd⟩ := wrapperReachTotalSharesBody (σ := σ) (σ₀ := σ₀) (A := A) (g := Sat256.ofUInt256 g) hcode' hsz hsize hsel
+  obtain ⟨_, _, rd⟩ := wrapperReachTotalSharesBody (σ := σ) (A := A) (g := Sat256.ofUInt256 g) hcode' hsz hsize hsel
   have hd : dispatchMsg contract I.calldata = some totalSharesTransition := wrapperDispatch_totalShares hsel
   have hdec : config.externalABI.decodeCalldata? (totalSharesTransition.params.map Param.name)
       (transitionSignature totalSharesTransition).paramTypes I.calldata = some ∅ := by
@@ -39,8 +39,8 @@ theorem wrapperTotalSharesBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit
     rw [ulit_toNat' 64 (by decide), ulit_toNat' 32 (by decide),
       toByteArray_write_read_back_of_gap _ (wrapperDispatchMem 1) 64
         (by rw [dispatchMem_size 1 (by decide)]; exact lt_usize _ (by decide)), slotWord_eq] at rd2
-    have hbody : ExecTransitionBody fork config contract (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅ totalSharesTransition.body
-        (.returned (frame imms ∅) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+    have hbody : ExecTransitionBody fork config contract (initState σ (Sat256.ofUInt256 g) A I) ∅ totalSharesTransition.body
+        (.returned (frame imms ∅) (initState σ (Sat256.ofUInt256 g) A I)
           (some [uint256Value (solcSlotWordAt (UInt256.ofNat 2) σ I)])) (restrictImmutables contract imms) := by
       rw [totalSharesBody_eq]
       refine ExecFuncBody.execBlockRet
