@@ -17,7 +17,8 @@ from evm_tools import keccak256, walk
 from solc_struct_codecs import codec
 
 LEAN_TYPES = {"uint256": "UInt256", "bytes32": "UInt256", "address": "AccountAddress",
-              "bytes1": "UInt8", "bytes4": "UInt32", "bytes": "ByteArray"}
+              "bytes1": "UInt8", "bytes4": "UInt32", "bytes": "ByteArray",
+              **{f"uint{width}": f"UInt{width}" for width in (8, 16, 32, 64)}}
 
 
 def compile_units(solc: str, root: Path, units: Iterable[str], remappings: list[str], outputs: dict) -> dict:
@@ -101,6 +102,16 @@ def project_expression(node: dict, parameters: dict[int, str], constants: dict[i
             return {"type": typ, "literal": value}
     if node["nodeType"] == "FunctionCall" and node["kind"] == "typeConversion":
         arg, = node["arguments"]
+        if (typ == "bytes32" and arg["nodeType"] == "Literal" and arg["kind"] == "number"
+                and declaration_value(arg, constants) == 0):
+            return {"type": typ, "literal": 0}
+        # uint160 takes the low 20 bytes. A bytes20 cast takes the high 20.
+        if (typ == "address" and solidity_type(arg) == "uint160" and arg["nodeType"] == "FunctionCall"
+                and arg["kind"] == "typeConversion"):
+            word, = arg["arguments"]
+            if solidity_type(word) == "uint256":
+                return {"type": typ, "builtin": "lowAddress",
+                        "args": [project_expression(word, parameters, constants)]}
         if {typ, solidity_type(arg)} == {"bytes32", "uint256"}:
             # Both full-word types have the same Lean representation and ABI layout.
             return {**project_expression(arg, parameters, constants), "type": typ}
@@ -218,11 +229,14 @@ def byte_parts(expr: dict) -> list[str]:
         return parts
     if builtin == "bytes.concat":
         return [part for a in expr["args"] for part in byte_parts(a)]
+    if expr["type"] == "bytes32":
+        term = expression(expr)
+        return [f"({term}).toByteArray" if "builtin" in expr else f"{term}.toByteArray"]
     if expr["type"] == "bytes1":
         return [f"⟨#[{expression(expr)}]⟩"]
     if expr["type"] == "bytes":
         return [expression(expr)]
-    raise ValueError("expected bytes or bytes1")
+    raise ValueError("expected bytes, bytes1 or bytes32")
 
 
 def expression(expr: dict) -> str:
@@ -235,6 +249,11 @@ def expression(expr: dict) -> str:
         return "(uInt256OfByteArray (" + literal_hash(expr["keccakLiteral"]) + "))"
     if "literal" in expr:
         return f"({LEAN_TYPES[expr['type']]}.ofNat {expr['literal']})"
+    if expr["builtin"] == "lowAddress":
+        word, = expr["args"]
+        if word["type"] != "uint256" or expr["type"] != "address":
+            raise ValueError("expected a uint256 to address conversion")
+        return f"AccountAddress.ofUInt256 ({expression(word)})"
     if expr["builtin"] == "keccak256":
         args = expr["args"]
         if len(args) != 1 or args[0]["type"] != "bytes":

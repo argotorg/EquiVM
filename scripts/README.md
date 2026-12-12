@@ -213,10 +213,12 @@ generated expression requires a separate proof.
 The encoder frontend supports a single return expression, built from parameters,
 supported constants, `abi.encode`, full-word `abi.encodePacked`, `bytes.concat`, and
 `keccak256`. It supports `bytes4(keccak256("..."))` constant tags and casts between
-`bytes32` and `uint256`. For a top-level Keccak digest, `--with-preimages` also
-emits a `<name>Input` function and uses it to compute the digest. Unsupported
-expressions fail during generation. `Reasoning.TypedEncode` relates its address and bytes encoders to
-EquiVM's ABI encoder.
+`bytes32` and `uint256`. An `address(uint160(word))` cast on a `uint256` keeps
+the low 20 bytes. In standard ABI encoding, `uint8`, `uint16`, `uint32` and
+`uint64` parameters each occupy a full word. For a top-level Keccak digest,
+`--with-preimages` also emits a `<name>Input` function and uses it to compute
+the digest. Unsupported expressions fail during generation. `Reasoning.TypedEncode`
+relates its address and bytes encoders to EquiVM's ABI encoder.
 
 Use `solc_struct_codecs.abi_fields(abi, solidity_name)` to get the component list of a
 struct present in the compiler ABI. Pass its fields to

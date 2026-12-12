@@ -89,6 +89,33 @@ class PureEncoderTests(unittest.TestCase):
             project_encoders(asts, unit, "Example", {"truncate"})
 
     @unittest.skipUnless(shutil.which("solc"), "solc required for typed AST test")
+    def test_hash_to_low_address_and_abi_uint_widths(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            unit = "Example.sol"
+            (Path(tmp) / unit).write_text("""
+                pragma solidity ^0.8.20;
+                library Example {
+                    function fields(bytes32 tag, uint32 size, bytes32 data) internal pure returns (bytes memory) {
+                        return abi.encode(tag, size, data);
+                    }
+                    function low(bytes memory data) internal pure returns (address) {
+                        return address(uint160(uint256(keccak256(bytes.concat(bytes32(0), data)))));
+                    }
+                    function high(bytes memory data) internal pure returns (address) {
+                        return address(bytes20(keccak256(data)));
+                    }
+                }
+            """)
+            asts = compile_asts("solc", Path(tmp), unit, [])
+        text = generate(project_encoders(asts, unit, "Example", {"fields", "low"}), "Example")
+        self.assertIn("(size : UInt32)", text)
+        self.assertIn("tag.toByteArray ++\n    (UInt256.ofNat (size.toNat)).toByteArray ++\n    data.toByteArray", text)
+        self.assertIn("AccountAddress.ofUInt256 (uInt256OfByteArray (KEC (", text)
+        self.assertIn("(UInt256.ofNat 0).toByteArray ++\n      data", text)
+        with self.assertRaisesRegex(ValueError, "unsupported expression"):
+            project_encoders(asts, unit, "Example", {"high"})
+
+    @unittest.skipUnless(shutil.which("solc"), "solc required for typed AST test")
     def test_contract_encoders_only_use_concrete_pure_bodies(self):
         with tempfile.TemporaryDirectory() as tmp:
             root, unit = Path(tmp), "Receipt.sol"
