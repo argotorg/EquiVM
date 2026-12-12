@@ -172,11 +172,17 @@ python3 scripts/solc_snapshot_readers.py Limits.storage.json \
 The getter frontend follows solc declaration IDs through initialized locals,
 struct members, mapping lookups, conditionals and internal view calls, including
 library methods. It accepts unsigned comparisons, constant division, masks,
-right shifts, bounded products and a subset of casts. It rejects modifiers,
-external calls, loops, unbounded arithmetic and unsupported expressions.
-Unsigned getter arguments and results use `Nat`. The source interpretation
-requires in-range inputs. Storage observations alone do not establish what a
-bytecode call returns. That still takes a refinement proof.
+right shifts, bounded products and a subset of casts. A leading `if` without
+an `else` can be skipped when comparison of constant `bytes32` keys proves it
+unreachable. This includes keys computed with `keccak256` on literal bytes.
+Modifiers, external calls on reachable paths and loops remain unsupported.
+
+Unsigned values use `Nat` and require in-range inputs. For a Solidity 0.8+
+getter `total` that returns a checked `uint256` sum of two storage fields,
+`view.totalSum` is the mathematical sum and `view.total` returns `some sum`
+when it fits or `none` on overflow. The generator rejects wrapping additions
+and sums used inside other expressions. Relating storage observations to
+bytecode execution still requires a refinement proof.
 
 For a parameterless getter hashing full `uint256` and `bytes32` words via
 `keccak256(abi.encode(...))` or `keccak256(abi.encodePacked(...))`, the frontend
