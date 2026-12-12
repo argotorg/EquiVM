@@ -61,7 +61,7 @@ theorem loadBoolAt (evm : EVM.State) (slot : UInt256) (offset : Fin 32) :
       wordToElem .bool
         (UInt256.land (UInt256.div (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)
           (UInt256.ofNat (256 ^ offset.val))) ⟨255⟩) := by
-  unfold storageLocLoad auctionBoolLocAt
+  unfold storageLocLoad storageLocDecode auctionBoolLocAt
   apply congrArg (wordToElem .bool)
   apply u256_inj
   change fromBytes' (((EVM.Word.toBytesLEWithSizeProof

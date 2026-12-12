@@ -125,7 +125,7 @@ theorem storageLocLoad_uint256 (evm : EVM.State) (slot : UInt256) :
         (EVM.Word.toBytesLEWithSizeProof
           (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)).1 := by
     exact htakeNat
-  unfold storageLocLoad uint256Loc wordToElem
+  unfold storageLocLoad storageLocDecode uint256Loc wordToElem
   simp only [Fin.val_zero, Nat.zero_add]
   rw [normalizeInt_uint_eq_self]
   · congr
@@ -180,7 +180,7 @@ theorem storageLocLoad_bytes32 (evm : EVM.State) (slot : UInt256) :
       rw [(EVM.Word.toBytesLEWithSizeProof
         (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)).2]
       norm_num)
-  unfold storageLocLoad bytes32Loc wordToElem
+  unfold storageLocLoad storageLocDecode bytes32Loc wordToElem
   simp only [Fin.val_zero, Nat.zero_add]
   congr
   simp only [show 32 - (31 + 1) = 0 by norm_num, List.drop_zero]
@@ -218,7 +218,7 @@ theorem storageLocLoad_uint_offset0 (evm : EVM.State) (slot : UInt256)
       .int (Int.ofNat (UInt256.land
         (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)
         (UInt256.ofNat (2 ^ (8 * size.val) - 1))).toNat) := by
-  unfold storageLocLoad wordToElem
+  unfold storageLocLoad storageLocDecode wordToElem
   simp only [Fin.val_zero, Nat.zero_add]
   rw [normalizeInt_uint_eq_self]
   · change Value.int (Int.ofNat (fromBytes' (((EVM.Word.toBytesLEWithSizeProof
@@ -252,7 +252,7 @@ theorem storageLocLoad_uint_offset (evm : EVM.State) (slot : UInt256)
         (UInt256.div (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)
           (UInt256.ofNat (256 ^ offset.val)))
           (UInt256.ofNat (256 ^ size.val - 1))).toNat) := by
-  unfold storageLocLoad wordToElem
+  unfold storageLocLoad storageLocDecode wordToElem
   change Value.int (normalizeInt (.uint width) (Int.ofNat (fromBytes'
     ((EVM.Word.toBytesLEWithSizeProof
       (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)).1.extract
@@ -397,7 +397,7 @@ theorem storageLocLoad_address_offset0 (evm : EVM.State) (slot : UInt256) :
       .address (AccountAddress.ofNat
         (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)
           solcAddrMask).toNat) := by
-  unfold storageLocLoad addressOffset0Loc wordToElem
+  unfold storageLocLoad storageLocDecode addressOffset0Loc wordToElem
   simp only [Fin.val_zero, Nat.zero_add]
   change Value.address (AccountAddress.ofNat
       (fromBytes' (((EVM.Word.toBytesLEWithSizeProof
@@ -522,7 +522,7 @@ theorem storageLocLoad_address_offset1 (evm : EVM.State) (slot : UInt256)
         (UInt256.land
           (UInt256.div (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot) ⟨256⟩)
           solcAddrMask).toNat) := by
-  unfold storageLocLoad wordToElem
+  unfold storageLocLoad storageLocDecode wordToElem
   simp only [Fin.val_one]
   change Value.address (AccountAddress.ofNat
       (fromBytes' (((EVM.Word.toBytesLEWithSizeProof
@@ -542,7 +542,7 @@ theorem storageLocLoad_bool_offset0 (evm : EVM.State) (slot : UInt256) :
     storageLocLoad evm (boolOffset0Loc slot) =
       wordToElem .bool
         (UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot) ⟨255⟩) := by
-  unfold storageLocLoad boolOffset0Loc
+  unfold storageLocLoad storageLocDecode boolOffset0Loc
   simp only [Fin.val_zero, Nat.zero_add]
   congr
   change fromBytes' ((EVM.Word.toBytesLEWithSizeProof

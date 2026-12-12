@@ -26,6 +26,34 @@ def tiny_runtime() -> bytes:
     return read_bytecode(ROOT / "Examples/TinyImmutable/runtime.hex")
 
 
+class ImportClosureTests(unittest.TestCase):
+    def test_remapped_sibling_retains_source_unit_names(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "project"
+            root.mkdir()
+            vendor = Path(tmp) / "dependency"
+            vendor.mkdir()
+            (root / "lib").symlink_to(vendor, target_is_directory=True)
+            (root / "Main.sol").write_text('import "@dep/Imported.sol";')
+            (vendor / "Imported.sol").write_text('import "./Nested.sol";')
+            (vendor / "Nested.sol").write_text("library Nested {}")
+            (root / "Unused.sol").write_bytes(b"\xff")
+            sources = scaffold.collect_sources(root, "Main.sol", ["@dep/=lib/"], True)
+            self.assertEqual(list(sources), ["Main.sol", "lib/Imported.sol", "lib/Nested.sol"])
+            with self.assertRaises(SystemExit):
+                scaffold.collect_sources(root, "lib/Imported.sol", [], True)
+
+    def test_reject_links_outside_remapped_directory(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "project"
+            (root / "lib").mkdir(parents=True)
+            outside = Path(tmp) / "Other.sol"
+            outside.write_text("library Other {}")
+            (root / "lib/Link.sol").symlink_to(outside)
+            with self.assertRaises(SystemExit):
+                scaffold.collect_sources(root, "lib/Link.sol", ["@dep/=lib/"], True)
+
+
 class JumpDestTests(unittest.TestCase):
     def test_push_data_is_skipped(self) -> None:
         # PUSH2 0x5b5b JUMPDEST: only the real JUMPDEST at pc 3 counts.

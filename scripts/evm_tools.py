@@ -424,13 +424,17 @@ def selector(signature: str) -> bytes:
     return keccak256(signature.encode())[:4]
 
 
-def abi_signatures(abi: list[dict]) -> list[str]:
-    """Canonical signatures of the ABI's functions (struct tuples expanded)."""
+def abi_signature(item: dict) -> str:
+    """Canonical solc signature of a function, event or error, expanding nested tuples."""
     def ty(entry: dict) -> str:
         t = entry["type"]
         if t.startswith("tuple"):
-            inner = ",".join(ty(c) for c in entry.get("components", []))
+            inner = ",".join(ty(c) for c in entry["components"])
             return f"({inner}){t[len('tuple'):]}"
         return t
-    return [f"{e['name']}({','.join(ty(i) for i in e.get('inputs', []))})"
-            for e in abi if e.get("type") == "function"]
+    return f"{item['name']}({','.join(ty(i) for i in item.get('inputs', []))})"
+
+
+def abi_signatures(abi: list[dict]) -> list[str]:
+    """Canonical signatures of the ABI's functions (struct tuples expanded)."""
+    return [abi_signature(item) for item in abi if item.get("type") == "function"]

@@ -130,6 +130,112 @@ for a complete Vyper proof and `Examples/VyperImmutable` for the immutable suffi
 | `finish_check.py` | report | Build, differential suite on the contract (`--difftest-count`, `--skip-difftest`), `sorry`/`admit`/`axiom` grep, `#print axioms` against the accepted trusted base. |
 | `check_all_benchmark_blocks.py` | report | Check that benchmark block summaries compile, excluding temporary contracts under `Benchmarks/Scaffolds/`. A contract is a directory with a generated `Bytecode.lean`. CI selects `UniswapV3/Pool`. |
 
+## Reading storage snapshots
+
+`solc_snapshot_readers.py` takes a solc `storageLayout` object (such as a scaffold
+`.storage.json` file) and a list of fields. It generates typed Lean readers that
+take an `AccountMap`, an explicit storage owner, and any mapping keys. The layout
+determines the key and result types, slot, and packed byte offset. Use a dotted
+path to select struct members and `.[]` for an unpacked dynamic array element.
+A requested field with an unsupported type or ambiguous name is an error.
+
+```bash
+python3 scripts/solc_snapshot_readers.py Token.storage.json \
+  --namespace Token.Snapshot --field balanceOf --field allowance \
+  --field allowance.@inputs --field paused.@raw --view -o Snapshot.lean
+```
+
+| Suffix | Observation |
+| --- | --- |
+| none | A typed value, such as an address, a Boolean or an unsigned integer |
+| `.@raw` | The unsigned bits of a supported scalar before conversion, so a Boolean byte of 2 is distinguishable from 1 |
+| `.@word` | The entire containing word |
+| `.@slot` | The storage location |
+| `.@inputs` | Keccak inputs used to locate the field, from the outermost key to the innermost |
+
+The last two take the same keys without an account or owner. For example,
+`inputsAllowance owner spender` lists both mapping preimages. An array contributes
+its length slot's encoding to the list. The index affects the element location
+and subsequent hashes. Array locations are unchecked. The list covers only
+location hashes, excluding any hashes used to read the payload of long bytes.
+
+Use `--anchored` for a layout rooted at a caller-supplied slot.
+To add a Solidity getter as a method on the view, supply its contract, source
+and underlying fields alongside the storage layout from the same build.
+
+```sh
+python3 scripts/solc_snapshot_readers.py Limits.storage.json \
+  --namespace Example.Snapshot --field rules.active --field rules.limit \
+  --field fallbackLimit --unit Limits.sol --contract Limits --getter limit
+```
+
+The getter frontend follows solc declaration IDs through initialized locals,
+struct members, mapping lookups, conditionals and internal view calls, including
+library methods. A scalar getter can select a value returned by an internal
+helper with multiple results. For example, `(, result) = entries.tryGet(key)`
+can select an address while ignoring the membership flag. The frontend checks
+the expressions producing both results, including discarded ones. It accepts
+unsigned comparisons, constant division, masks, right shifts, bounded products
+and a subset of casts. A leading `if` without
+an `else` can be skipped when comparison of constant `bytes32` keys proves it
+unreachable. This includes keys computed with `keccak256` on literal bytes.
+Modifiers, external calls on reachable paths and loops remain unsupported.
+
+Unsigned values use `Nat` and require in-range inputs. For a Solidity 0.8+
+getter `total` that returns a checked `uint256` sum of two storage fields,
+`view.totalSum` is the mathematical sum and `view.total` returns `some sum`
+when it fits or `none` on overflow. The generator rejects wrapping additions
+and sums used inside other expressions. Relating storage observations to
+bytecode execution still requires a refinement proof.
+
+For a parameterless getter hashing full `uint256` and `bytes32` words via
+`keccak256(abi.encode(...))` or `keccak256(abi.encodePacked(...))`, the frontend
+also emits an input structure with `encoding` and `hash` methods. Each varying
+word must come from a distinct storage field. The view supplies effective
+values after any supported fallback. The encoder keeps constants in position
+and expands Boolean flags written as `flag ? 1 : 0` to full words.
+
+## Solidity encoders
+
+Compile the source unit to generate the ABI bytes or hash returned by a pure Solidity function.
+
+```sh
+python3 scripts/solc_pure_encoders.py --solc /path/to/solc \
+  --sources-root contracts-root --main libraries/Encoding.sol \
+  --library Encoding --function encodeObject --namespace Example.Encoding
+```
+
+Use `--contract Name` for a function declared directly on a contract. This selects its
+concrete body, including internal functions. The generator rejects inherited or
+virtual functions and functions with modifiers. Connecting a deployed call to the
+generated expression requires a separate proof.
+
+The encoder frontend supports a single return expression, built from parameters,
+supported constants, `abi.encode`, full-word `abi.encodePacked`, `bytes.concat`, and
+`keccak256`. It supports `bytes4(keccak256("..."))` constant tags and casts between
+`bytes32` and `uint256`. An `address(uint160(word))` cast on a `uint256` keeps
+the low 20 bytes. In standard ABI encoding, `uint8`, `uint16`, `uint32` and
+`uint64` parameters each occupy a full word. For a top-level Keccak digest,
+`--with-preimages` also emits a `<name>Input` function and uses it to compute
+the digest. Unsupported expressions fail during generation. `Reasoning.TypedEncode`
+relates its address and bytes encoders to EquiVM's ABI encoder.
+
+Use `solc_struct_codecs.abi_fields(abi, solidity_name)` to get the component list of a
+struct present in the compiler ABI. Pass its fields to
+`generate_struct(lean_name, fields, packed=False)` for a Lean structure and its ABI
+encoding and hash. Use `packed=True` for a fixed-width packed preimage. Set
+`argument_list=True` for the arguments of a call, which omit the outer offset
+of a single dynamic struct. Set `with_hash=False` to emit just the encoder. A source
+consumer can also supply fields from the typed AST if the struct has no ABI entry.
+
+Use `solc_events.generate_event(event)` on one non-anonymous solc ABI entry to
+generate its signature topic and ordered list of topics. For a namespace with
+`fromLog : ByteArray → View`, import `ABI.Event`, open `Ethereum` and set
+`with_view=True` to generate `emissions emitter logs`. This keeps only logs with the
+specified emitter, signature and exact topic count, in order and with duplicates.
+Indexed fields remain raw 256-bit words, including hashes of dynamic arguments.
+The view decides how to interpret the data, including truncated inputs.
+
 ## Conventions the generators follow
 
 - Transition order is the `SpecSyntax.lean` function order; the translator writes them in selector
