@@ -18,6 +18,16 @@ class SnapshotGetterTests(unittest.TestCase):
                 uint32 constant DEFAULT_LIMIT = uint32(1) << 20;
                 library Packed {
                     struct Words { mapping(uint256 => uint256) words; }
+                    struct Directory { mapping(bytes32 => bytes32) values; mapping(bytes32 => uint256) index; }
+                    function lookup(Directory storage self, bytes32 key) internal view returns (bool, bytes32) {
+                        bytes32 value = self.values[key];
+                        if (value == bytes32(0)) return (self.index[key] != 0, bytes32(0));
+                        else return (true, value);
+                    }
+                    function resolve(Directory storage self, uint256 id) internal view returns (bool, address) {
+                        (bool present, bytes32 word) = lookup(self, bytes32(id));
+                        return (present, address(uint160(uint256(word))));
+                    }
                     function at(Words storage self, uint256 i) internal view returns (uint16 result) {
                         unchecked {
                             uint256 word = self.words[i / 16];
@@ -32,6 +42,23 @@ class SnapshotGetterTests(unittest.TestCase):
                 import "./Packed.sol";
                 contract Sample {
                     using Packed for Packed.Words;
+                    using Packed for Packed.Directory;
+                    Packed.Directory directory;
+                    function owner(uint256 key) public view returns (address result) {
+                        (, result) = directory.resolve(key);
+                    }
+                    function present(uint256 key) public view returns (bool) {
+                        (bool found,) = directory.resolve(key);
+                        return found;
+                    }
+                    function checkedPair() internal view returns (uint256, bool) { return (id + id, enabled); }
+                    function externalPair() internal view returns (uint32, bool) { return (this.limit(msg.sender), enabled); }
+                    function discardSum() external view returns (bool result) { (, result) = checkedPair(); }
+                    function discardCall() external view returns (bool result) { (, result) = externalPair(); }
+                    function otherTarget(uint256 key) external view returns (address result) {
+                        address other;
+                        (, other) = directory.resolve(key);
+                    }
                     struct Rule { bool active; uint32 limit; }
                     mapping(address => Rule) rules;
                     mapping(address => Packed.Words) history;
@@ -120,6 +147,24 @@ class SnapshotGetterTests(unittest.TestCase):
         text = generate_getters(getters, {"history.words": "history_words"})
         self.assertIn("view.«history_words» arg0 (UInt256.ofNat (arg1 / 16))", text)
         self.assertIn(">>> ((arg1 &&& 15) * 16)) % 2 ^ 16", text)
+
+    def test_selects_tuple_value_including_zero_and_truncates_to_address(self):
+        getters, sources = self.project("owner")
+        self.assertEqual(sources, ["Packed.sol", "Sample.sol"])
+        text = generate_getters(getters, {"directory.values": "values"})
+        self.assertIn("(AccountAddress.ofNat ((view.«values» (UInt256.ofNat arg0)).toNat % 2 ^ 160))", text)
+
+    def test_tuple_flag_still_observes_membership_for_a_zero_value(self):
+        getters, _ = self.project("present")
+        readers = {"directory.values": "values", "directory.index": "index"}
+        text = generate_getters(getters, readers)
+        self.assertIn("if ((view.«values» (UInt256.ofNat arg0)) == (UInt256.ofNat 0))", text)
+        self.assertIn("then ((view.«index» (UInt256.ofNat arg0)).toNat != 0) else true", text)
+
+    def test_reject_unsupported_tuple_components_even_when_discarded(self):
+        for name in ("discardSum", "discardCall", "otherTarget"):
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                self.project(name)
 
     def test_branch_through_internal_call_and_struct_local(self):
         getters, _ = self.project("current")

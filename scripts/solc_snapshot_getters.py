@@ -59,7 +59,6 @@ def project_getters(trees: dict, unit: str, contract: str, names: list[str]) -> 
             if owner["id"] not in base_ids or (fn.get("virtual") and
                     one(f for f in functions if f["name"] == fn["name"])["id"] != fn["id"]):
                 raise ValueError("ambiguous dispatch")
-        result = one(fn["returnParameters"]["parameters"])
         env = {p["id"]: arg for p, arg in zip(fn["parameters"]["parameters"], args, strict=True)}
 
         def expr(n, *, tail=False):
@@ -101,8 +100,12 @@ def project_getters(trees: dict, unit: str, contract: str, names: list[str]) -> 
                     return {**base, "keys": [*base["keys"], key], "type": t}
             if kind == "Literal" and n["kind"] == "number" and not n.get("subdenomination"):
                 return {"num": int(n["value"], 0), "type": "uint256"}
-            if kind == "TupleExpression":
-                return expr(one(n["components"]))
+            if kind == "Literal" and n["kind"] == "bool":
+                return {"bool": n["value"] == "true", "type": "bool"}
+            if kind == "TupleExpression" and not n["isInlineArray"]:
+                # Evaluate every component even when the caller discards one.
+                items = [expr(part) for part in n["components"]]
+                return one(items) if len(items) == 1 else {"type": "tuple", "items": items}
             if kind == "Conditional":
                 return branch(expr(n["condition"]), expr(n["trueExpression"]), expr(n["falseExpression"]))
             if kind == "FunctionCall" and not n.get("names"):
@@ -125,6 +128,12 @@ def project_getters(trees: dict, unit: str, contract: str, names: list[str]) -> 
                     src = typ(one(n["arguments"]))
                     if width(t) and "num" in arg and (width(src) or src == "int_const"):
                         return {"num": arg["num"] % 2 ** width(t), "type": t}
+                    if t == "bytes32" and src == "int_const" and arg.get("num") == 0:
+                        return {"num": 0, "type": t}
+                    if (src, t) == ("bytes32", "uint256"):
+                        return {"op": "toNat", "args": args, "type": t}
+                    if (src, t) == ("uint160", "address"):
+                        return {"op": "address", "args": args, "type": t}
                     if t == "uint256" and src == "enum" and "field" in arg:
                         return {**arg, "type": "uint8"}
                     if width(t) and width(src):
@@ -147,10 +156,11 @@ def project_getters(trees: dict, unit: str, contract: str, names: list[str]) -> 
             if kind == "BinaryOperation" and not n.get("function"):
                 a, b = expr(n["leftExpression"]), expr(n["rightExpression"])
                 op = n["operator"]
-                if (op in ("==", "!=") and a["type"] == b["type"] == "bytes32"
-                        and "num" in a and "num" in b):
-                    equal = a["num"] == b["num"]
-                    return {"bool": equal if op == "==" else not equal, "type": "bool"}
+                if op in ("==", "!=") and a["type"] == b["type"] == "bytes32":
+                    if "num" in a and "num" in b:
+                        equal = a["num"] == b["num"]
+                        return {"bool": equal if op == "==" else not equal, "type": "bool"}
+                    return {"op": op, "args": [a, b], "type": "bool"}
                 if not width(a["type"]) or not width(b["type"]):
                     raise ValueError("expected unsigned operands")
                 if op == "<<" and "num" in a and "num" in b and width(t):
@@ -170,11 +180,23 @@ def project_getters(trees: dict, unit: str, contract: str, names: list[str]) -> 
             raise ValueError(f"unsupported getter expression {kind} ({t})")
 
         def branch(cond, yes, no):
+            if yes["type"] == no["type"] == "tuple":
+                pairs = zip(yes["items"], no["items"], strict=True)
+                return {"type": "tuple", "items": [branch(cond, a, b) for a, b in pairs]}
             if any(value.get("op") == "checkedSum" for value in (yes, no)):
                 raise ValueError("checked addition must be the final getter result")
             if cond["type"] != "bool" or lean_type(yes["type"]) != lean_type(no["type"]):
                 raise ValueError("invalid getter conditional")
+            # On the equal branch either compared value is the other one.
+            if cond.get("op") == "==" and cond["args"] in ([yes, no], [no, yes]):
+                return no
             return {"op": "if", "args": [cond, yes, no], "type": yes["type"]}
+
+        def bindings(targets, rhs):
+            # Solidity evaluates the whole RHS before assigning any named component.
+            value = expr(rhs)
+            return ((t, v) for t, v in zip(targets, value.get("items", [value]), strict=True)
+                    if t is not None)
 
         def finish(stmt, *, unchecked=False):
             kind = stmt["nodeType"]
@@ -194,10 +216,13 @@ def project_getters(trees: dict, unit: str, contract: str, names: list[str]) -> 
                               finish(stmt["falseBody"], unchecked=unchecked))
             if kind == "ExpressionStatement":
                 assign = stmt["expression"]
-                if (assign["nodeType"] == "Assignment" and assign["operator"] == "="
-                        and assign["leftHandSide"]["nodeType"] == "Identifier"
-                        and assign["leftHandSide"]["referencedDeclaration"] == result["id"]):
-                    return expr(assign["rightHandSide"])
+                if assign["nodeType"] == "Assignment" and assign["operator"] == "=":
+                    result = one(fn["returnParameters"]["parameters"])
+                    lhs = assign["leftHandSide"]
+                    targets = lhs["components"] if lhs["nodeType"] == "TupleExpression" else [lhs]
+                    target, item = one(bindings(targets, assign["rightHandSide"]))
+                    if target["nodeType"] == "Identifier" and target["referencedDeclaration"] == result["id"]:
+                        return item
             raise ValueError(f"unsupported getter statement {kind}")
 
         def block(statements, *, unchecked):
@@ -210,7 +235,8 @@ def project_getters(trees: dict, unit: str, contract: str, names: list[str]) -> 
                     continue
                 if stmt["nodeType"] != "VariableDeclarationStatement" or not stmt.get("initialValue"):
                     raise ValueError("expected initialized local before result")
-                env[one(stmt["declarations"])["id"]] = expr(stmt["initialValue"])
+                for decl, item in bindings(stmt["declarations"], stmt["initialValue"]):
+                    env[decl["id"]] = item
             return finish(last, unchecked=unchecked)
 
         return finish(fn["body"])
@@ -256,6 +282,10 @@ def generate_getters(getters: list[dict], readers: dict[str, str]) -> str:
             return f"(UInt256.ofNat {one(args)})"
         if op == "value":
             return f"{one(args)}.val"
+        if op == "toNat":
+            return f"{one(args)}.toNat"
+        if op == "address":
+            return f"(AccountAddress.ofNat {one(args)})"
         if op == "truncate":
             return f"({one(args)} % 2 ^ {width(node['type'])})"
         if op == "keccakWords":

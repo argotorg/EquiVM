@@ -171,8 +171,12 @@ python3 scripts/solc_snapshot_readers.py Limits.storage.json \
 
 The getter frontend follows solc declaration IDs through initialized locals,
 struct members, mapping lookups, conditionals and internal view calls, including
-library methods. It accepts unsigned comparisons, constant division, masks,
-right shifts, bounded products and a subset of casts. A leading `if` without
+library methods. A scalar getter can select a value returned by an internal
+helper with multiple results. For example, `(, result) = entries.tryGet(key)`
+can select an address while ignoring the membership flag. The frontend checks
+the expressions producing both results, including discarded ones. It accepts
+unsigned comparisons, constant division, masks, right shifts, bounded products
+and a subset of casts. A leading `if` without
 an `else` can be skipped when comparison of constant `bytes32` keys proves it
 unreachable. This includes keys computed with `keccak256` on literal bytes.
 Modifiers, external calls on reachable paths and loops remain unsupported.
