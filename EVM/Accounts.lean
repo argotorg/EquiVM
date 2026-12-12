@@ -285,9 +285,10 @@ theorem totalEth_sendEth {r s : AccountAddress} {v : UInt256} {σ : AccountMap}
         rw [if_pos rfl, Function.update_self]
       · rw [if_neg hxs, Function.update_of_ne hxs]
 
-/-- The balance transfer that starts a contract creation changes no code and no storage. -/
+/-- The balance transfer that starts a contract creation changes no code and no storage, except
+at the new contract's address `a'`, whose storage it clears. -/
 theorem sendEthCreate_code_storage (a' s : AccountAddress) (v : UInt256) (z : Bool)
-    (σ : AccountMap) (q : AccountAddress) :
+    (σ : AccountMap) (q : AccountAddress) (hq : q ≠ a') :
     ((sendEthCreate a' s v z σ).getD q default).code = (σ.getD q default).code ∧
       ((sendEthCreate a' s v z σ).getD q default).storage = (σ.getD q default).storage := by
   unfold sendEthCreate
@@ -299,22 +300,12 @@ theorem sendEthCreate_code_storage (a' s : AccountAddress) (v : UInt256) (z : Bo
     | none => simp
     | some ac =>
       simp only
+      rw [getD_insert_ne _ _ hq]
       have h₁s := accountStorageStateEq_insert_preserve σ s { ac with balance := ac.balance - v }
         (by rw [getD_eq_of_get?_some hs]) (by rw [getD_eq_of_get?_some hs])
       have h₁c := accountCodeStateEq_insert_preserve σ s { ac with balance := ac.balance - v }
         (by rw [getD_eq_of_get?_some hs])
-      set σ₁ := σ.insert s { ac with balance := ac.balance - v } with hσ₁
-      have h₂s := accountStorageStateEq_insert_preserve σ₁ a'
-        { (σ.getD a' default) with
-          nonce := (σ.getD a' default).nonce + ⟨1⟩
-          balance := v + (σ.getD a' default).balance }
-        (by exact (h₁s a').1) (by exact (h₁s a').2)
-      have h₂c := accountCodeStateEq_insert_preserve σ₁ a'
-        { (σ.getD a' default) with
-          nonce := (σ.getD a' default).nonce + ⟨1⟩
-          balance := v + (σ.getD a' default).balance }
-        (by exact h₁c a')
-      exact ⟨((h₁c q).trans (h₂c q)).symm, ((h₁s q).1.trans (h₂s q).1).symm⟩
+      exact ⟨(h₁c q).symm, (h₁s q).1.symm⟩
 
 /-! ## What a message call returns -/
 
@@ -325,16 +316,15 @@ variable {fork : Fork}
 /-- The account map a call returns when it runs `code` (not a precompiled contract): that of the
 run of `code` after the balance transfer, or the initial one when the run does not succeed. -/
 theorem Theta_code_accountMap
-    (σ σ₀ : AccountMap) (A : Substate) (s o r : AccountAddress) (code : ByteArray)
-    (g p v v' : UInt256) (d : ByteArray) (e : Fin 1025) (H : BlockHeader)
-    (blobVersionedHashes : List ByteArray) (blocks : ProcessedBlocks) (w : Bool) :
-    (Θ fork σ σ₀ A s o r (.Code code) g p v v' d e H blobVersionedHashes blocks w).1 =
+    (σ : AccountMap) (A : Substate) (s r : AccountAddress) (code : ByteArray)
+    (g v v' : UInt256) (d : ByteArray) (e : Fin 1025) (H : BlockEnv)
+    (tx : TransactionEnv) (w : Bool) :
+    (Θ fork σ A s r (.Code code) g v v' d e H tx w).1 =
       thetaXiAccountMap σ A
-        (Ξ fork (sendEth r s v true σ) σ₀ g A
-          { codeOwner := r, sender := o, gasPrice := p.toNat, calldata := d,
+        (Ξ fork (sendEth r s v true σ) g A
+          { codeOwner := r, calldata := d,
             source := s, weiValue := v', depth := e, perm := w,
-            code := code, header := H, blobVersionedHashes := blobVersionedHashes,
-            blocks := blocks }) := by
+            code := code, block := H, tx := tx }) := by
   unfold Θ sendEth thetaXiAccountMap thetaXiResult
   simp
   rfl
@@ -348,14 +338,13 @@ theorem delegatedCode_of_size_ne {code : ByteArray} (hcode23 : code.size ≠ 23)
 
 /-- The success flag of a call to a precompiled contract. -/
 theorem Theta_precompiled_flag
-    (σ σ₀ : AccountMap) (A : Substate) (s o r pc : AccountAddress) (g p v v' : UInt256)
-    (d : ByteArray) (e : Fin 1025) (H : BlockHeader) (blobVersionedHashes : List ByteArray)
-    (blocks : ProcessedBlocks) (w : Bool) :
-    (Θ fork σ σ₀ A s o r (.Precompiled pc) g p v v' d e H blobVersionedHashes blocks w).2.2.2.1 =
+    (σ : AccountMap) (A : Substate) (s r pc : AccountAddress) (g v v' : UInt256)
+    (d : ByteArray) (e : Fin 1025) (H : BlockEnv) (tx : TransactionEnv) (w : Bool) :
+    (Θ fork σ A s r (.Precompiled pc) g v v' d e H tx w).2.2.2.1 =
       (if (Ξ_PRECOMPILE fork pc (sendEth r s v true σ) g A
-          { codeOwner := r, sender := o, source := s, weiValue := v', calldata := d,
-            code := default, gasPrice := p.toNat, header := H, depth := e, perm := w,
-            blobVersionedHashes := blobVersionedHashes, blocks := blocks }).1 ==
+          { codeOwner := r, source := s, weiValue := v', calldata := d,
+            code := default, block := H, depth := e, perm := w,
+            tx := tx }).1 ==
           (∅ : AccountMap) then false else true) := by
   unfold Θ sendEth
   simp
@@ -363,30 +352,28 @@ theorem Theta_precompiled_flag
 
 /-- The success flag of a call that runs code. -/
 theorem Theta_code_flag
-    (σ σ₀ : AccountMap) (A : Substate) (s o r : AccountAddress) (code : ByteArray)
-    (g p v v' : UInt256) (d : ByteArray) (e : Fin 1025) (H : BlockHeader)
-    (blobVersionedHashes : List ByteArray) (blocks : ProcessedBlocks) (w : Bool) :
-    (Θ fork σ σ₀ A s o r (.Code code) g p v v' d e H blobVersionedHashes blocks w).2.2.2.1 =
+    (σ : AccountMap) (A : Substate) (s r : AccountAddress) (code : ByteArray)
+    (g v v' : UInt256) (d : ByteArray) (e : Fin 1025) (H : BlockEnv)
+    (tx : TransactionEnv) (w : Bool) :
+    (Θ fork σ A s r (.Code code) g v v' d e H tx w).2.2.2.1 =
       (if (thetaXiResult A
-        (Ξ fork (sendEth r s v true σ) σ₀ g A
-          { codeOwner := r, sender := o, gasPrice := p.toNat, calldata := d,
+        (Ξ fork (sendEth r s v true σ) g A
+          { codeOwner := r, calldata := d,
             source := s, weiValue := v', depth := e, perm := w,
-            code := code, header := H, blobVersionedHashes := blobVersionedHashes,
-            blocks := blocks })).1 == (∅ : AccountMap) then false else true) := by
+            code := code, block := H, tx := tx })).1 == (∅ : AccountMap) then false else true) := by
   unfold Θ sendEth thetaXiResult
   simp
   rfl
 
 /-- **A message call that fails returns the initial account map.** -/
-theorem Theta_accountMap_of_false {σ σ₀ σ' : AccountMap} {A A' : Substate}
-    {s o r : AccountAddress} {c : ToExecute} {g g' p v v' : UInt256} {d out : ByteArray}
-    {e : Fin 1025} {H : BlockHeader} {blobVersionedHashes : List ByteArray}
-    {blocks : ProcessedBlocks} {w : Bool}
-    (h : Θ fork σ σ₀ A s o r c g p v v' d e H blobVersionedHashes blocks w =
+theorem Theta_accountMap_of_false {σ σ' : AccountMap} {A A' : Substate}
+    {s r : AccountAddress} {c : ToExecute} {g g' v v' : UInt256} {d out : ByteArray}
+    {e : Fin 1025} {H : BlockEnv} {tx : TransactionEnv} {w : Bool}
+    (h : Θ fork σ A s r c g v v' d e H tx w =
       (σ', g', A', false, out)) : σ' = σ := by
-  have h1 : (Θ fork σ σ₀ A s o r c g p v v' d e H blobVersionedHashes blocks w).1 = σ' := by
+  have h1 : (Θ fork σ A s r c g v v' d e H tx w).1 = σ' := by
     rw [h]
-  have hz : (Θ fork σ σ₀ A s o r c g p v v' d e H blobVersionedHashes blocks w).2.2.2.1 =
+  have hz : (Θ fork σ A s r c g v v' d e H tx w).2.2.2.1 =
       false := by rw [h]
   cases c with
   | Precompiled pc =>
@@ -412,18 +399,17 @@ theorem Theta_accountMap_of_false {σ σ₀ σ' : AccountMap} {A A' : Substate}
 /-- The account map a call to a precompiled contract returns: the map after the transfer, or the
 initial one when the precompiled contract fails. -/
 theorem Theta_precompiled_accountMap
-    (σ σ₀ : AccountMap) (A : Substate) (s o r pc : AccountAddress) (g p v v' : UInt256)
-    (d : ByteArray) (e : Fin 1025) (H : BlockHeader) (blobVersionedHashes : List ByteArray)
-    (blocks : ProcessedBlocks) (w : Bool) :
-    (Θ fork σ σ₀ A s o r (.Precompiled pc) g p v v' d e H blobVersionedHashes blocks w).1 = σ ∨
-      (Θ fork σ σ₀ A s o r (.Precompiled pc) g p v v' d e H blobVersionedHashes blocks w).1 =
+    (σ : AccountMap) (A : Substate) (s r pc : AccountAddress) (g v v' : UInt256)
+    (d : ByteArray) (e : Fin 1025) (H : BlockEnv) (tx : TransactionEnv) (w : Bool) :
+    (Θ fork σ A s r (.Precompiled pc) g v v' d e H tx w).1 = σ ∨
+      (Θ fork σ A s r (.Precompiled pc) g v v' d e H tx w).1 =
         sendEth r s v true σ := by
   rw [DepthLocality.precompiled_Theta_accountMap_eq]
   dsimp only
   rcases precompiled_result_accountMap_empty_or_self (fork := fork) pc (sendEth r s v true σ) g A
-      { codeOwner := r, sender := o, source := s, weiValue := v', calldata := d,
-        code := default, gasPrice := p.toNat, header := H, depth := e, perm := w,
-        blobVersionedHashes := blobVersionedHashes, blocks := blocks } with hempty | hself
+      { codeOwner := r, source := s, weiValue := v', calldata := d,
+        code := default, block := H, depth := e, perm := w,
+        tx := tx } with hempty | hself
   · left
     rw [hempty]
     rfl

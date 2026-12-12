@@ -30,7 +30,7 @@ attribute [-simp] Std.ExtTreeMap.get?_eq_getElem?
 variable {fork : Fork}
 
 /-- One step of a run of code in the account `c`, at call depth `e`, in the block `H`. -/
-inductive Act (fork : Fork) (c : AccountAddress) (e : ℕ) (H : BlockHeader) :
+inductive Act (fork : Fork) (c : AccountAddress) (e : ℕ) (H : BlockEnv) :
     AccountMap → AccountMap → Prop where
   /-- A write to the account `c` that does not raise its balance. -/
   | store {σ : AccountMap} {new : Account} :
@@ -45,45 +45,44 @@ inductive Act (fork : Fork) (c : AccountAddress) (e : ℕ) (H : BlockHeader) :
   /-- A message call at depth `e + 1`.  Either `c` sends it and the recipient runs its own code
   with the value it receives (`CALL`, `STATICCALL`), or `c` is the recipient and the sender is
   `c` or the value is zero (`CALLCODE`, `DELEGATECALL`). -/
-  | call {σ σ₀ σ' : AccountMap} {A A' : Substate} {s o r t : AccountAddress}
-      {g g' p v v' : UInt256} {d out : ByteArray} {e' : Fin 1025}
-      {blobVersionedHashes : List ByteArray} {blocks : ProcessedBlocks} {w z : Bool} :
+  | call {σ σ' : AccountMap} {A A' : Substate} {s r t : AccountAddress}
+      {g g' v v' : UInt256} {d out : ByteArray} {e' : Fin 1025}
+      {tx : TransactionEnv} {w z : Bool} :
       e'.val = e + 1 → d.size < UInt256.size → v.toNat ≤ balOf σ s →
       ((s = c ∧ r = t ∧ v' = v) ∨ (r = c ∧ (s = c ∨ v = ⟨0⟩))) →
-      Θ fork σ σ₀ A s o r (toExecute fork σ t) g p v v' d e' H blobVersionedHashes blocks w =
+      Θ fork σ A s r (toExecute fork σ t) g v v' d e' H tx w =
         (σ', g', A', z, out) →
       Act fork c e H σ σ'
   /-- A contract creation by `c` at depth `e + 1`, after the nonce of `c` has been raised. -/
-  | create {σ σ₀ σ' : AccountMap} {A A' : Substate} {o a : AccountAddress}
-      {g g' p v : UInt256} {i out : ByteArray} {e' : Fin 1025} {ζ : Option ByteArray}
-      {blobVersionedHashes : List ByteArray} {blocks : ProcessedBlocks} {w z : Bool} :
+  | create {σ σ' : AccountMap} {A A' : Substate} {a : AccountAddress}
+      {g g' v : UInt256} {i out : ByteArray} {e' : Fin 1025} {ζ : Option ByteArray}
+      {tx : TransactionEnv} {w z : Bool} :
       e'.val = e + 1 → v.toNat ≤ balOf σ c →
       ((σ.get? c).getD default).nonce.toNat < 2 ^ 64 - 1 →
       Lambda fork
           (σ.insert c { (σ.get? c).getD default with
-            nonce := ((σ.get? c).getD default).nonce + ⟨1⟩ })
-          σ₀ A c o g p v i e' ζ H blobVersionedHashes blocks w = (a, σ', g', A', z, out) →
+            nonce := ((σ.get? c).getD default).nonce + ⟨1⟩ }) A c g v i e' ζ H tx w = (a, σ', g', A', z, out) →
       Act fork c e H σ σ'
 
 /-- A sequence of `Act` steps. -/
-def Acts (fork : Fork) (c : AccountAddress) (e : ℕ) (H : BlockHeader) :
+def Acts (fork : Fork) (c : AccountAddress) (e : ℕ) (H : BlockEnv) :
     AccountMap → AccountMap → Prop :=
   Relation.ReflTransGen (Act fork c e H)
 
-theorem Acts.rfl {c : AccountAddress} {e : ℕ} {H : BlockHeader} {σ : AccountMap} :
+theorem Acts.rfl {c : AccountAddress} {e : ℕ} {H : BlockEnv} {σ : AccountMap} :
     Acts fork c e H σ σ :=
   Relation.ReflTransGen.refl
 
-theorem Acts.of_eq {c : AccountAddress} {e : ℕ} {H : BlockHeader} {σ σ' : AccountMap}
+theorem Acts.of_eq {c : AccountAddress} {e : ℕ} {H : BlockEnv} {σ σ' : AccountMap}
     (h : σ' = σ) : Acts fork c e H σ σ' := by
   subst h
   exact Acts.rfl
 
-theorem Acts.trans {c : AccountAddress} {e : ℕ} {H : BlockHeader} {σ₁ σ₂ σ₃ : AccountMap}
+theorem Acts.trans {c : AccountAddress} {e : ℕ} {H : BlockEnv} {σ₁ σ₂ σ₃ : AccountMap}
     (h₁ : Acts fork c e H σ₁ σ₂) (h₂ : Acts fork c e H σ₂ σ₃) : Acts fork c e H σ₁ σ₃ :=
   Relation.ReflTransGen.trans h₁ h₂
 
-theorem Acts.single {c : AccountAddress} {e : ℕ} {H : BlockHeader} {σ σ' : AccountMap}
+theorem Acts.single {c : AccountAddress} {e : ℕ} {H : BlockEnv} {σ σ' : AccountMap}
     (h : Act fork c e H σ σ') : Acts fork c e H σ σ' :=
   Relation.ReflTransGen.single h
 
@@ -133,7 +132,7 @@ theorem acts_of_call {gasCost : Nat}
     (h : call fork gasCost gas source recipient t value value'
         inOffset inSize outOffset outSize permission evmState = .ok (x, state')) :
     Acts fork evmState.executionEnv.codeOwner evmState.executionEnv.depth.val
-      evmState.executionEnv.header evmState.accountMap state'.accountMap := by
+      evmState.executionEnv.block evmState.accountMap state'.accountMap := by
   unfold call at h
   simp at h
   split at h
@@ -141,21 +140,21 @@ theorem acts_of_call {gasCost : Nat}
     rcases h with ⟨_, hstate⟩
     rw [← hstate]
     simp
-    let θ := Θ (fork := fork) (blobVersionedHashes := evmState.executionEnv.blobVersionedHashes)
-      (blocks := evmState.executionEnv.blocks)
-      evmState.accountMap evmState.σ₀
+    let θ := Θ (fork := fork)
+      evmState.accountMap
       (callSubstate fork evmState.accountMap (AccountAddress.ofUInt256 t) evmState.substate)
-      (AccountAddress.ofUInt256 source) evmState.executionEnv.sender
+      (AccountAddress.ofUInt256 source)
       (AccountAddress.ofUInt256 recipient)
       (toExecute fork evmState.accountMap (AccountAddress.ofUInt256 t))
       (UInt256.ofNat
         (Ccallgas fork (AccountAddress.ofUInt256 t) (AccountAddress.ofUInt256 recipient)
           value gas evmState.accountMap evmState.machineState evmState.substate))
-      (UInt256.ofNat evmState.executionEnv.gasPrice) value value'
+      value value'
       (evmState.machineState.memory.readWithPadding inOffset.toNat inSize.toNat)
-      (evmState.executionEnv.depth + 1) evmState.executionEnv.header permission
+      (evmState.executionEnv.depth + 1) evmState.executionEnv.block evmState.executionEnv.tx
+      permission
     have hdepth : (evmState.executionEnv.depth + 1).val = evmState.executionEnv.depth.val + 1 := by
-      have hlt : evmState.executionEnv.depth.val < 1024 := by simpa using hcall.2
+      have hlt : evmState.executionEnv.depth.val < 1024 := by simpa using! hcall.2
       rw [Fin.val_add_eq_of_add_lt]
       · simp
       · simp
@@ -182,7 +181,7 @@ theorem acts_of_create {value offset size x : UInt256} {salt : Option ByteArray}
     {evmState state' : State}
     (h : create fork value offset size salt evmState = .ok (x, state')) :
     Acts fork evmState.executionEnv.codeOwner evmState.executionEnv.depth.val
-      evmState.executionEnv.header evmState.accountMap state'.accountMap := by
+      evmState.executionEnv.block evmState.accountMap state'.accountMap := by
   let owner := (evmState.accountMap.get? evmState.executionEnv.codeOwner).getD default
   let σStar := evmState.accountMap.insert evmState.executionEnv.codeOwner
     {owner with nonce := owner.nonce + ⟨1⟩}
@@ -201,16 +200,14 @@ theorem acts_of_create {value offset size x : UInt256} {salt : Option ByteArray}
         value ≤ (evmState.accountMap.get? evmState.executionEnv.codeOwner |>.option ⟨0⟩ (·.balance)) ∧
           evmState.executionEnv.depth < 1024 ∧
           (evmState.machineState.memory.readWithPadding offset.toNat size.toNat).size ≤ 49152
-    · let lambdaRes := Lambda fork σStar evmState.σ₀ evmState.substate
-        evmState.executionEnv.codeOwner evmState.executionEnv.sender
-        (UInt256.ofNat (L evmState.machineState.gasAvailable.toNat))
-        (UInt256.ofNat evmState.executionEnv.gasPrice) value
+    · let lambdaRes := Lambda fork σStar evmState.substate
+        evmState.executionEnv.codeOwner
+        (UInt256.ofNat (L evmState.machineState.gasAvailable.toNat)) value
         (evmState.machineState.memory.readWithPadding offset.toNat size.toNat)
         ⟨evmState.executionEnv.depth.val + 1, Nat.succ_lt_succ hCreate.2.1⟩
-        salt evmState.executionEnv.header evmState.executionEnv.blobVersionedHashes
-        evmState.executionEnv.blocks evmState.executionEnv.perm
+        salt evmState.executionEnv.block evmState.executionEnv.tx evmState.executionEnv.perm
       have hstep : Acts fork evmState.executionEnv.codeOwner evmState.executionEnv.depth.val
-          evmState.executionEnv.header evmState.accountMap lambdaRes.2.1 :=
+          evmState.executionEnv.block evmState.accountMap lambdaRes.2.1 :=
         Acts.single (Act.create
           (e' := ⟨evmState.executionEnv.depth.val + 1, Nat.succ_lt_succ hCreate.2.1⟩)
           (a := lambdaRes.1) (g' := lambdaRes.2.2.1) (A' := lambdaRes.2.2.2.1)
@@ -238,7 +235,7 @@ theorem acts_of_create {value offset size x : UInt256} {salt : Option ByteArray}
 
 theorem sstore_acts {state : State} (key value : UInt256) :
     Acts fork state.executionEnv.codeOwner state.executionEnv.depth.val
-      state.executionEnv.header state.accountMap
+      state.executionEnv.block state.accountMap
       (Ethereum.State.sstore state key value).accountMap := by
   cases hfind : state.accountMap.get? state.executionEnv.codeOwner with
   | none =>
@@ -256,7 +253,7 @@ theorem sstore_acts {state : State} (key value : UInt256) :
 
 theorem tstore_acts {state : State} (key value : UInt256) :
     Acts fork state.executionEnv.codeOwner state.executionEnv.depth.val
-      state.executionEnv.header state.accountMap
+      state.executionEnv.block state.accountMap
       (Ethereum.State.tstore state key value).accountMap := by
   cases hfind : state.accountMap.get? state.executionEnv.codeOwner with
   | none =>
@@ -270,7 +267,7 @@ theorem tstore_acts {state : State} (key value : UInt256) :
         Ethereum.State.updateAccount, hfind]
       exact Acts.single (Act.store hb)
 
-theorem binaryStateOp_acts {c : AccountAddress} {e : ℕ} {H : BlockHeader}
+theorem binaryStateOp_acts {c : AccountAddress} {e : ℕ} {H : BlockEnv}
     {op : State → UInt256 → UInt256 → State} {state state' : State}
     (hop : ∀ a b, Acts fork c e H state.accountMap (op state a b).accountMap)
     (h : binaryStateOp op state = .ok state') :
@@ -288,7 +285,7 @@ theorem step_stackmemflow_acts
     {state state' : State}
     (h : step fork gasCost (.StackMemFlow op, arg) state = .ok state') :
     Acts fork state.executionEnv.codeOwner state.executionEnv.depth.val
-      state.executionEnv.header state.accountMap state'.accountMap := by
+      state.executionEnv.block state.accountMap state'.accountMap := by
   cases op <;> simp [step] at h
   · split at h <;> try contradiction
     injection h with hstate
@@ -359,7 +356,7 @@ theorem selfdestruct_acts {gasCost : Nat} {arg : Option (UInt256 × Nat)}
     {state state' : State}
     (h : step fork gasCost (.System .SELFDESTRUCT, arg) state = .ok state') :
     Acts fork state.executionEnv.codeOwner state.executionEnv.depth.val
-      state.executionEnv.header state.accountMap state'.accountMap := by
+      state.executionEnv.block state.accountMap state'.accountMap := by
   simp [step, Ethereum.State.lookupAccount] at h
   cases hpop : state.machineState.stack.pop with
   | none =>
@@ -407,14 +404,14 @@ theorem selfdestruct_acts {gasCost : Nat} {arg : Option (UInt256 × Nat)}
                   simp [Ethereum.State.replaceStackAndIncrPC, Ethereum.State.incrPC,
                     target, htarget, hsame]
                   have hpre : Acts fork state.executionEnv.codeOwner
-                      state.executionEnv.depth.val state.executionEnv.header state.accountMap
+                      state.executionEnv.depth.val state.executionEnv.block state.accountMap
                       (sendEth target state.executionEnv.codeOwner ownerAcc.balance true
                         state.accountMap) :=
                     Acts.single (Act.transfer (by rw [balOf_of_get?_some howner]))
                   rw [sendEth_present
                     target state.executionEnv.codeOwner ownerAcc.balance state.accountMap
                     targetAcc ownerAcc htarget howner hsame] at hpre
-                  simpa using hpre
+                  simpa using! hpre
       · cases howner : state.accountMap.get? state.executionEnv.codeOwner with
         | none =>
             simp [hpop, hcreated, howner] at h
@@ -447,14 +444,14 @@ theorem selfdestruct_acts {gasCost : Nat} {arg : Option (UInt256 × Nat)}
                   simp [Ethereum.State.replaceStackAndIncrPC, Ethereum.State.incrPC,
                     target, htarget, hsame]
                   have hpre : Acts fork state.executionEnv.codeOwner
-                      state.executionEnv.depth.val state.executionEnv.header state.accountMap
+                      state.executionEnv.depth.val state.executionEnv.block state.accountMap
                       (sendEth target state.executionEnv.codeOwner ownerAcc.balance true
                         state.accountMap) :=
                     Acts.single (Act.transfer (by rw [balOf_of_get?_some howner]))
                   rw [sendEth_present
                     target state.executionEnv.codeOwner ownerAcc.balance state.accountMap
                     targetAcc ownerAcc htarget howner hsame] at hpre
-                  simpa using hpre
+                  simpa using! hpre
 
 set_option maxHeartbeats 1000000 in
 theorem step_system_acts
@@ -462,7 +459,7 @@ theorem step_system_acts
     {state state' : State}
     (h : step fork gasCost (.System op, arg) state = .ok state') :
     Acts fork state.executionEnv.codeOwner state.executionEnv.depth.val
-      state.executionEnv.header state.accountMap state'.accountMap := by
+      state.executionEnv.block state.accountMap state'.accountMap := by
   cases op
   · simp [step, bind, Except.bind] at h
     repeat (first | simp at h | split at h)
@@ -563,7 +560,7 @@ theorem step_system_acts
 theorem acts_of_step (gasCost : ℕ) (instr : Operation × Option (UInt256 × Nat))
     (state state' : State) (hstep : step fork gasCost instr state = .ok state') :
     Acts fork state.executionEnv.codeOwner state.executionEnv.depth.val
-      state.executionEnv.header state.accountMap state'.accountMap := by
+      state.executionEnv.block state.accountMap state'.accountMap := by
   rcases instr with ⟨op, arg⟩
   cases op with
   | StopArith op =>
@@ -676,7 +673,7 @@ theorem acts_of_Xstep {validJumps : Array UInt256} (state state' : State)
     (ret : Option (HaltCause × ByteArray))
     (hXstep : Xstep fork validJumps state = .ok (state', ret)) :
     Acts fork state.executionEnv.codeOwner state.executionEnv.depth.val
-      state.executionEnv.header state.accountMap state'.accountMap := by
+      state.executionEnv.block state.accountMap state'.accountMap := by
   set instr : Operation × Option (UInt256 × Nat) :=
     decode state.executionEnv.code state.machineState.pc |>.getD (.STOP, .none) with hinstr
   rcases instr with ⟨op, arg⟩
@@ -701,7 +698,7 @@ theorem acts_of_Xstep {validJumps : Array UInt256} (state state' : State)
         { stateZ with executionEnv.depth := state.executionEnv.depth } stepped hStep'
       have hprefix :
           Acts fork state.executionEnv.codeOwner state.executionEnv.depth.val
-            state.executionEnv.header state.accountMap stepped.accountMap := by
+            state.executionEnv.block state.accountMap stepped.accountMap := by
         simpa [hZEnv, hZMap] using hStepLoc
       repeat split at hXstep
       all_goals
@@ -729,7 +726,7 @@ theorem acts_of_Xstep {validJumps : Array UInt256} (state state' : State)
 theorem acts_of_X {f : ℕ} {validJumps : Array UInt256} (state state' : State) (o : ByteArray)
     (hX : X fork f validJumps state = .ok (.success state' o)) :
     Acts fork state.executionEnv.codeOwner state.executionEnv.depth.val
-      state.executionEnv.header state.accountMap state'.accountMap := by
+      state.executionEnv.block state.accountMap state'.accountMap := by
   induction f generalizing state state' o with
   | zero =>
       simp [X] at hX
@@ -775,15 +772,14 @@ theorem acts_of_X {f : ℕ} {validJumps : Array UInt256} (state state' : State) 
 /-- **A run of code.**  A successful run of the code of the execution environment `I` changes
 the account map only through `Act` steps of the account `I.codeOwner`, at the depth and in the
 block of `I`. -/
-theorem acts_of_Xi {σ σ₀ σ' : AccountMap} {g g' : UInt256} {A A' : Substate}
+theorem acts_of_Xi {σ σ' : AccountMap} {g g' : UInt256} {A A' : Substate}
     {I : ExecutionEnv} {o : ByteArray}
-    (hXi : Ξ fork σ σ₀ g A I = .ok (.success (σ', g', A') o)) :
-    Acts fork I.codeOwner I.depth.val I.header σ σ' := by
+    (hXi : Ξ fork σ g A I = .ok (.success (σ', g', A') o)) :
+    Acts fork I.codeOwner I.depth.val I.block σ σ' := by
   simp [Ξ] at hXi
   set freshState : State :=
     { (default : State) with
       accountMap := σ,
-      σ₀ := σ₀,
       executionEnv := I,
       substate := A,
       machineState := { (default : State).machineState with gasAvailable := Sat256.ofUInt256 g } } with hfresh
