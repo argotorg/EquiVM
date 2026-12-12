@@ -25,7 +25,7 @@ theorem uniswapMintFeeFunctionBodyRuntimeAfterFactoryCasesWithMemory
     (hrecipient : feeTo = AccountAddress.ofNat feeToWord.toNat)
     (hAccounts : Eq σFee evmFee.accountMap)
     (henv : evmFee.executionEnv = I)
-    (hσ0 : evmFee.σ₀ = s0.σ₀)
+    (hσ0 : evmFee.executionEnv.tx.σ₀ = s0.executionEnv.tx.σ₀)
     (hclean0 : UInt256.land reserve0 reserve112Mask = reserve0)
     (hclean1 : UInt256.land reserve1 reserve112Mask = reserve1)
     (hperm : I.perm = true) (hmem : mem.size = 164)
@@ -41,7 +41,7 @@ theorem uniswapMintFeeFunctionBodyRuntimeAfterFactoryCasesWithMemory
       RD fork uniswapV2PairBytecode I g s0 ret ((if feeOn then ⟨1⟩ else ⟨0⟩) :: R)
         mem' feeToStaticcallActiveWords rdata σ' k' C' ∧
       mem'.size = 164 ∧ mem'.readWithPadding 64 32 = UInt256.toByteArray ⟨128⟩ ∧
-      evm'.σ₀ = evmFee.σ₀ ∧
+      evm'.executionEnv.tx.σ₀ = evmFee.executionEnv.tx.σ₀ ∧
       mem'.readWithPadding 96 32 = mem.readWithPadding 96 32) := by
   by_cases hfeeZero : UInt256.land feeToWord solcAddrMask = ⟨0⟩
   · have hfeeTo : feeTo = AccountAddress.ofNat 0 := by
@@ -129,7 +129,7 @@ theorem uniswapMintFeeFunctionBodyRuntimeAfterFactoryCasesWithWorld
     (hrecipient : feeTo = AccountAddress.ofNat feeToWord.toNat)
     (hAccounts : Eq σFee evmFee.accountMap)
     (henv : evmFee.executionEnv = I)
-    (hσ0 : evmFee.σ₀ = s0.σ₀)
+    (hσ0 : evmFee.executionEnv.tx.σ₀ = s0.executionEnv.tx.σ₀)
     (hclean0 : UInt256.land reserve0 reserve112Mask = reserve0)
     (hclean1 : UInt256.land reserve1 reserve112Mask = reserve1)
     (hperm : I.perm = true) (hmem : mem.size = 164)
@@ -145,7 +145,7 @@ theorem uniswapMintFeeFunctionBodyRuntimeAfterFactoryCasesWithWorld
       RD fork uniswapV2PairBytecode I g s0 ret ((if feeOn then ⟨1⟩ else ⟨0⟩) :: R)
         mem' feeToStaticcallActiveWords rdata σ' k' C' ∧
       mem'.size = 164 ∧ mem'.readWithPadding 64 32 = UInt256.toByteArray ⟨128⟩ ∧
-      evm'.σ₀ = evmFee.σ₀) := by
+      evm'.executionEnv.tx.σ₀ = evmFee.executionEnv.tx.σ₀) := by
   rcases uniswapMintFeeFunctionBodyRuntimeAfterFactoryCasesWithMemory evm evmFee feeTo
       rd7825 hguard hcall hdec hrecipient hAccounts henv hσ0 hclean0 hclean1 hperm hmem hmem64 hret hov with
     hrev | ⟨b, f, e, σ', m, k', C', hb, ha, he, rd, hm, h64, hs, _⟩
@@ -173,7 +173,7 @@ theorem uniswapMintFeeFunctionBodyRuntimeAfterFactoryCases
     (hrecipient : feeTo = AccountAddress.ofNat feeToWord.toNat)
     (hAccounts : Eq σFee evmFee.accountMap)
     (henv : evmFee.executionEnv = I)
-    (hσ0 : evmFee.σ₀ = s0.σ₀)
+    (hσ0 : evmFee.executionEnv.tx.σ₀ = s0.executionEnv.tx.σ₀)
     (hclean0 : UInt256.land reserve0 reserve112Mask = reserve0)
     (hclean1 : UInt256.land reserve1 reserve112Mask = reserve1)
     (hperm : I.perm = true) (hmem : mem.size = 164)

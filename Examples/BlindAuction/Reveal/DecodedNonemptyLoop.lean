@@ -10,7 +10,7 @@ namespace BlindAuction
 
 set_option maxHeartbeats 10000000 in
 theorem scratch_blindAuctionReveal_nonempty_fromLoopResult
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     {callargs : Store} {values fakes secrets : List Value}
     {loopLen secretsLenWord fakesLenWord valuesLenWord : UInt256}
     (hcode : I.code = blindAuctionBytecode)
@@ -22,13 +22,13 @@ theorem scratch_blindAuctionReveal_nonempty_fromLoopResult
         (((∅ : Store).insert "values" (.array values)).insert "fakes" (.array fakes)).insert
           "secrets" (.array secrets))
     (evmStele : EVM.State)
-    (hevmStele : evmStele = initState σ σ₀ (Sat256.ofUInt256 g) A I)
+    (hevmStele : evmStele = initState σ (Sat256.ofUInt256 g) A I)
     (hwvStele : evmStele.executionEnv.weiValue = ⟨0⟩)
     (hafterBody :
       (Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner ⟨1⟩).toNat <
-        (UInt256.ofNat evmStele.executionEnv.header.timestamp).toNat)
+        (UInt256.ofNat evmStele.executionEnv.block.time).toNat)
     (hbeforeBody :
-      (UInt256.ofNat evmStele.executionEnv.header.timestamp).toNat <
+      (UInt256.ofNat evmStele.executionEnv.block.time).toNat <
         (Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner ⟨2⟩).toNat)
     (hbiddingAbsent : callargs.get? biddingEndRef.base = none)
     (hrevealAbsent : callargs.get? revealEndRef.base = none)
@@ -53,9 +53,9 @@ theorem scratch_blindAuctionReveal_nonempty_fromLoopResult
           (.binary .lt (.var "i") (.var "length")) scratch_revealLoopPostStmts
           scratch_revealLoopBodyStmts
           (.ok { contract := blindAuctionContract, locals := LDone } evmDone) ∧
-        RevealLoopInv loopLen values fakes secrets I σ₀ A 0 aDone LDone evmDone ∧
+        RevealLoopInv loopLen values fakes secrets I  A 0 aDone LDone evmDone ∧
         RD fork blindAuctionBytecode I (Sat256.ofUInt256 g)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨1331⟩
+          (initState σ (Sat256.ofUInt256 g) A I) ⟨1331⟩
           (scratch_revealEvmLoopStack aDone.idx aDone.refund loopLen
             (revealScratchRevealEndWord σ I)
             (revealScratchBiddingEndWord σ I)
@@ -71,7 +71,7 @@ theorem scratch_blindAuctionReveal_nonempty_fromLoopResult
           (.binary .lt (.var "i") (.var "length")) scratch_revealLoopPostStmts
           scratch_revealLoopBodyStmts .reverted ∧
         RDrev fork blindAuctionBytecode (Sat256.ofUInt256 g)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I))
+          (initState σ (Sat256.ofUInt256 g) A I))
       ∨
       (ExecForLoop fork blindAuctionConfig
           { contract := blindAuctionContract,
@@ -79,16 +79,16 @@ theorem scratch_blindAuctionReveal_nonempty_fromLoopResult
           (.binary .lt (.var "i") (.var "length")) scratch_revealLoopPostStmts
           scratch_revealLoopBodyStmts .staticViolation ∧
         RDstatic fork blindAuctionBytecode (Sat256.ofUInt256 g)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I))) :
+          (initState σ (Sat256.ofUInt256 g) A I))) :
     runtimeRefinementFor fork blindAuctionConfig blindAuctionContract
-      σ σ₀ g A I := by
+      σ g A I := by
   rcases hloopResult with hdone | hrevLoop | hstLoop
   · rcases hdone with
       ⟨aDone, LDone, evmDone, kDone, CDone, hloop, hInvDone, rd1331⟩
     exact
       scratch_blindAuctionReveal_postLoop_fromDone
         (I := I) (g := g)
-        (σ := σ)  (σ₀ := σ₀) (A := A)
+        (σ := σ)  (A := A)
         (callargs := callargs)
         (values := values) (fakes := fakes) (secrets := secrets)
         (loopLen := loopLen)
@@ -136,7 +136,7 @@ theorem scratch_blindAuctionReveal_nonempty_fromLoopResult
         hvaluesLenBody hfakesLenBody hsecretsLenBody hbodyLoop
     have hbodyRevInit :
         ExecTransitionBody fork blindAuctionConfig blindAuctionContract
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+          (initState σ (Sat256.ofUInt256 g) A I)
           callargs revealTransition.body .reverted := by
       rw [← hevmStele]
       exact hbodyRev
@@ -174,7 +174,7 @@ theorem scratch_blindAuctionReveal_nonempty_fromLoopResult
         hvaluesLenBody hfakesLenBody hsecretsLenBody hbodyLoop
     have hbodyStInit :
         ExecTransitionBody fork blindAuctionConfig blindAuctionContract
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+          (initState σ (Sat256.ofUInt256 g) A I)
           callargs revealTransition.body .staticViolation := by
       rw [← hevmStele]
       exact hbodySt

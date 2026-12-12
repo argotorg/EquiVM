@@ -16,7 +16,7 @@ theorem uniswapSafeTransferCallRuntimeCases
     (rd6370 : RD fork uniswapV2PairBytecode I g s0 ⟨6370⟩
       (value :: toWord :: tokenWord :: ret :: R) mem balanceOfThisStaticcallActiveWords rdata σ k C)
     (hAccounts : σ = evm.accountMap) (henv : evm.executionEnv = I)
-    (hσ0 : evm.σ₀ = s0.σ₀)
+    (hσ0 : evm.executionEnv.tx.σ₀ = s0.executionEnv.tx.σ₀)
     (hcaller : caller.contract = contract)
     (hargs : evalExprs? config caller evm [tokenExpr, toExpr, valueExpr] =
       .ok (safeTransferArgs token recipient value))
@@ -34,7 +34,7 @@ theorem uniswapSafeTransferCallRuntimeCases
     (∃ evm' σ' out k' C',
       ExecStmt fork config caller evm (.internalCall "_safeTransfer" [tokenExpr, toExpr, valueExpr] retVar)
         (.ok (resumeAfterInternalCall caller retVar none) evm') ∧
-      σ' = evm'.accountMap ∧ evm'.σ₀ = s0.σ₀ ∧ evm'.executionEnv = I ∧ out.size < 2 ^ 255 ∧
+      σ' = evm'.accountMap ∧ evm'.executionEnv.tx.σ₀ = s0.executionEnv.tx.σ₀ ∧ evm'.executionEnv = I ∧ out.size < 2 ^ 255 ∧
       RD fork uniswapV2PairBytecode I g s0 ret R
         (safeTransferRuntimeFinalMem mem toWord value out) (safeTransferRuntimeFinalActiveWords out)
         out σ' k' C') := by

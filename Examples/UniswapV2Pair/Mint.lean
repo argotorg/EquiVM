@@ -10,12 +10,12 @@ set_option maxRecDepth 2000000
 namespace UniswapV2Pair
 set_option maxHeartbeats 3000000 in
 theorem uniswapMintBody
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hperm : I.perm = true) (hwv : I.weiValue = ⟨0⟩)
     (hsel : selIs I ⟨#[0x6a, 0x62, 0x78, 0x42]⟩)
     (hdispatch : dispatchMsg contract I.calldata = some mintTransition) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   by_cases hsz36 : 36 ≤ I.calldata.size
   · by_cases hlocked :
       ((σ.get? I.codeOwner |>.option (⟨0⟩ : UInt256)
@@ -29,7 +29,7 @@ theorem uniswapMintBody
       have hsz4 : 4 ≤ I.calldata.size :=
         calldata_size_ge_of_selIs I ⟨#[0x6a, 0x62, 0x78, 0x42]⟩ rfl hsel
       have hreach : ∃ k C, RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨1041⟩
+          (initState σ (Sat256.ofUInt256 g) A I) ⟨1041⟩
           [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
           σ k C :=
         uniswapReachMintBody (g := Sat256.ofUInt256 g) hcode hwv hsz4 hsize hsel
@@ -37,7 +37,7 @@ theorem uniswapMintBody
         hsz36 hsize hreach
       have hlockEntered := uniswapMintX_lockEntered (g := Sat256.ofUInt256 g)
         hperm hunlocked hdecoded
-      let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
+      let evmS := initState σ (Sat256.ofUInt256 g) A I
       have hunlockedStele :
           Stele.EVM.storageLoad evmS evmS.executionEnv.codeOwner ⟨12⟩ = ⟨1⟩ := by
         simpa [evmS, initState, Stele.EVM.storageLoad, Ethereum.State.lookupAccount,
@@ -49,7 +49,7 @@ theorem uniswapMintBody
           ⟨0⟩
       · have hguard0 :=
           mintToken0GuardFalse_initState_of_noCode
-            (σ₀ := σ₀) (A := A) (I := I)
+            (A := A) (I := I)
             (g := Sat256.ofUInt256 g) htoken0NoCode
         have hbody :
             ExecTransitionBody fork config contract evmS (mintStore I) mintTransition.body
@@ -66,13 +66,13 @@ theorem uniswapMintBody
               (g := g) hdepth hlockEntered htoken0NoCode
           obtain ⟨evm0S, hcallAll, hMap0, henv0, hσ0⟩ :=
             uniswapFirstBalanceTypedCall_source
-              (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)
+              (σ := σ) (A := A) (I := I) (g := g)
               (σ' := σ') (z := z) (o := o)
               (A_in := A_in) (callGas := callGas) hdepth hΘ
           have hPostAccounts0 : σ' = evm0S.accountMap := hMap0.symm
           have hguard0 :=
             mintToken0GuardTrue_initState_of_code
-              (σ₀ := σ₀) (A := A) (I := I)
+              (A := A) (I := I)
                     (g := Sat256.ofUInt256 g) htoken0NoCode
           by_cases hz : z = false
           · exact (hrev hz).reEquivExecutionRevert hcode hdispatch
@@ -158,14 +158,13 @@ theorem uniswapMintBody
                     rd3573 hdepth ho32 hoSize htoken1NoCode
                 obtain ⟨evm1S, hcall1All, hMap1, henv1, hσ01⟩ :=
                   uniswapSyncSecondBalanceTypedCall_source
-                    (σ1 := σ') (σ₀ := σ₀)
-                    (I := I) (evm0S := evm0S) (σ2 := σ'')
+                    (σ1 := σ')                     (I := I) (evm0S := evm0S) (σ2 := σ'')
                     (z2 := z1) (out2 := o1) (A_in2 := A_in1)
                     (callGas2 := callGas1) (o := o)
                     hPostAccounts0 hσ0 henv0I hdepth
                     ho32 hoSize hΘ1
                 have hPostAccounts1 : σ'' = evm1S.accountMap := hMap1.symm
-                have hσ01I : evm1S.σ₀ = σ₀ := hσ01.trans hσ0
+                have hσ01I : evm1S.executionEnv.tx.σ₀ = I.tx.σ₀ := hσ01.trans hσ0
                 by_cases hz1 : z1 = false
                 · have hcall1 : typedCallViaEVM fork config evm0S
                       (EVM.address (uniswapAddressAtSlot evm0S ⟨7⟩)) "balanceOf" 0
@@ -216,14 +215,14 @@ theorem uniswapMintBody
                           reserve0Word (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I := by
                       simpa [evmS] using
                         (mintReserve0Word_initState_eq_evm
-                          (σ₀ := σ₀) (A := A)
+                          (A := A)
                           (I := I) (g := Sat256.ofUInt256 g))
                     have hreserve1Eq :
                         uniswapReserve1Word (uniswapLockEnteredState evmS) =
                           reserve1Word (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I := by
                       simpa [evmS] using
                         (mintReserve1Word_initState_eq_evm
-                          (σ₀ := σ₀) (A := A)
+                          (A := A)
                           (I := I) (g := Sat256.ofUInt256 g))
                     by_cases hlt0 :
                       balance0.toNat <
@@ -325,7 +324,7 @@ theorem uniswapMintBody
                           obtain ⟨evmFeeS, hfeeCallAll, hPostAccountsFee, hσ0Fee, henvFee⟩ :=
                             uniswapMintFeeToTypedCall_source
                               (σ1 := σ'')
-                              (σ₀ := σ₀) (I := I) (evm1S := evm1S)
+                              (I := I) (evm1S := evm1S)
                               (σ2 := σFee) (z2 := zFee)
                               (out2 := outFee) (A_in2 := A_inFee)
                               (callGas2 := callGasFee) (oPrev := o) (o := o1)
@@ -460,7 +459,7 @@ theorem uniswapMintBody
           let target := EVM.address (uniswapAddressAtSlot evmL ⟨6⟩)
           have hguard0 :=
             mintToken0GuardTrue_initState_of_code
-              (σ₀ := σ₀) (A := A) (I := I)
+              (A := A) (I := I)
               (g := Sat256.ofUInt256 g) htoken0NoCode
           have hdepthStele : evmL.executionEnv.depth = 1024 := by
             simpa [evmL, evmS, uniswapLockEnteredState, uniswapUnlockedState, initState,
@@ -486,7 +485,7 @@ theorem uniswapMintBody
               hunlockedStele hguard0 hcall0
           have hRuntime :
               RDrev fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I) := by
+                (initState σ (Sat256.ofUInt256 g) A I) := by
             obtain ⟨_, _, _, rd3463⟩ :=
               uniswapMintRuntimeFirstBalanceOfStaticcallEntry
                 (g := g) hlockEntered htoken0NoCode
@@ -499,12 +498,12 @@ theorem uniswapMintBody
   · exact uniswapMintBodyDecodeFailed_short hcode hsize hwv hsel (by omega) hdispatch
 /-- `mint` with any call permission; a static call halts at the lock-entry `SSTORE`. -/
 theorem uniswapMintBodyAnyPerm
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hsel : selIs I ⟨#[0x6a, 0x62, 0x78, 0x42]⟩)
     (hdispatch : dispatchMsg contract I.calldata = some mintTransition) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   by_cases hperm : I.perm = true
   · exact uniswapMintBody hcode hsize hperm hwv hsel hdispatch
   replace hperm : I.perm = false := by simpa using hperm
@@ -521,11 +520,11 @@ theorem uniswapMintBodyAnyPerm
       have hsz4 : 4 ≤ I.calldata.size :=
         calldata_size_ge_of_selIs I ⟨#[0x6a, 0x62, 0x78, 0x42]⟩ rfl hsel
       have hreach : ∃ k C, RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨1041⟩
+          (initState σ (Sat256.ofUInt256 g) A I) ⟨1041⟩
           [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
           σ k C :=
         uniswapReachMintBody (g := Sat256.ofUInt256 g) hcode hwv hsz4 hsize hsel
-      let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
+      let evmS := initState σ (Sat256.ofUInt256 g) A I
       have hunlockedStele :
           Stele.EVM.storageLoad evmS evmS.executionEnv.codeOwner ⟨12⟩ = ⟨1⟩ := by
         simpa [evmS, initState, Stele.EVM.storageLoad, Ethereum.State.lookupAccount,

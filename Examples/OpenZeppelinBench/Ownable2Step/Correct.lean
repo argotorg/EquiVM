@@ -15,14 +15,14 @@ namespace OpenZeppelinBench.Ownable2Step
 /-- The deployed Ownable2Step benchmark runtime bytecode refines the Stele specification. -/
 theorem ownable2StepCorrect :
     runtimeRefinement config ownable2StepBenchBytecode contract := by
-  refine ⟨fun fork _hfork σ σ₀ g A I hcode hsize => ?_⟩
+  refine ⟨fun fork _hfork σ g A I hcode hsize => ?_⟩
   by_cases hwv : I.weiValue = ⟨0⟩
   · by_cases hsz : 4 ≤ I.calldata.size
     · by_cases h0 : selIs I ⟨#[0x71, 0x50, 0x18, 0xa6]⟩
       · have hsz0 := ownable2StepRenounceOwnershipSelector_size h0
         have hm := ownable2StepMatches 0 (by omega) hsz0 h0
         have hreach := ownable2StepReachBody (fork := fork)
-          (σ := σ) (σ₀ := σ₀) (A := A) (g := Sat256.ofUInt256 g)
+          (σ := σ) (A := A) (g := Sat256.ofUInt256 g)
           0 (by omega) ⟨89⟩ hcode hwv hsz0 hsize
           hm.1 hm.2 (by jump_dest) (by decide +kernel)
         exact ownable2StepRenounceOwnershipBody hcode hsize hwv h0 hreach
@@ -30,7 +30,7 @@ theorem ownable2StepCorrect :
         · have hsz1 := ownable2StepAcceptOwnershipSelector_size h1
           have hm := ownable2StepMatches 1 (by omega) hsz1 h1
           have hreach := ownable2StepReachBody (fork := fork)
-            (σ := σ) (σ₀ := σ₀) (A := A) (g := Sat256.ofUInt256 g)
+            (σ := σ) (A := A) (g := Sat256.ofUInt256 g)
             1 (by omega) ⟨99⟩ hcode hwv hsz1 hsize
             hm.1 hm.2 (by jump_dest) (by decide +kernel)
           exact ownable2StepAcceptOwnershipBody hcode hsize hwv h1 hreach
@@ -38,7 +38,7 @@ theorem ownable2StepCorrect :
           · have hsz2 := ownable2StepOwnerSelector_size h2
             have hm := ownable2StepMatches 2 (by omega) hsz2 h2
             have hreach := ownable2StepReachBody (fork := fork)
-              (σ := σ) (σ₀ := σ₀) (A := A) (g := Sat256.ofUInt256 g)
+              (σ := σ) (A := A) (g := Sat256.ofUInt256 g)
               2 (by omega) ⟨107⟩ hcode hwv hsz2
               hsize hm.1 hm.2 (by jump_dest) (by decide +kernel)
             exact ownable2StepOwnerBody hcode hsize hwv h2 hreach
@@ -46,7 +46,7 @@ theorem ownable2StepCorrect :
             · have hsz3 := ownable2StepPendingOwnerSelector_size h3
               have hm := ownable2StepMatches 3 (by omega) hsz3 h3
               have hreach := ownable2StepReachBody (fork := fork)
-                (σ := σ) (σ₀ := σ₀) (A := A) (g := Sat256.ofUInt256 g)
+                (σ := σ) (A := A) (g := Sat256.ofUInt256 g)
                 3 (by omega) ⟨147⟩ hcode hwv hsz3
                 hsize hm.1 hm.2 (by jump_dest) (by decide +kernel)
               exact ownable2StepPendingOwnerBody hcode hsize hwv h3 hreach
@@ -54,7 +54,7 @@ theorem ownable2StepCorrect :
               · have hsz4 := ownable2StepTransferOwnershipSelector_size h4
                 have hm := ownable2StepMatches 4 (by omega) hsz4 h4
                 have hreach := ownable2StepReachBody (fork := fork)
-                  (σ := σ) (σ₀ := σ₀) (A := A) (g := Sat256.ofUInt256 g)
+                  (σ := σ) (A := A) (g := Sat256.ofUInt256 g)
                   4 (by omega) ⟨164⟩ hcode hwv hsz4
                   hsize hm.1 hm.2 (by jump_dest) (by decide +kernel)
                 exact ownable2StepTransferOwnershipBody hcode hsize hwv h4 hreach

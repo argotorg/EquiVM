@@ -34,11 +34,11 @@ theorem uniswapToken1BodyReturns (evm : EVM.State) (locals : Store)
       (by decide) (by rfl)
 
 /-- From `token1()`'s external body entry (pc 1332), the bytecode returns slot 7 as an address. -/
-theorem uniswapX_token1 {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem uniswapX_token1 {σ A I} {g : Sat256} {sel : UInt256}
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I g
-      (initState σ σ₀ g A I) ⟨1332⟩ [sel]
+      (initState σ g A I) ⟨1332⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDret fork uniswapV2PairBytecode g (initState σ σ₀ g A I) σ
+    RDret fork uniswapV2PairBytecode g (initState σ g A I) σ
       (UInt256.toByteArray (token1ReturnWord σ I)) := by
   exact RD.addressGetterExternal (entry := ⟨1332⟩) (routine := ⟨5458⟩)
     (slot := ⟨7⟩) hreach uniswap_address_getter_entry_wf uniswap_address_slot_getter_wf
@@ -52,25 +52,25 @@ theorem uniswapDecode_token1 {I : ExecutionEnv} (hsz : 4 ≤ I.calldata.size) :
 
 /-- `token1()` body core, parameterized by the dispatcher/decode facts still owned by `Correct`. -/
 theorem uniswapToken1BodyCore
-    {σ σ₀ A I} {g : UInt256} {sel : UInt256}
+    {σ A I} {g : UInt256} {sel : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hdispatch : dispatchMsg contract I.calldata = some token1Transition)
     (hdecode :
       config.externalABI.decodeCalldata? (token1Transition.params.map Param.name)
         (transitionSignature token1Transition).paramTypes I.calldata = some ∅)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨1332⟩ [sel]
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨1332⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   have hbody :
       ExecTransitionBody fork config contract
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅ token1Transition.body
+        (initState σ (Sat256.ofUInt256 g) A I) ∅ token1Transition.body
         (.returned { contract := contract, locals := ∅ }
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+          (initState σ (Sat256.ofUInt256 g) A I)
           (some [(.address (AccountAddress.ofNat (token1ReturnWord σ I).toNat))])) := by
     simpa [token1Word, token1ReturnWord, initState, Stele.EVM.storageLoad, State.lookupAccount]
       using! uniswapToken1BodyReturns
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
+        (initState σ (Sat256.ofUInt256 g) A I) ∅
         (by simp only [initState]; exact hwv) (by simp)
   exact uniswapAddressGetterBodyCore (entry := ⟨1332⟩) (routine := ⟨5458⟩) (slot := ⟨7⟩)
     hcode hdispatch hdecode hreach uniswap_address_getter_entry_wf
@@ -79,11 +79,11 @@ theorem uniswapToken1BodyCore
 
 /-- `token1()` body wrapper for top-level routing: selector match supplies decode and reach. -/
 theorem uniswapToken1Body
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hsel : selIs I ⟨#[0xd2, 0x12, 0x20, 0xa7]⟩)
     (hdispatch : dispatchMsg contract I.calldata = some token1Transition) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   have hsz : 4 ≤ I.calldata.size :=
     calldata_size_ge_of_selIs I ⟨#[0xd2, 0x12, 0x20, 0xa7]⟩ rfl hsel
   exact uniswapToken1BodyCore hcode hwv hdispatch (uniswapDecode_token1 hsz)

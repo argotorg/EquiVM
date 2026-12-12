@@ -447,11 +447,11 @@ theorem balanceOfReturnMem_read128 (owner id val : UInt256) :
 /-! ## EVM trace for `balanceOf(address,uint256)` -/
 
 
-theorem erc6909BalanceOfX_toDecoder {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem erc6909BalanceOfX_toDecoder {σ A I} {g : Sat256} {sel : UInt256}
     (hreach : ∃ k C, RD fork erc6909BenchBytecode I g
-      (initState σ σ₀ g A I) ⟨136⟩ [sel]
+      (initState σ g A I) ⟨136⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    ∃ k C, RD fork erc6909BenchBytecode I g (initState σ σ₀ g A I) ⟨1656⟩
+    ∃ k C, RD fork erc6909BenchBytecode I g (initState σ g A I) ⟨1656⟩
       [⟨4⟩, UInt256.ofNat I.calldata.size, ⟨150⟩, ⟨155⟩, sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   obtain ⟨k, C, rd⟩ := hreach
@@ -459,14 +459,14 @@ theorem erc6909BalanceOfX_toDecoder {σ σ₀ A I} {g : Sat256} {sel : UInt256}
     jumpdest, push2 ⟨155⟩, push2 ⟨150⟩, calldatasize, push1 ⟨4⟩,
     push2 ⟨1656⟩, jump (by jump_dest) ]⟩
 
-theorem erc6909BalanceOfX_dec1629_owner {σ σ₀ A I} {g : Sat256}
+theorem erc6909BalanceOfX_dec1629_owner {σ A I} {g : Sat256}
     {sel : UInt256}
     (hsz68 : 68 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hszhi : I.calldata.size < 2 ^ 255 + 4)
     (hreach : ∃ k C, RD fork erc6909BenchBytecode I g
-      (initState σ σ₀ g A I) ⟨136⟩ [sel]
+      (initState σ g A I) ⟨136⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    ∃ k C, RD fork erc6909BenchBytecode I g (initState σ σ₀ g A I) ⟨1629⟩
+    ∃ k C, RD fork erc6909BenchBytecode I g (initState σ g A I) ⟨1629⟩
       [⟨4⟩, ⟨1682⟩, ⟨0⟩, ⟨0⟩, ⟨4⟩, UInt256.ofNat I.calldata.size, ⟨150⟩,
         ⟨155⟩, sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
@@ -474,42 +474,42 @@ theorem erc6909BalanceOfX_dec1629_owner {σ σ₀ A I} {g : Sat256}
       ⟨0⟩ :=
     solcDecodeLenCheckOk_4_64 hsz68 hszhi hsize
   obtain ⟨k, C, rd⟩ := erc6909BalanceOfX_toDecoder
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel) hreach
+    (σ := σ) (A := A) (g := g) (sel := sel) hreach
   exact ⟨_, _, evm_run rd with [
     jumpdest, push0, push0, push1 ⟨64⟩, dup4, dup6, sub, slt, iszero,
     push2 ⟨1673⟩, jumpiT (by rw [hslt]; decide) (by jump_dest),
     jumpdest, push2 ⟨1682⟩, dup4, push2 ⟨1629⟩, jump (by jump_dest) ]⟩
 
-theorem erc6909BalanceOfX_dec1682 {σ σ₀ A I} {g : Sat256}
+theorem erc6909BalanceOfX_dec1682 {σ A I} {g : Sat256}
     {sel : UInt256}
     (hsz68 : 68 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hszhi : I.calldata.size < 2 ^ 255 + 4)
     (hcanon : (balanceOfOwnerWord I).toNat < EVM.addressModulus)
     (hreach : ∃ k C, RD fork erc6909BenchBytecode I g
-      (initState σ σ₀ g A I) ⟨136⟩ [sel]
+      (initState σ g A I) ⟨136⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    ∃ k C, RD fork erc6909BenchBytecode I g (initState σ σ₀ g A I) ⟨1682⟩
+    ∃ k C, RD fork erc6909BenchBytecode I g (initState σ g A I) ⟨1682⟩
       [balanceOfOwnerWord I, ⟨0⟩, ⟨0⟩, ⟨4⟩, UInt256.ofNat I.calldata.size,
         ⟨150⟩, ⟨155⟩, sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   obtain ⟨k, C, rd⟩ := erc6909BalanceOfX_dec1629_owner
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel)
+    (σ := σ) (A := A) (g := g) (sel := sel)
     hsz68 hsize hszhi hreach
   simpa [balanceOfOwnerWord, calldataWord] using!
     erc6909DecodeAddrOk rd hcanon (by jump_dest) (by evm_ov)
 
-theorem erc6909BalanceOfX_decoded {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem erc6909BalanceOfX_decoded {σ A I} {g : Sat256} {sel : UInt256}
     (hsz68 : 68 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hszhi : I.calldata.size < 2 ^ 255 + 4)
     (hcanon : (balanceOfOwnerWord I).toNat < EVM.addressModulus)
     (hreach : ∃ k C, RD fork erc6909BenchBytecode I g
-      (initState σ σ₀ g A I) ⟨136⟩ [sel]
+      (initState σ g A I) ⟨136⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    ∃ k C, RD fork erc6909BenchBytecode I g (initState σ σ₀ g A I) ⟨407⟩
+    ∃ k C, RD fork erc6909BenchBytecode I g (initState σ g A I) ⟨407⟩
       [balanceOfIdWord I, balanceOfOwnerWord I, ⟨155⟩, sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   obtain ⟨k, C, rd⟩ := erc6909BalanceOfX_dec1682
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel)
+    (σ := σ) (A := A) (g := g) (sel := sel)
     hsz68 hsize hszhi hcanon hreach
   have rd1683 := evm_run rd with [jumpdest]
   have rd1684 := RD.swap5 rd1683 (by decide) (by evm_ov)
@@ -519,17 +519,17 @@ theorem erc6909BalanceOfX_decoded {σ σ₀ A I} {g : Sat256} {sel : UInt256}
       swap4, pop, pop, pop, jump (by jump_dest),
       jumpdest, push2 ⟨407⟩, jump (by jump_dest) ]⟩
 
-theorem erc6909X_balanceOf {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem erc6909X_balanceOf {σ A I} {g : Sat256} {sel : UInt256}
     (hsz68 : 68 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hszhi : I.calldata.size < 2 ^ 255 + 4)
     (hcanon : (balanceOfOwnerWord I).toNat < EVM.addressModulus)
     (hreach : ∃ k C, RD fork erc6909BenchBytecode I g
-      (initState σ σ₀ g A I) ⟨136⟩ [sel]
+      (initState σ g A I) ⟨136⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDret fork erc6909BenchBytecode g (initState σ σ₀ g A I) σ
+    RDret fork erc6909BenchBytecode g (initState σ g A I) σ
       (UInt256.toByteArray (balanceOfWord σ I)) := by
   obtain ⟨_, _, rd407⟩ := erc6909BalanceOfX_decoded
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel)
+    (σ := σ) (A := A) (g := g) (sel := sel)
     hsz68 hsize hszhi hcanon hreach
   have hslot := balanceOfOuterKeccakSlot I hcanon
   have rd440 := evm_run rd407 with [
@@ -597,66 +597,66 @@ theorem erc6909X_balanceOf {σ σ₀ A I} {g : Sat256} {sel : UInt256}
 
 /-! ## Decode-failure traces and top-level body theorem -/
 
-theorem erc6909BalanceOfX_shortarg {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem erc6909BalanceOfX_shortarg {σ A I} {g : Sat256} {sel : UInt256}
     (hsz4 : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hshort : I.calldata.size < 68)
     (hreach : ∃ k C, RD fork erc6909BenchBytecode I g
-      (initState σ σ₀ g A I) ⟨136⟩ [sel]
+      (initState σ g A I) ⟨136⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork erc6909BenchBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork erc6909BenchBytecode g (initState σ g A I) := by
   have hslt : UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨64⟩ =
       ⟨1⟩ :=
     solcDecodeLenCheckShort_4_64 hsz4 hshort hsize
   obtain ⟨k, C, rd⟩ := erc6909BalanceOfX_toDecoder
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel) hreach
+    (σ := σ) (A := A) (g := g) (sel := sel) hreach
   exact evm_run rd with [
     jumpdest, push0, push0, push1 ⟨64⟩, dup4, dup6, sub, slt, iszero,
     push2 ⟨1673⟩, jumpiNT (by rw [hslt]; decide),
     raw revertStub (by decide) (by decide) (by decide) (by evm_ov) ]
 
-theorem erc6909BalanceOfX_hugearg {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem erc6909BalanceOfX_hugearg {σ A I} {g : Sat256} {sel : UInt256}
     (_hsz4 : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hbig : 2 ^ 255 + 4 ≤ I.calldata.size)
     (hreach : ∃ k C, RD fork erc6909BenchBytecode I g
-      (initState σ σ₀ g A I) ⟨136⟩ [sel]
+      (initState σ g A I) ⟨136⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork erc6909BenchBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork erc6909BenchBytecode g (initState σ g A I) := by
   have hslt : UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨64⟩ =
       ⟨1⟩ :=
     solcDecodeLenCheckHuge_4_64 hbig hsize
   obtain ⟨k, C, rd⟩ := erc6909BalanceOfX_toDecoder
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel) hreach
+    (σ := σ) (A := A) (g := g) (sel := sel) hreach
   exact evm_run rd with [
     jumpdest, push0, push0, push1 ⟨64⟩, dup4, dup6, sub, slt, iszero,
     push2 ⟨1673⟩, jumpiNT (by rw [hslt]; decide),
     raw revertStub (by decide) (by decide) (by decide) (by evm_ov) ]
 
-theorem erc6909BalanceOfX_noncanon {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem erc6909BalanceOfX_noncanon {σ A I} {g : Sat256} {sel : UInt256}
     (hsz68 : 68 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hszhi : I.calldata.size < 2 ^ 255 + 4)
     (hnc : UInt256.eq (balanceOfOwnerWord I)
       (UInt256.land (balanceOfOwnerWord I) solcAddrMask) = ⟨0⟩)
     (hreach : ∃ k C, RD fork erc6909BenchBytecode I g
-      (initState σ σ₀ g A I) ⟨136⟩ [sel]
+      (initState σ g A I) ⟨136⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork erc6909BenchBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork erc6909BenchBytecode g (initState σ g A I) := by
   obtain ⟨k, C, rd⟩ := erc6909BalanceOfX_dec1629_owner
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel)
+    (σ := σ) (A := A) (g := g) (sel := sel)
     hsz68 hsize hszhi hreach
   simpa [balanceOfOwnerWord, calldataWord] using
     erc6909DecodeAddrRevert rd hnc (by evm_ov)
 
 theorem erc6909BalanceOfBodyCore
-    {σ σ₀ A I} {g : UInt256} {sel : UInt256}
+    {σ A I} {g : UInt256} {sel : UInt256}
     (hcode : I.code = erc6909BenchBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hsel : ((⟨#[0x00, 0xfd, 0xd5, 0x8e]⟩ : ByteArray) == I.calldata.extract 0 4) =
       true)
     (hreach : ∃ k C, RD fork erc6909BenchBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨136⟩ [sel]
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨136⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
     runtimeRefinementFor fork config contract
-      σ σ₀ g A I := by
+      σ g A I := by
   have hsz4 := erc6909BalanceOfSelector_size hsel
   have hd := erc6909Dispatch_balanceOf (cd := I.calldata) hsel
   by_cases hsz68 : 68 ≤ I.calldata.size
@@ -666,15 +666,15 @@ theorem erc6909BalanceOfBodyCore
         have hword : balanceOfWord σ I = balanceOfWord σ I := rfl
         have hbody :
             ExecTransitionBody fork config contract
-              (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+              (initState σ (Sat256.ofUInt256 g) A I)
               (balanceOfStore I)
               balanceOfTransition.body
               (.returned { contract := contract, locals := balanceOfStore I }
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+                (initState σ (Sat256.ofUInt256 g) A I)
                 (some [(.int (Int.ofNat (balanceOfWord σ I).toNat))])) := by
           simpa [balanceOfWord, balanceOfSlot, initState, Stele.EVM.storageLoad,
             State.lookupAccount] using! erc6909BalanceOfBodyReturns
-              (initState σ σ₀ (Sat256.ofUInt256 g) A I) I
+              (initState σ (Sat256.ofUInt256 g) A I) I
               (by simp only [initState]; exact hwv)
         exact (erc6909X_balanceOf (g := Sat256.ofUInt256 g)
             hsz68 hsize hbig hcanon hreach)

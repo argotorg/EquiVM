@@ -10,16 +10,16 @@ set_option linter.unusedSimpArgs false
 
 namespace VyperERC20
 
-theorem erc20X_transferFromAfterBalanceLoad {σ σ₀ A I} {g : Sat256}
+theorem erc20X_transferFromAfterBalanceLoad {σ A I} {g : Sat256}
     (hcanonFrom : (transferFromFromWord I).toNat < EVM.addressModulus)
-    (hreach : ∃ k C, RD fork vyperERC20Bytecode I g (initState σ σ₀ g A I) ⟨423⟩
+    (hreach : ∃ k C, RD fork vyperERC20Bytecode I g (initState σ g A I) ⟨423⟩
       [transferFromSelectorWord]
       (transferFromAllowanceMem
         (transferFromFromWord I) (transferFromToWord I) (approveOwnerWord I)
         (transferFromCurrentAllowanceRaw σ I))
       (UInt256.ofNat 5) ByteArray.empty
       σ k C) :
-    ∃ k C, RD fork vyperERC20Bytecode I g (initState σ σ₀ g A I) ⟨440⟩
+    ∃ k C, RD fork vyperERC20Bytecode I g (initState σ g A I) ⟨440⟩
       [transferFromFromBalanceRaw σ I, transferFromValueWord I, transferFromSelectorWord]
       (transferFromFromBalanceHashMem
         (transferFromFromWord I) (transferFromToWord I) (approveOwnerWord I)
@@ -69,18 +69,18 @@ theorem erc20X_transferFromAfterBalanceLoad {σ σ₀ A I} {g : Sat256}
     (by vyper_erc20_transferFrom_decode) (by evm_ov)
   exact ⟨_, _, by simpa [transferFromFromBalanceRaw, transferFromValueWord] using! rdAfterLoad⟩
 
-theorem erc20X_transferFromAfterBalanceGuard {σ σ₀ A I} {g : Sat256}
+theorem erc20X_transferFromAfterBalanceGuard {σ A I} {g : Sat256}
     (hcanonFrom : (transferFromFromWord I).toNat < EVM.addressModulus)
     (hbalance : (transferFromValueWord I).toNat ≤
-      (transferFromFromBalanceWord (initState σ σ₀ g A I) I).toNat)
-    (hreach : ∃ k C, RD fork vyperERC20Bytecode I g (initState σ σ₀ g A I) ⟨423⟩
+      (transferFromFromBalanceWord (initState σ g A I) I).toNat)
+    (hreach : ∃ k C, RD fork vyperERC20Bytecode I g (initState σ g A I) ⟨423⟩
       [transferFromSelectorWord]
       (transferFromAllowanceMem
         (transferFromFromWord I) (transferFromToWord I) (approveOwnerWord I)
         (transferFromCurrentAllowanceRaw σ I))
       (UInt256.ofNat 5) ByteArray.empty
       σ k C) :
-    ∃ k C, RD fork vyperERC20Bytecode I g (initState σ σ₀ g A I) ⟨445⟩
+    ∃ k C, RD fork vyperERC20Bytecode I g (initState σ g A I) ⟨445⟩
       [transferFromSelectorWord]
       (transferFromFromBalanceHashMem
         (transferFromFromWord I) (transferFromToWord I) (approveOwnerWord I)
@@ -88,45 +88,45 @@ theorem erc20X_transferFromAfterBalanceGuard {σ σ₀ A I} {g : Sat256}
       (UInt256.ofNat 5) ByteArray.empty
       σ k C := by
   obtain ⟨k, C, rdAfterLoad⟩ := erc20X_transferFromAfterBalanceLoad
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g)
+    (σ := σ) (A := A) (g := g)
     hcanonFrom hreach
-  let evm0 := initState σ σ₀ g A I
+  let evm0 := initState σ g A I
   have hbalanceGuard :
       UInt256.lt (transferFromFromBalanceWord evm0 I) (transferFromValueWord I) = ⟨0⟩ := by
     exact ult_zero (by simpa [evm0] using hbalance)
   have hbalanceGuardRaw :
       UInt256.lt (transferFromFromBalanceRaw σ I) (transferFromValueWord I) = ⟨0⟩ := by
     rw [transferFromFromBalanceRaw_initState
-      (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)]
+      (σ := σ) (A := A) (I := I) (g := g)]
     exact hbalanceGuard
   have rd445 := evm_run rdAfterLoad with [
     lt, push2 ⟨801⟩,
     jumpiNT (by simpa [transferFromValueWord] using hbalanceGuardRaw)]
   exact ⟨_, _, by simpa [transferFromFromBalanceRaw] using! rd445⟩
 
-theorem erc20TransferFromX_insufficientBalance {σ σ₀ A I} {g : Sat256}
+theorem erc20TransferFromX_insufficientBalance {σ A I} {g : Sat256}
     (hcanonFrom : (transferFromFromWord I).toNat < EVM.addressModulus)
-    (hlt : (transferFromFromBalanceWord (initState σ σ₀ g A I) I).toNat <
+    (hlt : (transferFromFromBalanceWord (initState σ g A I) I).toNat <
       (transferFromValueWord I).toNat)
-    (hreach : ∃ k C, RD fork vyperERC20Bytecode I g (initState σ σ₀ g A I) ⟨423⟩
+    (hreach : ∃ k C, RD fork vyperERC20Bytecode I g (initState σ g A I) ⟨423⟩
       [transferFromSelectorWord]
       (transferFromAllowanceMem
         (transferFromFromWord I) (transferFromToWord I) (approveOwnerWord I)
         (transferFromCurrentAllowanceRaw σ I))
       (UInt256.ofNat 5) ByteArray.empty
       σ k C) :
-    RDrev fork vyperERC20Bytecode g (initState σ σ₀ g A I) := by
-  let evm0 := initState σ σ₀ g A I
+    RDrev fork vyperERC20Bytecode g (initState σ g A I) := by
+  let evm0 := initState σ g A I
   have hbalanceGuard :
       UInt256.lt (transferFromFromBalanceWord evm0 I) (transferFromValueWord I) = ⟨1⟩ := by
     exact ult_one (by simpa [evm0] using hlt)
   have hbalanceGuardRaw :
       UInt256.lt (transferFromFromBalanceRaw σ I) (transferFromValueWord I) = ⟨1⟩ := by
     rw [transferFromFromBalanceRaw_initState
-      (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)]
+      (σ := σ) (A := A) (I := I) (g := g)]
     exact hbalanceGuard
   obtain ⟨k, C, rdAfterLoad⟩ := erc20X_transferFromAfterBalanceLoad
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g)
+    (σ := σ) (A := A) (g := g)
     hcanonFrom hreach
   have rd801 := evm_run rdAfterLoad with [
     lt, push2 ⟨801⟩,
@@ -135,8 +135,7 @@ theorem erc20TransferFromX_insufficientBalance {σ σ₀ A I} {g : Sat256}
       have hone : (⟨1⟩ : UInt256) ≠ ⟨0⟩ := by decide
       exact hone (by simpa [hbalanceGuardRaw] using hzero))
       (by jump_dest)]
-  exact vyperRuntimeRevert801 (σ := σ) (σ₀ := σ₀)
-    (A := A) (I := I) (g := g) rd801 rfl (by
+  exact vyperRuntimeRevert801 (σ := σ)     (A := A) (I := I) (g := g) rd801 rfl (by
       simp only [List.length_cons, List.length_nil]
       omega)
 

@@ -10,12 +10,12 @@ open Reasoning.Immutables (wordsOf)
 namespace TinyImmutable
 
 /-- The shared runtime dispatcher prefix, proved from the generated block summaries. -/
-theorem tinyBlocksReachSelector {σ σ₀ A I} {g : Sat256} (v : TinyImmutables)
+theorem tinyBlocksReachSelector {σ A I} {g : Sat256} (v : TinyImmutables)
     (hcode : I.code = deployedRuntime v) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size) :
-    ∃ k C, RD fork (deployedRuntime v) I g (initState σ σ₀ g A I) ⟨25⟩ []
+    ∃ k C, RD fork (deployedRuntime v) I g (initState σ g A I) ⟨25⟩ []
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
-  have rd0 := RD.initState (fork := fork) (g := g) (σ := σ) (σ₀ := σ₀) (A := A) hcode
+  have rd0 := RD.initState (fork := fork) (g := g) (σ := σ) (A := A) hcode
   have rd15 := tinyImmutableBlocks.tinyImmutable_block_0_taken
     (immWords := wordsOf (immStore v)) (by decide) (by rw [hwv]; decide) rd0
   have rd25 := tinyImmutableBlocks.tinyImmutable_block_15_fallthrough
@@ -27,11 +27,11 @@ theorem tinyBlocksReachSelector {σ σ₀ A I} {g : Sat256} (v : TinyImmutables)
       tinyImmutableBlocks.tinyImmutable_block_15_fallthrough_stack,
       solcFreePtrMem, deployedRuntime] using! rd25⟩
 
-theorem tinyBlocksReachOwnerBody {σ σ₀ A I} {g : Sat256} (v : TinyImmutables)
+theorem tinyBlocksReachOwnerBody {σ A I} {g : Sat256} (v : TinyImmutables)
     (hcode : I.code = deployedRuntime v) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (howner : (ownerSelBytes == I.calldata.extract 0 4) = true) :
-    ∃ k C, RD fork (deployedRuntime v) I g (initState σ σ₀ g A I) ⟨67⟩
+    ∃ k C, RD fork (deployedRuntime v) I g (initState σ g A I) ⟨67⟩
       [solcSelectorWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   obtain ⟨k, C, rd25⟩ := tinyBlocksReachSelector v hcode hwv hsz hsize
   have hcond : UInt256.eq ⟨2376452955⟩ (solcSelectorWord I) ≠ ⟨0⟩ := by
@@ -43,12 +43,12 @@ theorem tinyBlocksReachOwnerBody {σ σ₀ A I} {g : Sat256} (v : TinyImmutables
     simpa [tinyImmutableBlocks.tinyImmutable_block_25_taken_stack,
       solcSelectorWord, deployedRuntime] using! h⟩
 
-theorem tinyBlocksReachQuoteBody {σ σ₀ A I} {g : Sat256} (v : TinyImmutables)
+theorem tinyBlocksReachQuoteBody {σ A I} {g : Sat256} (v : TinyImmutables)
     (hcode : I.code = deployedRuntime v) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (howner : (ownerSelBytes == I.calldata.extract 0 4) = false)
     (hquote : (quoteSelBytes == I.calldata.extract 0 4) = true) :
-    ∃ k C, RD fork (deployedRuntime v) I g (initState σ σ₀ g A I) ⟨148⟩
+    ∃ k C, RD fork (deployedRuntime v) I g (initState σ g A I) ⟨148⟩
       [solcSelectorWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   obtain ⟨k, C, rd25⟩ := tinyBlocksReachSelector v hcode hwv hsz hsize
   have hownerCond : UInt256.eq ⟨2376452955⟩ (solcSelectorWord I) = ⟨0⟩ := by
@@ -66,13 +66,13 @@ theorem tinyBlocksReachQuoteBody {σ σ₀ A I} {g : Sat256} (v : TinyImmutables
     simpa [tinyImmutableBlocks.tinyImmutable_block_25_fallthrough_stack,
       solcSelectorWord, deployedRuntime] using! h⟩
 
-theorem tinyBlocksReachScaleBody {σ σ₀ A I} {g : Sat256} (v : TinyImmutables)
+theorem tinyBlocksReachScaleBody {σ A I} {g : Sat256} (v : TinyImmutables)
     (hcode : I.code = deployedRuntime v) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (howner : (ownerSelBytes == I.calldata.extract 0 4) = false)
     (hquote : (quoteSelBytes == I.calldata.extract 0 4) = false)
     (hscale : (scaleSelBytes == I.calldata.extract 0 4) = true) :
-    ∃ k C, RD fork (deployedRuntime v) I g (initState σ σ₀ g A I) ⟨181⟩
+    ∃ k C, RD fork (deployedRuntime v) I g (initState σ g A I) ⟨181⟩
       [solcSelectorWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   obtain ⟨k, C, rd25⟩ := tinyBlocksReachSelector v hcode hwv hsz hsize
   have hownerCond : UInt256.eq ⟨2376452955⟩ (solcSelectorWord I) = ⟨0⟩ := by
@@ -98,21 +98,21 @@ theorem tinyBlocksReachScaleBody {σ σ₀ A I} {g : Sat256} (v : TinyImmutables
     simpa [tinyImmutableBlocks.tinyImmutable_block_25_fallthrough_stack,
       solcSelectorWord, deployedRuntime] using! h⟩
 
-theorem tinyBlocksX_callvalue_ne {σ σ₀ A I} {g : Sat256} (v : TinyImmutables)
+theorem tinyBlocksX_callvalue_ne {σ A I} {g : Sat256} (v : TinyImmutables)
     (hcode : I.code = deployedRuntime v) (hwv : I.weiValue ≠ ⟨0⟩) :
-    RDrev fork (deployedRuntime v) g (initState σ σ₀ g A I) := by
-  have rd0 := RD.initState (fork := fork) (g := g) (σ := σ) (σ₀ := σ₀) (A := A) hcode
+    RDrev fork (deployedRuntime v) g (initState σ g A I) := by
+  have rd0 := RD.initState (fork := fork) (g := g) (σ := σ) (A := A) hcode
   have rd12 := tinyImmutableBlocks.tinyImmutable_block_0_fallthrough
     (immWords := wordsOf (immStore v)) (by decide) (isZero_eq_zero_of_ne hwv) rd0
   have hrev := tinyImmutableBlocks.tinyImmutable_block_12 (immWords := wordsOf (immStore v))
     (by simp [tinyImmutableBlocks.tinyImmutable_block_0_fallthrough_stack]) rd12
   simpa using! hrev
 
-theorem tinyBlocksX_short {σ σ₀ A I} {g : Sat256} (v : TinyImmutables)
+theorem tinyBlocksX_short {σ A I} {g : Sat256} (v : TinyImmutables)
     (hcode : I.code = deployedRuntime v) (hwv : I.weiValue = ⟨0⟩)
     (hsz : I.calldata.size < 4) :
-    RDrev fork (deployedRuntime v) g (initState σ σ₀ g A I) := by
-  have rd0 := RD.initState (fork := fork) (g := g) (σ := σ) (σ₀ := σ₀) (A := A) hcode
+    RDrev fork (deployedRuntime v) g (initState σ g A I) := by
+  have rd0 := RD.initState (fork := fork) (g := g) (σ := σ) (A := A) hcode
   have rd15 := tinyImmutableBlocks.tinyImmutable_block_0_taken
     (immWords := wordsOf (immStore v)) (by decide) (by rw [hwv]; decide) rd0
   have rd63 := tinyImmutableBlocks.tinyImmutable_block_15_taken
@@ -121,13 +121,13 @@ theorem tinyBlocksX_short {σ σ₀ A I} {g : Sat256} (v : TinyImmutables)
     (by simp [tinyImmutableBlocks.tinyImmutable_block_15_taken_stack]) rd63
   simpa using! hrev
 
-theorem tinyBlocksX_noMatch {σ σ₀ A I} {g : Sat256} (v : TinyImmutables)
+theorem tinyBlocksX_noMatch {σ A I} {g : Sat256} (v : TinyImmutables)
     (hcode : I.code = deployedRuntime v) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (howner : (ownerSelBytes == I.calldata.extract 0 4) = false)
     (hquote : (quoteSelBytes == I.calldata.extract 0 4) = false)
     (hscale : (scaleSelBytes == I.calldata.extract 0 4) = false) :
-    RDrev fork (deployedRuntime v) g (initState σ σ₀ g A I) := by
+    RDrev fork (deployedRuntime v) g (initState σ g A I) := by
   obtain ⟨k, C, rd25⟩ := tinyBlocksReachSelector v hcode hwv hsz hsize
   have hownerCond : UInt256.eq ⟨2376452955⟩ (solcSelectorWord I) = ⟨0⟩ := by
     rw [solcSelectorWord, tinyOwnerEvmSelector hsz, howner]

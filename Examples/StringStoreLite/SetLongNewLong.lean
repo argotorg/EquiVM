@@ -17,7 +17,7 @@ set_option maxHeartbeats 20000000
 namespace StringStoreLite
 
 theorem stringStoreLiteSetNewLongRuntime
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = stringStoreLiteBytecode)
     (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
@@ -41,7 +41,7 @@ theorem stringStoreLiteSetNewLongRuntime
     (hnewShort :
       ¬ (calldataWord I.calldata (4 + (calldataWord I.calldata 4).toNat)).toNat < 32) :
     runtimeRefinementFor fork stringStoreLiteConfig stringStoreLiteContract
-      σ σ₀ g A I := by
+      σ g A I := by
   have hsel' : ((⟨#[0x4e, 0xd3, 0x88, 0x5e]⟩ : ByteArray) == I.calldata.extract 0 4) =
       true := by
     simpa [selIs] using hsel
@@ -70,7 +70,7 @@ theorem stringStoreLiteSetNewLongRuntime
     simpa only [htoNat] using!
       returnEquiv_of_encode (uint256ReturnEncoding
         (UInt256.ofNat (setDecodedValueBytes I).size))
-  let evmStele0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
+  let evmStele0 := initState σ (Sat256.ofUInt256 g) A I
   have hvalueSizeLong : ¬ (setDecodedValueBytes I).size < 32 := by
     rw [setDecodedValueBytes_size hpayload]
     exact hnewShort
@@ -122,11 +122,11 @@ theorem stringStoreLiteSetNewLongRuntime
         (UInt256.ofNat I.calldata.size) = ⟨0⟩ :=
     calldataPayloadWord_zero_of_payload I.calldata hsize hoffMax hlenWord hlenMax hpayload
   obtain ⟨k175, C175, rd175₀⟩ := stringStoreLiteX_setDecoderOkCore
-    (σ := σ) (σ₀ := σ₀) (A := A)
+    (σ := σ) (A := A)
     (I := I) (g := Sat256.ofUInt256 g)
     hcode hwv hsz36 hhi hsize hsel hoffMax hstart hlenMaxWord hpayloadWord
   have rd175 : RD fork stringStoreLiteBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨175⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨175⟩
       [len, payloadStart, ⟨93⟩, stringStoreLiteSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k175 C175 := by
     simpa [len, payloadStart] using rd175₀
@@ -153,10 +153,10 @@ theorem stringStoreLiteSetNewLongRuntime
         have hdataWrite :
             Stele.EVM.storageStore
               (writeSolidityBytesDataWordsFrom
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+                (initState σ (Sat256.ofUInt256 g) A I)
                 ⟨0⟩ (setDecodedValueBytes I) 0 (((setDecodedValueBytes I).size + 31) / 32))
               (writeSolidityBytesDataWordsFrom
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+                (initState σ (Sat256.ofUInt256 g) A I)
                 ⟨0⟩ (setDecodedValueBytes I) 0
                 (((setDecodedValueBytes I).size + 31) / 32)).executionEnv.codeOwner
               ⟨0⟩ (solidityBytesHeaderWord (setDecodedValueBytes I).size) =
@@ -196,8 +196,8 @@ theorem stringStoreLiteSetNewLongRuntime
         have hmissingEvmI : σ.get? I.codeOwner = none :=
           hmissingSteleI
         have hmissingEvm0 :
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I).accountMap.get?
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner =
+            (initState σ (Sat256.ofUInt256 g) A I).accountMap.get?
+                (initState σ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner =
               none := by
           simpa [initState] using hmissingEvmI
         let oldLen : UInt256 :=
@@ -243,7 +243,7 @@ theorem stringStoreLiteSetNewLongRuntime
             longDataWordsLoopAw_setHelper_eq (len := len) hlenMaxLen (len.toNat / 32) (by omega)
           have hreach261 :
               ∃ k C, RD fork stringStoreLiteBytecode I (Sat256.ofUInt256 g)
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨261⟩
+                (initState σ (Sat256.ofUInt256 g) A I) ⟨261⟩
                 [⟨0⟩, ⟨128⟩, ⟨0⟩, len, payloadStart, ⟨93⟩, stringStoreLiteSelWord I]
                 (clearCurrentBaseMemFrom (setPaddedMem I.calldata len payloadStart))
                 (clearCurrentHashAw (setHelperEntryAw len)) ByteArray.empty
@@ -256,7 +256,7 @@ theorem stringStoreLiteSetNewLongRuntime
             refine ⟨k261, C261, ?_⟩
             simpa [hawLoop] using rd261₀
           have hret := stringStoreLiteX_setLongReturnFromWriteAfterClearBase
-            (σ := σ) (σ₀ := σ₀) (A := A)
+            (σ := σ) (A := A)
             (I := I) (g := Sat256.ofUInt256 g) (len := len) (payloadStart := payloadStart)
             hnz hlong hlenMaxLen hsrc hreach261
           let evmPostMap :=
@@ -288,7 +288,7 @@ theorem stringStoreLiteSetNewLongRuntime
             · simpa [evmEvm1, evmStele0, initState, hpostMap]
           have hret' :
               RDret fork stringStoreLiteBytecode (Sat256.ofUInt256 g)
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+                (initState σ (Sat256.ofUInt256 g) A I)
                 evmEvm1.accountMap
                 (UInt256.toByteArray (UInt256.ofNat (setDecodedValueBytes I).size)) := by
             simpa [evmEvm1, evmPostMap, hpostMap, hretWord] using hret
@@ -338,7 +338,7 @@ theorem stringStoreLiteSetNewLongRuntime
           obtain ⟨k261, C261, rd261₀⟩ := permSplit_true hperm hsplit
           have hreach261 :
               ∃ k C, RD fork stringStoreLiteBytecode I (Sat256.ofUInt256 g)
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨261⟩
+                (initState σ (Sat256.ofUInt256 g) A I) ⟨261⟩
                 [⟨0⟩, ⟨128⟩, ⟨0⟩, len, payloadStart, ⟨93⟩, stringStoreLiteSelWord I]
                 (clearCurrentBaseMemFrom (setPaddedMem I.calldata len payloadStart))
                 (clearCurrentHashAw (setHelperEntryAw len)) ByteArray.empty
@@ -353,7 +353,7 @@ theorem stringStoreLiteSetNewLongRuntime
                   ⟨0⟩ (len * (⟨2⟩ : UInt256) + ⟨1⟩)) k C := by
             exact ⟨k261, C261, rd261₀⟩
           have hret := stringStoreLiteX_setLongReturnFromWriteAfterClearBase
-            (σ := σ) (σ₀ := σ₀) (A := A)
+            (σ := σ) (A := A)
             (I := I) (g := Sat256.ofUInt256 g) (len := len) (payloadStart := payloadStart)
             hnz hlong hlenMaxLen hsrc hreach261
           let evmPostMap :=
@@ -389,7 +389,7 @@ theorem stringStoreLiteSetNewLongRuntime
             · simpa [evmEvm1, evmStele0, initState, hpostMap]
           have hret' :
               RDret fork stringStoreLiteBytecode (Sat256.ofUInt256 g)
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+                (initState σ (Sat256.ofUInt256 g) A I)
                 evmEvm1.accountMap
                 (UInt256.toByteArray (UInt256.ofNat (setDecodedValueBytes I).size)) := by
             simpa [evmEvm1, evmPostMap, hpostMap, hretWord] using hret
@@ -464,7 +464,7 @@ theorem stringStoreLiteSetNewLongRuntime
           Stele.EVM.storageStore
             (writeSolidityBytesDataWordsFrom
               (clearSolidityBytesDataWordsFrom
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+                (initState σ (Sat256.ofUInt256 g) A I)
                 ⟨0⟩ (solidityBytesDataWordCount (setDecodedValueBytes I).size)
                 (solidityBytesDataWordCount
                   (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩).toNat -
@@ -473,7 +473,7 @@ theorem stringStoreLiteSetNewLongRuntime
               (solidityBytesDataWordCount (setDecodedValueBytes I).size))
             (writeSolidityBytesDataWordsFrom
               (clearSolidityBytesDataWordsFrom
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+                (initState σ (Sat256.ofUInt256 g) A I)
                 ⟨0⟩ (solidityBytesDataWordCount (setDecodedValueBytes I).size)
                 (solidityBytesDataWordCount
                   (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩).toNat -

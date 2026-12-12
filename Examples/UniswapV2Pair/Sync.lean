@@ -24,20 +24,20 @@ abbrev syncToken1GuardTrue (evm0 : EVM.State) (balance0 : Value) : Prop :=
     evm0 (.binary .gt (.extCodeSize (.storage token1Ref)) (.intLit 0)) = .ok (.bool true)
 
 theorem syncToken0GuardFalse_initState_of_noCode
-    {σ σ₀ A I} {g : Sat256}
+    {σ A I} {g : Sat256}
     (htoken0NoCode :
       extCodeSizeWord (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩)
         (UInt256.land solcAddrMask
           (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I)) =
         ⟨0⟩) :
-    syncToken0GuardFalse (initState σ σ₀ g A I) := by
+    syncToken0GuardFalse (initState σ g A I) := by
   let σLockS := sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩
   let token0WordS := solcSlotWordAt ⟨6⟩ σLockS I
   have hnoStele :
       extCodeSizeWord σLockS (UInt256.land solcAddrMask token0WordS) = ⟨0⟩ := by
     simpa [σLockS, token0WordS] using htoken0NoCode
   unfold syncToken0GuardFalse
-  let evmS := initState σ σ₀ g A I
+  let evmS := initState σ g A I
   let evmL := uniswapLockEnteredState evmS
   have hstorage :
       evalExpr? config { contract := contract, locals := ∅ } evmL
@@ -726,7 +726,7 @@ theorem uniswapSyncBodyReturns (evm evm0 evm1 : EVM.State)
 /-! ## `sync()` refinement slices -/
 
 theorem uniswapSyncBodyCoreRevert_locked
-    {σ σ₀ A I} {g : UInt256} {sel : UInt256}
+    {σ A I} {g : UInt256} {sel : UInt256}
     (hcode : I.code = uniswapV2PairBytecode)
     (hwv : I.weiValue = ⟨0⟩) (hsz4 : 4 ≤ I.calldata.size)
     (hlocked :
@@ -734,10 +734,10 @@ theorem uniswapSyncBodyCoreRevert_locked
         ⟨1⟩)
     (hdispatch : dispatchMsg contract I.calldata = some syncTransition)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨1467⟩ [sel]
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨1467⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
-  let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
+    runtimeRefinementFor fork config contract σ g A I := by
+  let evmS := initState σ (Sat256.ofUInt256 g) A I
   have hlockedStele :
       Stele.EVM.storageLoad evmS evmS.executionEnv.codeOwner ⟨12⟩ ≠ ⟨1⟩ := by
     simpa [evmS, initState, Stele.EVM.storageLoad, State.lookupAccount,
@@ -752,7 +752,7 @@ theorem uniswapSyncBodyCoreRevert_locked
     |>.reEquivExecutionRevert hcode hdispatch hdecode hbody
 
 theorem uniswapSyncBodyCoreRevert_firstNoCode
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hperm : I.perm = true) (hwv : I.weiValue = ⟨0⟩)
     (hsel : selIs I ⟨#[0xff, 0xf6, 0xca, 0xe9]⟩)
@@ -765,8 +765,8 @@ theorem uniswapSyncBodyCoreRevert_firstNoCode
           (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I)) =
         ⟨0⟩)
     (hdispatch : dispatchMsg contract I.calldata = some syncTransition) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
-  let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
+    runtimeRefinementFor fork config contract σ g A I := by
+  let evmS := initState σ (Sat256.ofUInt256 g) A I
   have hunlockedStele :
       Stele.EVM.storageLoad evmS evmS.executionEnv.codeOwner ⟨12⟩ = ⟨1⟩ := by
     simpa [evmS, initState, Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage]
@@ -787,21 +787,21 @@ theorem uniswapSyncBodyCoreRevert_firstNoCode
 /-- Locked-revert `sync()` refinement slice, packaged from selector dispatch through the body
 core. -/
 theorem uniswapSyncBodyRevert_locked
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hsel : selIs I ⟨#[0xff, 0xf6, 0xca, 0xe9]⟩)
     (hlocked :
       (σ.get? I.codeOwner |>.option ⟨0⟩ (fun acc => acc.storage.getD ⟨12⟩ ⟨0⟩)) ≠
         ⟨1⟩)
     (hdispatch : dispatchMsg contract I.calldata = some syncTransition) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   have hsz4 : 4 ≤ I.calldata.size :=
     calldata_size_ge_of_selIs I ⟨#[0xff, 0xf6, 0xca, 0xe9]⟩ rfl hsel
   exact uniswapSyncBodyCoreRevert_locked hcode hwv hsz4 hlocked hdispatch
     (uniswapReachSyncBody (g := Sat256.ofUInt256 g) hcode hwv hsz4 hsize hsel)
 
 theorem uniswapSyncBodyRevert_firstNoCode
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hperm : I.perm = true) (hwv : I.weiValue = ⟨0⟩)
     (hsel : selIs I ⟨#[0xff, 0xf6, 0xca, 0xe9]⟩)
@@ -814,7 +814,7 @@ theorem uniswapSyncBodyRevert_firstNoCode
           (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I)) =
         ⟨0⟩)
     (hdispatch : dispatchMsg contract I.calldata = some syncTransition) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   exact uniswapSyncBodyCoreRevert_firstNoCode hcode hsize hperm hwv hsel
     hunlocked htoken0NoCode hdispatch
 

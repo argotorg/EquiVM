@@ -35,12 +35,12 @@ theorem pausableGuardedWhenPausedBodyReverts (evm : EVM.State)
 
 /-! ## `guardedWhenPaused()` EVM traces and refinement -/
 
-theorem pausableX_guardedWhenPaused {σ σ₀ A I} {g : Sat256}
+theorem pausableX_guardedWhenPaused {σ A I} {g : Sat256}
     (hreach : ∃ k C, RD fork pausableBenchBytecode I g
-      (initState σ σ₀ g A I) ⟨141⟩ [pausableSelWord I] solcFreePtrMem
+      (initState σ g A I) ⟨141⟩ [pausableSelWord I] solcFreePtrMem
       (UInt256.ofNat 3) ByteArray.empty σ k C)
     (hnz : pausedWord σ I ≠ ⟨0⟩) :
-    RDret fork pausableBenchBytecode g (initState σ σ₀ g A I) σ
+    RDret fork pausableBenchBytecode g (initState σ g A I) σ
       (UInt256.toByteArray ⟨1⟩) := by
   obtain ⟨_, _, rd141⟩ := hreach
   have rd182 := evm_run rd141 with [
@@ -56,12 +56,12 @@ theorem pausableX_guardedWhenPaused {σ σ₀ A I} {g : Sat256}
     simp only [List.length_singleton]
     omega)
 
-theorem pausableX_guardedWhenPaused_revert {σ σ₀ A I} {g : Sat256}
+theorem pausableX_guardedWhenPaused_revert {σ A I} {g : Sat256}
     (hreach : ∃ k C, RD fork pausableBenchBytecode I g
-      (initState σ σ₀ g A I) ⟨141⟩ [pausableSelWord I] solcFreePtrMem
+      (initState σ g A I) ⟨141⟩ [pausableSelWord I] solcFreePtrMem
       (UInt256.ofNat 3) ByteArray.empty σ k C)
     (hzero : pausedWord σ I = ⟨0⟩) :
-    RDrev fork pausableBenchBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork pausableBenchBytecode g (initState σ g A I) := by
   obtain ⟨_, _, rd141⟩ := hreach
   have rd182 := evm_run rd141 with [
     jumpdest, push2 ⟨105⟩, push2 ⟨182⟩, jump (by jump_dest)]
@@ -99,16 +99,16 @@ theorem pausableDecode_guardedWhenPaused {I : ExecutionEnv} (hsz : 4 ≤ I.calld
   show decodeCalldata [] [] I.calldata = some ∅
   exact decodeCalldata_empty_ok hsz
 
-theorem pausableGuardedWhenPausedBody {σ σ₀ A I}
+theorem pausableGuardedWhenPausedBody {σ A I}
     {g : UInt256}
     (hcode : I.code = pausableBenchBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hsel : selIs I ⟨#[0xdd, 0xf7, 0x03, 0x09]⟩)
     (hreach : ∃ k C, RD fork pausableBenchBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨141⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨141⟩
       [pausableSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
       σ k C) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   have _hsize : I.calldata.size < UInt256.size := hsize
   have hsz := pausableGuardedWhenPausedSelector_size hsel
   have hd := pausableDispatch_guardedWhenPaused (cd := I.calldata) hsel
@@ -116,22 +116,22 @@ theorem pausableGuardedWhenPausedBody {σ σ₀ A I}
   by_cases hzero : pausedWord σ I = ⟨0⟩
   · have hbody :
         ExecTransitionBody fork config contract
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
+          (initState σ (Sat256.ofUInt256 g) A I) ∅
           guardedWhenPausedTransition.body .reverted := by
       exact pausableGuardedWhenPausedBodyReverts
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+        (initState σ (Sat256.ofUInt256 g) A I)
         (by simp only [initState]; exact hwv) (by simpa [initState] using hzero)
     exact (pausableX_guardedWhenPaused_revert (g := Sat256.ofUInt256 g) hreach hzero)
       |>.reEquivExecutionRevert hcode hd hdec hbody
   · have hbody :
         ExecTransitionBody fork config contract
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
+          (initState σ (Sat256.ofUInt256 g) A I) ∅
           guardedWhenPausedTransition.body
           (.returned { contract := contract, locals := ∅ }
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+            (initState σ (Sat256.ofUInt256 g) A I)
             (some [(.bool true)])) := by
       exact pausableGuardedWhenPausedBodyReturns
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
+        (initState σ (Sat256.ofUInt256 g) A I) ∅
         (by simp only [initState]; exact hwv) (by simp) (by simpa [initState] using hzero)
     exact (pausableX_guardedWhenPaused (g := Sat256.ofUInt256 g) hreach hzero)
       |>.reEquivExecution hcode hd hdec hbody

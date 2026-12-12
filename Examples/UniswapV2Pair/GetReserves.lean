@@ -431,11 +431,11 @@ namespace UniswapV2Pair
 /-! ## EVM trace and refinement bridge -/
 
 /-- From `getReserves()`'s external body entry (pc 697), the bytecode returns the packed values. -/
-theorem uniswapX_getReserves {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem uniswapX_getReserves {σ A I} {g : Sat256} {sel : UInt256}
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I g
-      (initState σ σ₀ g A I) ⟨697⟩ [sel]
+      (initState σ g A I) ⟨697⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDret fork uniswapV2PairBytecode g (initState σ σ₀ g A I) σ
+    RDret fork uniswapV2PairBytecode g (initState σ g A I) σ
       (UInt256.toByteArray (reserve0Word σ I) ++ UInt256.toByteArray (reserve1Word σ I) ++
         UInt256.toByteArray (blockTimestampLastWord σ I)) := by
   obtain ⟨_, _, rd2852⟩ := RD.uniswapGetterThunk (returnPc := ⟨705⟩) (routine := ⟨2852⟩)
@@ -461,22 +461,22 @@ theorem uniswapX_getReserves {σ σ₀ A I} {g : Sat256} {sel : UInt256}
 
 /-- `getReserves()` body core, parameterized by dispatcher/decode facts owned by `Correct`. -/
 theorem uniswapGetReservesBodyCore
-    {σ σ₀ A I} {g : UInt256} {sel : UInt256}
+    {σ A I} {g : UInt256} {sel : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hdispatch : dispatchMsg contract I.calldata = some getReservesTransition)
     (hdecode :
       config.externalABI.decodeCalldata? (getReservesTransition.params.map Param.name)
         (transitionSignature getReservesTransition).paramTypes I.calldata = some ∅)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨697⟩ [sel]
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨697⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   have hbody :
       ExecTransitionBody fork config contract
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
+        (initState σ (Sat256.ofUInt256 g) A I) ∅
         getReservesTransition.body
         (.returned { contract := contract, locals := ∅ }
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+          (initState σ (Sat256.ofUInt256 g) A I)
           (some  [
             .int (Int.ofNat (reserve0Word σ I).toNat),
             .int (Int.ofNat (reserve1Word σ I).toNat),
@@ -484,7 +484,7 @@ theorem uniswapGetReservesBodyCore
     simpa [reserve0Word, reserve1Word, blockTimestampLastWord, getReservesSlotWord,
       initState, Stele.EVM.storageLoad, State.lookupAccount] using!
       uniswapGetReservesBodyReturns
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+        (initState σ (Sat256.ofUInt256 g) A I)
         (by simp only [initState]; exact hwv)
   have henc :
       returnEquiv
@@ -512,11 +512,11 @@ theorem uniswapGetReservesBodyCore
 
 /-- `getReserves()` refinement slice, packaged from selector dispatch through the body core. -/
 theorem uniswapGetReservesBody
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hsel : selIs I ⟨#[0x09, 0x02, 0xf1, 0xac]⟩)
     (hdispatch : dispatchMsg contract I.calldata = some getReservesTransition) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   have hsz : 4 ≤ I.calldata.size :=
     calldata_size_ge_of_selIs I ⟨#[0x09, 0x02, 0xf1, 0xac]⟩ rfl hsel
   exact uniswapGetReservesBodyCore hcode hwv hdispatch (uniswapDecode_getReserves hsz)

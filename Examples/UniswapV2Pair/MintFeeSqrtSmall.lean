@@ -98,12 +98,12 @@ theorem mintFeeSqrtPrefixSmall
 
 set_option maxHeartbeats 1000000 in
 theorem uniswapMintFeeRuntimeFactoryResultFeeOnKLastNonzeroRootEntry
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     {σFee σ'' : AccountMap}
     {o o1 outFee : ByteArray} {k C : ℕ}
     {amount0 amount1 balance0 balance1 toWord sel : UInt256} {zFee : Bool}
     (rd7781 : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨7781⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨7781⟩
       [(if zFee then (⟨1⟩ : UInt256) else ⟨0⟩), ⟨132⟩,
         feeToSelectorWord, mintFeeFactoryWord σ'' I, ⟨0⟩, ⟨0⟩,
         reserve1Word (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I,
@@ -135,7 +135,7 @@ theorem uniswapMintFeeRuntimeFactoryResultFeeOnKLastNonzeroRootEntry
           reserve112Mask =
         reserve1Word (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I) :
     ∃ k' C', RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨8046⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨8046⟩
       [UInt256.mul
           (reserve0Word (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I)
           (reserve1Word (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I),

@@ -37,6 +37,7 @@ theorem evalPackedArgs_constructor_domain {caller : Frame} (evm : EVM.State) :
       [(bytes32, eip712DomainTypehashExpr), (bytes32, nameHashExpr), (bytes32, versionHashExpr),
         (uint256, .env .chainid), (uint256, addressAsUint256 this)] =
       .ok (constructorDomainBytes constructorTypeHashWord
+        (UInt256.ofNat evm.executionEnv.block.chainId)
         (UInt256.ofNat evm.executionEnv.codeOwner.val)).toList := by
   simp only [constructorDomainBytes, byteArray_toList_append,
     ← word_toBytesBE_eq_toByteArray_toList, List.append_assoc]
@@ -49,9 +50,9 @@ theorem evalPackedArgs_constructor_domain {caller : Frame} (evm : EVM.State) :
   refine evalPackedArgs_cons
     (evalExpr_constructor_hashLiteral evm _ _ constructorVersionHash)
     (encodePacked_bytes32 _) ?_
-  refine evalPackedArgs_cons (v := uniswapUint256Value ⟨1⟩)
+  refine evalPackedArgs_cons (v := uniswapUint256Value (UInt256.ofNat evm.executionEnv.block.chainId))
     (by
-      simp only [evalExpr?, envValue, pure, uniswapUint256Value, uint256Value, Ethereum.chainId]
+      simp only [evalExpr?, envValue, pure, uniswapUint256Value, uint256Value]
       rfl)
     (encodePacked_uint256 _) ?_
   exact evalPackedArgs_single (evalExpr_constructor_thisWord evm)
@@ -60,7 +61,7 @@ theorem evalPackedArgs_constructor_domain {caller : Frame} (evm : EVM.State) :
 theorem evalExpr_constructor_domain {caller : Frame} (evm : EVM.State) :
     evalExpr? config caller evm domainSeparatorExpr =
       .ok (wordBytes32Value
-        (constructorDomainHashWord (UInt256.ofNat evm.executionEnv.codeOwner.val))) := by
+        (constructorDomainHashWord (UInt256.ofNat evm.executionEnv.block.chainId) (UInt256.ofNat evm.executionEnv.codeOwner.val))) := by
   rw [domainSeparatorExpr, evalExpr?, evalExpr?]
   simp only [evalPackedArgs_constructor_domain, EvalResult.bind, bind, byteArray_mk_toList_toArray]
   simp only [wordBytes32Value, constructorDomainHashWord]

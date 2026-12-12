@@ -10,7 +10,7 @@ namespace BlindAuction
 
 set_option maxHeartbeats 10000000 in
 theorem scratch_blindAuctionReveal_decoded_empty_bids
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     {callargs : Store} {values fakes secrets : List Value}
     {valuesLenWord fakesLenWord secretsLenWord : UInt256}
     (hcode : I.code = blindAuctionBytecode)
@@ -35,17 +35,17 @@ theorem scratch_blindAuctionReveal_decoded_empty_bids
     (hsecretsEq : revealScratchBidsLengthWord σ I = secretsLenWord)
     (hbidsZero : revealScratchBidsLengthWord σ I = ⟨0⟩)
     (h963 : ∃ k C, RD fork blindAuctionBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨963⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨963⟩
       [revealScratchRevealEndWord σ I, revealScratchBiddingEndWord σ I, secretsLenWord,
         ⟨4⟩ + revealSecretsOffsetWord I + ⟨32⟩, fakesLenWord,
         ⟨4⟩ + revealFakesOffsetWord I + ⟨32⟩, valuesLenWord,
         ⟨4⟩ + revealValuesOffsetWord I + ⟨32⟩, ⟨276⟩, blindAuctionSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
     runtimeRefinementFor fork blindAuctionConfig blindAuctionContract
-      σ σ₀ g A I := by
+      σ g A I := by
   obtain ⟨_, _, rd963⟩ := h963
   let evmStele : EVM.State :=
-    initState σ σ₀ (Sat256.ofUInt256 g) A I
+    initState σ (Sat256.ofUInt256 g) A I
   have hwvStele : evmStele.executionEnv.weiValue = ⟨0⟩ := by
     simpa [evmStele, initState] using hwv
   have hbiddingAbsent : callargs.get? biddingEndRef.base = none :=
@@ -54,12 +54,12 @@ theorem scratch_blindAuctionReveal_decoded_empty_bids
     blindAuctionDecode_reveal_callargs_absent hdec (by decide) (by decide) (by decide)
   have hafterBody :
       (Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner ⟨1⟩).toNat <
-        (UInt256.ofNat evmStele.executionEnv.header.timestamp).toNat := by
+        (UInt256.ofNat evmStele.executionEnv.block.time).toNat := by
     change (revealScratchBiddingEndWord σ I).toNat <
       (revealScratchTimestampWord I).toNat
     exact hafter
   have hbeforeBody :
-      (UInt256.ofNat evmStele.executionEnv.header.timestamp).toNat <
+      (UInt256.ofNat evmStele.executionEnv.block.time).toNat <
         (Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner ⟨2⟩).toNat := by
     change (revealScratchTimestampWord I).toNat <
       (revealScratchRevealEndWord σ I).toNat
@@ -111,7 +111,7 @@ theorem scratch_blindAuctionReveal_decoded_empty_bids
   · obtain ⟨_, _, rd1350⟩ :=
       blindAuctionRevealX_from963_empty_callDepth
         (σ := σ)
-        (σ₀ := σ₀) (A := A) (I := I)
+        (A := A) (I := I)
         (g := Sat256.ofUInt256 g)
           hdepthEq
           (by
@@ -142,7 +142,7 @@ theorem scratch_blindAuctionReveal_decoded_empty_bids
           hcallS
       simpa [hcallargsEmpty] using hbodyEmpty
     have hrev : RDrev fork blindAuctionBytecode (Sat256.ofUInt256 g)
-        (initState σ σ₀
+        (initState σ
           (Sat256.ofUInt256 g) A I) :=
       blindAuctionRevealX_postCallEmpty_failure_revert
         (by simpa using rd1350)
@@ -157,7 +157,7 @@ theorem scratch_blindAuctionReveal_decoded_empty_bids
         houtSize, rd1350⟩ :=
       blindAuctionRevealX_from963_empty_callMade
         (σ := σ)
-        (σ₀ := σ₀) (A := A) (I := I)
+        (A := A) (I := I)
           (g := Sat256.ofUInt256 g)
           hdepthLt
           (by
@@ -166,7 +166,7 @@ theorem scratch_blindAuctionReveal_decoded_empty_bids
           hbidsZero hbidsHash
     rcases hTheta with ⟨g'', A', hThetaEq⟩
     let evmECall : EVM.State :=
-      { initState σ σ₀
+      { initState σ
           (Sat256.ofUInt256 g) A I with
         accountMap := σ',
         substate := A' }
@@ -176,7 +176,7 @@ theorem scratch_blindAuctionReveal_decoded_empty_bids
       exact Nat.mod_eq_of_lt a.isLt
     have hcallE :
         callViaEVM fork
-          (initState σ σ₀
+          (initState σ
             (Sat256.ofUInt256 g) A I)
           (EVM.address I.source) 0 ByteArray.empty
           (z, evmECall, out) := by
@@ -216,7 +216,7 @@ theorem scratch_blindAuctionReveal_decoded_empty_bids
             change out.size = 0
             exact hout0)
         have hrev : RDrev fork blindAuctionBytecode (Sat256.ofUInt256 g)
-            (initState σ σ₀
+            (initState σ
               (Sat256.ofUInt256 g) A I) :=
           blindAuctionRevealX_postCallEmpty_failure_revert
             (by simpa [houtEmpty] using rd1350)
@@ -226,7 +226,7 @@ theorem scratch_blindAuctionReveal_decoded_empty_bids
             (by simpa using rd1350) hout0
             houtSize
         have hrev : RDrev fork blindAuctionBytecode (Sat256.ofUInt256 g)
-            (initState σ σ₀
+            (initState σ
               (Sat256.ofUInt256 g) A I) :=
           blindAuctionRevealX_postCallRequire_failure_revert
             (by simpa using rd1405)
@@ -257,7 +257,7 @@ theorem scratch_blindAuctionReveal_decoded_empty_bids
             change out.size = 0
             exact hout0)
         have hret : RDret fork blindAuctionBytecode (Sat256.ofUInt256 g)
-            (initState σ σ₀
+            (initState σ
               (Sat256.ofUInt256 g) A I)
             σ' ByteArray.empty :=
           blindAuctionRevealX_postCallEmpty_success_stop
@@ -271,7 +271,7 @@ theorem scratch_blindAuctionReveal_decoded_empty_bids
             (by simpa using rd1350) hout0
             houtSize
         have hret : RDret fork blindAuctionBytecode (Sat256.ofUInt256 g)
-            (initState σ σ₀
+            (initState σ
               (Sat256.ofUInt256 g) A I)
             σ' ByteArray.empty :=
           blindAuctionRevealX_postCallRequire_success_stop

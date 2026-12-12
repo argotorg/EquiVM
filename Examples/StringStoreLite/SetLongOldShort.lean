@@ -18,7 +18,7 @@ namespace StringStoreLite
 /-! ## Long string writes -/
 
 theorem stringStoreLiteX_setLongValueShortValidPresentResidual
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = stringStoreLiteBytecode)
     (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
@@ -45,17 +45,17 @@ theorem stringStoreLiteX_setLongValueShortValidPresentResidual
           ⟨32⟩) ≠ ⟨0⟩)
     (accStele0 : Account)
     (_haccStele0 :
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I).accountMap.get?
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner =
+      (initState σ (Sat256.ofUInt256 g) A I).accountMap.get?
+          (initState σ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner =
         some accStele0)
     (evmStele1 : EVM.State)
     (hdataWrite :
       Stele.EVM.storageStore
         (writeSolidityBytesDataWordsFrom
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+          (initState σ (Sat256.ofUInt256 g) A I)
           ⟨0⟩ (setDecodedValueBytes I) 0 (((setDecodedValueBytes I).size + 31) / 32))
         (writeSolidityBytesDataWordsFrom
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+          (initState σ (Sat256.ofUInt256 g) A I)
           ⟨0⟩ (setDecodedValueBytes I) 0
           (((setDecodedValueBytes I).size + 31) / 32)).executionEnv.codeOwner
         ⟨0⟩ (solidityBytesHeaderWord (setDecodedValueBytes I).size) =
@@ -63,12 +63,12 @@ theorem stringStoreLiteX_setLongValueShortValidPresentResidual
     (I.perm = true ∧ ∃ evmEvm1,
       EVMStateEquiv evmEvm1 evmStele1 ∧
       RDret fork stringStoreLiteBytecode (Sat256.ofUInt256 g)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+        (initState σ (Sat256.ofUInt256 g) A I)
         evmEvm1.accountMap
         (UInt256.toByteArray (UInt256.ofNat (setDecodedValueBytes I).size))) ∨
       (I.perm = false ∧ RDstatic fork stringStoreLiteBytecode (Sat256.ofUInt256 g)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I)) := by
-  let evmStele0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
+        (initState σ (Sat256.ofUInt256 g) A I)) := by
+  let evmStele0 := initState σ (Sat256.ofUInt256 g) A I
   let len : UInt256 :=
     uInt256OfByteArray
       (I.calldata.readBytes
@@ -133,11 +133,11 @@ theorem stringStoreLiteX_setLongValueShortValidPresentResidual
         (UInt256.ofNat I.calldata.size) = ⟨0⟩ :=
     calldataPayloadWord_zero_of_payload I.calldata hsize hoffMax hlenWord hlenMax hpayload
   obtain ⟨k175, C175, rd175₀⟩ := stringStoreLiteX_setDecoderOkCore
-    (σ := σ) (σ₀ := σ₀) (A := A)
+    (σ := σ) (A := A)
     (I := I) (g := Sat256.ofUInt256 g)
     hcode hwv hsz36 hhi hsize hsel hoffMax hstart hlenMaxWord hpayloadWord
   have rd175 : RD fork stringStoreLiteBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨175⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨175⟩
       [len, payloadStart, ⟨93⟩, stringStoreLiteSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k175 C175 := by
     simpa [len, payloadStart] using rd175₀
@@ -177,7 +177,7 @@ theorem stringStoreLiteX_setLongValueShortValidPresentResidual
       longDataWordsLoopAw_setHelper_eq (len := len) hlenMaxLen (len.toNat / 32) (by omega)
     have hreach261 :
         ∃ k C, RD fork stringStoreLiteBytecode I (Sat256.ofUInt256 g)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨261⟩
+          (initState σ (Sat256.ofUInt256 g) A I) ⟨261⟩
           [⟨0⟩, ⟨128⟩, ⟨0⟩, len, payloadStart, ⟨93⟩, stringStoreLiteSelWord I]
           (clearCurrentBaseMemFrom (setPaddedMem I.calldata len payloadStart))
           (clearCurrentHashAw (setHelperEntryAw len)) ByteArray.empty
@@ -190,7 +190,7 @@ theorem stringStoreLiteX_setLongValueShortValidPresentResidual
       refine ⟨k261, C261, ?_⟩
       simpa [hawLoop] using rd261₀
     have hret := stringStoreLiteX_setLongReturnFromWriteAfterClearBase
-      (σ := σ) (σ₀ := σ₀) (A := A)
+      (σ := σ) (A := A)
       (I := I) (g := Sat256.ofUInt256 g) (len := len) (payloadStart := payloadStart)
       hnz hlong hlenMaxLen hsrc hreach261
     let evmPostMap :=
@@ -282,7 +282,7 @@ theorem stringStoreLiteX_setLongValueShortValidPresentResidual
     obtain ⟨k261, C261, rd261₀⟩ := hrd261
     have hreach261 :
         ∃ k C, RD fork stringStoreLiteBytecode I (Sat256.ofUInt256 g)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨261⟩
+          (initState σ (Sat256.ofUInt256 g) A I) ⟨261⟩
           [⟨0⟩, ⟨128⟩, ⟨0⟩, len, payloadStart, ⟨93⟩, stringStoreLiteSelWord I]
           (clearCurrentBaseMemFrom (setPaddedMem I.calldata len payloadStart))
           (clearCurrentHashAw (setHelperEntryAw len)) ByteArray.empty
@@ -297,7 +297,7 @@ theorem stringStoreLiteX_setLongValueShortValidPresentResidual
             ⟨0⟩ (len * (⟨2⟩ : UInt256) + ⟨1⟩)) k C := by
       exact ⟨k261, C261, rd261₀⟩
     have hret := stringStoreLiteX_setLongReturnFromWriteAfterClearBase
-      (σ := σ) (σ₀ := σ₀) (A := A)
+      (σ := σ) (A := A)
       (I := I) (g := Sat256.ofUInt256 g) (len := len) (payloadStart := payloadStart)
       hnz hlong hlenMaxLen hsrc hreach261
     let evmPostMap :=

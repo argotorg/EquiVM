@@ -200,19 +200,18 @@ theorem erc6909PivotNotTaken {I : ExecutionEnv} (i : ℕ) (hi : i < 4)
 /-! ### Dispatcher reachability -/
 
 /-- Standard solc prologue/guards/selector-load, stopping at ERC6909's pivot split. -/
-theorem erc6909ReachSplit {σ σ₀ A I} {g : Sat256}
+theorem erc6909ReachSplit {σ A I} {g : Sat256}
     (hcode : I.code = erc6909BenchBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size) :
-    ∃ k C, RD fork erc6909BenchBytecode I g (initState σ σ₀ g A I) erc6909SplitPc
+    ∃ k C, RD fork erc6909BenchBytecode I g (initState σ g A I) erc6909SplitPc
         [erc6909SelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   have hprefix : solcDispatchPrefixWellFormed erc6909BenchBytecode erc6909SplitPc := by
     solc_dispatch_prefix
   simpa [erc6909SelWord, solcSelectorWord] using
-    (solcDispatchReachSelector (fork := fork) (σ := σ) (σ₀ := σ₀)
-      (A := A) (I := I) (g := g) hcode hwv hsz hsize hprefix (by jump_dest))
+    (solcDispatchReachSelector (fork := fork) (σ := σ)       (A := A) (I := I) (g := g) hcode hwv hsz hsize hprefix (by jump_dest))
 
 /-- Reach a body in ERC6909's high selector half. -/
-theorem erc6909ReachHighBody {σ σ₀ A I} {g : Sat256}
+theorem erc6909ReachHighBody {σ A I} {g : Sat256}
     (i : ℕ) (hi : i ≤ 3) (bodyPC : UInt256)
     (hcode : I.code = erc6909BenchBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
@@ -229,13 +228,13 @@ theorem erc6909ReachHighBody {σ σ₀ A I} {g : Sat256}
     (hjd : (D_J erc6909BenchBytecode 0).contains bodyPC = true)
     (hbody : armTgt erc6909BenchBytecode
         (nthArmPc erc6909BenchBytecode erc6909HighFirstArmPc i) = bodyPC) :
-    ∃ k C, RD fork erc6909BenchBytecode I g (initState σ σ₀ g A I) bodyPC
+    ∃ k C, RD fork erc6909BenchBytecode I g (initState σ g A I) bodyPC
         [erc6909SelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   have hprefix : solcDispatchPrefixWellFormed erc6909BenchBytecode erc6909SplitPc := by
     solc_dispatch_prefix
   simpa [erc6909SelWord, solcSelectorWord] using
     (solcBinaryDispatchReachHighBody
-      (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)
+      (σ := σ) (A := A) (I := I) (g := g)
       (code := erc6909BenchBytecode) (splitPc := erc6909SplitPc) (bodyPC := bodyPC) (i := i)
       hcode hwv hsz hsize hprefix (by jump_dest) erc6909SplitWellFormed
       (by simpa [erc6909SelWord, solcSelectorWord] using hpivot)
@@ -257,17 +256,17 @@ theorem erc6909ReachHighBody {σ σ₀ A I} {g : Sat256}
           selArmJumpiPc, selArmPushTgtPc, selArmEqPc, selArmPush4Pc] using! hbody))
 
 /-- Reach the special `balanceOf` body through the low split and `PUSH3` selector arm. -/
-theorem erc6909ReachBalanceBody {σ σ₀ A I} {g : Sat256}
+theorem erc6909ReachBalanceBody {σ A I} {g : Sat256}
     (hcode : I.code = erc6909BenchBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hpivot : UInt256.gt (armSelNat erc6909BenchBytecode erc6909SplitPc)
         (erc6909SelWord I) ≠ ⟨0⟩)
     (htake : UInt256.eq (armSelNatW erc6909BenchBytecode erc6909LowFirstArmPc)
         (erc6909SelWord I) ≠ ⟨0⟩) :
-    ∃ k C, RD fork erc6909BenchBytecode I g (initState σ σ₀ g A I) ⟨136⟩
+    ∃ k C, RD fork erc6909BenchBytecode I g (initState σ g A I) ⟨136⟩
         [erc6909SelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   obtain ⟨k0, C0, hsplit⟩ := erc6909ReachSplit (fork := fork)
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g) hcode hwv hsz hsize
+    (σ := σ) (A := A) (I := I) (g := g) hcode hwv hsz hsize
   have h88 := hsplit.selectorSplitTakenAuto erc6909SplitWellFormed hpivot (by jump_dest) (by simp)
   have h89 := h88.jumpdest (by decide) (by simp)
   have h136 := RD.selectorArmWidthTakenAuto 3 h89 erc6909BalanceArmWellFormed htake
@@ -278,7 +277,7 @@ theorem erc6909ReachBalanceBody {σ σ₀ A I} {g : Sat256}
     using! h136
 
 /-- Reach a body in the low selector half after the special `balanceOf` arm. -/
-theorem erc6909ReachLowRestBody {σ σ₀ A I} {g : Sat256}
+theorem erc6909ReachLowRestBody {σ A I} {g : Sat256}
     (i : ℕ) (hi : i ≤ 2) (bodyPC : UInt256)
     (hcode : I.code = erc6909BenchBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
@@ -298,10 +297,10 @@ theorem erc6909ReachLowRestBody {σ σ₀ A I} {g : Sat256}
     (hjd : (D_J erc6909BenchBytecode 0).contains bodyPC = true)
     (hbody : armTgt erc6909BenchBytecode
         (nthArmPc erc6909BenchBytecode erc6909LowRestFirstArmPc i) = bodyPC) :
-    ∃ k C, RD fork erc6909BenchBytecode I g (initState σ σ₀ g A I) bodyPC
+    ∃ k C, RD fork erc6909BenchBytecode I g (initState σ g A I) bodyPC
         [erc6909SelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   obtain ⟨k0, C0, hsplit⟩ := erc6909ReachSplit (fork := fork)
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g) hcode hwv hsz hsize
+    (σ := σ) (A := A) (I := I) (g := g) hcode hwv hsz hsize
   have h88 := hsplit.selectorSplitTakenAuto erc6909SplitWellFormed hpivot (by jump_dest) (by simp)
   have h89 := h88.jumpdest (by decide) (by simp)
   have h99 := RD.selectorArmWidthNotTakenAuto 3 h89 erc6909BalanceArmWellFormed hbalance0

@@ -440,12 +440,12 @@ theorem accessControlSupportsInterfaceBodyReturns (evm : EVM.State) (I : Executi
       EvalResult.bind, EvalResult.ofOption, bind, pure, evalBinaryOp?,
       accessControlFixedBytes4_beq, hac]
 
-theorem accessControlSupportsInterfaceX_toDecoder {σ σ₀ A I} {g : Sat256}
+theorem accessControlSupportsInterfaceX_toDecoder {σ A I} {g : Sat256}
     {sel : UInt256}
     (hreach : ∃ k C, RD fork accessControlBenchBytecode I g
-      (initState σ σ₀ g A I) ⟨126⟩ [sel]
+      (initState σ g A I) ⟨126⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    ∃ k C, RD fork accessControlBenchBytecode I g (initState σ σ₀ g A I) ⟨853⟩
+    ∃ k C, RD fork accessControlBenchBytecode I g (initState σ g A I) ⟨853⟩
       [⟨4⟩, UInt256.ofNat I.calldata.size, ⟨140⟩, ⟨145⟩, sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   obtain ⟨_, _, rd⟩ := hreach
@@ -453,15 +453,15 @@ theorem accessControlSupportsInterfaceX_toDecoder {σ σ₀ A I} {g : Sat256}
     jumpdest, push2 ⟨145⟩, push2 ⟨140⟩, calldatasize, push1 ⟨4⟩,
     push2 ⟨853⟩, jump (by jump_dest) ]⟩
 
-theorem accessControlSupportsInterfaceX_decoded {σ σ₀ A I} {g : Sat256}
+theorem accessControlSupportsInterfaceX_decoded {σ A I} {g : Sat256}
     {sel : UInt256}
     (hsz36 : 36 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hszhi : I.calldata.size < 2 ^ 255 + 4)
     (hpad : zeroPadding? ((I.calldata.toList.drop 4).take 32) 4 28 = some ())
     (hreach : ∃ k C, RD fork accessControlBenchBytecode I g
-      (initState σ σ₀ g A I) ⟨126⟩ [sel]
+      (initState σ g A I) ⟨126⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    ∃ k C, RD fork accessControlBenchBytecode I g (initState σ σ₀ g A I) ⟨299⟩
+    ∃ k C, RD fork accessControlBenchBytecode I g (initState σ g A I) ⟨299⟩
       [supportsInterfaceWord I, ⟨145⟩, sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   have hslt : UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨32⟩ =
@@ -471,7 +471,7 @@ theorem accessControlSupportsInterfaceX_decoded {σ σ₀ A I} {g : Sat256}
       (UInt256.land (supportsInterfaceWord I) supportsInterfaceMask) = ⟨1⟩ :=
     supportsInterfaceEqOne_of_padding hsz36 hpad
   obtain ⟨_, _, rd853⟩ := accessControlSupportsInterfaceX_toDecoder
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel) hreach
+    (σ := σ) (A := A) (g := g) (sel := sel) hreach
   exact ⟨_, _, evm_run rd853 with [
     jumpdest, push0, push1 ⟨32⟩, dup3, dup5, sub, slt, iszero, push2 ⟨869⟩,
     jumpiT (by rw [hslt]; decide) (by jump_dest),
@@ -516,14 +516,14 @@ theorem accessControlReturnBool145 {g : Sat256} {s0 : State} {ee : ExecutionEnv}
         exact solcReturnMem_read128 val)
       (by evm_ov) ]
 
-theorem accessControlSupportsInterfaceX_body {σ σ₀ A I} {g : Sat256}
+theorem accessControlSupportsInterfaceX_body {σ A I} {g : Sat256}
     {sel : UInt256}
     (hsz36 : 36 ≤ I.calldata.size)
     (hreach : ∃ k C, RD fork accessControlBenchBytecode I g
-      (initState σ σ₀ g A I) ⟨299⟩
+      (initState σ g A I) ⟨299⟩
       [supportsInterfaceWord I, ⟨145⟩, sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    ∃ k C, RD fork accessControlBenchBytecode I g (initState σ σ₀ g A I) ⟨145⟩
+    ∃ k C, RD fork accessControlBenchBytecode I g (initState σ g A I) ⟨145⟩
       [supportsInterfaceResultWord I, sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   obtain ⟨_, _, rd299⟩ := hreach
@@ -588,69 +588,69 @@ theorem accessControlSupportsInterfaceX_body {σ σ₀ A I} {g : Sat256}
       simpa [hmask, hresultRev, ierc165IdWord] using evm_run rd347 with [
         jumpdest, swap3, swap2, pop, pop, jump (by jump_dest) ]⟩
 
-theorem accessControlX_supportsInterface {σ σ₀ A I} {g : Sat256}
+theorem accessControlX_supportsInterface {σ A I} {g : Sat256}
     {sel : UInt256}
     (hsz36 : 36 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hszhi : I.calldata.size < 2 ^ 255 + 4)
     (hpad : zeroPadding? ((I.calldata.toList.drop 4).take 32) 4 28 = some ())
     (hreach : ∃ k C, RD fork accessControlBenchBytecode I g
-      (initState σ σ₀ g A I) ⟨126⟩ [sel]
+      (initState σ g A I) ⟨126⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDret fork accessControlBenchBytecode g (initState σ σ₀ g A I) σ
+    RDret fork accessControlBenchBytecode g (initState σ g A I) σ
       (UInt256.toByteArray (supportsInterfaceResultWord I)) := by
   obtain ⟨_, _, rd299⟩ := accessControlSupportsInterfaceX_decoded
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel)
+    (σ := σ) (A := A) (g := g) (sel := sel)
     hsz36 hsize hszhi hpad hreach
   obtain ⟨_, _, rd145⟩ := accessControlSupportsInterfaceX_body
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel)
+    (σ := σ) (A := A) (g := g) (sel := sel)
     hsz36 ⟨_, _, rd299⟩
   exact accessControlReturnBool145 rd145 (supportsInterfaceResultWord_norm I) (by evm_ov)
 
-theorem accessControlSupportsInterfaceX_shortarg {σ σ₀ A I} {g : Sat256}
+theorem accessControlSupportsInterfaceX_shortarg {σ A I} {g : Sat256}
     {sel : UInt256}
     (hsz4 : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hshort : I.calldata.size < 36)
     (hreach : ∃ k C, RD fork accessControlBenchBytecode I g
-      (initState σ σ₀ g A I) ⟨126⟩ [sel]
+      (initState σ g A I) ⟨126⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork accessControlBenchBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork accessControlBenchBytecode g (initState σ g A I) := by
   have hslt : UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨32⟩ =
       ⟨1⟩ :=
     solcDecodeLenCheckShort_4_32 hsz4 hshort hsize
   obtain ⟨_, _, rd853⟩ := accessControlSupportsInterfaceX_toDecoder
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel) hreach
+    (σ := σ) (A := A) (g := g) (sel := sel) hreach
   exact evm_run rd853 with [
     jumpdest, push0, push1 ⟨32⟩, dup3, dup5, sub, slt, iszero, push2 ⟨869⟩,
     jumpiNT (by rw [hslt]; decide),
     raw revertStub (by decide) (by decide) (by decide) (by evm_ov) ]
 
-theorem accessControlSupportsInterfaceX_hugearg {σ σ₀ A I} {g : Sat256}
+theorem accessControlSupportsInterfaceX_hugearg {σ A I} {g : Sat256}
     {sel : UInt256}
     (_hsz4 : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hbig : 2 ^ 255 + 4 ≤ I.calldata.size)
     (hreach : ∃ k C, RD fork accessControlBenchBytecode I g
-      (initState σ σ₀ g A I) ⟨126⟩ [sel]
+      (initState σ g A I) ⟨126⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork accessControlBenchBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork accessControlBenchBytecode g (initState σ g A I) := by
   have hslt : UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨32⟩ =
       ⟨1⟩ :=
     solcDecodeLenCheckHuge_4_32 hbig hsize
   obtain ⟨_, _, rd853⟩ := accessControlSupportsInterfaceX_toDecoder
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel) hreach
+    (σ := σ) (A := A) (g := g) (sel := sel) hreach
   exact evm_run rd853 with [
     jumpdest, push0, push1 ⟨32⟩, dup3, dup5, sub, slt, iszero, push2 ⟨869⟩,
     jumpiNT (by rw [hslt]; decide),
     raw revertStub (by decide) (by decide) (by decide) (by evm_ov) ]
 
-theorem accessControlSupportsInterfaceX_badpad {σ σ₀ A I} {g : Sat256}
+theorem accessControlSupportsInterfaceX_badpad {σ A I} {g : Sat256}
     {sel : UInt256}
     (hsz36 : 36 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hszhi : I.calldata.size < 2 ^ 255 + 4)
     (hpad : zeroPadding? ((I.calldata.toList.drop 4).take 32) 4 28 = none)
     (hreach : ∃ k C, RD fork accessControlBenchBytecode I g
-      (initState σ σ₀ g A I) ⟨126⟩ [sel]
+      (initState σ g A I) ⟨126⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork accessControlBenchBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork accessControlBenchBytecode g (initState σ g A I) := by
   have hslt : UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨32⟩ =
       ⟨0⟩ :=
     solcDecodeLenCheckOk_4_32 hsz36 hszhi hsize
@@ -658,7 +658,7 @@ theorem accessControlSupportsInterfaceX_badpad {σ σ₀ A I} {g : Sat256}
       (UInt256.land (supportsInterfaceWord I) supportsInterfaceMask) = ⟨0⟩ :=
     supportsInterfaceEqZero_of_padding_none hsz36 hpad
   obtain ⟨_, _, rd853⟩ := accessControlSupportsInterfaceX_toDecoder
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel) hreach
+    (σ := σ) (A := A) (g := g) (sel := sel) hreach
   exact evm_run rd853 with [
     jumpdest, push0, push1 ⟨32⟩, dup3, dup5, sub, slt, iszero, push2 ⟨869⟩,
     jumpiT (by rw [hslt]; decide) (by jump_dest),
@@ -672,17 +672,17 @@ theorem accessControlSupportsInterfaceX_badpad {σ σ₀ A I} {g : Sat256}
       simpa [supportsInterfaceMask, hclean]),
     raw revertStub (by decide) (by decide) (by decide) (by evm_ov) ]
 
-theorem accessControlSupportsInterfaceBody {σ σ₀ A I}
+theorem accessControlSupportsInterfaceBody {σ A I}
     {g : UInt256}
     (hcode : I.code = accessControlBenchBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hsel : selIs I ⟨#[0x01, 0xff, 0xc9, 0xa7]⟩)
     (hreach : ∃ k C, RD fork accessControlBenchBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨126⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨126⟩
       [accessControlSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
       σ k C) :
     runtimeRefinementFor fork config contract
-      σ σ₀ g A I := by
+      σ g A I := by
   have hsz4 := supportsInterfaceSelector_size (by simpa [selIs] using hsel)
   have hd := accessControlDispatch_supportsInterface (cd := I.calldata) (by
     simpa [selIs] using hsel)
@@ -703,14 +703,14 @@ theorem accessControlSupportsInterfaceBody {σ σ₀ A I}
             (I := I) hsz36 hbig hpadSome
           have hbody :
               ExecTransitionBody fork config contract
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+                (initState σ (Sat256.ofUInt256 g) A I)
                 (supportsInterfaceStore I)
                 supportsInterfaceTransition.body
                 (.returned { contract := contract, locals := supportsInterfaceStore I }
-                  (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+                  (initState σ (Sat256.ofUInt256 g) A I)
                   (some [(.bool (supportsInterfaceResult I))])) := by
             exact accessControlSupportsInterfaceBodyReturns
-              (initState σ σ₀ (Sat256.ofUInt256 g) A I) I
+              (initState σ (Sat256.ofUInt256 g) A I) I
               (by simp only [initState]; exact hwv)
           exact (accessControlX_supportsInterface (g := Sat256.ofUInt256 g)
               hsz36 hsize hbig hpadSome hreach)

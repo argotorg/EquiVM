@@ -39,10 +39,10 @@ theorem ballotChairpersonBodyReturns (evm : EVM.State) (locals : Store)
       change EvalResult.ok (storageLocLoad evm (addressOffset0Loc ⟨0⟩)) = _
       rw [storageLocLoad_address_offset0])
 
-theorem ballotX_chairperson {σ σ₀ A I} {g : Sat256} {sel : UInt256}
-    (hreach : ∃ k C, RD fork ballotBytecode I g (initState σ σ₀ g A I) ⟨203⟩ [sel]
+theorem ballotX_chairperson {σ A I} {g : Sat256} {sel : UInt256}
+    (hreach : ∃ k C, RD fork ballotBytecode I g (initState σ g A I) ⟨203⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDret fork ballotBytecode g (initState σ σ₀ g A I) σ
+    RDret fork ballotBytecode g (initState σ g A I) σ
       (UInt256.toByteArray (chairpersonReturnWord σ I)) := by
   obtain ⟨_, _, rd203⟩ := hreach
   have rd205 := evm_run rd203 with [jumpdest, push0]
@@ -94,26 +94,26 @@ theorem ballotDecode_chairperson {I : ExecutionEnv} (hsz : 4 ≤ I.calldata.size
   exact decodeCalldata_empty_ok hsz
 
 theorem ballotChairpersonBodyCore
-    {σ σ₀ A I} {g : UInt256} {sel : UInt256}
+    {σ A I} {g : UInt256} {sel : UInt256}
     (hcode : I.code = ballotBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsel : ((⟨#[0x2e, 0x41, 0x76, 0xcf]⟩ : ByteArray) == I.calldata.extract 0 4) = true)
     (hreach : ∃ k C, RD fork ballotBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨203⟩ [sel]
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨203⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
     runtimeRefinementFor fork ballotConfig ballotContract
-      σ σ₀ g A I := by
+      σ g A I := by
   have hsz := ballotChairpersonSelector_size hsel
   have hd := ballotDispatch_chairperson (cd := I.calldata) hsel
   have hdec := ballotDecode_chairperson (I := I) hsz
   have hbody :
       ExecTransitionBody fork ballotConfig ballotContract
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅ chairpersonGetter.body
+        (initState σ (Sat256.ofUInt256 g) A I) ∅ chairpersonGetter.body
         (.returned { contract := ballotContract, locals := ∅ }
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+          (initState σ (Sat256.ofUInt256 g) A I)
           (some [(.address (AccountAddress.ofNat (chairpersonReturnWord σ I).toNat))])) := by
     simpa [chairpersonWord, chairpersonReturnWord, initState, Stele.EVM.storageLoad,
       State.lookupAccount] using! ballotChairpersonBodyReturns
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
+        (initState σ (Sat256.ofUInt256 g) A I) ∅
         (by simp only [initState]; exact hwv) (by simp)
   exact (ballotX_chairperson (g := Sat256.ofUInt256 g) hreach).reEquivExecutionGen
     hcode hd hdec hbody (by rfl)

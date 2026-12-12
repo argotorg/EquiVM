@@ -92,17 +92,17 @@ macro "uniswap_one_address_external_entry_wf" : term =>
     repeat' first | apply And.intro | native_decide)
 
 set_option maxHeartbeats 1000000 in
-theorem RD.uniswapOneAddressExternalLenOk {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem RD.uniswapOneAddressExternalLenOk {σ A I} {g : Sat256} {sel : UInt256}
     {entry ret routine : UInt256}
     (hreach : ∃ k C, RD fork UniswapV2Pair.uniswapV2PairBytecode I g
-      (Reasoning.Theory.initState σ σ₀ g A I) entry [sel]
+      (Reasoning.Theory.initState σ g A I) entry [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
     (hwf : uniswapOneAddressExternalEntryWf entry ret routine)
     (hdecoded : (D_J UniswapV2Pair.uniswapV2PairBytecode 0).contains
       (uniswapOneAddressExternalDecodedPc entry) = true)
     (hsz36 : 36 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size) :
     ∃ k C, RD fork UniswapV2Pair.uniswapV2PairBytecode I g
-      (Reasoning.Theory.initState σ σ₀ g A I)
+      (Reasoning.Theory.initState σ g A I)
       (uniswapOneAddressExternalDecodedPc entry)
       (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩ :: ⟨4⟩ :: ret :: [sel])
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
@@ -155,16 +155,16 @@ theorem RD.uniswapOneAddressExternalMaskAndJumpMasked {g : Sat256} {s0 : State}
     hd32 hd33 hd34 hd37 hroutine hov
 
 set_option maxHeartbeats 1000000 in
-theorem RD.uniswapOneAddressExternalShort {σ σ₀ A I} {g : Sat256}
+theorem RD.uniswapOneAddressExternalShort {σ A I} {g : Sat256}
     {sel entry ret routine : UInt256}
     (hreach : ∃ k C, RD fork UniswapV2Pair.uniswapV2PairBytecode I g
-      (Reasoning.Theory.initState σ σ₀ g A I) entry [sel]
+      (Reasoning.Theory.initState σ g A I) entry [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
     (hwf : uniswapOneAddressExternalEntryWf entry ret routine)
     (hsz4 : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hshort : I.calldata.size < 36) :
     RDrev fork UniswapV2Pair.uniswapV2PairBytecode g
-      (Reasoning.Theory.initState σ σ₀ g A I) := by
+      (Reasoning.Theory.initState σ g A I) := by
   have hlt :
       UInt256.lt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨32⟩ = ⟨1⟩ := by
     apply ult_one
@@ -180,16 +180,16 @@ theorem RD.uniswapOneAddressExternalShort {σ σ₀ A I} {g : Sat256}
     hd11 hd12 hd13 hd14 hd17 hd18 hd20 hd21 hlt
 
 set_option maxHeartbeats 1000000 in
-theorem RD.uniswapOneAddressGetterShort {σ σ₀ A I} {g : Sat256}
+theorem RD.uniswapOneAddressGetterShort {σ A I} {g : Sat256}
     {sel entry routine : UInt256}
     (hreach : ∃ k C, RD fork UniswapV2Pair.uniswapV2PairBytecode I g
-      (Reasoning.Theory.initState σ σ₀ g A I) entry [sel]
+      (Reasoning.Theory.initState σ g A I) entry [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
     (hwf : uniswapOneAddressGetterEntryWf entry routine)
     (hsz4 : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hshort : I.calldata.size < 36) :
     RDrev fork UniswapV2Pair.uniswapV2PairBytecode g
-      (Reasoning.Theory.initState σ σ₀ g A I) := by
+      (Reasoning.Theory.initState σ g A I) := by
   have hlt :
       UInt256.lt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨32⟩ = ⟨1⟩ := by
     apply ult_one
@@ -205,16 +205,16 @@ theorem RD.uniswapOneAddressGetterShort {σ σ₀ A I} {g : Sat256}
     hd11 hd12 hd13 hd14 hd17 hd18 hd20 hd21 hlt
 
 set_option maxHeartbeats 1000000 in
-theorem RD.uniswapTwoAddressGetterShort {σ σ₀ A I} {g : Sat256}
+theorem RD.uniswapTwoAddressGetterShort {σ A I} {g : Sat256}
     {sel entry routine : UInt256}
     (hreach : ∃ k C, RD fork UniswapV2Pair.uniswapV2PairBytecode I g
-      (Reasoning.Theory.initState σ σ₀ g A I) entry [sel]
+      (Reasoning.Theory.initState σ g A I) entry [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
     (hwf : uniswapTwoAddressGetterEntryWf entry routine)
     (hsz4 : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hshort : I.calldata.size < 68) :
     RDrev fork UniswapV2Pair.uniswapV2PairBytecode g
-      (Reasoning.Theory.initState σ σ₀ g A I) := by
+      (Reasoning.Theory.initState σ g A I) := by
   have hlt :
       UInt256.lt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨64⟩ = ⟨1⟩ := by
     apply ult_one
@@ -230,16 +230,16 @@ theorem RD.uniswapTwoAddressGetterShort {σ σ₀ A I} {g : Sat256}
     hd11 hd12 hd13 hd14 hd17 hd18 hd20 hd21 hlt
 
 set_option maxHeartbeats 1000000 in
-theorem RD.uniswapTwoAddressExternalShort {σ σ₀ A I} {g : Sat256}
+theorem RD.uniswapTwoAddressExternalShort {σ A I} {g : Sat256}
     {sel entry ret routine : UInt256}
     (hreach : ∃ k C, RD fork UniswapV2Pair.uniswapV2PairBytecode I g
-      (Reasoning.Theory.initState σ σ₀ g A I) entry [sel]
+      (Reasoning.Theory.initState σ g A I) entry [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
     (hwf : uniswapTwoAddressExternalEntryWf entry ret routine)
     (hsz4 : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hshort : I.calldata.size < 68) :
     RDrev fork UniswapV2Pair.uniswapV2PairBytecode g
-      (Reasoning.Theory.initState σ σ₀ g A I) := by
+      (Reasoning.Theory.initState σ g A I) := by
   have hlt :
       UInt256.lt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨64⟩ = ⟨1⟩ := by
     apply ult_one
@@ -276,16 +276,16 @@ theorem RD.uniswapTwoAddressExternalMaskAndJumpMasked {g : Sat256} {s0 : State}
     hd32 hd33 hd34 hd35 hd36 hd37 hd39 hd40 hd41 hd42 hd45 hroutine hov
 
 set_option maxHeartbeats 1000000 in
-theorem RD.addressUint256ExternalShort {σ σ₀ A I} {g : Sat256}
+theorem RD.addressUint256ExternalShort {σ A I} {g : Sat256}
     {sel entry ret routine : UInt256}
     (hreach : ∃ k C, RD fork UniswapV2Pair.uniswapV2PairBytecode I g
-      (Reasoning.Theory.initState σ σ₀ g A I) entry [sel]
+      (Reasoning.Theory.initState σ g A I) entry [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
     (hwf : uniswapAddressUint256ExternalEntryWf entry ret routine)
     (hsz4 : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hshort : I.calldata.size < 68) :
     RDrev fork UniswapV2Pair.uniswapV2PairBytecode g
-      (Reasoning.Theory.initState σ σ₀ g A I) := by
+      (Reasoning.Theory.initState σ g A I) := by
   have hlt :
       UInt256.lt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨64⟩ = ⟨1⟩ := by
     apply ult_one
@@ -301,16 +301,16 @@ theorem RD.addressUint256ExternalShort {σ σ₀ A I} {g : Sat256}
     hd11 hd12 hd13 hd14 hd17 hd18 hd20 hd21 hlt
 
 set_option maxHeartbeats 1000000 in
-theorem RD.addressAddressUint256ExternalShort {σ σ₀ A I} {g : Sat256}
+theorem RD.addressAddressUint256ExternalShort {σ A I} {g : Sat256}
     {sel entry ret routine : UInt256}
     (hreach : ∃ k C, RD fork UniswapV2Pair.uniswapV2PairBytecode I g
-      (Reasoning.Theory.initState σ σ₀ g A I) entry [sel]
+      (Reasoning.Theory.initState σ g A I) entry [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
     (hwf : uniswapAddressAddressUint256ExternalEntryWf entry ret routine)
     (hsz4 : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hshort : I.calldata.size < 100) :
     RDrev fork UniswapV2Pair.uniswapV2PairBytecode g
-      (Reasoning.Theory.initState σ σ₀ g A I) := by
+      (Reasoning.Theory.initState σ g A I) := by
   have hlt :
       UInt256.lt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨96⟩ = ⟨1⟩ := by
     apply ult_one

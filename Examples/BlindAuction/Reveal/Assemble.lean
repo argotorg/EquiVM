@@ -10,14 +10,14 @@ set_option maxHeartbeats 800000
 namespace BlindAuction
 
 theorem scratch_revealLoopAdvance_secretStore_continue {I} {g : Sat256}
-    {s0 : State} {σ₀ : AccountMap}
+    {s0 : State}
     {A : Substate} {v k C : ℕ}
     {loopLen revealEnd biddingEnd secretsLen secretsEnd fakesLen fakesEnd valuesLen
       valuesEnd sel value secret newFree : UInt256}
     {memNext : ByteArray} {awNext : UInt256}
     {values fakes secrets : List Value} {a : RevealLoopCursor} {L : Store}
     {evm : EVM.State} {fake : Bool}
-    (hInv : RevealLoopInv loopLen values fakes secrets I σ₀ A (v + 1) a L evm)
+    (hInv : RevealLoopInv loopLen values fakes secrets I  A (v + 1) a L evm)
     (hbodyCont :
       ExecBlock fork blindAuctionConfig { contract := blindAuctionContract, locals := L } evm
         scratch_revealLoopBodyStmts
@@ -52,7 +52,7 @@ theorem scratch_revealLoopAdvance_secretStore_continue {I} {g : Sat256}
       ExecBlock fork blindAuctionConfig { contract := blindAuctionContract, locals := L1 } evm1
         scratch_revealLoopPostStmts
         (.ok { contract := blindAuctionContract, locals := L2 } evm2) ∧
-      RevealLoopInv loopLen values fakes secrets I σ₀ A v a' L2 evm2 ∧
+      RevealLoopInv loopLen values fakes secrets I  A v a' L2 evm2 ∧
       RD fork blindAuctionBytecode I g s0 ⟨1014⟩
         (scratch_revealEvmLoopStack a'.idx a'.refund loopLen revealEnd biddingEnd
           secretsLen secretsEnd fakesLen fakesEnd valuesLen valuesEnd sel)
@@ -93,7 +93,7 @@ theorem scratch_revealLoopAdvance_secretStore_continue {I} {g : Sat256}
         rw [hnextFpNat, a.hfpIdx, hadd]
         omega }
   have hInvNext :
-      RevealLoopInv loopLen values fakes secrets I σ₀ A v nextCursor L2 evm := by
+      RevealLoopInv loopLen values fakes secrets I  A v nextCursor L2 evm := by
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · simp [L2, nextIdx, nextCursor, store_get_self]
     · change (L1.insert "i" (.int (Int.ofNat nextIdx.toNat))).get? "length" =
@@ -140,14 +140,14 @@ theorem scratch_revealLoopAdvance_secretStore_continue {I} {g : Sat256}
 
 set_option maxHeartbeats 3000000 in
 theorem scratch_revealLoopBody_fakeTrue_fromLoopStart {I} {g : Sat256}
-    {s0 : State} {σ₀ : AccountMap}
+    {s0 : State}
     {A : Substate} {v k C : ℕ}
     {loopLen curLen revealEnd biddingEnd secretsLen secretsEnd fakesLen fakesEnd valuesLen
       valuesEnd sel value secret fakeWord : UInt256}
     {word : Nat}
     {values fakes secrets : List Value} {a : RevealLoopCursor} {L : Store}
     {evm : EVM.State}
-    (hInv : RevealLoopInv loopLen values fakes secrets I σ₀ A (v + 1) a L evm)
+    (hInv : RevealLoopInv loopLen values fakes secrets I  A (v + 1) a L evm)
     (rd1023 : RD fork blindAuctionBytecode I g s0 ⟨1023⟩
       (scratch_revealEvmLoopStack a.idx a.refund loopLen revealEnd biddingEnd
         secretsLen secretsEnd fakesLen fakesEnd valuesLen valuesEnd sel)
@@ -225,7 +225,7 @@ theorem scratch_revealLoopBody_fakeTrue_fromLoopStart {I} {g : Sat256}
       ExecBlock fork blindAuctionConfig { contract := blindAuctionContract, locals := L1 } evm1
         scratch_revealLoopPostStmts
         (.ok { contract := blindAuctionContract, locals := L2 } evm2) ∧
-      RevealLoopInv loopLen values fakes secrets I σ₀ A v a' L2 evm2 ∧
+      RevealLoopInv loopLen values fakes secrets I  A v a' L2 evm2 ∧
       RD fork blindAuctionBytecode I g s0 ⟨1014⟩
         (scratch_revealEvmLoopStack a'.idx a'.refund loopLen revealEnd biddingEnd
           secretsLen secretsEnd fakesLen fakesEnd valuesLen valuesEnd sel)
@@ -378,7 +378,7 @@ theorem scratch_revealLoopBody_fakeTrue_fromLoopStart {I} {g : Sat256}
         (valuesLen := valuesLen) (valuesEnd := valuesEnd) (sel := sel) rd1235
     exact Or.inr <| Or.inr <|
       scratch_revealLoopAdvance_secretStore_continue
-        (I := I) (g := g) (s0 := s0) (σ₀ := σ₀) (A := A)
+        (I := I) (g := g) (s0 := s0) (A := A)
         (v := v) (k := kNext) (C := CNext) (loopLen := loopLen)
         (revealEnd := revealEnd) (biddingEnd := biddingEnd)
         (secretsLen := secretsLen) (secretsEnd := secretsEnd)
@@ -435,7 +435,7 @@ theorem scratch_revealLoopBody_fakeTrue_fromLoopStart {I} {g : Sat256}
       obtain ⟨kNext, CNext, rdNext⟩ := hrdNext
       exact Or.inr <| Or.inr <|
         scratch_revealLoopAdvance_refundAdded_zeroBlinded
-          (I := I) (g := g) (s0 := s0) (σ₀ := σ₀) (A := A)
+          (I := I) (g := g) (s0 := s0) (A := A)
           (v := v) (k := kNext) (C := CNext) (loopLen := loopLen) (slot := slot)
           (revealEnd := revealEnd) (biddingEnd := biddingEnd)
           (secretsLen := secretsLen) (secretsEnd := secretsEnd)
@@ -623,14 +623,14 @@ theorem scratch_revealLoopBody_bounds_fromLoopStart {I} {g : Sat256} {s0 : State
 
 theorem scratch_revealLoopAdvance_refundPlaced_zeroBlinded_placeBidNonzero_pendingHash
     {I} {g : Sat256}
-    {s0 : State} {σ₀ : AccountMap}
+    {s0 : State}
     {A : Substate} {v k C : ℕ}
     {loopLen slot revealEnd biddingEnd secretsLen secretsEnd fakesLen fakesEnd valuesLen
       valuesEnd sel value secret deposit high old pending newFree : UInt256}
     {oldAddr : AccountAddress} {memNext : ByteArray} {awNext : UInt256}
     {values fakes secrets : List Value} {a : RevealLoopCursor} {L : Store}
     {evm : EVM.State}
-    (hInv : RevealLoopInv loopLen values fakes secrets I σ₀ A (v + 1) a L evm)
+    (hInv : RevealLoopInv loopLen values fakes secrets I  A (v + 1) a L evm)
     (hbodyOk :
       ExecBlock fork blindAuctionConfig { contract := blindAuctionContract, locals := L } evm
         scratch_revealLoopBodyStmts
@@ -685,7 +685,7 @@ theorem scratch_revealLoopAdvance_refundPlaced_zeroBlinded_placeBidNonzero_pendi
       ExecBlock fork blindAuctionConfig { contract := blindAuctionContract, locals := L1 } evm1
         scratch_revealLoopPostStmts
         (.ok { contract := blindAuctionContract, locals := L2 } evm2) ∧
-      RevealLoopInv loopLen values fakes secrets I σ₀ A v a' L2 evm2 ∧
+      RevealLoopInv loopLen values fakes secrets I  A v a' L2 evm2 ∧
       RD fork blindAuctionBytecode I g s0 ⟨1014⟩
         (scratch_revealEvmLoopStack a'.idx a'.refund loopLen revealEnd biddingEnd
           secretsLen secretsEnd fakesLen fakesEnd valuesLen valuesEnd sel)
@@ -747,7 +747,7 @@ theorem scratch_revealLoopAdvance_refundPlaced_zeroBlinded_placeBidNonzero_pendi
         simpa [show (⟨64⟩ : UInt256).toNat = 64 by decide] using hreadPB)
   exact
     scratch_revealLoopAdvance_refundPlaced_zeroBlinded_placeBidNonzero
-      (I := I) (g := g) (s0 := s0) (σ₀ := σ₀) (A := A)
+      (I := I) (g := g) (s0 := s0) (A := A)
       (v := v) (k := k) (C := C) (loopLen := loopLen) (slot := slot)
       (revealEnd := revealEnd) (biddingEnd := biddingEnd) (secretsLen := secretsLen)
       (secretsEnd := secretsEnd) (fakesLen := fakesLen) (fakesEnd := fakesEnd)

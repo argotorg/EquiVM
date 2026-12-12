@@ -158,11 +158,13 @@ structure Run where
 def runCase (t : Target) (c : Case) : Run :=
   let g : UInt256 := .ofNat t.gas
   let A : Substate := default
-  let evm0 := initialState c.σ c.σ g A c.I
+  -- the transaction starts from the case's world
+  let I := { c.I with tx := { c.I.tx with σ₀ := c.σ } }
+  let evm0 := initialState c.σ g A I
   let tr := runTrace t.fork evm0 (t.gas + 1)
   let evmRes := tr.xiResult
   let (spec, ω) := steleExecRun t.fork t.fuel replayOracle (Replay.ofTrace tr) t.config t.contract t.immutables
-    c.σ c.σ g A c.I
+    c.σ g A I
   let verdict := compareRuntime evmRes spec
   -- A successful specification run must have consumed every EVM call boundary and matched each.
   let verdict :=
@@ -189,12 +191,13 @@ def runConstructor (t : Target) (initcode : ByteArray) (args : List Value) (valu
   | some code =>
     let σ := t.world ByteArray.empty
     let I := t.env code deployer value ByteArray.empty true
+    let I := { I with tx := { I.tx with σ₀ := σ } }
     let g : UInt256 := .ofNat t.gas
     let A : Substate := default
-    let evm0 := initialState σ σ g A I
+    let evm0 := initialState σ g A I
     let tr := runTrace t.fork evm0 (t.gas + 1)
     let evmRes := tr.xiResult
-    match steleCtorExecRun t.fork t.fuel replayOracle (Replay.ofTrace tr) t.config t.contract args σ σ g A I with
+    match steleCtorExecRun t.fork t.fuel replayOracle (Replay.ofTrace tr) t.config t.contract args σ g A I with
     | none => (.specStuck "constructor arity mismatch", none)
     | some (outcome, ω) =>
       let verdict := compareConstructor evmRes outcome t.codeOf
@@ -221,10 +224,11 @@ def Target.resolveRuntime (t : Target) (r : Rng) (attempts : Nat := 8) : Target 
         if let some code := t.config.selfDeployment initcode args then
           let σ := t.world ByteArray.empty
           let I := t.env code (t.callers.headD t.selfAddress) 0 ByteArray.empty true
+          let I := { I with tx := { I.tx with σ₀ := σ } }
           let g : UInt256 := .ofNat t.gas
-          let tr := runTrace t.fork (initialState σ σ g default I) (t.gas + 1)
+          let tr := runTrace t.fork (initialState σ g default I) (t.gas + 1)
           match tr.result,
-                steleCtorExecRun t.fork t.fuel replayOracle (Replay.ofTrace tr) t.config t.contract args σ σ g default I with
+                steleCtorExecRun t.fork t.fuel replayOracle (Replay.ofTrace tr) t.config t.contract args σ g default I with
           | .ok (.success _ o), some (.result (.returned frame _ _), _) =>
               return ({ t with runtime := o, immutables := frame.immutables,
                                runtimeCodeOf := t.runtimeCodeOf <|> some fun _ => o }, r)
@@ -268,7 +272,8 @@ def genCase (t : Target) (tr : Option TransitionDecl) (σ : AccountMap) (r : Rng
     { addresses := focus ++ focus ++ base.addresses, words := amounts ++ base.words,
       fixedBytes := actors.fixedBytes ++ base.fixedBytes, bytes := actors.bytes ++ base.bytes }
   let (randomStore, r) := r.chance 80
-  let evm0 := initialState σ σ (.ofNat t.gas) default (t.env t.runtime caller 0 .empty true)
+  let I := t.env t.runtime caller 0 .empty true
+  let evm0 := initialState σ (.ofNat t.gas) default { I with tx := { I.tx with σ₀ := σ } }
   let (evm, written, r) :=
     if randomStore then randomStorage t.config t.contract storePools evm0 r else (evm0, {}, r)
   let (timestamp, number, r) := match block with

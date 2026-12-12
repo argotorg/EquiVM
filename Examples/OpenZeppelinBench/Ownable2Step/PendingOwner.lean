@@ -65,11 +65,11 @@ theorem ownable2StepDecode_pendingOwner {I : ExecutionEnv} (hsz : 4 ≤ I.callda
   show decodeCalldata [] [] I.calldata = some ∅
   exact decodeCalldata_empty_ok hsz
 
-theorem ownable2StepX_pendingOwner {σ σ₀ A I} {g : Sat256}
+theorem ownable2StepX_pendingOwner {σ A I} {g : Sat256}
     (hreach : ∃ k C, RD fork ownable2StepBenchBytecode I g
-      (initState σ σ₀ g A I) ⟨147⟩ [ownable2StepSelWord I]
+      (initState σ g A I) ⟨147⟩ [ownable2StepSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDret fork ownable2StepBenchBytecode g (initState σ σ₀ g A I) σ
+    RDret fork ownable2StepBenchBytecode g (initState σ g A I) σ
       (UInt256.toByteArray (pendingOwnerReturnWord σ I)) := by
   obtain ⟨_, _, rd147⟩ := hreach
   have rd150 := evm_run rd147 with [jumpdest, push1 ⟨1⟩]
@@ -88,28 +88,28 @@ theorem ownable2StepX_pendingOwner {σ σ₀ A I} {g : Sat256}
   simpa [pendingOwnerReturnWord, hclean] using hret
 
 theorem ownable2StepPendingOwnerBody
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = ownable2StepBenchBytecode) (_hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hsel : selIs I ⟨#[0xe3, 0x0c, 0x39, 0x78]⟩)
     (hreach : ∃ k C, RD fork ownable2StepBenchBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨147⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨147⟩
       [ownable2StepSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
       σ k C) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   have hsz := ownable2StepPendingOwnerSelector_size hsel
   have hd := ownable2StepDispatch_pendingOwner (cd := I.calldata) hsel
   have hdec := ownable2StepDecode_pendingOwner (I := I) hsz
   have hbody :
       ExecTransitionBody fork config contract
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
+        (initState σ (Sat256.ofUInt256 g) A I) ∅
         pendingOwnerTransition.body
         (.returned { contract := contract, locals := ∅ }
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+          (initState σ (Sat256.ofUInt256 g) A I)
           (some [(.address (AccountAddress.ofNat (pendingOwnerReturnWord σ I).toNat))])) := by
     simpa [pendingOwnerWord, pendingOwnerReturnWord, initState, Stele.EVM.storageLoad,
       State.lookupAccount] using! ownable2StepPendingOwnerBodyReturns
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
+        (initState σ (Sat256.ofUInt256 g) A I) ∅
         (by simp only [initState]; exact hwv) (by simp)
   exact (ownable2StepX_pendingOwner (g := Sat256.ofUInt256 g) hreach)
     |>.reEquivExecution hcode hd hdec hbody

@@ -7,12 +7,12 @@ open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 namespace UniswapV2Pair
 
 theorem uniswapSkimBody
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hperm : I.perm = true) (hwv : I.weiValue = ⟨0⟩)
     (hsel : selIs I ⟨#[0xbc, 0x25, 0xcf, 0x77]⟩)
     (hdispatch : dispatchMsg contract I.calldata = some skimTransition) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   by_cases hsz36 : 36 ≤ I.calldata.size
   · have hdecode : config.externalABI.decodeCalldata?
         (skimTransition.params.map Param.name)
@@ -25,12 +25,12 @@ theorem uniswapSkimBody
 
 /-- `skim` with any call permission; a static call halts at the lock-entry `SSTORE`. -/
 theorem uniswapSkimBodyAnyPerm
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hsel : selIs I ⟨#[0xbc, 0x25, 0xcf, 0x77]⟩)
     (hdispatch : dispatchMsg contract I.calldata = some skimTransition) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   by_cases hperm : I.perm = true
   · exact uniswapSkimBody hcode hsize hperm hwv hsel hdispatch
   replace hperm : I.perm = false := by simpa using hperm
@@ -45,10 +45,10 @@ theorem uniswapSkimBodyAnyPerm
       calldata_size_ge_of_selIs I ⟨#[0xbc, 0x25, 0xcf, 0x77]⟩ rfl hsel
     have hdecoded :=
       uniswapSkimX_decoded_masked (fork := fork)
-        (σ := σ) (σ₀ := σ₀) (A := A)
+        (σ := σ) (A := A)
         (I := I) (g := Sat256.ofUInt256 g) hsz36 hsize
         (uniswapReachSkimBody (fork := fork)
-          (σ := σ) (σ₀ := σ₀) (A := A)
+          (σ := σ) (A := A)
           (I := I) (g := Sat256.ofUInt256 g) hcode hwv hsz4 hsize hsel)
     by_cases hlocked :
       (σ.get? I.codeOwner |>.option ⟨0⟩
@@ -59,7 +59,7 @@ theorem uniswapSkimBodyAnyPerm
         (uniswapSkimX_locked (g := Sat256.ofUInt256 g)
           (toWord := skimToMaskedWord I) hlocked hdecoded)
     · have hunlocked := not_not.mp hlocked
-      let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
+      let evmS := initState σ (Sat256.ofUInt256 g) A I
       have hunlockedStele :
           Stele.EVM.storageLoad evmS evmS.executionEnv.codeOwner ⟨12⟩ = ⟨1⟩ := by
         simpa [evmS, initState, Stele.EVM.storageLoad, State.lookupAccount,

@@ -13,7 +13,7 @@ namespace BlindAuction
 
 
 abbrev revealScratchTimestampWord (I : ExecutionEnv) : UInt256 :=
-  UInt256.ofNat I.header.timestamp
+  UInt256.ofNat I.block.time
 
 def revealScratchBiddingEndWord (σ : AccountMap) (I : ExecutionEnv) : UInt256 :=
   σ.get? I.codeOwner |>.option ⟨0⟩ (fun acc => acc.storage.getD ⟨1⟩ ⟨0⟩)
@@ -405,7 +405,7 @@ theorem blindAuctionRevealX_from887_tooEarly {σ I} {g : Sat256}
   have rd893₀ := RD.timestamp (evm_run rd891 with [dup1]) (by decide) (by evm_ov)
   have rd894₀ := evm_run rd893₀ with [gt]
   have rd894 := rd894₀
-  rw [show UInt256.gt (UInt256.ofNat I.header.timestamp) (revealScratchBiddingEndWord σ I) =
+  rw [show UInt256.gt (UInt256.ofNat I.block.time) (revealScratchBiddingEndWord σ I) =
       ⟨0⟩ from by simpa [revealScratchTimestampWord] using hgt] at rd894
   have rd898 := evm_run rd894 with [push2 ⟨925⟩, jumpiNT (by decide)]
   let errSel : UInt256 := UInt256.shiftLeft (⟨0x0a8d68c9⟩ : UInt256) ⟨226⟩
@@ -455,7 +455,7 @@ theorem blindAuctionRevealX_from887_tooLate {σ I} {g : Sat256}
   have rd893₀ := RD.timestamp (evm_run rd891 with [dup1]) (by decide) (by evm_ov)
   have rd894₀ := evm_run rd893₀ with [gt]
   have rd894 := rd894₀
-  rw [show UInt256.gt (UInt256.ofNat I.header.timestamp) (revealScratchBiddingEndWord σ I) =
+  rw [show UInt256.gt (UInt256.ofNat I.block.time) (revealScratchBiddingEndWord σ I) =
       ⟨1⟩ from by simpa [revealScratchTimestampWord] using hgt] at rd894
   have rd925 := evm_run rd894 with [push2 ⟨925⟩, jumpiT one_ne_zero_uint (by jump_dest)]
   have rd928 := evm_run rd925 with [jumpdest, push1 ⟨2⟩]
@@ -472,7 +472,7 @@ theorem blindAuctionRevealX_from887_tooLate {σ I} {g : Sat256}
   have rd931₀ := RD.timestamp (evm_run rd929 with [dup1]) (by decide) (by evm_ov)
   have rd932₀ := evm_run rd931₀ with [lt]
   have rd932 := rd932₀
-  rw [show UInt256.lt (UInt256.ofNat I.header.timestamp) (revealScratchRevealEndWord σ I) =
+  rw [show UInt256.lt (UInt256.ofNat I.block.time) (revealScratchRevealEndWord σ I) =
       ⟨0⟩ from by simpa [revealScratchTimestampWord] using hlt] at rd932
   have rd936 := evm_run rd932 with [push2 ⟨963⟩, jumpiNT (by decide)]
   let errSel : UInt256 := UInt256.shiftLeft (⟨0x348f2b41⟩ : UInt256) ⟨225⟩
@@ -524,7 +524,7 @@ theorem blindAuctionRevealX_from887_afterTimeGuards_empty {σ I} {g : Sat256}
   have rd893₀ := RD.timestamp (evm_run rd891 with [dup1]) (by decide) (by evm_ov)
   have rd894₀ := evm_run rd893₀ with [gt]
   have rd894 := rd894₀
-  rw [show UInt256.gt (UInt256.ofNat I.header.timestamp) (revealScratchBiddingEndWord σ I) =
+  rw [show UInt256.gt (UInt256.ofNat I.block.time) (revealScratchBiddingEndWord σ I) =
       ⟨1⟩ from by simpa [revealScratchTimestampWord] using hgt] at rd894
   have rd925 := evm_run rd894 with [push2 ⟨925⟩, jumpiT one_ne_zero_uint (by jump_dest)]
   have rd928 := evm_run rd925 with [jumpdest, push1 ⟨2⟩]
@@ -539,7 +539,7 @@ theorem blindAuctionRevealX_from887_afterTimeGuards_empty {σ I} {g : Sat256}
   have rd931₀ := RD.timestamp (evm_run rd929 with [dup1]) (by decide) (by evm_ov)
   have rd932₀ := evm_run rd931₀ with [lt]
   have rd932 := rd932₀
-  rw [show UInt256.lt (UInt256.ofNat I.header.timestamp) (revealScratchRevealEndWord σ I) =
+  rw [show UInt256.lt (UInt256.ofNat I.block.time) (revealScratchRevealEndWord σ I) =
       ⟨1⟩ from by simpa [revealScratchTimestampWord] using hlt] at rd932
   exact ⟨_, _, evm_run rd932 with [push2 ⟨963⟩, jumpiT one_ne_zero_uint (by jump_dest)]⟩
 
@@ -616,7 +616,7 @@ theorem blindAuctionRevealX_from887_afterTimeGuards {σ I} {g : Sat256}
   have rd893₀ := RD.timestamp (evm_run rd891 with [dup1]) (by decide) (by evm_ov)
   have rd894₀ := evm_run rd893₀ with [gt]
   have rd894 := rd894₀
-  rw [show UInt256.gt (UInt256.ofNat I.header.timestamp) (revealScratchBiddingEndWord σ I) =
+  rw [show UInt256.gt (UInt256.ofNat I.block.time) (revealScratchBiddingEndWord σ I) =
       ⟨1⟩ from by simpa [revealScratchTimestampWord] using hgt] at rd894
   have rd925 := evm_run rd894 with [push2 ⟨925⟩, jumpiT one_ne_zero_uint (by jump_dest)]
   have rd928 := evm_run rd925 with [jumpdest, push1 ⟨2⟩]
@@ -632,7 +632,7 @@ theorem blindAuctionRevealX_from887_afterTimeGuards {σ I} {g : Sat256}
   have rd931₀ := RD.timestamp (evm_run rd929 with [dup1]) (by decide) (by evm_ov)
   have rd932₀ := evm_run rd931₀ with [lt]
   have rd932 := rd932₀
-  rw [show UInt256.lt (UInt256.ofNat I.header.timestamp) (revealScratchRevealEndWord σ I) =
+  rw [show UInt256.lt (UInt256.ofNat I.block.time) (revealScratchRevealEndWord σ I) =
       ⟨1⟩ from by simpa [revealScratchTimestampWord] using hlt] at rd932
   exact ⟨_, _, evm_run rd932 with [push2 ⟨963⟩, jumpiT one_ne_zero_uint (by jump_dest)]⟩
 
@@ -1225,10 +1225,10 @@ theorem blindAuctionRevealX_from963_empty_toCall {σ I} {g : Sat256}
   obtain ⟨gasArg, rd1349⟩ := rd1348₀.gas (by decide) (by evm_ov)
   exact ⟨gasArg, _, _, by simpa [revealScratchSenderWord] using! rd1349⟩
 
-theorem blindAuctionRevealX_from963_empty_callMade {σ σ₀ A I} {g : Sat256}
+theorem blindAuctionRevealX_from963_empty_callMade {σ A I} {g : Sat256}
     {k C : ℕ} {valuesEnd fakesEnd secretsEnd : UInt256}
     (hdepth : I.depth.val < 1024)
-    (rd : RD fork blindAuctionBytecode I g (initState σ σ₀ g A I) ⟨963⟩
+    (rd : RD fork blindAuctionBytecode I g (initState σ g A I) ⟨963⟩
       [revealScratchRevealEndWord σ I, revealScratchBiddingEndWord σ I,
         ⟨0⟩, secretsEnd, ⟨0⟩, fakesEnd, ⟨0⟩, valuesEnd, ⟨276⟩,
         blindAuctionSelWord I]
@@ -1241,14 +1241,14 @@ theorem blindAuctionRevealX_from963_empty_callMade {σ σ₀ A I} {g : Sat256}
     ∃ (σ' : AccountMap)
       (z : Bool) (o : ByteArray) (A_in : Substate) (callGas : UInt256) (k' C' : ℕ),
       (∃ (g'' : UInt256) (A' : Substate),
-        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork σ (initState σ σ₀ g A I).σ₀ A_in
-          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner)) I.sender
+        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork σ A_in
+          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner))
           (AccountAddress.ofUInt256 (revealScratchSenderWord I))
           (toExecute fork σ (AccountAddress.ofUInt256 (revealScratchSenderWord I)))
-          callGas (UInt256.ofNat I.gasPrice) ⟨0⟩ ⟨0⟩
-          ByteArray.empty (I.depth + 1) I.header I.blobVersionedHashes I.blocks I.perm)
+          callGas ⟨0⟩ ⟨0⟩
+          ByteArray.empty (I.depth + 1) I.block I.tx I.perm)
       ∧ o.size < UInt256.size
-      ∧ RD fork blindAuctionBytecode I g (initState σ σ₀ g A I) ⟨1350⟩
+      ∧ RD fork blindAuctionBytecode I g (initState σ g A I) ⟨1350⟩
           [(if z then ⟨1⟩ else ⟨0⟩), ⟨128⟩, ⟨0⟩, revealScratchSenderWord I,
             ⟨0⟩, ⟨0⟩, ⟨0⟩, revealScratchRevealEndWord σ I,
             revealScratchBiddingEndWord σ I, ⟨0⟩, secretsEnd, ⟨0⟩, fakesEnd, ⟨0⟩,
@@ -1256,7 +1256,7 @@ theorem blindAuctionRevealX_from963_empty_callMade {σ σ₀ A I} {g : Sat256}
           (revealScratchBidsHashMem I) (UInt256.ofNat 3) o σ' k' C' := by
   obtain ⟨gasArg, _, _, rd1349⟩ :=
     blindAuctionRevealX_from963_empty_toCall (σ := σ) (I := I) (g := g)
-      (s0 := initState σ σ₀ g A I) rd hbidsZero hbidsHash
+      (s0 := initState σ g A I) rd hbidsZero hbidsHash
   obtain ⟨σ', z, o, A_in, callGas, k', C', hΘ, rd1350₀, hoSize⟩ :=
     rd1349.callEmptyInOut (by decide) hdepth (by evm_ov)
   have haw : UInt256.ofNat
@@ -1268,10 +1268,10 @@ theorem blindAuctionRevealX_from963_empty_callMade {σ σ₀ A I} {g : Sat256}
     by simpa [revealScratchSenderWord, haw] using! rd1350₀⟩
 
 set_option maxHeartbeats 1000000 in
-theorem blindAuctionRevealX_from963_empty_callDepth {σ σ₀ A I} {g : Sat256}
+theorem blindAuctionRevealX_from963_empty_callDepth {σ A I} {g : Sat256}
     {k C : ℕ} {valuesEnd fakesEnd secretsEnd : UInt256}
     (hdepth : I.depth = 1024)
-    (rd : RD fork blindAuctionBytecode I g (initState σ σ₀ g A I) ⟨963⟩
+    (rd : RD fork blindAuctionBytecode I g (initState σ g A I) ⟨963⟩
       [revealScratchRevealEndWord σ I, revealScratchBiddingEndWord σ I,
         ⟨0⟩, secretsEnd, ⟨0⟩, fakesEnd, ⟨0⟩, valuesEnd, ⟨276⟩,
         blindAuctionSelWord I]
@@ -1281,14 +1281,14 @@ theorem blindAuctionRevealX_from963_empty_callDepth {σ σ₀ A I} {g : Sat256}
       UInt256.ofNat (fromByteArrayBigEndian
         (KEC ((revealScratchBidsHashMem I).readWithPadding 0 64))) =
           revealScratchBidsLengthSlot I) :
-    ∃ k' C', RD fork blindAuctionBytecode I g (initState σ σ₀ g A I) ⟨1350⟩
+    ∃ k' C', RD fork blindAuctionBytecode I g (initState σ g A I) ⟨1350⟩
       [⟨0⟩, ⟨128⟩, ⟨0⟩, revealScratchSenderWord I, ⟨0⟩, ⟨0⟩, ⟨0⟩,
         revealScratchRevealEndWord σ I, revealScratchBiddingEndWord σ I, ⟨0⟩,
         secretsEnd, ⟨0⟩, fakesEnd, ⟨0⟩, valuesEnd, ⟨276⟩, blindAuctionSelWord I]
       (revealScratchBidsHashMem I) (UInt256.ofNat 3) ByteArray.empty σ k' C' := by
   obtain ⟨gasArg, _, _, rd1349⟩ :=
     blindAuctionRevealX_from963_empty_toCall (σ := σ) (I := I) (g := g)
-      (s0 := initState σ σ₀ g A I) rd hbidsZero hbidsHash
+      (s0 := initState σ g A I) rd hbidsZero hbidsHash
   obtain ⟨k', C', rd1350₀⟩ :=
     rd1349.callDepthLimitEmptyInOut (by decide) hdepth (by evm_ov)
   have haw : UInt256.ofNat
@@ -1549,7 +1549,7 @@ theorem evalExpr_reveal_afterBiddingEnd_true (evm : EVM.State) (locals : Store)
     (hbase : locals.get? biddingEndRef.base = none)
     (htime :
       (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩).toNat <
-        (UInt256.ofNat evm.executionEnv.header.timestamp).toNat) :
+        (UInt256.ofNat evm.executionEnv.block.time).toNat) :
     evalExpr? blindAuctionConfig { contract := blindAuctionContract, locals := locals } evm
       (.binary .gt now (.storage biddingEndRef)) = .ok (.bool true) := by
   simp only [evalExpr?, now, envValue, evalExpr_reveal_biddingEnd evm locals hbase, bind,
@@ -1559,7 +1559,7 @@ theorem evalExpr_reveal_afterBiddingEnd_true (evm : EVM.State) (locals : Store)
 theorem evalExpr_reveal_afterBiddingEnd_false (evm : EVM.State) (locals : Store)
     (hbase : locals.get? biddingEndRef.base = none)
     (htime :
-      (UInt256.ofNat evm.executionEnv.header.timestamp).toNat ≤
+      (UInt256.ofNat evm.executionEnv.block.time).toNat ≤
         (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩).toNat) :
     evalExpr? blindAuctionConfig { contract := blindAuctionContract, locals := locals } evm
       (.binary .gt now (.storage biddingEndRef)) = .ok (.bool false) := by
@@ -1570,7 +1570,7 @@ theorem evalExpr_reveal_afterBiddingEnd_false (evm : EVM.State) (locals : Store)
 theorem evalExpr_reveal_beforeRevealEnd_true (evm : EVM.State) (locals : Store)
     (hbase : locals.get? revealEndRef.base = none)
     (htime :
-      (UInt256.ofNat evm.executionEnv.header.timestamp).toNat <
+      (UInt256.ofNat evm.executionEnv.block.time).toNat <
         (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩).toNat) :
     evalExpr? blindAuctionConfig { contract := blindAuctionContract, locals := locals } evm
       (.binary .lt now (.storage revealEndRef)) = .ok (.bool true) := by
@@ -1582,7 +1582,7 @@ theorem evalExpr_reveal_beforeRevealEnd_false (evm : EVM.State) (locals : Store)
     (hbase : locals.get? revealEndRef.base = none)
     (htime :
       (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩).toNat ≤
-        (UInt256.ofNat evm.executionEnv.header.timestamp).toNat) :
+        (UInt256.ofNat evm.executionEnv.block.time).toNat) :
     evalExpr? blindAuctionConfig { contract := blindAuctionContract, locals := locals } evm
       (.binary .lt now (.storage revealEndRef)) = .ok (.bool false) := by
   simp only [evalExpr?, now, envValue, evalExpr_reveal_revealEnd evm locals hbase, bind,
@@ -1593,7 +1593,7 @@ theorem blindAuctionRevealBodyReverts_tooEarly {evm : EVM.State} {locals : Store
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hbidding : locals.get? biddingEndRef.base = none)
     (htime :
-      (UInt256.ofNat evm.executionEnv.header.timestamp).toNat ≤
+      (UInt256.ofNat evm.executionEnv.block.time).toNat ≤
         (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩).toNat) :
     ExecTransitionBody fork blindAuctionConfig blindAuctionContract evm locals
       revealTransition.body .reverted := by
@@ -1609,10 +1609,10 @@ theorem blindAuctionRevealBodyReverts_tooLate {evm : EVM.State} {locals : Store}
     (hreveal : locals.get? revealEndRef.base = none)
     (hafter :
       (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩).toNat <
-        (UInt256.ofNat evm.executionEnv.header.timestamp).toNat)
+        (UInt256.ofNat evm.executionEnv.block.time).toNat)
     (htime :
       (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩).toNat ≤
-        (UInt256.ofNat evm.executionEnv.header.timestamp).toNat) :
+        (UInt256.ofNat evm.executionEnv.block.time).toNat) :
     ExecTransitionBody fork blindAuctionConfig blindAuctionContract evm locals
       revealTransition.body .reverted := by
   refine ExecFuncBody.execBlockRevert ?_
@@ -1913,9 +1913,9 @@ theorem blindAuctionRevealBodyReturns_empty_callSuccess
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hafter :
       (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩).toNat <
-        (UInt256.ofNat evm.executionEnv.header.timestamp).toNat)
+        (UInt256.ofNat evm.executionEnv.block.time).toNat)
     (hbefore :
-      (UInt256.ofNat evm.executionEnv.header.timestamp).toNat <
+      (UInt256.ofNat evm.executionEnv.block.time).toNat <
         (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩).toNat)
     (hlen :
       Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
@@ -2095,9 +2095,9 @@ theorem blindAuctionRevealBodyReverts_empty_callFailure
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hafter :
       (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩).toNat <
-        (UInt256.ofNat evm.executionEnv.header.timestamp).toNat)
+        (UInt256.ofNat evm.executionEnv.block.time).toNat)
     (hbefore :
-      (UInt256.ofNat evm.executionEnv.header.timestamp).toNat <
+      (UInt256.ofNat evm.executionEnv.block.time).toNat <
         (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩).toNat)
     (hlen :
       Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
@@ -2224,9 +2224,9 @@ theorem blindAuctionRevealBodyReverts_valuesLengthMismatch (evm : EVM.State)
     (hvalues : callargs.get? "values" = some (.array values))
     (hafter :
       (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩).toNat <
-        (UInt256.ofNat evm.executionEnv.header.timestamp).toNat)
+        (UInt256.ofNat evm.executionEnv.block.time).toNat)
     (hbefore :
-      (UInt256.ofNat evm.executionEnv.header.timestamp).toNat <
+      (UInt256.ofNat evm.executionEnv.block.time).toNat <
         (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩).toNat)
     (hlen :
       Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
@@ -2271,9 +2271,9 @@ theorem blindAuctionRevealBodyReverts_fakesLengthMismatch (evm : EVM.State)
     (hfakes : callargs.get? "fakes" = some (.array fakes))
     (hafter :
       (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩).toNat <
-        (UInt256.ofNat evm.executionEnv.header.timestamp).toNat)
+        (UInt256.ofNat evm.executionEnv.block.time).toNat)
     (hbefore :
-      (UInt256.ofNat evm.executionEnv.header.timestamp).toNat <
+      (UInt256.ofNat evm.executionEnv.block.time).toNat <
         (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩).toNat)
     (hlen :
       Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
@@ -2329,9 +2329,9 @@ theorem blindAuctionRevealBodyReverts_secretsLengthMismatch (evm : EVM.State)
     (hsecrets : callargs.get? "secrets" = some (.array secrets))
     (hafter :
       (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩).toNat <
-        (UInt256.ofNat evm.executionEnv.header.timestamp).toNat)
+        (UInt256.ofNat evm.executionEnv.block.time).toNat)
     (hbefore :
-      (UInt256.ofNat evm.executionEnv.header.timestamp).toNat <
+      (UInt256.ofNat evm.executionEnv.block.time).toNat <
         (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩).toNat)
     (hlen :
       Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
@@ -2397,9 +2397,9 @@ theorem blindAuctionRevealBodyReverts_decoded_lengthMismatch
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hafter :
       (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩).toNat <
-        (UInt256.ofNat evm.executionEnv.header.timestamp).toNat)
+        (UInt256.ofNat evm.executionEnv.block.time).toNat)
     (hbefore :
-      (UInt256.ofNat evm.executionEnv.header.timestamp).toNat <
+      (UInt256.ofNat evm.executionEnv.block.time).toNat <
         (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩).toNat)
     (hlen :
       Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
@@ -3385,7 +3385,7 @@ theorem scratch_blindAuctionRevealX_hashGuard_match_to1247 {I} {g : Sat256}
       mem aw rdata acc k' C' := by
   exact ⟨_, _, evm_run rd with [push2 ⟨1247⟩, jumpiT one_ne_zero_uint (by jump_dest)]⟩
 
-theorem scratch_blindAuctionRevealX_callMade_fromCall {σ σ₀ A I} {g : Sat256}
+theorem scratch_blindAuctionRevealX_callMade_fromCall {σ A I} {g : Sat256}
     {k C : ℕ}
     {gasArg refund len freePtr revealEnd biddingEnd valuesLen valuesEnd fakesLen fakesEnd
       secretsLen secretsEnd sel : UInt256}
@@ -3393,7 +3393,7 @@ theorem scratch_blindAuctionRevealX_callMade_fromCall {σ σ₀ A I} {g : Sat256
     (hperm : I.perm = true)
     (hbalance : refund ≤ (σ.get? I.codeOwner |>.elim ⟨0⟩ (·.balance)))
     (hdepth : I.depth.val < 1024)
-    (rd : RD fork blindAuctionBytecode I g (initState σ σ₀ g A I) ⟨1349⟩
+    (rd : RD fork blindAuctionBytecode I g (initState σ g A I) ⟨1349⟩
       [gasArg, revealScratchSenderWord I, refund, freePtr, ⟨0⟩, freePtr, ⟨0⟩,
         freePtr, refund, revealScratchSenderWord I, ⟨0⟩, refund, len,
         revealEnd, biddingEnd, secretsLen, secretsEnd, fakesLen, fakesEnd, valuesLen,
@@ -3406,14 +3406,14 @@ theorem scratch_blindAuctionRevealX_callMade_fromCall {σ σ₀ A I} {g : Sat256
     ∃ (σ' : AccountMap)
       (z : Bool) (o : ByteArray) (A_in : Substate) (callGas : UInt256) (k' C' : ℕ),
       (∃ (g'' : UInt256) (A' : Substate),
-        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork σ (initState σ σ₀ g A I).σ₀ A_in
-          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner)) I.sender
+        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork σ A_in
+          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner))
           (AccountAddress.ofUInt256 (revealScratchSenderWord I))
           (toExecute fork σ (AccountAddress.ofUInt256 (revealScratchSenderWord I)))
-          callGas (UInt256.ofNat I.gasPrice) refund refund
-          ByteArray.empty (I.depth + 1) I.header I.blobVersionedHashes I.blocks I.perm)
+          callGas refund refund
+          ByteArray.empty (I.depth + 1) I.block I.tx I.perm)
       ∧ o.size < UInt256.size
-      ∧ RD fork blindAuctionBytecode I g (initState σ σ₀ g A I) ⟨1350⟩
+      ∧ RD fork blindAuctionBytecode I g (initState σ g A I) ⟨1350⟩
           [(if z then ⟨1⟩ else ⟨0⟩), freePtr, refund, revealScratchSenderWord I,
             ⟨0⟩, refund, len, revealEnd, biddingEnd, secretsLen, secretsEnd, fakesLen,
             fakesEnd, valuesLen, valuesEnd, ⟨276⟩, sel]
@@ -3653,9 +3653,9 @@ theorem scratch_blindAuctionDecode_reveal_some_of_guards {I : ExecutionEnv}
     decodeCalldata.insertValues, callargs, hnotArgsShortSub]
 
 theorem scratch_blindAuctionRevealDecode1806_none_reverts
-    {σ σ₀ A I} {g : Sat256} {k C : Nat}
+    {σ A I} {g : Sat256} {k C : Nat}
     (rd : RD fork blindAuctionBytecode I g
-      (initState σ σ₀ g A I) ⟨1806⟩
+      (initState σ g A I) ⟨1806⟩
       [⟨0⟩, ⟨0⟩, ⟨0⟩, ⟨0⟩, ⟨0⟩, ⟨0⟩, ⟨4⟩,
         UInt256.ofNat I.calldata.size, ⟨413⟩, ⟨276⟩, blindAuctionSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
@@ -3664,10 +3664,10 @@ theorem scratch_blindAuctionRevealDecode1806_none_reverts
     (hdecNone :
       decodeCalldata (revealTransition.params.map Param.name)
         (transitionSignature revealTransition).paramTypes I.calldata = none) :
-    RDrev fork blindAuctionBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork blindAuctionBytecode g (initState σ g A I) := by
   by_cases hvaluesGt : UInt256.gt (revealValuesOffsetWord I) revealMaxU64 = ⟨1⟩
   · exact blindAuctionRevealX_decode_valuesOffset_revert
-      (σ := σ) (σ₀ := σ₀) (A := A)
+      (σ := σ) (A := A)
       (I := I) (g := g) hvaluesGt ⟨k, C, rd⟩
   · have hvaluesGt0 :
         UInt256.gt (revealValuesOffsetWord I) revealMaxU64 = ⟨0⟩ :=

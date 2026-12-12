@@ -23,7 +23,7 @@ theorem uniswapSwapBalancesCases
       (token1 :: token0 :: scratch1 :: scratch0 :: reserve1 :: reserve0 :: dataLen :: dataPtr ::
         toWord :: amount1Out :: amount0Out :: R) mem aw rdata σ k C)
     (ha : σ = evm.accountMap) (he : evm.executionEnv = I)
-    (hs : evm.σ₀ = s0.σ₀)
+    (hs : evm.executionEnv.tx.σ₀ = s0.executionEnv.tx.σ₀)
     (hcaller : caller.contract = contract)
     (ht0 : caller.locals.get? "_token0" = some (.address token0Addr))
     (ht1 : caller.locals.get? "_token1" = some (.address token1Addr))
@@ -38,7 +38,7 @@ theorem uniswapSwapBalancesCases
     ∃ evm' σ' mem' aw' out balance0 balance1 k' C',
       ExecBlock fork config caller evm swapBalanceStmts
         (.ok (swapAfterBalancesFrame caller balance0 balance1) evm') ∧
-      σ' = evm'.accountMap ∧ evm'.σ₀ = s0.σ₀ ∧ evm'.executionEnv = I ∧
+      σ' = evm'.accountMap ∧ evm'.executionEnv.tx.σ₀ = s0.executionEnv.tx.σ₀ ∧ evm'.executionEnv = I ∧
       96 ≤ mem'.size ∧ ptr.toNat - mem'.size < USize.size ∧ aw'.toNat * 32 < UInt256.size ∧
       96 ≤ aw'.toNat * 32 ∧ mem'.readWithPadding 64 32 = ptr.toByteArray ∧
       RD fork uniswapV2PairBytecode I g s0 ⟨2331⟩

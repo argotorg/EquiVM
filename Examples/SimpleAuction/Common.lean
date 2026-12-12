@@ -218,9 +218,9 @@ theorem simpleAuctionPivotNotTaken {I : ExecutionEnv} (i : ℕ) (hi : i < 4)
 
 /-! ## Payable dispatcher prefix and routing -/
 
-theorem simpleAuctionPayablePrologueRD {σ σ₀ A I} {g : Sat256}
+theorem simpleAuctionPayablePrologueRD {σ A I} {g : Sat256}
     (hcode : I.code = simpleAuctionBytecode) :
-    RD fork simpleAuctionBytecode I g (initState σ σ₀ g A I) ⟨5⟩ []
+    RD fork simpleAuctionBytecode I g (initState σ g A I) ⟨5⟩ []
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ 3 18 := by
   exact evm_run (RD.initState hcode) with [
     push1 ⟨128⟩, push1 ⟨64⟩,
@@ -229,23 +229,22 @@ theorem simpleAuctionPayablePrologueRD {σ σ₀ A I} {g : Sat256}
       (by rw [show (⟨64⟩ : UInt256).toNat = 64 from by decide]; rfl)
       (by decide) (by decide) ]
 
-theorem simpleAuctionReachSplit {σ σ₀ A I} {g : Sat256}
+theorem simpleAuctionReachSplit {σ A I} {g : Sat256}
     (hcode : I.code = simpleAuctionBytecode)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size) :
-    ∃ k C, RD fork simpleAuctionBytecode I g (initState σ σ₀ g A I) simpleAuctionSplitPc
+    ∃ k C, RD fork simpleAuctionBytecode I g (initState σ g A I) simpleAuctionSplitPc
         [simpleAuctionSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   obtain ⟨_, _, h2⟩ := solcCalldataOk
     (bodyPc := (⟨5⟩ : UInt256)) (selLoadTgt := (⟨110⟩ : UInt256))
     (opR := .PUSH2) (wR := 2)
-    (simpleAuctionPayablePrologueRD (fork := fork) (σ := σ) (σ₀ := σ₀)
-      (A := A) (I := I) (g := g) hcode)
+    (simpleAuctionPayablePrologueRD (fork := fork) (σ := σ)       (A := A) (I := I) (g := g) hcode)
     hsz hsize (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
   obtain ⟨k3, C3, h3⟩ := solcSelectorLoad h2 (by decide) (by decide) (by decide) (by decide)
     (by simp)
   refine ⟨k3, C3, ?_⟩
   simpa [simpleAuctionSelWord] using! h3
 
-theorem simpleAuctionReachHighBody {σ σ₀ A I} {g : Sat256}
+theorem simpleAuctionReachHighBody {σ A I} {g : Sat256}
     (i : ℕ) (hi : i ≤ 3) (bodyPC : UInt256)
     (hcode : I.code = simpleAuctionBytecode)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
@@ -263,10 +262,10 @@ theorem simpleAuctionReachHighBody {σ σ₀ A I} {g : Sat256}
     (hjd : (D_J simpleAuctionBytecode 0).contains bodyPC = true)
     (hbody : armTgt simpleAuctionBytecode
         (nthArmPc simpleAuctionBytecode simpleAuctionHighFirstArmPc i) = bodyPC) :
-    ∃ k C, RD fork simpleAuctionBytecode I g (initState σ σ₀ g A I) bodyPC
+    ∃ k C, RD fork simpleAuctionBytecode I g (initState σ g A I) bodyPC
         [simpleAuctionSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   obtain ⟨_, _, hsplit⟩ := simpleAuctionReachSplit
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g) hcode hsz hsize
+    (σ := σ) (A := A) (I := I) (g := g) hcode hsz hsize
   have hfirst := by
     simpa [simpleAuctionHighFirstArmPc, simpleAuctionSplitPc, selArmNextPc, armTgtWidth,
       selArmJumpiPc, selArmPushTgtPc, selArmEqPc, selArmPush4Pc] using
@@ -294,7 +293,7 @@ theorem simpleAuctionReachHighBody {σ σ₀ A I} {g : Sat256}
       exact hbody)
     (by simp)
 
-theorem simpleAuctionReachLowBody {σ σ₀ A I} {g : Sat256}
+theorem simpleAuctionReachLowBody {σ A I} {g : Sat256}
     (i : ℕ) (hi : i ≤ 2) (bodyPC : UInt256)
     (hcode : I.code = simpleAuctionBytecode)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
@@ -312,10 +311,10 @@ theorem simpleAuctionReachLowBody {σ σ₀ A I} {g : Sat256}
     (hjd : (D_J simpleAuctionBytecode 0).contains bodyPC = true)
     (hbody : armTgt simpleAuctionBytecode
         (nthArmPc simpleAuctionBytecode simpleAuctionLowFirstArmPc i) = bodyPC) :
-    ∃ k C, RD fork simpleAuctionBytecode I g (initState σ σ₀ g A I) bodyPC
+    ∃ k C, RD fork simpleAuctionBytecode I g (initState σ g A I) bodyPC
         [simpleAuctionSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   obtain ⟨_, _, hsplit⟩ := simpleAuctionReachSplit (fork := fork)
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g) hcode hsz hsize
+    (σ := σ) (A := A) (I := I) (g := g) hcode hsz hsize
   have hlowJd := by
     simpa [simpleAuctionLowJumpdestPc, simpleAuctionSplitPc, armTgt, pushAt,
       selArmPushTgtPc, selArmEqPc, selArmPush4Pc] using
@@ -388,22 +387,21 @@ theorem simpleAuctionDispatch_none_nomatch {cd : ByteArray}
   · rw [selectorOf, simpleAuctionHighestBidSelectorBytes]
     simpa [simpleAuctionSelBytes] using hnm 6 (by omega)
 
-theorem simpleAuctionX_short {σ σ₀ A I} {g : Sat256}
+theorem simpleAuctionX_short {σ A I} {g : Sat256}
     (hcode : I.code = simpleAuctionBytecode) (hsz : I.calldata.size < 4) :
-    RDrev fork simpleAuctionBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork simpleAuctionBytecode g (initState σ g A I) := by
   exact solcCalldataShortRevert
     (bodyPc := (⟨5⟩ : UInt256)) (rtgt := (⟨110⟩ : UInt256))
     (opR := .PUSH2) (wR := 2)
-    (simpleAuctionPayablePrologueRD (fork := fork) (σ := σ) (σ₀ := σ₀)
-      (A := A) (I := I) (g := g) hcode)
+    (simpleAuctionPayablePrologueRD (fork := fork) (σ := σ)       (A := A) (I := I) (g := g) hcode)
     hsz (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
     (by decide) (by jump_dest) (by decide) (by decide) (by decide)
 
-theorem simpleAuctionX_noMatch {σ σ₀ A I} {g : Sat256}
+theorem simpleAuctionX_noMatch {σ A I} {g : Sat256}
     (hcode : I.code = simpleAuctionBytecode)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hnm : ∀ i, i < 7 → (simpleAuctionSelBytes i == I.calldata.extract 0 4) = false) :
-    RDrev fork simpleAuctionBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork simpleAuctionBytecode g (initState σ g A I) := by
   have heqLow0 : ∀ j, j < 3 →
       UInt256.eq
         (armSelNat simpleAuctionBytecode
@@ -454,7 +452,7 @@ theorem simpleAuctionX_noMatch {σ σ₀ A I} {g : Sat256}
       rw [simpleAuctionHighArmEq I hsz 3 (by omega), hf]
       rfl
   obtain ⟨kS, CS, hsplit⟩ := simpleAuctionReachSplit (fork := fork)
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g) hcode hsz hsize
+    (σ := σ) (A := A) (I := I) (g := g) hcode hsz hsize
   by_cases hpivot : UInt256.gt (armSelNat simpleAuctionBytecode simpleAuctionSplitPc)
       (simpleAuctionSelWord I) = ⟨0⟩
   · have h29 := RD.selectorSplitNotTakenAuto (fork := fork) hsplit simpleAuctionSplitWellFormed hpivot (by simp)
@@ -467,7 +465,7 @@ theorem simpleAuctionX_noMatch {σ σ₀ A I} {g : Sat256}
           (heqHigh0 2 (by omega)) (by simp)
       |>.selectorArmNotTakenAuto (simpleAuctionHighArmsWellFormed 3 (by omega))
           (heqHigh0 3 (by omega)) (by simp)
-    have h73' : ∃ k C, RD fork simpleAuctionBytecode I g (initState σ σ₀ g A I) ⟨73⟩
+    have h73' : ∃ k C, RD fork simpleAuctionBytecode I g (initState σ g A I) ⟨73⟩
         [simpleAuctionSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
       refine ⟨kS + 5 + 5 + 5 + 5 + 5, CS + 22 + 22 + 22 + 22 + 22, ?_⟩
       simpa [simpleAuctionHighFirstArmPc, simpleAuctionSplitPc, nthArmPc, selArmNextPc,
@@ -484,7 +482,7 @@ theorem simpleAuctionX_noMatch {σ σ₀ A I} {g : Sat256}
           (heqLow0 1 (by omega)) (by simp)
       |>.selectorArmNotTakenAuto (simpleAuctionLowArmsWellFormed 2 (by omega))
           (heqLow0 2 (by omega)) (by simp)
-    have h110' : ∃ k C, RD fork simpleAuctionBytecode I g (initState σ σ₀ g A I) ⟨110⟩
+    have h110' : ∃ k C, RD fork simpleAuctionBytecode I g (initState σ g A I) ⟨110⟩
         [simpleAuctionSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
       refine ⟨kS + 5 + 1 + 5 + 5 + 5, CS + 22 + 1 + 22 + 22 + 22, ?_⟩
       simpa [simpleAuctionLowFirstArmPc, simpleAuctionLowJumpdestPc, simpleAuctionSplitPc,

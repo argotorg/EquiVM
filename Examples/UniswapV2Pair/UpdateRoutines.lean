@@ -12,7 +12,7 @@ namespace UniswapV2Pair
 /-! # Shared `_update` runtime slices -/
 
 abbrev uniswapUpdateTimestampWord (ee : ExecutionEnv) : UInt256 :=
-  UInt256.land reserve32Mask (UInt256.ofNat ee.header.timestamp)
+  UInt256.land reserve32Mask (UInt256.ofNat ee.block.time)
 
 abbrev uniswapUpdateElapsedWord (slotWord : UInt256) (ee : ExecutionEnv) : UInt256 :=
   UInt256.sub (uniswapUpdateTimestampWord ee)
@@ -143,7 +143,7 @@ theorem RD.uniswapUpdateElapsedZeroSkipsCumulatives {g : Sat256} {s0 : State}
       (reserve1 :: reserve0 :: balance1 :: balance0 :: R) mem aw rdata acc k C)
     (helapsed0 :
       UInt256.land
-        (UInt256.sub (UInt256.land reserve32Mask (UInt256.ofNat ee.header.timestamp))
+        (UInt256.sub (UInt256.land reserve32Mask (UInt256.ofNat ee.block.time))
           (UInt256.land reserve32Mask
             (UInt256.div
               (acc.get? ee.codeOwner |>.option ⟨0⟩
@@ -152,13 +152,13 @@ theorem RD.uniswapUpdateElapsedZeroSkipsCumulatives {g : Sat256} {s0 : State}
         reserve32Mask = ⟨0⟩)
     (hov : R.length + 12 ≤ 1024) :
     ∃ k' C', RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨7241⟩
-      (UInt256.sub (UInt256.land reserve32Mask (UInt256.ofNat ee.header.timestamp))
+      (UInt256.sub (UInt256.land reserve32Mask (UInt256.ofNat ee.block.time))
           (UInt256.land reserve32Mask
             (UInt256.div
               (acc.get? ee.codeOwner |>.option ⟨0⟩
                 (fun ac => ac.storage.getD ⟨8⟩ ⟨0⟩))
               reserve224Shift)) ::
-        UInt256.land reserve32Mask (UInt256.ofNat ee.header.timestamp) ::
+        UInt256.land reserve32Mask (UInt256.ofNat ee.block.time) ::
         reserve1 :: reserve0 :: balance1 :: balance0 :: R)
       mem aw rdata acc k' C' := by
   have rd7063 := evm_run h with [jumpdest, push1 ⟨8⟩]
@@ -189,7 +189,7 @@ theorem RD.uniswapUpdateReserve0ZeroSkipsCumulatives {g : Sat256} {s0 : State}
       (reserve1 :: reserve0 :: balance1 :: balance0 :: R) mem aw rdata acc k C)
     (helapsedNe :
       UInt256.land
-        (UInt256.sub (UInt256.land reserve32Mask (UInt256.ofNat ee.header.timestamp))
+        (UInt256.sub (UInt256.land reserve32Mask (UInt256.ofNat ee.block.time))
           (UInt256.land reserve32Mask
             (UInt256.div
               (acc.get? ee.codeOwner |>.option ⟨0⟩
@@ -199,19 +199,19 @@ theorem RD.uniswapUpdateReserve0ZeroSkipsCumulatives {g : Sat256} {s0 : State}
     (hreserve0Zero : UInt256.land reserve0 reserve112Mask = ⟨0⟩)
     (hov : R.length + 12 ≤ 1024) :
     ∃ k' C', RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨7241⟩
-      (UInt256.sub (UInt256.land reserve32Mask (UInt256.ofNat ee.header.timestamp))
+      (UInt256.sub (UInt256.land reserve32Mask (UInt256.ofNat ee.block.time))
           (UInt256.land reserve32Mask
             (UInt256.div
               (acc.get? ee.codeOwner |>.option ⟨0⟩
                 (fun ac => ac.storage.getD ⟨8⟩ ⟨0⟩))
               reserve224Shift)) ::
-        UInt256.land reserve32Mask (UInt256.ofNat ee.header.timestamp) ::
+        UInt256.land reserve32Mask (UInt256.ofNat ee.block.time) ::
         reserve1 :: reserve0 :: balance1 :: balance0 :: R)
       mem aw rdata acc k' C' := by
   have helapsedIsZero :
       UInt256.isZero
         (UInt256.land
-          (UInt256.sub (UInt256.land reserve32Mask (UInt256.ofNat ee.header.timestamp))
+          (UInt256.sub (UInt256.land reserve32Mask (UInt256.ofNat ee.block.time))
             (UInt256.land reserve32Mask
               (UInt256.div
                 (acc.get? ee.codeOwner |>.option ⟨0⟩
@@ -257,7 +257,7 @@ theorem RD.uniswapUpdateReserve1ZeroSkipsCumulatives {g : Sat256} {s0 : State}
       (reserve1 :: reserve0 :: balance1 :: balance0 :: R) mem aw rdata acc k C)
     (helapsedNe :
       UInt256.land
-        (UInt256.sub (UInt256.land reserve32Mask (UInt256.ofNat ee.header.timestamp))
+        (UInt256.sub (UInt256.land reserve32Mask (UInt256.ofNat ee.block.time))
           (UInt256.land reserve32Mask
             (UInt256.div
               (acc.get? ee.codeOwner |>.option ⟨0⟩
@@ -268,19 +268,19 @@ theorem RD.uniswapUpdateReserve1ZeroSkipsCumulatives {g : Sat256} {s0 : State}
     (hreserve1Zero : UInt256.land reserve1 reserve112Mask = ⟨0⟩)
     (hov : R.length + 12 ≤ 1024) :
     ∃ k' C', RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨7241⟩
-      (UInt256.sub (UInt256.land reserve32Mask (UInt256.ofNat ee.header.timestamp))
+      (UInt256.sub (UInt256.land reserve32Mask (UInt256.ofNat ee.block.time))
           (UInt256.land reserve32Mask
             (UInt256.div
               (acc.get? ee.codeOwner |>.option ⟨0⟩
                 (fun ac => ac.storage.getD ⟨8⟩ ⟨0⟩))
               reserve224Shift)) ::
-        UInt256.land reserve32Mask (UInt256.ofNat ee.header.timestamp) ::
+        UInt256.land reserve32Mask (UInt256.ofNat ee.block.time) ::
         reserve1 :: reserve0 :: balance1 :: balance0 :: R)
       mem aw rdata acc k' C' := by
   have helapsedIsZero :
       UInt256.isZero
         (UInt256.land
-          (UInt256.sub (UInt256.land reserve32Mask (UInt256.ofNat ee.header.timestamp))
+          (UInt256.sub (UInt256.land reserve32Mask (UInt256.ofNat ee.block.time))
             (UInt256.land reserve32Mask
               (UInt256.div
                 (acc.get? ee.codeOwner |>.option ⟨0⟩

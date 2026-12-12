@@ -10,7 +10,7 @@ namespace BlindAuction
 
 set_option maxHeartbeats 10000000 in
 theorem scratch_blindAuctionReveal_decoded_ok_from1806
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     {callargs : Store}
     (hcode : I.code = blindAuctionBytecode)
     (hsize : I.calldata.size < UInt256.size)
@@ -20,12 +20,12 @@ theorem scratch_blindAuctionReveal_decoded_ok_from1806
     (hwv : I.weiValue = ⟨0⟩)
     (hcalldataSign : I.calldata.size < 2 ^ 255)
     (hhead : ∃ k C, RD fork blindAuctionBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨1806⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨1806⟩
       [⟨0⟩, ⟨0⟩, ⟨0⟩, ⟨0⟩, ⟨0⟩, ⟨0⟩, ⟨4⟩,
         UInt256.ofNat I.calldata.size, ⟨413⟩, ⟨276⟩, blindAuctionSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
     runtimeRefinementFor fork blindAuctionConfig blindAuctionContract
-      σ σ₀ g A I := by
+      σ g A I := by
   obtain ⟨_, _, rd1806⟩ := hhead
   obtain ⟨values, fakes, secrets, hstore, hguards⟩ :=
     blindAuctionDecode_reveal_guard_facts hcalldataSign hdec
@@ -55,7 +55,7 @@ theorem scratch_blindAuctionReveal_decoded_ok_from1806
       hfakesGt hfakesStart hfakesLenLoad hfakesLenMax hfakesEnd
       hsecretsGt hsecretsStart hsecretsLenLoad hsecretsLenMax hsecretsEnd
   let evmStele : EVM.State :=
-    initState σ σ₀ (Sat256.ofUInt256 g) A I
+    initState σ (Sat256.ofUInt256 g) A I
   have hwvStele : evmStele.executionEnv.weiValue = ⟨0⟩ := by
     simpa [evmStele, initState] using hwv
   have hbiddingAbsent : callargs.get? biddingEndRef.base = none :=
@@ -71,12 +71,12 @@ theorem scratch_blindAuctionReveal_decoded_ok_from1806
           (revealScratchRevealEndWord σ I).toNat
     · have hafterBody :
           (Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner ⟨1⟩).toNat <
-            (UInt256.ofNat evmStele.executionEnv.header.timestamp).toNat := by
+            (UInt256.ofNat evmStele.executionEnv.block.time).toNat := by
         change (revealScratchBiddingEndWord σ I).toNat <
           (revealScratchTimestampWord I).toNat
         exact hafter
       have hbeforeBody :
-          (UInt256.ofNat evmStele.executionEnv.header.timestamp).toNat <
+          (UInt256.ofNat evmStele.executionEnv.block.time).toNat <
             (Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner ⟨2⟩).toNat := by
         change (revealScratchTimestampWord I).toNat <
           (revealScratchRevealEndWord σ I).toNat
@@ -94,7 +94,7 @@ theorem scratch_blindAuctionReveal_decoded_ok_from1806
               revealScratchBidsLengthWord σ I = secretsLenWord
           · exact scratch_blindAuctionReveal_decoded_times_lengths_ok
               (I := I) (g := g)
-              (σ := σ)  (σ₀ := σ₀) (A := A)
+              (σ := σ)  (A := A)
               (callargs := callargs) (values := values) (fakes := fakes) (secrets := secrets)
               (valuesLenWord := valuesLenWord)
               (fakesLenWord := fakesLenWord)
@@ -166,17 +166,17 @@ theorem scratch_blindAuctionReveal_decoded_ok_from1806
         exact hrev.reEquivExecutionRevert hcode hd hdec hbody
     · have hrev := blindAuctionRevealX_from887_tooLate
           (σ := σ) (I := I) (g := Sat256.ofUInt256 g)
-          (s0 := initState σ σ₀ (Sat256.ofUInt256 g) A I)
+          (s0 := initState σ (Sat256.ofUInt256 g) A I)
           rd887 hafter (Nat.le_of_not_gt hbefore)
       have hafterBody :
           (Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner ⟨1⟩).toNat <
-            (UInt256.ofNat evmStele.executionEnv.header.timestamp).toNat := by
+            (UInt256.ofNat evmStele.executionEnv.block.time).toNat := by
         change (revealScratchBiddingEndWord σ I).toNat <
           (revealScratchTimestampWord I).toNat
         exact hafter
       have hlateBody :
           (Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner ⟨2⟩).toNat ≤
-            (UInt256.ofNat evmStele.executionEnv.header.timestamp).toNat := by
+            (UInt256.ofNat evmStele.executionEnv.block.time).toNat := by
         change (revealScratchRevealEndWord σ I).toNat ≤
           (revealScratchTimestampWord I).toNat
         exact Nat.le_of_not_gt hbefore
@@ -188,10 +188,10 @@ theorem scratch_blindAuctionReveal_decoded_ok_from1806
       exact hrev.reEquivExecutionRevert hcode hd hdec hbody
   · have hrev := blindAuctionRevealX_from887_tooEarly
         (σ := σ) (I := I) (g := Sat256.ofUInt256 g)
-        (s0 := initState σ σ₀ (Sat256.ofUInt256 g) A I)
+        (s0 := initState σ (Sat256.ofUInt256 g) A I)
         rd887 (Nat.le_of_not_gt hafter)
     have htimeBody :
-        (UInt256.ofNat evmStele.executionEnv.header.timestamp).toNat ≤
+        (UInt256.ofNat evmStele.executionEnv.block.time).toNat ≤
           (Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner ⟨1⟩).toNat := by
       change (revealScratchTimestampWord I).toNat ≤
         (revealScratchBiddingEndWord σ I).toNat

@@ -608,14 +608,14 @@ theorem RD.uniswapSkimSecondBalanceOfStaticcallMade {g : Sat256} {s0 : State}
       (callGas : UInt256) (k' C' : ℕ),
       (∃ (g'' : UInt256) (A' : Substate),
         (σ', g'', A', z, out) = Ethereum.EVM.Θ
-          fork σ s0.σ₀ A_in
-          (AccountAddress.ofUInt256 (UInt256.ofNat ee.codeOwner)) ee.sender
+          fork σ A_in
+          (AccountAddress.ofUInt256 (UInt256.ofNat ee.codeOwner))
           (AccountAddress.ofUInt256 (UInt256.land token1 solcAddrMask))
           (toExecute fork σ (AccountAddress.ofUInt256 (UInt256.land token1 solcAddrMask)))
-          callGas (UInt256.ofNat ee.gasPrice) ⟨0⟩ ⟨0⟩
+          callGas ⟨0⟩ ⟨0⟩
           ((skimSecondBalanceCalldataMem (UInt256.ofNat ee.codeOwner.val) o toWord value)
             |>.readWithPadding 292 36)
-          (ee.depth + 1) ee.header ee.blobVersionedHashes ee.blocks false)
+          (ee.depth + 1) ee.block ee.tx false)
       ∧ RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨5273⟩
           ((if z then (⟨1⟩ : UInt256) else ⟨0⟩) :: ⟨328⟩ ::
             balanceOfSelectorWord :: UInt256.land token1 solcAddrMask ::

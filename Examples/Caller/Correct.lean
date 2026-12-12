@@ -206,9 +206,9 @@ theorem callerContains504 : (D_J callerBytecode 0).contains ⟨504⟩ = true := 
 
 /-- `callvalue ≠ 0`: the non-payable guard reverts (prologue → not-taken JUMPI → revert stub). -/
 theorem callerX_callvalue_ne
-    {σ σ₀ A I} {g : Sat256}
+    {σ A I} {g : Sat256}
     (hcode : I.code = callerBytecode) (hwv : I.weiValue ≠ ⟨0⟩) :
-    RDrev fork callerBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork callerBytecode g (initState σ g A I) := by
   exact evm_run (solcGuardPrologueRD hcode (by decide) (by decide) (by decide) (by decide)
         (by decide) (by decide)) with [
       push2 ⟨15⟩,
@@ -218,9 +218,9 @@ theorem callerX_callvalue_ne
 /-- The shared dispatcher prefix for `callvalue = 0`: through the non-payable guard's taken jump
     (`0x08 → 0x0f`) and on to the `0x18` (24) `JUMPI`, reaching pc 24 with stack `[41, size < 4]`. -/
 theorem callerX_cvz_prefix
-    {σ σ₀ A I} {g : Sat256}
+    {σ A I} {g : Sat256}
     (hcode : I.code = callerBytecode) (hwv : I.weiValue = ⟨0⟩) :
-    RD fork callerBytecode I g (initState σ σ₀ g A I) ⟨24⟩
+    RD fork callerBytecode I g (initState σ g A I) ⟨24⟩
         [⟨41⟩, UInt256.lt (UInt256.ofNat I.calldata.size) ⟨4⟩]
         solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ 14 53 := by
   exact evm_run (solcGuardPrologueRD hcode (by decide) (by decide) (by decide) (by decide)
@@ -255,11 +255,11 @@ theorem callerMatch_eq (I : ExecutionEnv) (hsz : 4 ≤ I.calldata.size) :
 /-- **Machinery driver (proven).**  `cv = 0`, `size ≥ 4`, matching selector: prologue → callvalue
     guard → calldata-ok → selector load → `RD.dispatchTo` over the single arm, reaching the `run`
     dispatch body entry at pc 45 with the selector word on the stack. -/
-theorem callerReachBody {σ σ₀ A I} {g : Sat256}
+theorem callerReachBody {σ A I} {g : Sat256}
     (hcode : I.code = callerBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hmatch : ((⟨#[0x38, 0x1f, 0xd1, 0x90]⟩ : ByteArray) == I.calldata.extract 0 4) = true) :
-    ∃ k C, RD fork callerBytecode I g (initState σ σ₀ g A I) ⟨45⟩
+    ∃ k C, RD fork callerBytecode I g (initState σ g A I) ⟨45⟩
         [callerSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   exact solcDispatchReachBody
     (firstArmPc := callerFirstArmPc) (bodyPC := ⟨45⟩) (i := 0)
@@ -272,9 +272,9 @@ theorem callerReachBody {σ σ₀ A I} {g : Sat256}
 
 /-- `callvalue = 0 ∧ calldatasize < 4`: the prefix's `JUMPI` jumps to the `0x29` (41) revert stub. -/
 theorem callerX_cvz_short
-    {σ σ₀ A I} {g : Sat256}
+    {σ A I} {g : Sat256}
     (hcode : I.code = callerBytecode) (hwv : I.weiValue = ⟨0⟩) (hsz : I.calldata.size < 4) :
-    RDrev fork callerBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork callerBytecode g (initState σ g A I) := by
   exact evm_run (callerX_cvz_prefix hcode hwv) with [
     jumpiT (lt_four_ne_zero_of_lt hsz) callerContains41,
     jumpdest, raw revertStub (by decide) (by decide) (by decide) (by evm_ov) ]
@@ -282,11 +282,11 @@ theorem callerX_cvz_short
 /-- `calldatasize ≥ 4, wrong selector`: fall through the size JUMPI, decode/compare the selector
     (`EQ = 0`), and revert at `0x29` (41). -/
 theorem callerX_cvz_revertB
-    {σ σ₀ A I} {g : Sat256}
+    {σ A I} {g : Sat256}
     (hcode : I.code = callerBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < Ethereum.UInt256.size)
     (hmatch : ((⟨#[0x38, 0x1f, 0xd1, 0x90]⟩ : ByteArray) == I.calldata.extract 0 4) = false) :
-    RDrev fork callerBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork callerBytecode g (initState σ g A I) := by
   exact evm_run (callerX_cvz_prefix hcode hwv) with [
     jumpiNT (lt_four_eq_zero_of_ge hsz hsize),
     push0, calldataload, push1 ⟨224⟩, shr, dup1, push4 ⟨941609360⟩, eq, push2 ⟨45⟩,
@@ -302,16 +302,15 @@ theorem callerContains348 : (D_J callerBytecode 0).contains ⟨348⟩ = true := 
 /-- **run-dispatch (pc 45 → arg-decoder entry pc 348).**  Pushes the two return addresses
     (`0x42 = 66` after decode, `0x47 = 71` after body), sets up `[headStart=4, dataEnd]`, and jumps
     into solc's `abi_decode_tuple_(address,uint256)` at pc 348. -/
-theorem callerX_toDecoder {σ σ₀ A I} {g : Sat256}
+theorem callerX_toDecoder {σ A I} {g : Sat256}
     (hcode : I.code = callerBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hmatch : ((⟨#[0x38, 0x1f, 0xd1, 0x90]⟩ : ByteArray) == I.calldata.extract 0 4) = true) :
-    ∃ k C, RD fork callerBytecode I g (initState σ σ₀ g A I) ⟨348⟩
+    ∃ k C, RD fork callerBytecode I g (initState σ g A I) ⟨348⟩
         [⟨4⟩, UInt256.ofNat I.calldata.size, ⟨66⟩, ⟨71⟩,
           UInt256.shiftRight (uInt256OfByteArray (I.calldata.readBytes 0 32)) ⟨224⟩]
         solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
-  obtain ⟨k0, C0, rd0⟩ := callerReachBody (fork := fork) (σ := σ) (σ₀ := σ₀)
-      (A := A) (g := g) hcode hwv hsz hsize hmatch
+  obtain ⟨k0, C0, rd0⟩ := callerReachBody (fork := fork) (σ := σ)       (A := A) (g := g) hcode hwv hsz hsize hmatch
   have rd := evm_run rd0 with [
     jumpdest, push2 ⟨71⟩, push1 ⟨4⟩, dup1, calldatasize, sub, dup2, add, swap1, push2 ⟨66⟩,
     swap2, swap1, push2 ⟨348⟩,
@@ -335,20 +334,19 @@ macro "caller_jd" : term => `(by jump_dest)
 
 /-- Decoder segment: bounds-check (`datalen ≥ 64`) passes, set up arg0 offset, jump to the address
     element decoder at pc 277.  Counters existential. -/
-theorem callerX_dec277 {σ σ₀ A I} {g : Sat256}
+theorem callerX_dec277 {σ A I} {g : Sat256}
     (hcode : I.code = callerBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsz68 : 68 ≤ I.calldata.size) (hszhi : I.calldata.size < 2 ^ 255 + 4)
     (hmatch : ((⟨#[0x38, 0x1f, 0xd1, 0x90]⟩ : ByteArray) == I.calldata.extract 0 4) = true) :
-    ∃ k C, RD fork callerBytecode I g (initState σ σ₀ g A I) ⟨277⟩
+    ∃ k C, RD fork callerBytecode I g (initState σ g A I) ⟨277⟩
         [⟨4⟩ + ⟨0⟩, UInt256.ofNat I.calldata.size, ⟨383⟩, ⟨0⟩, ⟨0⟩, ⟨0⟩, ⟨4⟩,
           UInt256.ofNat I.calldata.size, ⟨66⟩, ⟨71⟩,
           UInt256.shiftRight (uInt256OfByteArray (I.calldata.readBytes 0 32)) ⟨224⟩]
         solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   have hslt : UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨64⟩ = ⟨0⟩ :=
     solcDecodeLenCheckOk_4_64 hsz68 hszhi hsize
-  obtain ⟨k0, C0, rd0⟩ := callerX_toDecoder (fork := fork) (σ := σ) (σ₀ := σ₀)
-      (A := A) (g := g) hcode hwv hsz hsize hmatch
+  obtain ⟨k0, C0, rd0⟩ := callerX_toDecoder (fork := fork) (σ := σ)       (A := A) (g := g) hcode hwv hsz hsize hmatch
   exact ⟨_, _, evm_run rd0 with [
     jumpdest, push0, push0, push1 ⟨64⟩, dup4, dup6, sub, slt, iszero, push2 ⟨370⟩,
     jumpiT (by rw [hslt]; decide) caller_jd,
@@ -360,12 +358,12 @@ def addrMask : UInt256 := ⟨1461501637330902918203684832716283019655932542975�
 
 /-- Decoder segment: load + cleanup arg0 (address), reaching the clean-address check at pc 264.
     `tw` is the raw calldata word at offset 4, `tc = tw & addrMask` the cleaned address. -/
-theorem callerX_dec264 {σ σ₀ A I} {g : Sat256}
+theorem callerX_dec264 {σ A I} {g : Sat256}
     (hcode : I.code = callerBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsz68 : 68 ≤ I.calldata.size) (hszhi : I.calldata.size < 2 ^ 255 + 4)
     (hmatch : ((⟨#[0x38, 0x1f, 0xd1, 0x90]⟩ : ByteArray) == I.calldata.extract 0 4) = true) :
-    ∃ k C, RD fork callerBytecode I g (initState σ σ₀ g A I) ⟨264⟩
+    ∃ k C, RD fork callerBytecode I g (initState σ g A I) ⟨264⟩
         [UInt256.land (uInt256OfByteArray (I.calldata.readBytes (⟨4⟩ + ⟨0⟩ : UInt256).toNat 32)) addrMask,
           uInt256OfByteArray (I.calldata.readBytes (⟨4⟩ + ⟨0⟩ : UInt256).toNat 32),
           ⟨291⟩, uInt256OfByteArray (I.calldata.readBytes (⟨4⟩ + ⟨0⟩ : UInt256).toNat 32),
@@ -386,13 +384,13 @@ abbrev callerArg0 (I : ExecutionEnv) : UInt256 :=
   uInt256OfByteArray (I.calldata.readBytes (⟨4⟩ + ⟨0⟩ : UInt256).toNat 32)
 
 /-- Decoder segment: the clean-address check passes (`address` canonical), return to pc 291. -/
-theorem callerX_dec291 {σ σ₀ A I} {g : Sat256}
+theorem callerX_dec291 {σ A I} {g : Sat256}
     (hcode : I.code = callerBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsz68 : 68 ≤ I.calldata.size) (hszhi : I.calldata.size < 2 ^ 255 + 4)
     (hmatch : ((⟨#[0x38, 0x1f, 0xd1, 0x90]⟩ : ByteArray) == I.calldata.extract 0 4) = true)
     (hclean : UInt256.eq (callerArg0 I) (UInt256.land (callerArg0 I) addrMask) = ⟨1⟩) :
-    ∃ k C, RD fork callerBytecode I g (initState σ σ₀ g A I) ⟨291⟩
+    ∃ k C, RD fork callerBytecode I g (initState σ g A I) ⟨291⟩
         [callerArg0 I, ⟨4⟩ + ⟨0⟩, UInt256.ofNat I.calldata.size, ⟨383⟩, ⟨0⟩, ⟨0⟩, ⟨0⟩, ⟨4⟩,
           UInt256.ofNat I.calldata.size, ⟨66⟩, ⟨71⟩,
           UInt256.shiftRight (uInt256OfByteArray (I.calldata.readBytes 0 32)) ⟨224⟩]
@@ -452,13 +450,13 @@ theorem callerDecode_none_huge {I : ExecutionEnv} (hbig : 2 ^ 255 + 4 ≤ I.call
 
 /-- Decoder final segment: decode arg1 (uint256), return to the dispatch point pc 66 with the two
     decoded values `[n, t, 71, sel]` on the stack. -/
-theorem callerX_decoded {σ σ₀ A I} {g : Sat256}
+theorem callerX_decoded {σ A I} {g : Sat256}
     (hcode : I.code = callerBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsz68 : 68 ≤ I.calldata.size) (hszhi : I.calldata.size < 2 ^ 255 + 4)
     (hmatch : ((⟨#[0x38, 0x1f, 0xd1, 0x90]⟩ : ByteArray) == I.calldata.extract 0 4) = true)
     (hclean : UInt256.eq (callerArg0 I) (UInt256.land (callerArg0 I) addrMask) = ⟨1⟩) :
-    ∃ k C, RD fork callerBytecode I g (initState σ σ₀ g A I) ⟨66⟩
+    ∃ k C, RD fork callerBytecode I g (initState σ g A I) ⟨66⟩
         [callerArg1 I, callerArg0 I, ⟨71⟩,
           UInt256.shiftRight (uInt256OfByteArray (I.calldata.readBytes 0 32)) ⟨224⟩]
         solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
@@ -478,13 +476,13 @@ theorem callerX_decoded {σ σ₀ A I} {g : Sat256}
 
 /-- Body segment: clean the target address, load the free pointer, build the selector word; reach
     the first `MSTORE` (selector → mem[128]) at pc 117. -/
-theorem callerX_body117 {σ σ₀ A I} {g : Sat256}
+theorem callerX_body117 {σ A I} {g : Sat256}
     (hcode : I.code = callerBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsz68 : 68 ≤ I.calldata.size) (hszhi : I.calldata.size < 2 ^ 255 + 4)
     (hmatch : ((⟨#[0x38, 0x1f, 0xd1, 0x90]⟩ : ByteArray) == I.calldata.extract 0 4) = true)
     (hclean : UInt256.eq (callerArg0 I) (UInt256.land (callerArg0 I) addrMask) = ⟨1⟩) :
-    ∃ k C, RD fork callerBytecode I g (initState σ σ₀ g A I) ⟨117⟩
+    ∃ k C, RD fork callerBytecode I g (initState σ g A I) ⟨117⟩
         [⟨128⟩, UInt256.shiftLeft (UInt256.land ⟨4294967295⟩ ⟨1143701499⟩) ⟨224⟩, ⟨128⟩, callerArg1 I,
           ⟨1143701499⟩, UInt256.land addrMask (callerArg0 I), callerArg1 I, callerArg0 I, ⟨71⟩,
           UInt256.shiftRight (uInt256OfByteArray (I.calldata.readBytes 0 32)) ⟨224⟩]
@@ -505,13 +503,13 @@ def callerSelMem : ByteArray :=
     solcFreePtrMem 128 32
 
 /-- Body segment: store the selector, set up the encoder call, jump to the uint256 encoder at pc 425. -/
-theorem callerX_body425 {σ σ₀ A I} {g : Sat256}
+theorem callerX_body425 {σ A I} {g : Sat256}
     (hcode : I.code = callerBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsz68 : 68 ≤ I.calldata.size) (hszhi : I.calldata.size < 2 ^ 255 + 4)
     (hmatch : ((⟨#[0x38, 0x1f, 0xd1, 0x90]⟩ : ByteArray) == I.calldata.extract 0 4) = true)
     (hclean : UInt256.eq (callerArg0 I) (UInt256.land (callerArg0 I) addrMask) = ⟨1⟩) :
-    ∃ k C, RD fork callerBytecode I g (initState σ σ₀ g A I) ⟨425⟩
+    ∃ k C, RD fork callerBytecode I g (initState σ g A I) ⟨425⟩
         [⟨4⟩ + ⟨128⟩, callerArg1 I, ⟨130⟩, ⟨1143701499⟩, UInt256.land addrMask (callerArg0 I),
           callerArg1 I, callerArg0 I, ⟨71⟩,
           UInt256.shiftRight (uInt256OfByteArray (I.calldata.readBytes 0 32)) ⟨224⟩]
@@ -632,13 +630,13 @@ theorem callerTarget_eq {I : ExecutionEnv}
 
 /-- Body segment: run the uint256 encoder (MSTORE `n` at mem[132]), set up and MLOAD for the CALL,
     reaching the GAS at pc 142 (just before the `CALL`). -/
-theorem callerX_toCall142 {σ σ₀ A I} {g : Sat256}
+theorem callerX_toCall142 {σ A I} {g : Sat256}
     (hcode : I.code = callerBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsz68 : 68 ≤ I.calldata.size) (hszhi : I.calldata.size < 2 ^ 255 + 4)
     (hmatch : ((⟨#[0x38, 0x1f, 0xd1, 0x90]⟩ : ByteArray) == I.calldata.extract 0 4) = true)
     (hclean : UInt256.eq (callerArg0 I) (UInt256.land (callerArg0 I) addrMask) = ⟨1⟩) :
-    ∃ k C, RD fork callerBytecode I g (initState σ σ₀ g A I) ⟨142⟩
+    ∃ k C, RD fork callerBytecode I g (initState σ g A I) ⟨142⟩
         [UInt256.land addrMask (callerArg0 I), ⟨0⟩, callerOutPtr I,
           UInt256.sub ⟨164⟩ (callerOutPtr I), callerOutPtr I, ⟨32⟩, ⟨164⟩, ⟨1143701499⟩,
           UInt256.land addrMask (callerArg0 I), callerArg1 I, callerArg0 I, ⟨71⟩,
@@ -665,7 +663,7 @@ theorem callerX_toCall142 {σ σ₀ A I} {g : Sat256}
 /-- **The opaque CALL executes in the trace.**  GAS then `RD.call` (value 0): the result
     `(σ', z, o)` is the *opaque* `Θ` output, and the run reaches the post-CALL `ISZERO` at pc 143
     with the success flag on the stack — no assumption about the callee's code. -/
-theorem callerX_afterCall {σ σ₀ A I} {g : Sat256}
+theorem callerX_afterCall {σ A I} {g : Sat256}
     (hcode : I.code = callerBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsz68 : 68 ≤ I.calldata.size) (hszhi : I.calldata.size < 2 ^ 255 + 4)
@@ -674,7 +672,7 @@ theorem callerX_afterCall {σ σ₀ A I} {g : Sat256}
     (hdepth : I.depth.val < 1024) :
     ∃ (σ' : AccountMap) (z : Bool)
       (mem' : ByteArray) (aw' : UInt256) (rdata' : ByteArray) (k' C' : ℕ),
-      RD fork callerBytecode I g (initState σ σ₀ g A I) (⟨142⟩ + ⟨1⟩ + ⟨1⟩)
+      RD fork callerBytecode I g (initState σ g A I) (⟨142⟩ + ⟨1⟩ + ⟨1⟩)
         ((if z then ⟨1⟩ else ⟨0⟩) ::
           ⟨164⟩ :: ⟨1143701499⟩ :: UInt256.land addrMask (callerArg0 I) :: callerArg1 I ::
           callerArg0 I :: ⟨71⟩ ::
@@ -690,7 +688,7 @@ theorem callerX_afterCall {σ σ₀ A I} {g : Sat256}
     active-words resolved to their concrete `o.write …` / `⟨6⟩` forms) **together with** the Stele-side
     `typedCallViaEVM` fact built from the *same* `Θ`-link — the coincidence that lets the EVM and
     Stele sub-calls share `(z, σ', o)`. -/
-theorem callerX_postCall {σ σ₀ A I} {g : Sat256}
+theorem callerX_postCall {σ A I} {g : Sat256}
     (hcode : I.code = callerBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsz68 : 68 ≤ I.calldata.size) (hszhi : I.calldata.size < 2 ^ 255 + 4)
@@ -699,17 +697,17 @@ theorem callerX_postCall {σ σ₀ A I} {g : Sat256}
     (hdepth : I.depth.val < 1024) :
     ∃ (σ' : AccountMap) (z : Bool) (o : ByteArray)
       (A' : Substate) (k' C' : ℕ),
-      RD fork callerBytecode I g (initState σ σ₀ g A I) (⟨142⟩ + ⟨1⟩ + ⟨1⟩)
+      RD fork callerBytecode I g (initState σ g A I) (⟨142⟩ + ⟨1⟩ + ⟨1⟩)
         ((if z then ⟨1⟩ else ⟨0⟩) ::
           ⟨164⟩ :: ⟨1143701499⟩ :: UInt256.land addrMask (callerArg0 I) :: callerArg1 I ::
           callerArg0 I :: ⟨71⟩ ::
           UInt256.shiftRight (uInt256OfByteArray (I.calldata.readBytes 0 32)) ⟨224⟩ :: [])
         (o.write 0 (callerCalldataMem I) (callerOutPtr I).toNat
           (min (⟨32⟩ : UInt256) (UInt256.ofNat o.size)).toNat) ⟨6⟩ o σ' k' C'
-    ∧ typedCallViaEVM fork callerConfig (initState σ σ₀ g A I)
+    ∧ typedCallViaEVM fork callerConfig (initState σ g A I)
         (EVM.address (AccountAddress.ofNat (callerArg0 I).toNat)) "pow2" 0
         [.int (Int.ofNat (callerArg1 I).toNat)]
-        (z, { initState σ σ₀ g A I with
+        (z, { initState σ g A I with
                 accountMap := σ', substate := A' }, o) true
     ∧ o.size < UInt256.size := by
   obtain ⟨k, C, rd142⟩ := callerX_toCall142 hcode hwv hsz hsize hsz68 hszhi hmatch hclean
@@ -740,15 +738,15 @@ theorem callerX_postCall {σ σ₀ A I} {g : Sat256}
 /-- **Post-call failure tail** (`z = false`): the `CALL` returned `0`, so the solc check
     `iszero(success)` jumps into the `RETURNDATACOPY … REVERT` bail-out — the whole run reverts,
     independent of the (opaque) return data. -/
-theorem callerX_postRevert {σ σ₀ A I} {g : Sat256}
+theorem callerX_postRevert {σ A I} {g : Sat256}
     {acc : AccountMap}
     {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {k C : ℕ} {rest : List UInt256}
-    (rd : RD fork callerBytecode I g (initState σ σ₀ g A I) (⟨142⟩ + ⟨1⟩ + ⟨1⟩)
+    (rd : RD fork callerBytecode I g (initState σ g A I) (⟨142⟩ + ⟨1⟩ + ⟨1⟩)
             (⟨0⟩ :: rest) mem aw rdata acc k C)
     (hov : rest.length + 4 ≤ 1024) :
-    RDrev fork callerBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork callerBytecode g (initState σ g A I) := by
   -- 144 ISZERO; 145 DUP1; 146 ISZERO; 147 PUSH2 158; 150 JUMPI (not taken, z = false)
-  have rd151 : RD fork callerBytecode I g (initState σ σ₀ g A I)
+  have rd151 : RD fork callerBytecode I g (initState σ g A I)
       (⟨142⟩ + ⟨1⟩ + ⟨1⟩ + ⟨1⟩ + ⟨1⟩ + ⟨1⟩ + UInt256.ofNat 3 + ⟨1⟩)
       (UInt256.isZero ⟨0⟩ :: rest) mem aw rdata acc _ _ :=
     evm_run rd with [iszero, dup1, iszero, push2 ⟨158⟩, jumpiNT (by decide)]
@@ -770,14 +768,14 @@ theorem callerContains158 : (D_J callerBytecode 0).contains ⟨158⟩ = true := 
     false and control jumps to pc 158, the 4 dead stack words are `POP`ped, and `PUSH1 64` pushes the
     free-pointer slot address — reaching the `MLOAD` at pc 165 with stack `[64, arg1, arg0, 71, sel]`.
     (`d0 d1 d2` are the three dispatcher words above `arg1` that the `POP`s discard.) -/
-theorem callerX_succ_to165 {σ σ₀ A I} {g : Sat256}
+theorem callerX_succ_to165 {σ A I} {g : Sat256}
     {acc : AccountMap}
     {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {k C : ℕ}
     {d0 d1 d2 : UInt256} {tl : List UInt256}
-    (rd : RD fork callerBytecode I g (initState σ σ₀ g A I) (⟨142⟩ + ⟨1⟩ + ⟨1⟩)
+    (rd : RD fork callerBytecode I g (initState σ g A I) (⟨142⟩ + ⟨1⟩ + ⟨1⟩)
             (⟨1⟩ :: d0 :: d1 :: d2 :: tl) mem aw rdata acc k C)
     (hov : tl.length + 7 ≤ 1024) :
-    ∃ k' C', RD fork callerBytecode I g (initState σ σ₀ g A I) ⟨165⟩
+    ∃ k' C', RD fork callerBytecode I g (initState σ g A I) ⟨165⟩
         (⟨64⟩ :: tl) mem aw rdata acc k' C' := by
   -- 144 ISZERO; DUP1; ISZERO; PUSH2 158; JUMPI (taken, z = true) → 158; POP×4; PUSH1 64
   refine ⟨_, _, evm_run rd with [iszero, dup1, iszero, push2 ⟨158⟩,
@@ -796,15 +794,15 @@ def callerMem2 (o mem : ByteArray) : ByteArray :=
     `RETURNDATASIZE` (= `|o|`), round up and bump the free pointer (`MSTORE` at `0x40`), compute
     `dataEnd = 128 + |o|`, and jump into the length-checking decoder subroutine at pc 470 — leaving
     `[128, 128+|o|, 194, …]` on the stack.  Active words stay `⟨6⟩`, so every memory op is free. -/
-theorem callerX_succ_to470 {σ σ₀ A I} {g : Sat256}
+theorem callerX_succ_to470 {σ A I} {g : Sat256}
     {acc : AccountMap}
     {mem : ByteArray} {o : ByteArray} {k C : ℕ} {arg1 arg0 sel : UInt256}
-    (rd : RD fork callerBytecode I g (initState σ σ₀ g A I) ⟨165⟩
+    (rd : RD fork callerBytecode I g (initState σ g A I) ⟨165⟩
             [⟨64⟩, arg1, arg0, ⟨71⟩, sel] mem ⟨6⟩ o acc k C)
     (hfp : (if (⟨64⟩ : UInt256).toNat ≥ mem.size then ⟨0⟩
            else UInt256.ofNat (fromByteArrayBigEndian (mem.readWithPadding (⟨64⟩ : UInt256).toNat 32)))
           = ⟨128⟩) :
-    ∃ k' C', RD fork callerBytecode I g (initState σ σ₀ g A I) ⟨470⟩
+    ∃ k' C', RD fork callerBytecode I g (initState σ g A I) ⟨470⟩
       [⟨128⟩, UInt256.add ⟨128⟩ (UInt256.ofNat o.size), ⟨194⟩, arg1, arg0, ⟨71⟩, sel]
       (callerMem2 o mem) ⟨6⟩ o acc k' C' := by
   refine ⟨_, _, evm_run rd with [
@@ -821,14 +819,14 @@ theorem callerX_succ_to470 {σ σ₀ A I} {g : Sat256}
 
 /-- **Success decoder, length check (470 → 491).**  `slt(dataEnd − headStart, 32) = slt(|o|, 32) = 0`
     (since `|o| ≥ 32`), so `iszero` is `1` and the `JUMPI` jumps past the bail-out to pc 491. -/
-theorem callerX_succ_to491 {σ σ₀ A I} {g : Sat256}
+theorem callerX_succ_to491 {σ A I} {g : Sat256}
     {acc : AccountMap}
     {mem2 : ByteArray} {o : ByteArray} {k C : ℕ} {arg1 arg0 sel : UInt256}
-    (rd : RD fork callerBytecode I g (initState σ σ₀ g A I) ⟨470⟩
+    (rd : RD fork callerBytecode I g (initState σ g A I) ⟨470⟩
             [⟨128⟩, UInt256.add ⟨128⟩ (UInt256.ofNat o.size), ⟨194⟩, arg1, arg0, ⟨71⟩, sel]
             mem2 ⟨6⟩ o acc k C)
     (ho32 : 32 ≤ o.size) (ho : o.size < 2 ^ 255) :
-    ∃ k' C', RD fork callerBytecode I g (initState σ σ₀ g A I) ⟨491⟩
+    ∃ k' C', RD fork callerBytecode I g (initState σ g A I) ⟨491⟩
       [⟨0⟩, ⟨128⟩, UInt256.add ⟨128⟩ (UInt256.ofNat o.size), ⟨194⟩, arg1, arg0, ⟨71⟩, sel]
       mem2 ⟨6⟩ o acc k' C' := by
   refine ⟨_, _, evm_run rd with [
@@ -838,14 +836,14 @@ theorem callerX_succ_to491 {σ σ₀ A I} {g : Sat256}
 /-- **Success-path under-length revert (470 → 203 REVERT).**  When `|o| < 32` the length check
     `slt(|o|, 32) = 1`, so `iszero` is `0`, the `JUMPI` is *not* taken, and control falls into the
     `…203 REVERT` bail-out ⇒ `RDrev` — matching Stele's `externalCallReturnDecodeRevert`. -/
-theorem callerX_succ_revert {σ σ₀ A I} {g : Sat256}
+theorem callerX_succ_revert {σ A I} {g : Sat256}
     {acc : AccountMap}
     {mem2 : ByteArray} {o : ByteArray} {k C : ℕ} {arg1 arg0 sel : UInt256}
-    (rd : RD fork callerBytecode I g (initState σ σ₀ g A I) ⟨470⟩
+    (rd : RD fork callerBytecode I g (initState σ g A I) ⟨470⟩
             [⟨128⟩, UInt256.add ⟨128⟩ (UInt256.ofNat o.size), ⟨194⟩, arg1, arg0, ⟨71⟩, sel]
             mem2 ⟨6⟩ o acc k C)
     (ho : o.size < 32) :
-    RDrev fork callerBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork callerBytecode g (initState σ g A I) := by
   exact evm_run rd with [
     jumpdest, push0, push1 ⟨32⟩, dup3, dup5, sub, slt, iszero, push2 ⟨491⟩,
     jumpiNT (by rw [solcDecodeEndLenCheckShort_128_32 ho]; decide),
@@ -854,14 +852,14 @@ theorem callerX_succ_revert {σ σ₀ A I} {g : Sat256}
 
 /-- **Success-path huge returndata revert (470 → 203 REVERT).**  When the return-data length has
     the sign bit set, solc's signed length check follows the same bail-out path as the short case. -/
-theorem callerX_succ_revert_huge {σ σ₀ A I} {g : Sat256}
+theorem callerX_succ_revert_huge {σ A I} {g : Sat256}
     {acc : AccountMap}
     {mem2 : ByteArray} {o : ByteArray} {k C : ℕ} {arg1 arg0 sel : UInt256}
-    (rd : RD fork callerBytecode I g (initState σ σ₀ g A I) ⟨470⟩
+    (rd : RD fork callerBytecode I g (initState σ g A I) ⟨470⟩
             [⟨128⟩, UInt256.add ⟨128⟩ (UInt256.ofNat o.size), ⟨194⟩, arg1, arg0, ⟨71⟩, sel]
             mem2 ⟨6⟩ o acc k C)
     (hhi : 2 ^ 255 ≤ o.size) (hlo : o.size < UInt256.size) :
-    RDrev fork callerBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork callerBytecode g (initState σ g A I) := by
   exact evm_run rd with [
     jumpdest, push0, push1 ⟨32⟩, dup3, dup5, sub, slt, iszero, push2 ⟨491⟩,
     jumpiNT (by rw [solcDecodeEndLenCheckHuge_128_32 hhi hlo]; decide),
@@ -873,19 +871,19 @@ theorem callerX_succ_revert_huge {σ σ₀ A I} {g : Sat256}
     `CALL` out-region via `hword`) instead of calldata.  Threads the word through the no-op
     `uint256` validator (306/297/315/325), then `SSTORE`s it to slot 0 and `STOP`s ⇒
     `RDret (σ[slot0 := word])`. -/
-theorem callerX_succ_tail {σ σ₀ A I} {g : Sat256}
+theorem callerX_succ_tail {σ A I} {g : Sat256}
     {σx : AccountMap}
     {mem2 : ByteArray} {o : ByteArray} {k C : ℕ} {arg1 arg0 sel : UInt256}
-    (rd : RD fork callerBytecode I g (initState σ σ₀ g A I) ⟨491⟩
+    (rd : RD fork callerBytecode I g (initState σ g A I) ⟨491⟩
             [⟨0⟩, ⟨128⟩, UInt256.add ⟨128⟩ (UInt256.ofNat o.size), ⟨194⟩, arg1, arg0, ⟨71⟩, sel]
             mem2 ⟨6⟩ o σx k C)
     (hword : mem2.readWithPadding 128 32 = o.extract 0 32)
     (hsize2 : 128 < mem2.size) :
-    (I.perm = true ∧ RDret fork callerBytecode g (initState σ σ₀ g A I)
+    (I.perm = true ∧ RDret fork callerBytecode g (initState σ g A I)
       (sstoreAccountMap I.codeOwner σx ⟨0⟩
               (UInt256.ofNat (fromByteArrayBigEndian (o.extract 0 32))))
       ByteArray.empty)
-    ∨ (I.perm = false ∧ RDstatic fork callerBytecode g (initState σ σ₀ g A I)) := by
+    ∨ (I.perm = false ∧ RDstatic fork callerBytecode g (initState σ g A I)) := by
   have rd198 := evm_run rd with [
     jumpdest, push0, push2 ⟨504⟩, dup5, dup3, dup6, add, push2 ⟨450⟩, jump callerContains450,
     jumpdest, push0, dup2,
@@ -915,21 +913,21 @@ theorem callerX_succ_tail {σ σ₀ A I} {g : Sat256}
 /-- **The whole success decoder, chained (144 → STOP).**  Given the post-call cursor (`z = true`,
     active words `⟨6⟩`), the free-pointer read `hfp`, the result-region read `hword`, and the size
     bound, runs `165 → 470 → 491 → SSTORE → STOP` ⇒ `RDret (σ[slot0 := decode o])`. -/
-theorem callerX_successChain {σ σ₀ A I} {g : Sat256}
+theorem callerX_successChain {σ A I} {g : Sat256}
     {σx : AccountMap}
     {mem : ByteArray} {o : ByteArray} {k C : ℕ} {arg1 arg0 sel d0 d1 d2 : UInt256}
-    (rd144 : RD fork callerBytecode I g (initState σ σ₀ g A I) (⟨142⟩ + ⟨1⟩ + ⟨1⟩)
+    (rd144 : RD fork callerBytecode I g (initState σ g A I) (⟨142⟩ + ⟨1⟩ + ⟨1⟩)
             (⟨1⟩ :: d0 :: d1 :: d2 :: arg1 :: arg0 :: ⟨71⟩ :: sel :: []) mem ⟨6⟩ o σx k C)
     (ho32 : 32 ≤ o.size) (ho : o.size < 2 ^ 255)
     (hfp : (if (⟨64⟩ : UInt256).toNat ≥ mem.size then ⟨0⟩
            else UInt256.ofNat (fromByteArrayBigEndian (mem.readWithPadding (⟨64⟩ : UInt256).toNat 32)))
           = ⟨128⟩)
     (hword : mem.readWithPadding 128 32 = o.extract 0 32) (hmsz : 160 ≤ mem.size) :
-    (I.perm = true ∧ RDret fork callerBytecode g (initState σ σ₀ g A I)
+    (I.perm = true ∧ RDret fork callerBytecode g (initState σ g A I)
       (sstoreAccountMap I.codeOwner σx ⟨0⟩
               (UInt256.ofNat (fromByteArrayBigEndian (o.extract 0 32))))
       ByteArray.empty)
-    ∨ (I.perm = false ∧ RDstatic fork callerBytecode g (initState σ σ₀ g A I)) := by
+    ∨ (I.perm = false ∧ RDstatic fork callerBytecode g (initState σ g A I)) := by
   obtain ⟨k1, C1, rd165⟩ := callerX_succ_to165 rd144 (by simp)
   obtain ⟨k2, C2, rd470⟩ := callerX_succ_to470 rd165 hfp
   obtain ⟨k3, C3, rd491⟩ := callerX_succ_to491 rd470 ho32 ho
@@ -1020,16 +1018,15 @@ theorem callerCanon_eq {I : ExecutionEnv} (hcanon : (callerArg0 I).toNat < EVM.a
 
 /-! ## Decode-failure EVM revert traces (datalen / signed / clean-address checks) -/
 
-theorem callerX_shortarg {σ σ₀ A I} {g : Sat256}
+theorem callerX_shortarg {σ A I} {g : Sat256}
     (hcode : I.code = callerBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hshort : I.calldata.size < 68)
     (hmatch : ((⟨#[0x38, 0x1f, 0xd1, 0x90]⟩ : ByteArray) == I.calldata.extract 0 4) = true) :
-    RDrev fork callerBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork callerBytecode g (initState σ g A I) := by
   have hslt : UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨64⟩ = ⟨1⟩ :=
     solcDecodeLenCheckShort_4_64 hsz hshort hsize
-  obtain ⟨k0, C0, rd0⟩ := callerX_toDecoder (fork := fork) (σ := σ) (σ₀ := σ₀)
-      (A := A) (g := g) hcode hwv hsz hsize hmatch
+  obtain ⟨k0, C0, rd0⟩ := callerX_toDecoder (fork := fork) (σ := σ)       (A := A) (g := g) hcode hwv hsz hsize hmatch
   have rd := evm_run rd0 with [
     jumpdest, push0, push0, push1 ⟨64⟩, dup4, dup6, sub, slt, iszero, push2 ⟨370⟩,
     jumpiNT (by rw [hslt]; decide),
@@ -1037,16 +1034,15 @@ theorem callerX_shortarg {σ σ₀ A I} {g : Sat256}
     jumpdest, raw revertStub (by decide) (by decide) (by decide) (by evm_ov) ]
   exact rd
 
-theorem callerX_hugearg {σ σ₀ A I} {g : Sat256}
+theorem callerX_hugearg {σ A I} {g : Sat256}
     (hcode : I.code = callerBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hbig : 2 ^ 255 + 4 ≤ I.calldata.size)
     (hmatch : ((⟨#[0x38, 0x1f, 0xd1, 0x90]⟩ : ByteArray) == I.calldata.extract 0 4) = true) :
-    RDrev fork callerBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork callerBytecode g (initState σ g A I) := by
   have hslt : UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨64⟩ = ⟨1⟩ :=
     solcDecodeLenCheckHuge_4_64 hbig hsize
-  obtain ⟨k0, C0, rd0⟩ := callerX_toDecoder (fork := fork) (σ := σ) (σ₀ := σ₀)
-      (A := A) (g := g) hcode hwv hsz hsize hmatch
+  obtain ⟨k0, C0, rd0⟩ := callerX_toDecoder (fork := fork) (σ := σ)       (A := A) (g := g) hcode hwv hsz hsize hmatch
   have rd := evm_run rd0 with [
     jumpdest, push0, push0, push1 ⟨64⟩, dup4, dup6, sub, slt, iszero, push2 ⟨370⟩,
     jumpiNT (by rw [hslt]; decide),
@@ -1055,18 +1051,18 @@ theorem callerX_hugearg {σ σ₀ A I} {g : Sat256}
   exact rd
 
 
-theorem callerX_noncanon {σ σ₀ A I} {g : Sat256}
+theorem callerX_noncanon {σ A I} {g : Sat256}
     (hcode : I.code = callerBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsz68 : 68 ≤ I.calldata.size) (hszhi : I.calldata.size < 2 ^ 255 + 4)
     (hmatch : ((⟨#[0x38, 0x1f, 0xd1, 0x90]⟩ : ByteArray) == I.calldata.extract 0 4) = true)
     (hnc : UInt256.eq (callerArg0 I) (UInt256.land (callerArg0 I) addrMask) = ⟨0⟩) :
-    RDrev fork callerBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork callerBytecode g (initState σ g A I) := by
   obtain ⟨k, C, rd⟩ := callerX_dec264 hcode hwv hsz hsize hsz68 hszhi hmatch
   exact (evm_run rd with [
     jumpdest, dup2, eq, push2 ⟨274⟩, jumpiNT (by rw [hnc]),
     raw revertStub (by decide) (by decide) (by decide) (by evm_ov) ] :
-    RDrev fork callerBytecode g (initState σ σ₀ g A I))
+    RDrev fork callerBytecode g (initState σ g A I))
 
 /-! ## Decoded-store accessors and the canonical-execution coupling -/
 
@@ -1104,21 +1100,20 @@ theorem callerWrite_read64 (I : ExecutionEnv) (o : ByteArray) (L : ℕ) (hL : L 
 -- `Reasoning/Dispatch.lean`.
 
 set_option maxHeartbeats 1000000 in
-theorem callerExec_canonical {σ σ₀ A I} {g : Sat256}
+theorem callerExec_canonical {σ A I} {g : Sat256}
     (hcode : I.code = callerBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsize : I.calldata.size < UInt256.size) (hdepth : I.depth.val < 1024)
     (hsz68 : 68 ≤ I.calldata.size) (hbig : I.calldata.size < 2 ^ 255 + 4)
     (hmatch : ((⟨#[0x38, 0x1f, 0xd1, 0x90]⟩ : ByteArray) == I.calldata.extract 0 4) = true)
     (hclean : UInt256.eq (callerArg0 I) (UInt256.land (callerArg0 I) addrMask) = ⟨1⟩) :
     runtimeRefinementFor fork callerConfig callerContract
-      σ σ₀ g.toUInt256 A I := by
+      σ g.toUInt256 A I := by
   have hcanon := callerArg0_canonical hclean
   have hd : dispatchMsg callerContract I.calldata = some runTransition := by
     rw [callerDispatch.eq, if_pos hmatch]
   have hdec := callerDecode_n hsz68 hbig hcanon
   obtain ⟨σ', z, o, A', k', C', rd144, hcoin, hosize⟩ :=
-    callerX_postCall (σ := σ) (σ₀ := σ₀)
-      (A := A) (I := I) (g := g) hcode hwv (by omega) hsize hsz68 hbig hmatch hclean
+    callerX_postCall (σ := σ)       (A := A) (I := I) (g := g) hcode hwv (by omega) hsize hsz68 hbig hmatch hclean
       hdepth
   cases z
   · -- z = false: external call failed ⇒ revert
@@ -1143,7 +1138,7 @@ theorem callerExec_canonical {σ σ₀ A I} {g : Sat256}
           write32_read_back o (callerCalldataMem I) 128 ho32 (by rw [callerCalldataMem_size]; omega)
         have hrd := callerX_successChain rd144 ho32 ho255 hfp hword hmsz
         -- Stele body
-        set evmP : EVM.State := { initState σ σ₀ g A I with
+        set evmP : EVM.State := { initState σ g A I with
           accountMap := σ', substate := A' } with hevmP
         set kw := fromByteArrayBigEndian (o.extract 0 32) with hkw
         have hassign := callerAssign evmP ((callerDecStore I).insert "tmp" (.int (Int.ofNat kw))) kw
@@ -1153,7 +1148,7 @@ theorem callerExec_canonical {σ σ₀ A I} {g : Sat256}
           simpa [defaultDecodeReturn?, ← hkw, Int.ofNat_eq_natCast] using
             decodeReturnValues_uint256_ok (returndata := o) ho32 ho255
         by_cases hperm : I.perm = true
-        · have hbody := callerBodySuccess (initState σ σ₀ g A I)
+        · have hbody := callerBodySuccess (initState σ g A I)
             (callerDecStore I) (by exact hwv) (callerStore_t I) (callerStore_n I)
             hcoin hdecv hassign (by simp only [hevmP, initState]; exact hperm)
           exact RDret.reEquivExecutionGen hcode (permSplit_true hperm hrd) hd hdec hbody
@@ -1161,7 +1156,7 @@ theorem callerExec_canonical {σ σ₀ A I} {g : Sat256}
             (returnEquiv.fallthrough rfl rfl (by native_decide))
         · -- static mode: both sides halt at the store of the decoded result
           have hpf : I.perm = false := by simpa using hperm
-          have hbody := callerBodyStatic (initState σ σ₀ g A I)
+          have hbody := callerBodyStatic (initState σ g A I)
             (callerDecStore I) (by exact hwv) (callerStore_t I) (callerStore_n I)
             hcoin hdecv hassign (by simp only [hevmP, initState]; exact hpf)
           exact (permSplit_false hpf hrd).reEquivStaticHalt hcode hd hdec hbody
@@ -1202,14 +1197,14 @@ theorem callerExec_canonical {σ σ₀ A I} {g : Sat256}
       exact callerBodyDecodeRevert _ (callerDecStore I) (by exact hwv) (callerStore_t I)
         (callerStore_n I) hcoin hdecn
 
-theorem callerX_callDepthLimit {σ σ₀ A I} {g : Sat256}
+theorem callerX_callDepthLimit {σ A I} {g : Sat256}
     (hcode : I.code = callerBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsz68 : 68 ≤ I.calldata.size) (hszhi : I.calldata.size < 2 ^ 255 + 4)
     (hmatch : ((⟨#[0x38, 0x1f, 0xd1, 0x90]⟩ : ByteArray) == I.calldata.extract 0 4) = true)
     (hclean : UInt256.eq (callerArg0 I) (UInt256.land (callerArg0 I) addrMask) = ⟨1⟩)
     (hdepth : I.depth = 1024) :
-    RDrev fork callerBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork callerBytecode g (initState σ g A I) := by
   obtain ⟨k, C, rd142⟩ := callerX_toCall142 hcode hwv hsz hsize hsz68 hszhi hmatch hclean
   obtain ⟨gv, rd143⟩ := rd142.gas (by decide) (by evm_ov)
   obtain ⟨k', C', rd144⟩ := rd143.callDepthLimit (by decide) hdepth (by evm_ov)
@@ -1218,11 +1213,11 @@ theorem callerX_callDepthLimit {σ σ₀ A I} {g : Sat256}
 /-! ## The `callvalue = 0` Stele coupling -/
 
 theorem callerReEquiv_callvalueZero
-    {σ σ₀ A I} {g : Sat256}
+    {σ A I} {g : Sat256}
     (hcode : I.code = callerBytecode) (hsize : I.calldata.size < Ethereum.UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) :
     runtimeRefinementFor fork callerConfig callerContract
-      σ σ₀ g.toUInt256 A I := by
+      σ g.toUInt256 A I := by
   by_cases hsz : I.calldata.size < 4
   · exact (callerX_cvz_short hcode hwv hsz).reEquivNoDispatch hcode (callerDispatch.none_short hsz)
   · rw [not_lt] at hsz
@@ -1244,13 +1239,13 @@ theorem callerReEquiv_callvalueZero
                   (callerCanon_eq hcanon) hdepth1024).reEquivExecutionRevert hcode hd
                 (callerDecode_n hsz68 hbig hcanon) ?_
               have hdepthInit :
-                  (initState σ σ₀ g A I).executionEnv.depth = 1024 := by
+                  (initState σ g A I).executionEnv.depth = 1024 := by
                 simpa [initState] using hdepth1024
               exact callerBodyExtFail _ (callerDecStore I) (by exact hwv) (callerStore_t I)
                 (callerStore_n I)
                 (callNotMade_depthLimit
                   (cfg := callerConfig)
-                  (evm := initState σ σ₀ g A I)
+                  (evm := initState σ g A I)
                   (tgt := EVM.address (AccountAddress.ofNat (callerArg0 I).toNat))
                   (name := "pow2")
                   (args := [.int (Int.ofNat (callerArg1 I).toNat)])
@@ -1275,7 +1270,7 @@ theorem callerReEquiv_callvalueZero
 /-- The runtime bytecode refines the Stele specification, for every initial state. -/
 theorem callerCorrect :
     runtimeRefinement callerConfig callerBytecode callerContract := by
-  refine ⟨fun fork _hfork σ σ₀ g A I
+  refine ⟨fun fork _hfork σ g A I
       hcode hsize => ?_⟩
   by_cases hwv : I.weiValue = ⟨0⟩
   · exact callerReEquiv_callvalueZero (g := Sat256.ofUInt256 g) hcode hsize hwv
@@ -1330,12 +1325,12 @@ theorem callerFinal_read :
   exact callerInitcode_runtime_window
 
 set_option maxHeartbeats 400000 in
-theorem callerInitcodeRun {σ σ₀ A I} {g : Sat256}
+theorem callerInitcodeRun {σ A I} {g : Sat256}
     (hcode : I.code = callerInitcode) :
     RDret fork callerInitcode g
-      (initState σ σ₀ g A I) σ
+      (initState σ g A I) σ
       callerBytecode := by
-  set s0 := initState σ σ₀ g A I with hs0
+  set s0 := initState σ g A I with hs0
   have rd0 :
       RD fork callerInitcode I g s0 ⟨0⟩ [] ByteArray.empty (UInt256.ofNat 0) ByteArray.empty
         σ 0 0 := by

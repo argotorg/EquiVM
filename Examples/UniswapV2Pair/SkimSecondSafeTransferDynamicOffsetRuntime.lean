@@ -641,14 +641,14 @@ theorem RD.uniswapSkimSecondSafeTransferEntryToCallMade_dynamic_offset
       (k' C' : ℕ),
       (∃ (g'' : UInt256) (A' : Substate),
         (σ', g'', A', z, out) =
-          Ethereum.EVM.Θ fork σ s0.σ₀ A_in
-            (AccountAddress.ofUInt256 (UInt256.ofNat ee.codeOwner)) ee.sender
+          Ethereum.EVM.Θ fork σ A_in
+            (AccountAddress.ofUInt256 (UInt256.ofNat ee.codeOwner))
             (AccountAddress.ofUInt256 (UInt256.land token solcAddrMask))
             (toExecute fork σ (AccountAddress.ofUInt256 (UInt256.land token solcAddrMask)))
-            callGas (UInt256.ofNat ee.gasPrice) ⟨0⟩ ⟨0⟩
+            callGas ⟨0⟩ ⟨0⟩
             ((skimSecondSafeTransferDynamicCallMem2 self o toWord prevValue out1 out2 value)
               |>.readWithPadding (skimSecondSafeTransferDynamicCallPtr out1).toNat 68)
-            (ee.depth + 1) ee.header ee.blobVersionedHashes ee.blocks ee.perm)
+            (ee.depth + 1) ee.block ee.tx ee.perm)
       ∧ RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨6595⟩
           ((if z then ⟨1⟩ else ⟨0⟩) :: skimSecondSafeTransferDynamicRetEnd out1 ::
             UInt256.land token solcAddrMask :: ⟨96⟩ :: ⟨0⟩ ::

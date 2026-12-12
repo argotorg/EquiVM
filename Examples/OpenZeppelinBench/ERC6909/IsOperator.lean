@@ -447,11 +447,11 @@ theorem isOperatorReturnMem_read128 (owner spender val : UInt256) :
 /-! ## EVM trace for `isOperator(address,address)` -/
 
 
-theorem erc6909IsOperatorX_toDecoder {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem erc6909IsOperatorX_toDecoder {σ A I} {g : Sat256} {sel : UInt256}
     (hreach : ∃ k C, RD fork erc6909BenchBytecode I g
-      (initState σ σ₀ g A I) ⟨329⟩ [sel]
+      (initState σ g A I) ⟨329⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    ∃ k C, RD fork erc6909BenchBytecode I g (initState σ σ₀ g A I) ⟨1905⟩
+    ∃ k C, RD fork erc6909BenchBytecode I g (initState σ g A I) ⟨1905⟩
         [⟨4⟩, UInt256.ofNat I.calldata.size, ⟨343⟩, ⟨193⟩, sel]
         solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   obtain ⟨k, C, rd⟩ := hreach
@@ -459,105 +459,105 @@ theorem erc6909IsOperatorX_toDecoder {σ σ₀ A I} {g : Sat256} {sel : UInt256}
     jumpdest, push2 ⟨193⟩, push2 ⟨343⟩, calldatasize, push1 ⟨4⟩,
     push2 ⟨1905⟩, jump (by jump_dest) ]⟩
 
-theorem erc6909IsOperatorX_dec1629_owner {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem erc6909IsOperatorX_dec1629_owner {σ A I} {g : Sat256} {sel : UInt256}
     (hsz68 : 68 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hszhi : I.calldata.size < 2 ^ 255 + 4)
     (hreach : ∃ k C, RD fork erc6909BenchBytecode I g
-      (initState σ σ₀ g A I) ⟨329⟩ [sel]
+      (initState σ g A I) ⟨329⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    ∃ k C, RD fork erc6909BenchBytecode I g (initState σ σ₀ g A I) ⟨1629⟩
+    ∃ k C, RD fork erc6909BenchBytecode I g (initState σ g A I) ⟨1629⟩
         [⟨4⟩, ⟨1931⟩, ⟨0⟩, ⟨0⟩, ⟨4⟩, UInt256.ofNat I.calldata.size, ⟨343⟩,
           ⟨193⟩, sel]
         solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   have hslt : UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨64⟩ = ⟨0⟩ :=
     solcDecodeLenCheckOk_4_64 hsz68 hszhi hsize
   obtain ⟨k, C, rd⟩ := erc6909IsOperatorX_toDecoder
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel) hreach
+    (σ := σ) (A := A) (g := g) (sel := sel) hreach
   exact ⟨_, _, evm_run rd with [
     jumpdest, push0, push0, push1 ⟨64⟩, dup4, dup6, sub, slt, iszero,
     push2 ⟨1922⟩, jumpiT (by rw [hslt]; decide) (by jump_dest),
     jumpdest, push2 ⟨1931⟩, dup4, push2 ⟨1629⟩, jump (by jump_dest) ]⟩
 
-theorem erc6909IsOperatorX_dec1931 {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem erc6909IsOperatorX_dec1931 {σ A I} {g : Sat256} {sel : UInt256}
     (hsz68 : 68 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hszhi : I.calldata.size < 2 ^ 255 + 4)
     (hcanonOwner : (isOperatorOwnerWord I).toNat < EVM.addressModulus)
     (hreach : ∃ k C, RD fork erc6909BenchBytecode I g
-      (initState σ σ₀ g A I) ⟨329⟩ [sel]
+      (initState σ g A I) ⟨329⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    ∃ k C, RD fork erc6909BenchBytecode I g (initState σ σ₀ g A I) ⟨1931⟩
+    ∃ k C, RD fork erc6909BenchBytecode I g (initState σ g A I) ⟨1931⟩
         [isOperatorOwnerWord I, ⟨0⟩, ⟨0⟩, ⟨4⟩, UInt256.ofNat I.calldata.size,
           ⟨343⟩, ⟨193⟩, sel]
         solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   obtain ⟨k, C, rd⟩ := erc6909IsOperatorX_dec1629_owner
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel) hsz68 hsize hszhi hreach
+    (σ := σ) (A := A) (g := g) (sel := sel) hsz68 hsize hszhi hreach
   exact erc6909DecodeAddrOk rd hcanonOwner (by jump_dest) (by evm_ov)
 
-theorem erc6909IsOperatorX_dec1629_spender {σ σ₀ A I} {g : Sat256}
+theorem erc6909IsOperatorX_dec1629_spender {σ A I} {g : Sat256}
     {sel : UInt256}
     (hsz68 : 68 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hszhi : I.calldata.size < 2 ^ 255 + 4)
     (hcanonOwner : (isOperatorOwnerWord I).toNat < EVM.addressModulus)
     (hreach : ∃ k C, RD fork erc6909BenchBytecode I g
-      (initState σ σ₀ g A I) ⟨329⟩ [sel]
+      (initState σ g A I) ⟨329⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    ∃ k C, RD fork erc6909BenchBytecode I g (initState σ σ₀ g A I) ⟨1629⟩
+    ∃ k C, RD fork erc6909BenchBytecode I g (initState σ g A I) ⟨1629⟩
         [⟨4⟩ + ⟨32⟩, ⟨1945⟩, ⟨0⟩, isOperatorOwnerWord I, ⟨4⟩,
           UInt256.ofNat I.calldata.size, ⟨343⟩, ⟨193⟩, sel]
         solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   obtain ⟨k, C, rd⟩ := erc6909IsOperatorX_dec1931
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel)
+    (σ := σ) (A := A) (g := g) (sel := sel)
     hsz68 hsize hszhi hcanonOwner hreach
   exact ⟨_, _, evm_run rd with [
     jumpdest, swap2, pop, push2 ⟨1945⟩, push1 ⟨32⟩, dup5, add,
     push2 ⟨1629⟩, jump (by jump_dest) ]⟩
 
-theorem erc6909IsOperatorX_dec1945 {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem erc6909IsOperatorX_dec1945 {σ A I} {g : Sat256} {sel : UInt256}
     (hsz68 : 68 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hszhi : I.calldata.size < 2 ^ 255 + 4)
     (hcanonOwner : (isOperatorOwnerWord I).toNat < EVM.addressModulus)
     (hcanonSpender : (isOperatorSpenderWord I).toNat < EVM.addressModulus)
     (hreach : ∃ k C, RD fork erc6909BenchBytecode I g
-      (initState σ σ₀ g A I) ⟨329⟩ [sel]
+      (initState σ g A I) ⟨329⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    ∃ k C, RD fork erc6909BenchBytecode I g (initState σ σ₀ g A I) ⟨1945⟩
+    ∃ k C, RD fork erc6909BenchBytecode I g (initState σ g A I) ⟨1945⟩
         [isOperatorSpenderWord I, ⟨0⟩, isOperatorOwnerWord I, ⟨4⟩,
           UInt256.ofNat I.calldata.size, ⟨343⟩, ⟨193⟩, sel]
         solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   obtain ⟨k, C, rd⟩ := erc6909IsOperatorX_dec1629_spender
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel)
+    (σ := σ) (A := A) (g := g) (sel := sel)
     hsz68 hsize hszhi hcanonOwner hreach
   exact erc6909DecodeAddrOk rd hcanonSpender (by jump_dest) (by evm_ov)
 
-theorem erc6909IsOperatorX_decoded {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem erc6909IsOperatorX_decoded {σ A I} {g : Sat256} {sel : UInt256}
     (hsz68 : 68 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hszhi : I.calldata.size < 2 ^ 255 + 4)
     (hcanonOwner : (isOperatorOwnerWord I).toNat < EVM.addressModulus)
     (hcanonSpender : (isOperatorSpenderWord I).toNat < EVM.addressModulus)
     (hreach : ∃ k C, RD fork erc6909BenchBytecode I g
-      (initState σ σ₀ g A I) ⟨329⟩ [sel]
+      (initState σ g A I) ⟨329⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    ∃ k C, RD fork erc6909BenchBytecode I g (initState σ σ₀ g A I) ⟨343⟩
+    ∃ k C, RD fork erc6909BenchBytecode I g (initState σ g A I) ⟨343⟩
         [isOperatorSpenderWord I, isOperatorOwnerWord I, ⟨193⟩, sel]
         solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   obtain ⟨k, C, rd⟩ := erc6909IsOperatorX_dec1945
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel)
+    (σ := σ) (A := A) (g := g) (sel := sel)
     hsz68 hsize hszhi hcanonOwner hcanonSpender hreach
   exact ⟨_, _, evm_run rd with [
     jumpdest, swap1, pop, swap3, pop, swap3, swap1, pop, jump (by jump_dest) ]⟩
 
-theorem erc6909X_isOperator {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem erc6909X_isOperator {σ A I} {g : Sat256} {sel : UInt256}
     (hsz68 : 68 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hszhi : I.calldata.size < 2 ^ 255 + 4)
     (hcanonOwner : (isOperatorOwnerWord I).toNat < EVM.addressModulus)
     (hcanonSpender : (isOperatorSpenderWord I).toNat < EVM.addressModulus)
     (hreach : ∃ k C, RD fork erc6909BenchBytecode I g
-      (initState σ σ₀ g A I) ⟨329⟩ [sel]
+      (initState σ g A I) ⟨329⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDret fork erc6909BenchBytecode g (initState σ σ₀ g A I) σ
+    RDret fork erc6909BenchBytecode g (initState σ g A I) σ
       (UInt256.toByteArray (isOperatorReturnWord σ I)) := by
   obtain ⟨_, _, rd343⟩ := erc6909IsOperatorX_decoded
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel)
+    (σ := σ) (A := A) (g := g) (sel := sel)
     hsz68 hsize hszhi hcanonOwner hcanonSpender hreach
   have hslot := isOperatorOuterKeccakSlot I hcanonOwner hcanonSpender
   have rd373 := evm_run rd343 with [
@@ -642,55 +642,55 @@ theorem erc6909X_isOperator {σ σ₀ A I} {g : Sat256} {sel : UInt256}
 
 /-! ## Decode-failure traces and top-level body theorem -/
 
-theorem erc6909IsOperatorX_shortarg {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem erc6909IsOperatorX_shortarg {σ A I} {g : Sat256} {sel : UInt256}
     (hsz4 : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hshort : I.calldata.size < 68)
     (hreach : ∃ k C, RD fork erc6909BenchBytecode I g
-      (initState σ σ₀ g A I) ⟨329⟩ [sel]
+      (initState σ g A I) ⟨329⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork erc6909BenchBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork erc6909BenchBytecode g (initState σ g A I) := by
   have hslt : UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨64⟩ =
       ⟨1⟩ :=
     solcDecodeLenCheckShort_4_64 hsz4 hshort hsize
   obtain ⟨k, C, rd⟩ := erc6909IsOperatorX_toDecoder
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel) hreach
+    (σ := σ) (A := A) (g := g) (sel := sel) hreach
   exact evm_run rd with [
     jumpdest, push0, push0, push1 ⟨64⟩, dup4, dup6, sub, slt, iszero,
     push2 ⟨1922⟩, jumpiNT (by rw [hslt]; decide),
     raw revertStub (by decide) (by decide) (by decide) (by evm_ov) ]
 
-theorem erc6909IsOperatorX_hugearg {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem erc6909IsOperatorX_hugearg {σ A I} {g : Sat256} {sel : UInt256}
     (hsize : I.calldata.size < UInt256.size) (hbig : 2 ^ 255 + 4 ≤ I.calldata.size)
     (hreach : ∃ k C, RD fork erc6909BenchBytecode I g
-      (initState σ σ₀ g A I) ⟨329⟩ [sel]
+      (initState σ g A I) ⟨329⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork erc6909BenchBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork erc6909BenchBytecode g (initState σ g A I) := by
   have hslt : UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨64⟩ =
       ⟨1⟩ :=
     solcDecodeLenCheckHuge_4_64 hbig hsize
   obtain ⟨k, C, rd⟩ := erc6909IsOperatorX_toDecoder
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel) hreach
+    (σ := σ) (A := A) (g := g) (sel := sel) hreach
   exact evm_run rd with [
     jumpdest, push0, push0, push1 ⟨64⟩, dup4, dup6, sub, slt, iszero,
     push2 ⟨1922⟩, jumpiNT (by rw [hslt]; decide),
     raw revertStub (by decide) (by decide) (by decide) (by evm_ov) ]
 
-theorem erc6909IsOperatorX_noncanon_owner {σ σ₀ A I} {g : Sat256}
+theorem erc6909IsOperatorX_noncanon_owner {σ A I} {g : Sat256}
     {sel : UInt256}
     (hsz68 : 68 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hszhi : I.calldata.size < 2 ^ 255 + 4)
     (hnc : UInt256.eq (isOperatorOwnerWord I)
       (UInt256.land (isOperatorOwnerWord I) solcAddrMask) = ⟨0⟩)
     (hreach : ∃ k C, RD fork erc6909BenchBytecode I g
-      (initState σ σ₀ g A I) ⟨329⟩ [sel]
+      (initState σ g A I) ⟨329⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork erc6909BenchBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork erc6909BenchBytecode g (initState σ g A I) := by
   obtain ⟨k, C, rd⟩ := erc6909IsOperatorX_dec1629_owner
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel)
+    (σ := σ) (A := A) (g := g) (sel := sel)
     hsz68 hsize hszhi hreach
   simpa [isOperatorOwnerWord] using erc6909DecodeAddrRevert rd hnc (by evm_ov)
 
-theorem erc6909IsOperatorX_noncanon_spender {σ σ₀ A I} {g : Sat256}
+theorem erc6909IsOperatorX_noncanon_spender {σ A I} {g : Sat256}
     {sel : UInt256}
     (hsz68 : 68 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hszhi : I.calldata.size < 2 ^ 255 + 4)
@@ -698,11 +698,11 @@ theorem erc6909IsOperatorX_noncanon_spender {σ σ₀ A I} {g : Sat256}
     (hnc : UInt256.eq (isOperatorSpenderWord I)
       (UInt256.land (isOperatorSpenderWord I) solcAddrMask) = ⟨0⟩)
     (hreach : ∃ k C, RD fork erc6909BenchBytecode I g
-      (initState σ σ₀ g A I) ⟨329⟩ [sel]
+      (initState σ g A I) ⟨329⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork erc6909BenchBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork erc6909BenchBytecode g (initState σ g A I) := by
   obtain ⟨k, C, rd⟩ := erc6909IsOperatorX_dec1629_spender
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel)
+    (σ := σ) (A := A) (g := g) (sel := sel)
     hsz68 hsize hszhi hcanonOwner hreach
   simpa [isOperatorSpenderWord] using erc6909DecodeAddrRevert rd hnc (by evm_ov)
 
@@ -733,16 +733,16 @@ theorem erc6909Dispatch_isOperator {cd : ByteArray}
   · rw [selectorOf, erc6909BalanceOfSelectorBytes, hcd]; decide
 
 theorem erc6909IsOperatorBodyCore
-    {σ σ₀ A I} {g : UInt256} {sel : UInt256}
+    {σ A I} {g : UInt256} {sel : UInt256}
     (hcode : I.code = erc6909BenchBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hsel : ((⟨#[0xb6, 0x36, 0x3c, 0xf2]⟩ : ByteArray) == I.calldata.extract 0 4) =
       true)
     (hreach : ∃ k C, RD fork erc6909BenchBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨329⟩ [sel]
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨329⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
     runtimeRefinementFor fork config contract
-      σ σ₀ g A I := by
+      σ g A I := by
   have hsz4 := erc6909IsOperatorSelector_size hsel
   have hd := erc6909Dispatch_isOperator (cd := I.calldata) hsel
   by_cases hsz68 : 68 ≤ I.calldata.size
@@ -754,16 +754,16 @@ theorem erc6909IsOperatorBodyCore
           have hword : isOperatorStorageWord σ I = isOperatorStorageWord σ I := rfl
           have hbody :
               ExecTransitionBody fork config contract
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+                (initState σ (Sat256.ofUInt256 g) A I)
                 (isOperatorStore I)
                 isOperatorTransition.body
                 (.returned { contract := contract, locals := isOperatorStore I }
-                  (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+                  (initState σ (Sat256.ofUInt256 g) A I)
                   (some [(wordToElem .bool
                     (UInt256.land (isOperatorStorageWord σ I) ⟨255⟩))])) := by
             simpa [isOperatorStorageWord, isOperatorSlot, initState, Stele.EVM.storageLoad,
               State.lookupAccount] using! erc6909IsOperatorBodyReturns
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I) I
+                (initState σ (Sat256.ofUInt256 g) A I) I
                 (by simp only [initState]; exact hwv)
           exact (erc6909X_isOperator (g := Sat256.ofUInt256 g)
               hsz68 hsize hbig hcanonOwner hcanonSpender hreach)

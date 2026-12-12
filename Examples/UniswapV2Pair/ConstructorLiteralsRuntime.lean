@@ -13,11 +13,11 @@ theorem RD.uniswapConstructorLiterals {g : Sat256} {s0 : State} {I : ExecutionEn
     {typeHash : UInt256} {R : List UInt256} {k C : Nat}
     {acc : AccountMap}
     (rd49 : RD fork uniswapV2PairInitcode I g s0 ⟨49⟩
-      (typeHash :: ⟨64⟩ :: ⟨128⟩ :: ⟨128⟩ :: ⟨1⟩ :: R)
+      (typeHash :: ⟨64⟩ :: ⟨128⟩ :: ⟨128⟩ :: UInt256.ofNat I.block.chainId :: R)
       constructorTypeInputMem ⟨7⟩ ByteArray.empty acc k C)
     (hov : R.length + 9 ≤ 1024) :
     ∃ k' C', RD fork uniswapV2PairInitcode I g s0 ⟨100⟩
-      (⟨256⟩ :: typeHash :: ⟨64⟩ :: ⟨32⟩ :: ⟨128⟩ :: ⟨1⟩ :: R)
+      (⟨256⟩ :: typeHash :: ⟨64⟩ :: ⟨32⟩ :: ⟨128⟩ :: UInt256.ofNat I.block.chainId :: R)
       constructorLiteralMem ⟨8⟩ ByteArray.empty acc k' C' := by
   have rd53 := evm_run rd49 with [dup3, dup3, add, dup3]
   have rd54 := RD.mstoreWord rd53 (by native_decide) (by evm_ov)

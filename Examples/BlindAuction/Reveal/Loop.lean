@@ -1486,9 +1486,9 @@ theorem scratch_blindAuctionRevealBodyReturns_callSuccess_fromLoop
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hafter :
       (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩).toNat <
-        (UInt256.ofNat evm.executionEnv.header.timestamp).toNat)
+        (UInt256.ofNat evm.executionEnv.block.time).toNat)
     (hbefore :
-      (UInt256.ofNat evm.executionEnv.header.timestamp).toNat <
+      (UInt256.ofNat evm.executionEnv.block.time).toNat <
         (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩).toNat)
     (hbidding : callargs.get? biddingEndRef.base = none)
     (hreveal : callargs.get? revealEndRef.base = none)
@@ -1615,9 +1615,9 @@ theorem scratch_blindAuctionRevealBodyReverts_callFailure_fromLoop
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hafter :
       (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩).toNat <
-        (UInt256.ofNat evm.executionEnv.header.timestamp).toNat)
+        (UInt256.ofNat evm.executionEnv.block.time).toNat)
     (hbefore :
-      (UInt256.ofNat evm.executionEnv.header.timestamp).toNat <
+      (UInt256.ofNat evm.executionEnv.block.time).toNat <
         (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩).toNat)
     (hbidding : callargs.get? biddingEndRef.base = none)
     (hreveal : callargs.get? revealEndRef.base = none)
@@ -1736,9 +1736,9 @@ theorem scratch_blindAuctionRevealBodyReturns_callSuccess_fromLoopOfLocals
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hafter :
       (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩).toNat <
-        (UInt256.ofNat evm.executionEnv.header.timestamp).toNat)
+        (UInt256.ofNat evm.executionEnv.block.time).toNat)
     (hbefore :
-      (UInt256.ofNat evm.executionEnv.header.timestamp).toNat <
+      (UInt256.ofNat evm.executionEnv.block.time).toNat <
         (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩).toNat)
     (hbidding : callargs.get? biddingEndRef.base = none)
     (hreveal : callargs.get? revealEndRef.base = none)
@@ -1861,9 +1861,9 @@ theorem scratch_blindAuctionRevealBodyReverts_callFailure_fromLoopOfLocals
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hafter :
       (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩).toNat <
-        (UInt256.ofNat evm.executionEnv.header.timestamp).toNat)
+        (UInt256.ofNat evm.executionEnv.block.time).toNat)
     (hbefore :
-      (UInt256.ofNat evm.executionEnv.header.timestamp).toNat <
+      (UInt256.ofNat evm.executionEnv.block.time).toNat <
         (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩).toNat)
     (hbidding : callargs.get? biddingEndRef.base = none)
     (hreveal : callargs.get? revealEndRef.base = none)
@@ -1977,9 +1977,9 @@ theorem scratch_blindAuctionRevealBodyStatic_callValue_fromLoopOfLocals
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hafter :
       (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩).toNat <
-        (UInt256.ofNat evm.executionEnv.header.timestamp).toNat)
+        (UInt256.ofNat evm.executionEnv.block.time).toNat)
     (hbefore :
-      (UInt256.ofNat evm.executionEnv.header.timestamp).toNat <
+      (UInt256.ofNat evm.executionEnv.block.time).toNat <
         (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩).toNat)
     (hbidding : callargs.get? biddingEndRef.base = none)
     (hreveal : callargs.get? revealEndRef.base = none)

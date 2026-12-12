@@ -345,17 +345,17 @@ macro "uniswap_one_address_getter_entry_wf" : term =>
     repeat' first | apply And.intro | native_decide)
 
 set_option maxHeartbeats 1000000 in
-theorem RD.uniswapOneAddressGetterLenOk {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem RD.uniswapOneAddressGetterLenOk {σ A I} {g : Sat256} {sel : UInt256}
     {entry routine : UInt256}
     (hreach : ∃ k C, RD fork UniswapV2Pair.uniswapV2PairBytecode I g
-      (Reasoning.Theory.initState σ σ₀ g A I) entry [sel]
+      (Reasoning.Theory.initState σ g A I) entry [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
     (hwf : uniswapOneAddressGetterEntryWf entry routine)
     (hdecoded : (D_J UniswapV2Pair.uniswapV2PairBytecode 0).contains
       (uniswapOneAddressGetterDecodedPc entry) = true)
     (hsz36 : 36 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size) :
     ∃ k C, RD fork UniswapV2Pair.uniswapV2PairBytecode I g
-      (Reasoning.Theory.initState σ σ₀ g A I)
+      (Reasoning.Theory.initState σ g A I)
       (uniswapOneAddressGetterDecodedPc entry)
       (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩ :: ⟨4⟩ :: ⟨861⟩ :: [sel])
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
@@ -516,17 +516,17 @@ macro "uniswap_two_address_getter_entry_wf" : term =>
     repeat' first | apply And.intro | native_decide)
 
 set_option maxHeartbeats 1000000 in
-theorem RD.uniswapTwoAddressGetterLenOk {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem RD.uniswapTwoAddressGetterLenOk {σ A I} {g : Sat256} {sel : UInt256}
     {entry routine : UInt256}
     (hreach : ∃ k C, RD fork UniswapV2Pair.uniswapV2PairBytecode I g
-      (Reasoning.Theory.initState σ σ₀ g A I) entry [sel]
+      (Reasoning.Theory.initState σ g A I) entry [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
     (hwf : uniswapTwoAddressGetterEntryWf entry routine)
     (hdecoded : (D_J UniswapV2Pair.uniswapV2PairBytecode 0).contains
       (uniswapTwoAddressGetterDecodedPc entry) = true)
     (hsz68 : 68 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size) :
     ∃ k C, RD fork UniswapV2Pair.uniswapV2PairBytecode I g
-      (Reasoning.Theory.initState σ σ₀ g A I)
+      (Reasoning.Theory.initState σ g A I)
       (uniswapTwoAddressGetterDecodedPc entry)
       (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩ :: ⟨4⟩ :: ⟨861⟩ :: [sel])
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by

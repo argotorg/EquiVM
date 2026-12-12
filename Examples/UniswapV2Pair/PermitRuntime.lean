@@ -183,13 +183,13 @@ theorem RD.uniswapPermitEcrecoverStaticcallMade {g : Sat256} {s0 : State}
     ∃ (σ' : AccountMap)
       (z : Bool) (o : ByteArray) (A_in : Substate) (callGas : UInt256) (k' C' : ℕ),
       (∃ (g'' : UInt256) (A' : Substate),
-        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork σ s0.σ₀ A_in
-          (AccountAddress.ofUInt256 (UInt256.ofNat ee.codeOwner)) ee.sender
+        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork σ A_in
+          (AccountAddress.ofUInt256 (UInt256.ofNat ee.codeOwner))
           (AccountAddress.ofUInt256 (⟨1⟩ : UInt256))
           (toExecute fork σ (AccountAddress.ofUInt256 (⟨1⟩ : UInt256)))
-          callGas (UInt256.ofNat ee.gasPrice) ⟨0⟩ ⟨0⟩
+          callGas ⟨0⟩ ⟨0⟩
           ((permitRuntimeEcrecoverInputMem baseMem digest v r s).readWithPadding 482 128)
-          (ee.depth + 1) ee.header ee.blobVersionedHashes ee.blocks false)
+          (ee.depth + 1) ee.block ee.tx false)
       ∧ RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨5814⟩
           ((if z then ⟨1⟩ else ⟨0⟩) :: ⟨610⟩ :: ⟨1⟩ :: ⟨0⟩ ::
             digest :: s :: r :: v :: deadline :: value :: spender :: owner :: ret :: R)

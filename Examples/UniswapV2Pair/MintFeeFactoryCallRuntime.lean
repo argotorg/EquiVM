@@ -119,15 +119,15 @@ theorem uniswapMintFeeRuntimeFactoryStaticcallMadeOfTail
       (k' C' : ℕ),
       (∃ (g'' : UInt256) (A' : Substate),
         (σFee, g'', A', zFee, outFee) = Ethereum.EVM.Θ
-          fork σ'' s0.σ₀ A_inFee
-          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val)) I.sender
+          fork σ'' A_inFee
+          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val))
           (AccountAddress.ofUInt256 (mintFeeFactoryWord σ'' I))
           (toExecute fork σ'' (AccountAddress.ofUInt256 (mintFeeFactoryWord σ'' I)))
-          callGasFee (UInt256.ofNat I.gasPrice) ⟨0⟩ ⟨0⟩
+          callGasFee ⟨0⟩ ⟨0⟩
           ((feeToSelectorMem
             mem).readWithPadding
               128 4)
-          (I.depth + 1) I.header I.blobVersionedHashes I.blocks false)
+          (I.depth + 1) I.block I.tx false)
       ∧ RD fork uniswapV2PairBytecode I g
           s0 ⟨7781⟩
           ((if zFee then (⟨1⟩ : UInt256) else ⟨0⟩) :: ⟨132⟩ :: feeToSelectorWord ::

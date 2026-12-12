@@ -471,12 +471,12 @@ theorem scratch_blindAuctionRevealX_callMade_fromCall_general {I} {g : Sat256}
     ∃ (σ' : AccountMap)
       (z : Bool) (o : ByteArray) (A_in : Substate) (callGas : UInt256) (k' C' : ℕ),
       (∃ (g'' : UInt256) (A' : Substate),
-        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork σ s0.σ₀ A_in
-          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner)) I.sender
+        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork σ A_in
+          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner))
           (AccountAddress.ofUInt256 (revealScratchSenderWord I))
           (toExecute fork σ (AccountAddress.ofUInt256 (revealScratchSenderWord I)))
-          callGas (UInt256.ofNat I.gasPrice) refund refund
-          ByteArray.empty (I.depth + 1) I.header I.blobVersionedHashes I.blocks I.perm)
+          callGas refund refund
+          ByteArray.empty (I.depth + 1) I.block I.tx I.perm)
       ∧ o.size < UInt256.size
       ∧ RD fork blindAuctionBytecode I g s0 ⟨1350⟩
           [(if z then ⟨1⟩ else ⟨0⟩), freePtr, refund, revealScratchSenderWord I,
@@ -2425,9 +2425,9 @@ theorem scratch_blindAuctionRevealBodyReverts_fromLoopRevertOfLocals
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hafter :
       (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩).toNat <
-        (UInt256.ofNat evm.executionEnv.header.timestamp).toNat)
+        (UInt256.ofNat evm.executionEnv.block.time).toNat)
     (hbefore :
-      (UInt256.ofNat evm.executionEnv.header.timestamp).toNat <
+      (UInt256.ofNat evm.executionEnv.block.time).toNat <
         (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩).toNat)
     (hbidding : callargs.get? biddingEndRef.base = none)
     (hreveal : callargs.get? revealEndRef.base = none)
@@ -2522,9 +2522,9 @@ theorem scratch_blindAuctionRevealBodyStatic_fromLoopStaticOfLocals
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hafter :
       (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩).toNat <
-        (UInt256.ofNat evm.executionEnv.header.timestamp).toNat)
+        (UInt256.ofNat evm.executionEnv.block.time).toNat)
     (hbefore :
-      (UInt256.ofNat evm.executionEnv.header.timestamp).toNat <
+      (UInt256.ofNat evm.executionEnv.block.time).toNat <
         (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩).toNat)
     (hbidding : callargs.get? biddingEndRef.base = none)
     (hreveal : callargs.get? revealEndRef.base = none)

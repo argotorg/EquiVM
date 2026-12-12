@@ -9,32 +9,32 @@ set_option maxHeartbeats 2000000
 namespace UniswapV2Pair
 
 theorem uniswapPermitBodyCoreOk_afterNonce
-    {σ σ₀ A I} {g : UInt256} {sel : UInt256}
+    {σ A I} {g : UInt256} {sel : UInt256}
     {σ' : AccountMap}
     {o : ByteArray} {evmCallS : EVM.State}
     (hcode : I.code = uniswapV2PairBytecode)
     (hperm : I.perm = true) (hwv : I.weiValue = ⟨0⟩)
     (hsz228 : 228 ≤ I.calldata.size)
     (hnotExpired :
-      ¬ (permitDeadlineWord I).toNat < (UInt256.ofNat I.header.timestamp).toNat)
+      ¬ (permitDeadlineWord I).toNat < (UInt256.ofNat I.block.time).toNat)
     (hdispatch : dispatchMsg contract I.calldata = some permitTransition)
     (hstruct :
       evalExpr? config
         { contract := contract,
           locals := permitAfterNonceLoadStore
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I) I }
-        (permitAfterNonceState (initState σ σ₀ (Sat256.ofUInt256 g) A I) I)
+            (initState σ (Sat256.ofUInt256 g) A I) I }
+        (permitAfterNonceState (initState σ (Sat256.ofUInt256 g) A I) I)
         permitStructHashExpr = .ok (permitStructHashValue σ I))
     (hdigest :
       evalExpr? config
         { contract := contract,
           locals := permitAfterStructHashStore
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I) I
+            (initState σ (Sat256.ofUInt256 g) A I) I
             (permitStructHashValue σ I) }
-        (permitAfterNonceState (initState σ σ₀ (Sat256.ofUInt256 g) A I) I)
+        (permitAfterNonceState (initState σ (Sat256.ofUInt256 g) A I) I)
         permitDigestExpr = .ok (permitDigestValue σ I))
     (hdecoded : ∃ k C, RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨5844⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨5844⟩
       (UInt256.ofNat (fromByteArrayBigEndian (o.extract 0 32)) ::
         permitDigestWord σ I :: permitSWord I :: permitRWord I :: permitVWord I ::
         permitDeadlineWord I :: permitValueWord I :: permitSpenderMaskedWord I ::
@@ -42,7 +42,7 @@ theorem uniswapPermitBodyCoreOk_afterNonce
       (permitEcrecoverStaticcallMem σ I o)
       (UInt256.ofNat 20) o σ' k C)
     (hcall : typedCallViaEVM fork config
-      (permitAfterNonceState (initState σ σ₀ (Sat256.ofUInt256 g) A I) I)
+      (permitAfterNonceState (initState σ (Sat256.ofUInt256 g) A I) I)
       (AccountAddress.ofNat 1) "ecrecover" 0
       [permitDigestValue σ I, permitVValue I, permitRValue I, permitSValue I]
       (true, evmCallS, o) false)
@@ -55,8 +55,8 @@ theorem uniswapPermitBodyCoreOk_afterNonce
     (hmatch :
       UInt256.land (UInt256.ofNat (fromByteArrayBigEndian (o.extract 0 32))) solcAddrMask =
         permitOwnerMaskedWord I) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
-  let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
+    runtimeRefinementFor fork config contract σ g A I := by
+  let evmS := initState σ (Sat256.ofUInt256 g) A I
   let evmNonceS := permitAfterNonceState evmS I
   let recoveredValue : Value :=
     .address (AccountAddress.ofNat (fromByteArrayBigEndian (o.extract 0 32)))
@@ -104,7 +104,7 @@ theorem uniswapPermitBodyCoreOk_afterNonce
       hafterNonce
   have hbody :
       ExecTransitionBody fork config contract
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) (permitStore I)
+        (initState σ (Sat256.ofUInt256 g) A I) (permitStore I)
         permitTransition.body
         (.returned (show Frame from
           { contract := contract,
@@ -129,32 +129,32 @@ theorem uniswapPermitBodyCoreOk_afterNonce
     (returnEquiv.fallthrough rfl rfl (by native_decide))
 
 theorem uniswapPermitBodyCoreOk_afterNonce_short
-    {σ σ₀ A I} {g : UInt256} {sel : UInt256}
+    {σ A I} {g : UInt256} {sel : UInt256}
     {σ' : AccountMap}
     {o : ByteArray} {evmCallS : EVM.State}
     (hcode : I.code = uniswapV2PairBytecode)
     (hperm : I.perm = true) (hwv : I.weiValue = ⟨0⟩)
     (hsz228 : 228 ≤ I.calldata.size)
     (hnotExpired :
-      ¬ (permitDeadlineWord I).toNat < (UInt256.ofNat I.header.timestamp).toNat)
+      ¬ (permitDeadlineWord I).toNat < (UInt256.ofNat I.block.time).toNat)
     (hdispatch : dispatchMsg contract I.calldata = some permitTransition)
     (hstruct :
       evalExpr? config
         { contract := contract,
           locals := permitAfterNonceLoadStore
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I) I }
-        (permitAfterNonceState (initState σ σ₀ (Sat256.ofUInt256 g) A I) I)
+            (initState σ (Sat256.ofUInt256 g) A I) I }
+        (permitAfterNonceState (initState σ (Sat256.ofUInt256 g) A I) I)
         permitStructHashExpr = .ok (permitStructHashValue σ I))
     (hdigest :
       evalExpr? config
         { contract := contract,
           locals := permitAfterStructHashStore
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I) I
+            (initState σ (Sat256.ofUInt256 g) A I) I
             (permitStructHashValue σ I) }
-        (permitAfterNonceState (initState σ σ₀ (Sat256.ofUInt256 g) A I) I)
+        (permitAfterNonceState (initState σ (Sat256.ofUInt256 g) A I) I)
         permitDigestExpr = .ok (permitDigestValue σ I))
     (hdecoded : ∃ k C, RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨5844⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨5844⟩
       (UInt256.ofNat (fromByteArrayBigEndian (o.readWithPadding 0 32)) ::
         permitDigestWord σ I :: permitSWord I :: permitRWord I :: permitVWord I ::
         permitDeadlineWord I :: permitValueWord I :: permitSpenderMaskedWord I ::
@@ -162,7 +162,7 @@ theorem uniswapPermitBodyCoreOk_afterNonce_short
       (permitEcrecoverStaticcallMem σ I o)
       (UInt256.ofNat 20) o σ' k C)
     (hcall : typedCallViaEVM fork config
-      (permitAfterNonceState (initState σ σ₀ (Sat256.ofUInt256 g) A I) I)
+      (permitAfterNonceState (initState σ (Sat256.ofUInt256 g) A I) I)
       (AccountAddress.ofNat 1) "ecrecover" 0
       [permitDigestValue σ I, permitVValue I, permitRValue I, permitSValue I]
       (true, evmCallS, o) false)
@@ -177,8 +177,8 @@ theorem uniswapPermitBodyCoreOk_afterNonce_short
       UInt256.land (UInt256.ofNat (fromByteArrayBigEndian (o.readWithPadding 0 32)))
           solcAddrMask =
         permitOwnerMaskedWord I) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
-  let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
+    runtimeRefinementFor fork config contract σ g A I := by
+  let evmS := initState σ (Sat256.ofUInt256 g) A I
   let evmNonceS := permitAfterNonceState evmS I
   let recoveredValue : Value :=
     .address (AccountAddress.ofNat (fromByteArrayBigEndian (o.readWithPadding 0 32)))
@@ -226,7 +226,7 @@ theorem uniswapPermitBodyCoreOk_afterNonce_short
       hafterNonce
   have hbody :
       ExecTransitionBody fork config contract
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) (permitStore I)
+        (initState σ (Sat256.ofUInt256 g) A I) (permitStore I)
         permitTransition.body
         (.returned (show Frame from
           { contract := contract,
@@ -253,7 +253,7 @@ theorem uniswapPermitBodyCoreOk_afterNonce_short
 theorem uniswapPermitBodyRevertsAfterNonce {evm : EVM.State} {I : ExecutionEnv}
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hnotExpired :
-      ¬ (permitDeadlineWord I).toNat < (UInt256.ofNat evm.executionEnv.header.timestamp).toNat)
+      ¬ (permitDeadlineWord I).toNat < (UInt256.ofNat evm.executionEnv.block.time).toNat)
     (hrest : ExecBlock fork config
       { contract := contract, locals := permitAfterNonceLoadStore evm I }
       (permitAfterNonceState evm I) permitAfterNonceBody .reverted)
@@ -265,39 +265,39 @@ theorem uniswapPermitBodyRevertsAfterNonce {evm : EVM.State} {I : ExecutionEnv}
   exact ExecFuncBody.execBlockRevert hblock
 
 theorem uniswapPermitBodyCoreRevert_ecrecoverFailure_afterNonce
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     {o : ByteArray} {evmCallS : EVM.State}
     (hcode : I.code = uniswapV2PairBytecode)
     (hwv : I.weiValue = ⟨0⟩)
     (hsz228 : 228 ≤ I.calldata.size)
     (hnotExpired :
-      ¬ (permitDeadlineWord I).toNat < (UInt256.ofNat I.header.timestamp).toNat)
+      ¬ (permitDeadlineWord I).toNat < (UInt256.ofNat I.block.time).toNat)
     (hdispatch : dispatchMsg contract I.calldata = some permitTransition)
     (hrev : RDrev fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I))
+      (initState σ (Sat256.ofUInt256 g) A I))
     (hstruct :
       evalExpr? config
         { contract := contract,
           locals := permitAfterNonceLoadStore
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I) I }
-        (permitAfterNonceState (initState σ σ₀ (Sat256.ofUInt256 g) A I) I)
+            (initState σ (Sat256.ofUInt256 g) A I) I }
+        (permitAfterNonceState (initState σ (Sat256.ofUInt256 g) A I) I)
         permitStructHashExpr = .ok (permitStructHashValue σ I))
     (hdigest :
       evalExpr? config
         { contract := contract,
           locals := permitAfterStructHashStore
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I) I
+            (initState σ (Sat256.ofUInt256 g) A I) I
             (permitStructHashValue σ I) }
-        (permitAfterNonceState (initState σ σ₀ (Sat256.ofUInt256 g) A I) I)
+        (permitAfterNonceState (initState σ (Sat256.ofUInt256 g) A I) I)
         permitDigestExpr = .ok (permitDigestValue σ I))
     (hcall : typedCallViaEVM fork config
-      (permitAfterNonceState (initState σ σ₀ (Sat256.ofUInt256 g) A I) I)
+      (permitAfterNonceState (initState σ (Sat256.ofUInt256 g) A I) I)
       (AccountAddress.ofNat 1) "ecrecover" 0
       [permitDigestValue σ I, permitVValue I, permitRValue I, permitSValue I]
       (false, evmCallS, o) false)
     (hperm : I.perm = true) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
-  let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
+    runtimeRefinementFor fork config contract σ g A I := by
+  let evmS := initState σ (Sat256.ofUInt256 g) A I
   let evmNonceS := permitAfterNonceState evmS I
   have hrest :
       ExecBlock fork config { contract := contract, locals := permitAfterNonceLoadStore evmS I }
@@ -319,32 +319,32 @@ theorem uniswapPermitBodyCoreRevert_ecrecoverFailure_afterNonce
     (by simpa [evmS] using hbody)
 
 theorem uniswapPermitBodyCoreRevert_zero_afterNonce
-    {σ σ₀ A I} {g : UInt256} {sel : UInt256}
+    {σ A I} {g : UInt256} {sel : UInt256}
     {σ' : AccountMap}
     {o : ByteArray} {evmCallS : EVM.State}
     (hcode : I.code = uniswapV2PairBytecode)
     (hwv : I.weiValue = ⟨0⟩)
     (hsz228 : 228 ≤ I.calldata.size)
     (hnotExpired :
-      ¬ (permitDeadlineWord I).toNat < (UInt256.ofNat I.header.timestamp).toNat)
+      ¬ (permitDeadlineWord I).toNat < (UInt256.ofNat I.block.time).toNat)
     (hdispatch : dispatchMsg contract I.calldata = some permitTransition)
     (hstruct :
       evalExpr? config
         { contract := contract,
           locals := permitAfterNonceLoadStore
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I) I }
-        (permitAfterNonceState (initState σ σ₀ (Sat256.ofUInt256 g) A I) I)
+            (initState σ (Sat256.ofUInt256 g) A I) I }
+        (permitAfterNonceState (initState σ (Sat256.ofUInt256 g) A I) I)
         permitStructHashExpr = .ok (permitStructHashValue σ I))
     (hdigest :
       evalExpr? config
         { contract := contract,
           locals := permitAfterStructHashStore
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I) I
+            (initState σ (Sat256.ofUInt256 g) A I) I
             (permitStructHashValue σ I) }
-        (permitAfterNonceState (initState σ σ₀ (Sat256.ofUInt256 g) A I) I)
+        (permitAfterNonceState (initState σ (Sat256.ofUInt256 g) A I) I)
         permitDigestExpr = .ok (permitDigestValue σ I))
     (hdecoded : ∃ k C, RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨5844⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨5844⟩
       (UInt256.ofNat (fromByteArrayBigEndian (o.extract 0 32)) ::
         permitDigestWord σ I :: permitSWord I :: permitRWord I :: permitVWord I ::
         permitDeadlineWord I :: permitValueWord I :: permitSpenderMaskedWord I ::
@@ -352,7 +352,7 @@ theorem uniswapPermitBodyCoreRevert_zero_afterNonce
       (permitEcrecoverStaticcallMem σ I o)
       (UInt256.ofNat 20) o σ' k C)
     (hcall : typedCallViaEVM fork config
-      (permitAfterNonceState (initState σ σ₀ (Sat256.ofUInt256 g) A I) I)
+      (permitAfterNonceState (initState σ (Sat256.ofUInt256 g) A I) I)
       (AccountAddress.ofNat 1) "ecrecover" 0
       [permitDigestValue σ I, permitVValue I, permitRValue I, permitSValue I]
       (true, evmCallS, o) false)
@@ -361,8 +361,8 @@ theorem uniswapPermitBodyCoreRevert_zero_afterNonce
       UInt256.land (UInt256.ofNat (fromByteArrayBigEndian (o.extract 0 32))) solcAddrMask =
         ⟨0⟩)
     (hperm : I.perm = true) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
-  let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
+    runtimeRefinementFor fork config contract σ g A I := by
+  let evmS := initState σ (Sat256.ofUInt256 g) A I
   let evmNonceS := permitAfterNonceState evmS I
   let recoveredValue : Value :=
     .address (AccountAddress.ofNat (fromByteArrayBigEndian (o.extract 0 32)))
@@ -392,32 +392,32 @@ theorem uniswapPermitBodyCoreRevert_zero_afterNonce
     (by simpa [evmS] using hbody)
 
 theorem uniswapPermitBodyCoreRevert_mismatch_afterNonce
-    {σ σ₀ A I} {g : UInt256} {sel : UInt256}
+    {σ A I} {g : UInt256} {sel : UInt256}
     {σ' : AccountMap}
     {o : ByteArray} {evmCallS : EVM.State}
     (hcode : I.code = uniswapV2PairBytecode)
     (hwv : I.weiValue = ⟨0⟩)
     (hsz228 : 228 ≤ I.calldata.size)
     (hnotExpired :
-      ¬ (permitDeadlineWord I).toNat < (UInt256.ofNat I.header.timestamp).toNat)
+      ¬ (permitDeadlineWord I).toNat < (UInt256.ofNat I.block.time).toNat)
     (hdispatch : dispatchMsg contract I.calldata = some permitTransition)
     (hstruct :
       evalExpr? config
         { contract := contract,
           locals := permitAfterNonceLoadStore
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I) I }
-        (permitAfterNonceState (initState σ σ₀ (Sat256.ofUInt256 g) A I) I)
+            (initState σ (Sat256.ofUInt256 g) A I) I }
+        (permitAfterNonceState (initState σ (Sat256.ofUInt256 g) A I) I)
         permitStructHashExpr = .ok (permitStructHashValue σ I))
     (hdigest :
       evalExpr? config
         { contract := contract,
           locals := permitAfterStructHashStore
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I) I
+            (initState σ (Sat256.ofUInt256 g) A I) I
             (permitStructHashValue σ I) }
-        (permitAfterNonceState (initState σ σ₀ (Sat256.ofUInt256 g) A I) I)
+        (permitAfterNonceState (initState σ (Sat256.ofUInt256 g) A I) I)
         permitDigestExpr = .ok (permitDigestValue σ I))
     (hdecoded : ∃ k C, RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨5844⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨5844⟩
       (UInt256.ofNat (fromByteArrayBigEndian (o.extract 0 32)) ::
         permitDigestWord σ I :: permitSWord I :: permitRWord I :: permitVWord I ::
         permitDeadlineWord I :: permitValueWord I :: permitSpenderMaskedWord I ::
@@ -425,7 +425,7 @@ theorem uniswapPermitBodyCoreRevert_mismatch_afterNonce
       (permitEcrecoverStaticcallMem σ I o)
       (UInt256.ofNat 20) o σ' k C)
     (hcall : typedCallViaEVM fork config
-      (permitAfterNonceState (initState σ σ₀ (Sat256.ofUInt256 g) A I) I)
+      (permitAfterNonceState (initState σ (Sat256.ofUInt256 g) A I) I)
       (AccountAddress.ofNat 1) "ecrecover" 0
       [permitDigestValue σ I, permitVValue I, permitRValue I, permitSValue I]
       (true, evmCallS, o) false)
@@ -437,8 +437,8 @@ theorem uniswapPermitBodyCoreRevert_mismatch_afterNonce
       UInt256.land (UInt256.ofNat (fromByteArrayBigEndian (o.extract 0 32))) solcAddrMask ≠
         permitOwnerMaskedWord I)
     (hperm : I.perm = true) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
-  let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
+    runtimeRefinementFor fork config contract σ g A I := by
+  let evmS := initState σ (Sat256.ofUInt256 g) A I
   let evmNonceS := permitAfterNonceState evmS I
   let recoveredAddr := AccountAddress.ofNat (fromByteArrayBigEndian (o.extract 0 32))
   let recoveredValue : Value := .address recoveredAddr
@@ -477,32 +477,32 @@ theorem uniswapPermitBodyCoreRevert_mismatch_afterNonce
     (by simpa [evmS] using hbody)
 
 theorem uniswapPermitBodyCoreRevert_zero_afterNonce_short
-    {σ σ₀ A I} {g : UInt256} {sel : UInt256}
+    {σ A I} {g : UInt256} {sel : UInt256}
     {σ' : AccountMap}
     {o : ByteArray} {evmCallS : EVM.State}
     (hcode : I.code = uniswapV2PairBytecode)
     (hwv : I.weiValue = ⟨0⟩)
     (hsz228 : 228 ≤ I.calldata.size)
     (hnotExpired :
-      ¬ (permitDeadlineWord I).toNat < (UInt256.ofNat I.header.timestamp).toNat)
+      ¬ (permitDeadlineWord I).toNat < (UInt256.ofNat I.block.time).toNat)
     (hdispatch : dispatchMsg contract I.calldata = some permitTransition)
     (hstruct :
       evalExpr? config
         { contract := contract,
           locals := permitAfterNonceLoadStore
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I) I }
-        (permitAfterNonceState (initState σ σ₀ (Sat256.ofUInt256 g) A I) I)
+            (initState σ (Sat256.ofUInt256 g) A I) I }
+        (permitAfterNonceState (initState σ (Sat256.ofUInt256 g) A I) I)
         permitStructHashExpr = .ok (permitStructHashValue σ I))
     (hdigest :
       evalExpr? config
         { contract := contract,
           locals := permitAfterStructHashStore
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I) I
+            (initState σ (Sat256.ofUInt256 g) A I) I
             (permitStructHashValue σ I) }
-        (permitAfterNonceState (initState σ σ₀ (Sat256.ofUInt256 g) A I) I)
+        (permitAfterNonceState (initState σ (Sat256.ofUInt256 g) A I) I)
         permitDigestExpr = .ok (permitDigestValue σ I))
     (hdecoded : ∃ k C, RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨5844⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨5844⟩
       (UInt256.ofNat (fromByteArrayBigEndian (o.readWithPadding 0 32)) ::
         permitDigestWord σ I :: permitSWord I :: permitRWord I :: permitVWord I ::
         permitDeadlineWord I :: permitValueWord I :: permitSpenderMaskedWord I ::
@@ -510,7 +510,7 @@ theorem uniswapPermitBodyCoreRevert_zero_afterNonce_short
       (permitEcrecoverStaticcallMem σ I o)
       (UInt256.ofNat 20) o σ' k C)
     (hcall : typedCallViaEVM fork config
-      (permitAfterNonceState (initState σ σ₀ (Sat256.ofUInt256 g) A I) I)
+      (permitAfterNonceState (initState σ (Sat256.ofUInt256 g) A I) I)
       (AccountAddress.ofNat 1) "ecrecover" 0
       [permitDigestValue σ I, permitVValue I, permitRValue I, permitSValue I]
       (true, evmCallS, o) false)
@@ -520,8 +520,8 @@ theorem uniswapPermitBodyCoreRevert_zero_afterNonce_short
           solcAddrMask =
         ⟨0⟩)
     (hperm : I.perm = true) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
-  let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
+    runtimeRefinementFor fork config contract σ g A I := by
+  let evmS := initState σ (Sat256.ofUInt256 g) A I
   let evmNonceS := permitAfterNonceState evmS I
   let recoveredValue : Value :=
     .address (AccountAddress.ofNat (fromByteArrayBigEndian (o.readWithPadding 0 32)))
@@ -551,32 +551,32 @@ theorem uniswapPermitBodyCoreRevert_zero_afterNonce_short
     (by simpa [evmS] using hbody)
 
 theorem uniswapPermitBodyCoreRevert_mismatch_afterNonce_short
-    {σ σ₀ A I} {g : UInt256} {sel : UInt256}
+    {σ A I} {g : UInt256} {sel : UInt256}
     {σ' : AccountMap}
     {o : ByteArray} {evmCallS : EVM.State}
     (hcode : I.code = uniswapV2PairBytecode)
     (hwv : I.weiValue = ⟨0⟩)
     (hsz228 : 228 ≤ I.calldata.size)
     (hnotExpired :
-      ¬ (permitDeadlineWord I).toNat < (UInt256.ofNat I.header.timestamp).toNat)
+      ¬ (permitDeadlineWord I).toNat < (UInt256.ofNat I.block.time).toNat)
     (hdispatch : dispatchMsg contract I.calldata = some permitTransition)
     (hstruct :
       evalExpr? config
         { contract := contract,
           locals := permitAfterNonceLoadStore
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I) I }
-        (permitAfterNonceState (initState σ σ₀ (Sat256.ofUInt256 g) A I) I)
+            (initState σ (Sat256.ofUInt256 g) A I) I }
+        (permitAfterNonceState (initState σ (Sat256.ofUInt256 g) A I) I)
         permitStructHashExpr = .ok (permitStructHashValue σ I))
     (hdigest :
       evalExpr? config
         { contract := contract,
           locals := permitAfterStructHashStore
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I) I
+            (initState σ (Sat256.ofUInt256 g) A I) I
             (permitStructHashValue σ I) }
-        (permitAfterNonceState (initState σ σ₀ (Sat256.ofUInt256 g) A I) I)
+        (permitAfterNonceState (initState σ (Sat256.ofUInt256 g) A I) I)
         permitDigestExpr = .ok (permitDigestValue σ I))
     (hdecoded : ∃ k C, RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨5844⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨5844⟩
       (UInt256.ofNat (fromByteArrayBigEndian (o.readWithPadding 0 32)) ::
         permitDigestWord σ I :: permitSWord I :: permitRWord I :: permitVWord I ::
         permitDeadlineWord I :: permitValueWord I :: permitSpenderMaskedWord I ::
@@ -584,7 +584,7 @@ theorem uniswapPermitBodyCoreRevert_mismatch_afterNonce_short
       (permitEcrecoverStaticcallMem σ I o)
       (UInt256.ofNat 20) o σ' k C)
     (hcall : typedCallViaEVM fork config
-      (permitAfterNonceState (initState σ σ₀ (Sat256.ofUInt256 g) A I) I)
+      (permitAfterNonceState (initState σ (Sat256.ofUInt256 g) A I) I)
       (AccountAddress.ofNat 1) "ecrecover" 0
       [permitDigestValue σ I, permitVValue I, permitRValue I, permitSValue I]
       (true, evmCallS, o) false)
@@ -598,8 +598,8 @@ theorem uniswapPermitBodyCoreRevert_mismatch_afterNonce_short
           solcAddrMask ≠
         permitOwnerMaskedWord I)
     (hperm : I.perm = true) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
-  let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
+    runtimeRefinementFor fork config contract σ g A I := by
+  let evmS := initState σ (Sat256.ofUInt256 g) A I
   let evmNonceS := permitAfterNonceState evmS I
   let recoveredAddr := AccountAddress.ofNat (fromByteArrayBigEndian (o.readWithPadding 0 32))
   let recoveredValue : Value := .address recoveredAddr
@@ -640,7 +640,7 @@ theorem uniswapPermitBodyCoreRevert_mismatch_afterNonce_short
 theorem uniswapPermitBodyReverts_expired (evm : EVM.State) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hexpired : (permitDeadlineWord I).toNat <
-      (UInt256.ofNat evm.executionEnv.header.timestamp).toNat) :
+      (UInt256.ofNat evm.executionEnv.block.time).toNat) :
     ExecTransitionBody fork config contract evm (permitStore I) permitTransition.body .reverted := by
   refine ExecFuncBody.execBlockRevert ?_
   simpa [permitTransition] using!
@@ -653,7 +653,7 @@ theorem uniswapPermitBodyReverts_expired (evm : EVM.State) (I : ExecutionEnv)
 theorem uniswapPermitBodyStatic (evm : EVM.State) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hnotExpired : ¬ (permitDeadlineWord I).toNat <
-      (UInt256.ofNat evm.executionEnv.header.timestamp).toNat)
+      (UInt256.ofNat evm.executionEnv.block.time).toNat)
     (hperm : evm.executionEnv.perm = false) :
     ExecTransitionBody fork config contract evm (permitStore I) permitTransition.body
       .staticViolation := by
@@ -666,41 +666,41 @@ theorem uniswapPermitBodyStatic (evm : EVM.State) (I : ExecutionEnv)
     (ExecStmt.assignStatic (evalExpr_permit_nonce_next evm I) (permitAssignNonce evm I) hperm)
 
 theorem uniswapPermitBodyCoreDecodeFailed_short
-    {σ σ₀ A I} {g : UInt256} {sel : UInt256}
+    {σ A I} {g : UInt256} {sel : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hsz4 : 4 ≤ I.calldata.size) (hshort : I.calldata.size < 228)
     (hdispatch : dispatchMsg contract I.calldata = some permitTransition)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨1340⟩ [sel]
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨1340⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   have hdec := uniswapDecode_permit_none_short (I := I) hsz4 hshort
   exact (uniswapPermitX_shortarg (g := Sat256.ofUInt256 g) hsz4 hsize hshort hreach)
     |>.reEquivDecodingFailed hcode hdispatch hdec
 
 theorem uniswapPermitBodyDecodeFailed_short
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hsel : selIs I ⟨#[0xd5, 0x05, 0xac, 0xcf]⟩)
     (hshort : I.calldata.size < 228)
     (hdispatch : dispatchMsg contract I.calldata = some permitTransition) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   have hsz4 : 4 ≤ I.calldata.size :=
     calldata_size_ge_of_selIs I ⟨#[0xd5, 0x05, 0xac, 0xcf]⟩ rfl hsel
   exact uniswapPermitBodyCoreDecodeFailed_short hcode hsize hsz4 hshort hdispatch
     (uniswapReachPermitBody (g := Sat256.ofUInt256 g) hcode hwv hsz4 hsize hsel)
 
 theorem uniswapPermitBodyCoreRevert_expired
-    {σ σ₀ A I} {g : UInt256} {sel : UInt256}
+    {σ A I} {g : UInt256} {sel : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hsz228 : 228 ≤ I.calldata.size)
-    (hexpired : (permitDeadlineWord I).toNat < (UInt256.ofNat I.header.timestamp).toNat)
+    (hexpired : (permitDeadlineWord I).toNat < (UInt256.ofNat I.block.time).toNat)
     (hdispatch : dispatchMsg contract I.calldata = some permitTransition)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨1340⟩ [sel]
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨1340⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
-  let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
+    runtimeRefinementFor fork config contract σ g A I := by
+  let evmS := initState σ (Sat256.ofUInt256 g) A I
   have hbody :
       ExecTransitionBody fork config contract evmS (permitStore I) permitTransition.body .reverted := by
     exact uniswapPermitBodyReverts_expired evmS I
@@ -711,34 +711,34 @@ theorem uniswapPermitBodyCoreRevert_expired
     |>.reEquivExecutionRevert hcode hdispatch (uniswapDecode_permit_ok hsz228) hbody
 
 theorem uniswapPermitBodyRevert_expired
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hsel : selIs I ⟨#[0xd5, 0x05, 0xac, 0xcf]⟩)
     (hsz228 : 228 ≤ I.calldata.size)
-    (hexpired : (permitDeadlineWord I).toNat < (UInt256.ofNat I.header.timestamp).toNat)
+    (hexpired : (permitDeadlineWord I).toNat < (UInt256.ofNat I.block.time).toNat)
     (hdispatch : dispatchMsg contract I.calldata = some permitTransition) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   have hsz4 : 4 ≤ I.calldata.size :=
     calldata_size_ge_of_selIs I ⟨#[0xd5, 0x05, 0xac, 0xcf]⟩ rfl hsel
   exact uniswapPermitBodyCoreRevert_expired hcode hsize hwv hsz228 hexpired hdispatch
     (uniswapReachPermitBody (g := Sat256.ofUInt256 g) hcode hwv hsz4 hsize hsel)
 
 theorem uniswapPermitBody_depthOk
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hperm : I.perm = true) (hwv : I.weiValue = ⟨0⟩)
     (hsel : selIs I ⟨#[0xd5, 0x05, 0xac, 0xcf]⟩)
     (hdispatch : dispatchMsg contract I.calldata = some permitTransition)
     (hdepth : I.depth.val < 1024) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   by_cases hsz228 : 228 ≤ I.calldata.size
   · by_cases hexpired :
-      (permitDeadlineWord I).toNat < (UInt256.ofNat I.header.timestamp).toNat
+      (permitDeadlineWord I).toNat < (UInt256.ofNat I.block.time).toNat
     · exact uniswapPermitBodyRevert_expired hcode hsize hwv hsel hsz228 hexpired hdispatch
     · have hsz4 : 4 ≤ I.calldata.size :=
         calldata_size_ge_of_selIs I ⟨#[0xd5, 0x05, 0xac, 0xcf]⟩ rfl hsel
       have hreach : ∃ k C, RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨1340⟩
+          (initState σ (Sat256.ofUInt256 g) A I) ⟨1340⟩
           [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
           σ k C :=
         uniswapReachPermitBody (g := Sat256.ofUInt256 g) hcode hwv hsz4 hsize hsel
@@ -754,7 +754,7 @@ theorem uniswapPermitBody_depthOk
         hstructEvm
       obtain ⟨σ', z, o, A_in, callGas, k, C, hΘ, rd5814, hoSize⟩ :=
         uniswapPermitX_ecrecoverStaticcallMade (g := Sat256.ofUInt256 g) hdigestEvm hdepth
-      let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
+      let evmS := initState σ (Sat256.ofUInt256 g) A I
       have hstructSource :
           evalExpr? config
             { contract := contract,
@@ -763,8 +763,7 @@ theorem uniswapPermitBody_depthOk
             permitStructHashExpr = .ok (permitStructHashValue σ I) := by
         simpa [evmS] using
           (evalExpr_permit_structHash_at
-            (σ := σ) (σ₀ := σ₀)
-            (A := A) (I := I) (g := Sat256.ofUInt256 g)
+            (σ := σ)             (A := A) (I := I) (g := Sat256.ofUInt256 g)
             (cur := permitAfterNonceState evmS I))
       have hdigestSource :
           evalExpr? config
@@ -774,8 +773,7 @@ theorem uniswapPermitBody_depthOk
             permitDigestExpr = .ok (permitDigestValue σ I) := by
         simpa [evmS] using
           (evalExpr_permit_digest_afterNonce_at
-            (σ := σ) (σ₀ := σ₀)
-            (A := A) (I := I) (g := Sat256.ofUInt256 g))
+            (σ := σ)             (A := A) (I := I) (g := Sat256.ofUInt256 g))
       obtain ⟨evmCallS, hcall, hAccountsCall, _hσ0, henv⟩ :=
         uniswapPermitEcrecoverTypedCall_source (g := g) hdepth hsz228 hΘ
       obtain ⟨hfailure, hshortDecoded, hlongDecoded⟩ :=
@@ -860,21 +858,21 @@ theorem uniswapPermitBody_depthOk
   · exact uniswapPermitBodyDecodeFailed_short hcode hsize hwv hsel (by omega) hdispatch
 
 theorem uniswapPermitBody_depthLimit
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hperm : I.perm = true) (hwv : I.weiValue = ⟨0⟩)
     (hsel : selIs I ⟨#[0xd5, 0x05, 0xac, 0xcf]⟩)
     (hdispatch : dispatchMsg contract I.calldata = some permitTransition)
     (hdepth : I.depth = 1024) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   by_cases hsz228 : 228 ≤ I.calldata.size
   · by_cases hexpired :
-      (permitDeadlineWord I).toNat < (UInt256.ofNat I.header.timestamp).toNat
+      (permitDeadlineWord I).toNat < (UInt256.ofNat I.block.time).toNat
     · exact uniswapPermitBodyRevert_expired hcode hsize hwv hsel hsz228 hexpired hdispatch
     · have hsz4 : 4 ≤ I.calldata.size :=
         calldata_size_ge_of_selIs I ⟨#[0xd5, 0x05, 0xac, 0xcf]⟩ rfl hsel
       have hreach : ∃ k C, RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨1340⟩
+          (initState σ (Sat256.ofUInt256 g) A I) ⟨1340⟩
           [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
           σ k C :=
         uniswapReachPermitBody (g := Sat256.ofUInt256 g) hcode hwv hsz4 hsize hsel
@@ -890,7 +888,7 @@ theorem uniswapPermitBody_depthLimit
         hstructEvm
       have hrev := uniswapPermitX_ecrecoverStaticcallDepthReverts
         (g := Sat256.ofUInt256 g) hdigestEvm hdepth
-      let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
+      let evmS := initState σ (Sat256.ofUInt256 g) A I
       let evmNonceS := permitAfterNonceState evmS I
       have hstructSource :
           evalExpr? config
@@ -899,8 +897,7 @@ theorem uniswapPermitBody_depthLimit
             evmNonceS permitStructHashExpr = .ok (permitStructHashValue σ I) := by
         simpa [evmS, evmNonceS] using
           (evalExpr_permit_structHash_at
-            (σ := σ) (σ₀ := σ₀)
-            (A := A) (I := I) (g := Sat256.ofUInt256 g)
+            (σ := σ)             (A := A) (I := I) (g := Sat256.ofUInt256 g)
             (cur := permitAfterNonceState evmS I))
       have hdigestSource :
           evalExpr? config
@@ -909,8 +906,7 @@ theorem uniswapPermitBody_depthLimit
             evmNonceS permitDigestExpr = .ok (permitDigestValue σ I) := by
         simpa [evmS, evmNonceS] using
           (evalExpr_permit_digest_afterNonce_at
-            (σ := σ) (σ₀ := σ₀)
-            (A := A) (I := I) (g := Sat256.ofUInt256 g))
+            (σ := σ)             (A := A) (I := I) (g := Sat256.ofUInt256 g))
       let evmCallS : EVM.State :=
         { evmNonceS with
           substate := (Ethereum.EVM.callSubstate fork evmNonceS.accountMap
@@ -938,12 +934,12 @@ theorem uniswapPermitBody_depthLimit
   · exact uniswapPermitBodyDecodeFailed_short hcode hsize hwv hsel (by omega) hdispatch
 
 theorem uniswapPermitBody
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hperm : I.perm = true) (hwv : I.weiValue = ⟨0⟩)
     (hsel : selIs I ⟨#[0xd5, 0x05, 0xac, 0xcf]⟩)
     (hdispatch : dispatchMsg contract I.calldata = some permitTransition) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   by_cases hdepth : I.depth.val < 1024
   · exact uniswapPermitBody_depthOk
       hcode hsize hperm hwv hsel hdispatch hdepth
@@ -954,23 +950,23 @@ theorem uniswapPermitBody
 
 /-- `permit` with any call permission; a static call halts at the nonce `SSTORE`. -/
 theorem uniswapPermitBodyAnyPerm
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hsel : selIs I ⟨#[0xd5, 0x05, 0xac, 0xcf]⟩)
     (hdispatch : dispatchMsg contract I.calldata = some permitTransition) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   by_cases hperm : I.perm = true
   · exact uniswapPermitBody hcode hsize hperm hwv hsel hdispatch
   replace hperm : I.perm = false := by simpa using hperm
   by_cases hsz228 : 228 ≤ I.calldata.size
   · by_cases hexpired :
-      (permitDeadlineWord I).toNat < (UInt256.ofNat I.header.timestamp).toNat
+      (permitDeadlineWord I).toNat < (UInt256.ofNat I.block.time).toNat
     · exact uniswapPermitBodyRevert_expired hcode hsize hwv hsel hsz228 hexpired hdispatch
     · have hsz4 : 4 ≤ I.calldata.size :=
         calldata_size_ge_of_selIs I ⟨#[0xd5, 0x05, 0xac, 0xcf]⟩ rfl hsel
       have hreach : ∃ k C, RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨1340⟩
+          (initState σ (Sat256.ofUInt256 g) A I) ⟨1340⟩
           [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
           σ k C :=
         uniswapReachPermitBody (g := Sat256.ofUInt256 g) hcode hwv hsz4 hsize hsel
@@ -978,7 +974,7 @@ theorem uniswapPermitBodyAnyPerm
           (uniswapPermitX_deadlineOk (g := Sat256.ofUInt256 g) hexpired
             (uniswapPermitX_decoded_masked (g := Sat256.ofUInt256 g) hsz228 hsize hreach)))
         |>.reEquivStaticHalt hcode hdispatch (uniswapDecode_permit_ok hsz228)
-          (uniswapPermitBodyStatic (initState σ σ₀ (Sat256.ofUInt256 g) A I) I
+          (uniswapPermitBodyStatic (initState σ (Sat256.ofUInt256 g) A I) I
             (by simp only [initState]; exact hwv) (by simpa [initState] using hexpired)
             (by simp only [initState]; exact hperm))
   · exact uniswapPermitBodyDecodeFailed_short hcode hsize hwv hsel (by omega) hdispatch

@@ -16,7 +16,7 @@ set_option maxHeartbeats 20000000
 namespace StringStoreLite
 
 theorem stringStoreLiteSetNewShortRuntime
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = stringStoreLiteBytecode)
     (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
@@ -40,7 +40,7 @@ theorem stringStoreLiteSetNewShortRuntime
     (hnewShort :
       (calldataWord I.calldata (4 + (calldataWord I.calldata 4).toNat)).toNat < 32) :
     runtimeRefinementFor fork stringStoreLiteConfig stringStoreLiteContract
-      σ σ₀ g A I := by
+      σ g A I := by
   by_cases hflag :
     UInt256.land (currentLengthHeaderWord σ I) ⟨1⟩ = ⟨0⟩
   · by_cases hvalid :

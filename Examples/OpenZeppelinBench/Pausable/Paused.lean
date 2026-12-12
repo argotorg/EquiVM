@@ -31,17 +31,17 @@ theorem pausablePausedBodyReturns (evm : EVM.State) (locals : Store)
       erw [evalExpr_storage_scalar (hbackend := rfl) (t := .bool) (hbase := hlocals) (her := her)
         (hty := hty) (hloc := by rfl), storageLocLoad_bool_offset0])
 
-theorem pausableX_paused {σ σ₀ A I} {g : Sat256}
+theorem pausableX_paused {σ A I} {g : Sat256}
     (hreach : ∃ k C, RD fork pausableBenchBytecode I g
-      (initState σ σ₀ g A I) ⟨99⟩ [pausableSelWord I]
+      (initState σ g A I) ⟨99⟩ [pausableSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDret fork pausableBenchBytecode g (initState σ σ₀ g A I) σ
+    RDret fork pausableBenchBytecode g (initState σ g A I) σ
       (UInt256.toByteArray (pausedReturnWord σ I)) := by
   obtain ⟨_, _, rd99⟩ := hreach
   have rd101 := evm_run rd99 with [jumpdest, push0]
   obtain ⟨_, _, rd102₀⟩ := rd101.sload (by decide) (by evm_ov)
   obtain ⟨_, _, rd102⟩ :
-      ∃ k C, RD fork pausableBenchBytecode I g (initState σ σ₀ g A I) ⟨102⟩
+      ∃ k C, RD fork pausableBenchBytecode I g (initState σ g A I) ⟨102⟩
         [pausedRawWord σ I, pausableSelWord I] solcFreePtrMem (UInt256.ofNat 3)
         ByteArray.empty σ k C := by
     exact ⟨_, _, by simpa [pausedRawWord, initState] using! rd102₀⟩
@@ -108,29 +108,29 @@ theorem pausableDecode_paused {I : ExecutionEnv} (hsz : 4 ≤ I.calldata.size) :
   show decodeCalldata [] [] I.calldata = some ∅
   exact decodeCalldata_empty_ok hsz
 
-theorem pausablePausedBody {σ σ₀ A I}
+theorem pausablePausedBody {σ A I}
     {g : UInt256}
     (hcode : I.code = pausableBenchBytecode) (_hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hsel : selIs I ⟨#[0x5c, 0x97, 0x5a, 0xbb]⟩)
     (hreach : ∃ k C, RD fork pausableBenchBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨99⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨99⟩
       [pausableSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
       σ k C) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   have hsz := pausablePausedSelector_size hsel
   have hd := pausableDispatch_paused (cd := I.calldata) hsel
   have hdec := pausableDecode_paused (I := I) hsz
   have hbody :
       ExecTransitionBody fork config contract
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
+        (initState σ (Sat256.ofUInt256 g) A I) ∅
         pausedTransition.body
         (.returned { contract := contract, locals := ∅ }
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+          (initState σ (Sat256.ofUInt256 g) A I)
           (some [(wordToElem .bool (pausedWord σ I))])) := by
     simpa [pausedRawWord, pausedWord, initState, Stele.EVM.storageLoad, State.lookupAccount] using!
       pausablePausedBodyReturns
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
+        (initState σ (Sat256.ofUInt256 g) A I) ∅
         (by simp only [initState]; exact hwv) (by simp)
   have henc :
       returnEquiv (UInt256.toByteArray (pausedReturnWord σ I))

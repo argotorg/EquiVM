@@ -357,7 +357,7 @@ theorem uniswapSyncUpdateCallReverts_secondBound
     (uniswapUpdateFunctionReverts_secondBound evm balance0 balance1 hbound0 hbound1)
 
 abbrev syncBlockTimestampInt (evm : EVM.State) : Int :=
-  Int.ofNat (UInt256.ofNat evm.executionEnv.header.timestamp).toNat % twoPow32
+  Int.ofNat (UInt256.ofNat evm.executionEnv.block.time).toNat % twoPow32
 
 abbrev syncBlockTimestampValue (evm : EVM.State) : Value :=
   .int (syncBlockTimestampInt evm)
@@ -817,12 +817,12 @@ theorem evalExpr_sync_update_timeElapsed
   simp [evalBinaryOp?]
   norm_num [twoPow32, uint32Int]
   have hnonneg :
-      0 ≤ (Int.ofNat (UInt256.ofNat evm.executionEnv.header.timestamp).toNat -
+      0 ≤ (Int.ofNat (UInt256.ofNat evm.executionEnv.block.time).toNat -
           Int.ofNat (syncBlockTimestampLastWord evm).toNat) %
         (4294967296 : Int) := by
     exact Int.emod_nonneg _ (by norm_num)
   have hlt :
-      (Int.ofNat (UInt256.ofNat evm.executionEnv.header.timestamp).toNat -
+      (Int.ofNat (UInt256.ofNat evm.executionEnv.block.time).toNat -
           Int.ofNat (syncBlockTimestampLastWord evm).toNat) %
           (4294967296 : Int) <
         4294967296 := by
@@ -850,12 +850,12 @@ theorem evalExpr_sync_update_timeElapsed_with
   simp [evalBinaryOp?]
   norm_num [twoPow32, uint32Int]
   have hnonneg :
-      0 ≤ (Int.ofNat (UInt256.ofNat evm.executionEnv.header.timestamp).toNat -
+      0 ≤ (Int.ofNat (UInt256.ofNat evm.executionEnv.block.time).toNat -
           Int.ofNat (syncBlockTimestampLastWord evm).toNat) %
         (4294967296 : Int) := by
     exact Int.emod_nonneg _ (by norm_num)
   have hlt :
-      (Int.ofNat (UInt256.ofNat evm.executionEnv.header.timestamp).toNat -
+      (Int.ofNat (UInt256.ofNat evm.executionEnv.block.time).toNat -
           Int.ofNat (syncBlockTimestampLastWord evm).toNat) %
           (4294967296 : Int) <
         4294967296 := by
@@ -1167,7 +1167,7 @@ theorem syncBlockTimestampValue_eq_updateTimestampWord (evm : EVM.State) :
   have hmask : reserve32Mask.toNat = 2 ^ 32 - 1 := by native_decide
   rw [hmask, nat_land_comm, nat_land_mask_eq_mod]
   have hsmall :
-      (UInt256.ofNat evm.executionEnv.header.timestamp).toNat % 2 ^ 32 < UInt256.size := by
+      (UInt256.ofNat evm.executionEnv.block.time).toNat % 2 ^ 32 < UInt256.size := by
     exact lt_trans (Nat.mod_lt _ (by positivity : 0 < (2 : Nat) ^ 32))
       (by norm_num [UInt256.size])
   rw [Nat.mod_eq_of_lt hsmall]
@@ -1247,7 +1247,7 @@ theorem syncTimeElapsedInt_eq_updateElapsedWord_toNat (evm : EVM.State) :
   symm
   have ha : (uniswapUpdateTimestampWord evm.executionEnv).toNat < 2 ^ 32 := by
     simpa [uniswapUpdateTimestampWord, u256_land_comm] using
-      uniswapUint32Masked_lt (UInt256.ofNat evm.executionEnv.header.timestamp)
+      uniswapUint32Masked_lt (UInt256.ofNat evm.executionEnv.block.time)
   have hb : (syncBlockTimestampLastWord evm).toNat < 2 ^ 32 := by
     simpa [syncBlockTimestampLastWord, u256_land_comm] using
       uniswapUint32Masked_lt

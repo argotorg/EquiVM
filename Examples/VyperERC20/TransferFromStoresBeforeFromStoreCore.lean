@@ -10,41 +10,41 @@ set_option linter.unusedSimpArgs false
 
 namespace VyperERC20
 
-theorem erc20X_transferFromBeforeFromStoreCore {σ σ₀ A I} {g : Sat256}
+theorem erc20X_transferFromBeforeFromStoreCore {σ A I} {g : Sat256}
     (hbalanceDebit : (transferFromValueWord I).toNat ≤
       (transferFromFromBalanceWord
-        (transferFromAfterAllowanceState (initState σ σ₀ g A I) I) I).toNat)
-    (hreach : ∃ k C, RD fork vyperERC20Bytecode I g (initState σ σ₀ g A I) ⟨508⟩
+        (transferFromAfterAllowanceState (initState σ g A I) I) I).toNat)
+    (hreach : ∃ k C, RD fork vyperERC20Bytecode I g (initState σ g A I) ⟨508⟩
       [transferFromFromBalanceRawAfterAllowance σ I
-          (transferFromAllowanceDebitI σ σ₀ A I g),
+          (transferFromAllowanceDebitI σ A I g),
         transferFromFromSlot I, transferFromSelectorWord]
       (transferFromAfterFromLoadMemI σ I)
       (UInt256.ofNat 5) ByteArray.empty
       (transferFromAccountMapAfterAllowanceI σ I
-        (transferFromAllowanceDebitI σ σ₀ A I g)) k C) :
-    ∃ k C, RD fork vyperERC20Bytecode I g (initState σ σ₀ g A I) ⟨526⟩
+        (transferFromAllowanceDebitI σ A I g)) k C) :
+    ∃ k C, RD fork vyperERC20Bytecode I g (initState σ g A I) ⟨526⟩
       [transferFromFromSlot I,
         transferFromBalanceDebitWord
-          (transferFromAfterAllowanceState (initState σ σ₀ g A I) I) I,
+          (transferFromAfterAllowanceState (initState σ g A I) I) I,
         transferFromFromSlot I, transferFromSelectorWord]
       (transferFromAfterFromLoadMemI σ I)
       (UInt256.ofNat 5) ByteArray.empty
       (transferFromAccountMapAfterAllowanceI σ I
-        (transferFromAllowanceDebitI σ σ₀ A I g)) k C := by
+        (transferFromAllowanceDebitI σ A I g)) k C := by
   obtain ⟨k, C, rdAfterLoad⟩ := hreach
-  let evm0 := initState σ σ₀ g A I
+  let evm0 := initState σ g A I
   let evm1 := transferFromAfterAllowanceState evm0 I
   have hfromLoadRaw :
       transferFromFromBalanceRawAfterAllowance σ I
-          (transferFromAllowanceDebitI σ σ₀ A I g) =
+          (transferFromAllowanceDebitI σ A I g) =
         transferFromFromBalanceWord evm1 I := by
     simpa [evm0, evm1] using!
       (transferFromFromBalanceRawAfterAllowance_initState
-        (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g))
+        (σ := σ) (A := A) (I := I) (g := g))
   have hfromEnoughRaw :
       (transferFromValueWord I).toNat ≤
         (transferFromFromBalanceRawAfterAllowance σ I
-          (transferFromAllowanceDebitI σ σ₀ A I g)).toNat := by
+          (transferFromAllowanceDebitI σ A I g)).toNat := by
     rw [hfromLoadRaw]
     simpa [evm0, evm1] using hbalanceDebit
   have hdebitNat :
@@ -56,7 +56,7 @@ theorem erc20X_transferFromBeforeFromStoreCore {σ σ₀ A I} {g : Sat256}
   have hdebitWordRaw :
       UInt256.sub
           (transferFromFromBalanceRawAfterAllowance σ I
-            (transferFromAllowanceDebitI σ σ₀ A I g))
+            (transferFromAllowanceDebitI σ A I g))
           (transferFromValueWord I) =
         transferFromBalanceDebitWord evm1 I := by
     apply u256_inj
@@ -65,10 +65,10 @@ theorem erc20X_transferFromBeforeFromStoreCore {σ σ₀ A I} {g : Sat256}
       UInt256.gt
           (UInt256.sub
             (transferFromFromBalanceRawAfterAllowance σ I
-              (transferFromAllowanceDebitI σ σ₀ A I g))
+              (transferFromAllowanceDebitI σ A I g))
             (transferFromValueWord I))
           (transferFromFromBalanceRawAfterAllowance σ I
-            (transferFromAllowanceDebitI σ σ₀ A I g))
+            (transferFromAllowanceDebitI σ A I g))
         = ⟨0⟩ := by
     exact ugt_zero (by
       rw [usub_toNat hfromEnoughRaw]
@@ -81,7 +81,7 @@ theorem erc20X_transferFromBeforeFromStoreCore {σ σ₀ A I} {g : Sat256}
   have hdebitWordRaw' :
       UInt256.sub
           (transferFromFromBalanceRawAfterAllowance σ I
-            (transferFromAllowanceDebitI σ σ₀ A I g))
+            (transferFromAllowanceDebitI σ A I g))
           (uInt256OfByteArray (I.calldata.readBytes (⟨68⟩ : UInt256).toNat 32)) =
         transferFromBalanceDebitWord evm1 I := by
     simpa [transferFromValueWord] using! hdebitWordRaw

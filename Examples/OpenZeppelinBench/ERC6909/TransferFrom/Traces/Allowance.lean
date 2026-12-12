@@ -13,18 +13,18 @@ set_option linter.unnecessarySimpa false
 
 namespace OpenZeppelinBench.ERC6909
 
-theorem erc6909TransferFromX_operatorApproved_toUpdate {σ σ₀ A I}
+theorem erc6909TransferFromX_operatorApproved_toUpdate {σ A I}
     {g : Sat256} {sel : UInt256}
     (hsz132 : 132 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hszhi : I.calldata.size < 2 ^ 255 + 4)
     (hcanonSender : (transferFromSenderWord I).toNat < EVM.addressModulus)
     (hcanonReceiver : (transferFromReceiverWord I).toNat < EVM.addressModulus)
     (hsenderNe : transferFromSenderWord I ≠ transferFromCallerWord I)
-    (hop : transferFromOperatorWord (initState σ σ₀ g A I) I ≠ ⟨0⟩)
+    (hop : transferFromOperatorWord (initState σ g A I) I ≠ ⟨0⟩)
     (hreach : ∃ k C, RD fork erc6909BenchBytecode I g
-      (initState σ σ₀ g A I) ⟨388⟩ [sel]
+      (initState σ g A I) ⟨388⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    ∃ k C, RD fork erc6909BenchBytecode I g (initState σ σ₀ g A I) ⟨661⟩
+    ∃ k C, RD fork erc6909BenchBytecode I g (initState σ g A I) ⟨661⟩
       [transferFromAmountWord I, transferFromIdWord I, transferFromReceiverWord I,
         transferFromSenderWord I, ⟨649⟩, transferFromCallerWord I, ⟨0⟩,
         transferFromAmountWord I, transferFromIdWord I, transferFromReceiverWord I,
@@ -32,7 +32,7 @@ theorem erc6909TransferFromX_operatorApproved_toUpdate {σ σ₀ A I}
       (isOperatorOuterHashMem (transferFromSenderWord I) (transferFromCallerWord I))
       (UInt256.ofNat 3) ByteArray.empty σ k C := by
   obtain ⟨_, _, rd556⟩ := erc6909TransferFromX_decoded
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel)
+    (σ := σ) (A := A) (g := g) (sel := sel)
     hsz132 hsize hszhi hcanonSender hcanonReceiver hreach
   have hslot := transferFromOperatorKeccakSlot I hcanonSender
   have hsenderNeEq :
@@ -99,9 +99,9 @@ theorem erc6909TransferFromX_operatorApproved_toUpdate {σ σ₀ A I}
   obtain ⟨_, _, rd615⟩ := rd615pre.sload (by decide) (by evm_ov)
   have hopMaskRaw :
       UInt256.land ⟨255⟩
-        (Stele.EVM.storageLoad (initState σ σ₀ g A I)
-          (initState σ σ₀ g A I).executionEnv.codeOwner
-          (transferFromOperatorSlot (initState σ σ₀ g A I) I)) ≠ ⟨0⟩ := by
+        (Stele.EVM.storageLoad (initState σ g A I)
+          (initState σ g A I).executionEnv.codeOwner
+          (transferFromOperatorSlot (initState σ g A I) I)) ≠ ⟨0⟩ := by
     rw [Reasoning.Theory.u256_land_comm]
     exact hop
   have hopMask :
@@ -120,18 +120,18 @@ theorem erc6909TransferFromX_operatorApproved_toUpdate {σ σ₀ A I}
         jumpdest, push2 ⟨649⟩, dup7, dup7, dup7, dup7, push2 ⟨661⟩,
         jump (by jump_dest) ]⟩
 
-theorem erc6909TransferFromX_operatorFalse_toAllowanceHelper {σ σ₀ A I}
+theorem erc6909TransferFromX_operatorFalse_toAllowanceHelper {σ A I}
     {g : Sat256} {sel : UInt256}
     (hsz132 : 132 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hszhi : I.calldata.size < 2 ^ 255 + 4)
     (hcanonSender : (transferFromSenderWord I).toNat < EVM.addressModulus)
     (hcanonReceiver : (transferFromReceiverWord I).toNat < EVM.addressModulus)
     (hsenderNe : transferFromSenderWord I ≠ transferFromCallerWord I)
-    (hopZero : transferFromOperatorWord (initState σ σ₀ g A I) I = ⟨0⟩)
+    (hopZero : transferFromOperatorWord (initState σ g A I) I = ⟨0⟩)
     (hreach : ∃ k C, RD fork erc6909BenchBytecode I g
-      (initState σ σ₀ g A I) ⟨388⟩ [sel]
+      (initState σ g A I) ⟨388⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    ∃ k C, RD fork erc6909BenchBytecode I g (initState σ σ₀ g A I) ⟨1147⟩
+    ∃ k C, RD fork erc6909BenchBytecode I g (initState σ g A I) ⟨1147⟩
       [transferFromAmountWord I, transferFromIdWord I, transferFromCallerWord I,
         transferFromSenderWord I, ⟨637⟩, transferFromCallerWord I, ⟨0⟩,
         transferFromAmountWord I, transferFromIdWord I, transferFromReceiverWord I,
@@ -139,7 +139,7 @@ theorem erc6909TransferFromX_operatorFalse_toAllowanceHelper {σ σ₀ A I}
       (isOperatorOuterHashMem (transferFromSenderWord I) (transferFromCallerWord I))
       (UInt256.ofNat 3) ByteArray.empty σ k C := by
   obtain ⟨_, _, rd556⟩ := erc6909TransferFromX_decoded
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel)
+    (σ := σ) (A := A) (g := g) (sel := sel)
     hsz132 hsize hszhi hcanonSender hcanonReceiver hreach
   have hslot := transferFromOperatorKeccakSlot I hcanonSender
   have hsenderNeEq :
@@ -204,9 +204,9 @@ theorem erc6909TransferFromX_operatorFalse_toAllowanceHelper {σ σ₀ A I}
   obtain ⟨_, _, rd615⟩ := rd615pre.sload (by decide) (by evm_ov)
   have hopMaskRaw :
       UInt256.land ⟨255⟩
-        (Stele.EVM.storageLoad (initState σ σ₀ g A I)
-          (initState σ σ₀ g A I).executionEnv.codeOwner
-          (transferFromOperatorSlot (initState σ σ₀ g A I) I)) = ⟨0⟩ := by
+        (Stele.EVM.storageLoad (initState σ g A I)
+          (initState σ g A I).executionEnv.codeOwner
+          (transferFromOperatorSlot (initState σ g A I) I)) = ⟨0⟩ := by
     rw [Reasoning.Theory.u256_land_comm]
     exact hopZero
   have hopMask :
@@ -226,19 +226,19 @@ theorem erc6909TransferFromX_operatorFalse_toAllowanceHelper {σ σ₀ A I}
         jump (by jump_dest) ]⟩
 
 theorem erc6909TransferFromX_from1147_afterAllowanceLoad
-    {σ σ₀ A I} {g : Sat256} {sel : UInt256} {k C : ℕ}
+    {σ A I} {g : Sat256} {sel : UInt256} {k C : ℕ}
     {base : ByteArray}
     (hbase : base.size = 96)
     (hread64 : base.readWithPadding 64 32 = UInt256.toByteArray ⟨128⟩)
     (hcanonSender : (transferFromSenderWord I).toNat < EVM.addressModulus)
-    (rd1147 : RD fork erc6909BenchBytecode I g (initState σ σ₀ g A I) ⟨1147⟩
+    (rd1147 : RD fork erc6909BenchBytecode I g (initState σ g A I) ⟨1147⟩
       [transferFromAmountWord I, transferFromIdWord I, transferFromCallerWord I,
         transferFromSenderWord I, ⟨637⟩, transferFromCallerWord I, ⟨0⟩,
         transferFromAmountWord I, transferFromIdWord I, transferFromReceiverWord I,
         transferFromSenderWord I, ⟨193⟩, sel]
       base (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    ∃ k C, RD fork erc6909BenchBytecode I g (initState σ σ₀ g A I) ⟨1193⟩
-      [transferFromCurrentAllowanceWord (initState σ σ₀ g A I) I,
+    ∃ k C, RD fork erc6909BenchBytecode I g (initState σ g A I) ⟨1193⟩
+      [transferFromCurrentAllowanceWord (initState σ g A I) I,
         transferFromAmountWord I, transferFromIdWord I, transferFromCallerWord I,
         transferFromSenderWord I, ⟨637⟩, transferFromCallerWord I, ⟨0⟩,
         transferFromAmountWord I, transferFromIdWord I, transferFromReceiverWord I,
@@ -425,13 +425,13 @@ theorem transferFromOperatorAllowanceScratchMem_read64 (I : ExecutionEnv) :
     (isOperatorOuterHashMem_read64 (transferFromSenderWord I) (transferFromCallerWord I))
 
 theorem erc6909TransferFromX_from637_to661_base
-    {σ σ₀ σcur A I} {g : Sat256} {sel : UInt256} {k C : ℕ}
+    {σ σcur A I} {g : Sat256} {sel : UInt256} {k C : ℕ}
     {base : ByteArray}
-    (rd637 : RD fork erc6909BenchBytecode I g (initState σ σ₀ g A I) ⟨637⟩
+    (rd637 : RD fork erc6909BenchBytecode I g (initState σ g A I) ⟨637⟩
       [transferFromCallerWord I, ⟨0⟩, transferFromAmountWord I, transferFromIdWord I,
         transferFromReceiverWord I, transferFromSenderWord I, ⟨193⟩, sel]
       base (UInt256.ofNat 3) ByteArray.empty σcur k C) :
-    ∃ k C, RD fork erc6909BenchBytecode I g (initState σ σ₀ g A I) ⟨661⟩
+    ∃ k C, RD fork erc6909BenchBytecode I g (initState σ g A I) ⟨661⟩
       [transferFromAmountWord I, transferFromIdWord I, transferFromReceiverWord I,
         transferFromSenderWord I, ⟨649⟩, transferFromCallerWord I, ⟨0⟩,
         transferFromAmountWord I, transferFromIdWord I, transferFromReceiverWord I,
@@ -442,18 +442,18 @@ theorem erc6909TransferFromX_from637_to661_base
     jump (by jump_dest) ]⟩
 
 theorem erc6909TransferFromX_from1193_allowanceMax_to661_base
-    {σ σ₀ A I} {g : Sat256} {sel : UInt256} {k C : ℕ}
+    {σ A I} {g : Sat256} {sel : UInt256} {k C : ℕ}
     {base : ByteArray}
     (hallowanceMax : UInt256.size - 1 ≤
-      (transferFromCurrentAllowanceWord (initState σ σ₀ g A I) I).toNat)
-    (rd1193 : RD fork erc6909BenchBytecode I g (initState σ σ₀ g A I) ⟨1193⟩
-      [transferFromCurrentAllowanceWord (initState σ σ₀ g A I) I,
+      (transferFromCurrentAllowanceWord (initState σ g A I) I).toNat)
+    (rd1193 : RD fork erc6909BenchBytecode I g (initState σ g A I) ⟨1193⟩
+      [transferFromCurrentAllowanceWord (initState σ g A I) I,
         transferFromAmountWord I, transferFromIdWord I, transferFromCallerWord I,
         transferFromSenderWord I, ⟨637⟩, transferFromCallerWord I, ⟨0⟩,
         transferFromAmountWord I, transferFromIdWord I, transferFromReceiverWord I,
         transferFromSenderWord I, ⟨193⟩, sel]
       base (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    ∃ k C, RD fork erc6909BenchBytecode I g (initState σ σ₀ g A I) ⟨661⟩
+    ∃ k C, RD fork erc6909BenchBytecode I g (initState σ g A I) ⟨661⟩
       [transferFromAmountWord I, transferFromIdWord I, transferFromReceiverWord I,
         transferFromSenderWord I, ⟨649⟩, transferFromCallerWord I, ⟨0⟩,
         transferFromAmountWord I, transferFromIdWord I, transferFromReceiverWord I,
@@ -466,7 +466,7 @@ theorem erc6909TransferFromX_from1193_allowanceMax_to661_base
       exact Nat.sub_lt hpos (by decide))
   have hltMax :
       UInt256.lt
-        (transferFromCurrentAllowanceWord (initState σ σ₀ g A I) I)
+        (transferFromCurrentAllowanceWord (initState σ g A I) I)
         (UInt256.lnot (⟨0⟩ : UInt256)) = ⟨0⟩ := by
     rw [uint256_lnot_zero_max]
     exact ult_zero (by simpa [hmaxToNat] using hallowanceMax)
@@ -475,23 +475,23 @@ theorem erc6909TransferFromX_from1193_allowanceMax_to661_base
     jumpiT (by rw [hltMax]; decide) (by jump_dest),
     jumpdest, pop, pop, pop, pop, pop, jump (by jump_dest) ]
   exact erc6909TransferFromX_from637_to661_base
-    (σ := σ) (σ₀ := σ₀) (σcur := σ)
+    (σ := σ) (σcur := σ)
     (A := A) (g := g) (sel := sel) (base := base) rd637
 
-theorem erc6909TransferFromX_from661_toUpdateHelper {σ σ₀ σcur A I}
+theorem erc6909TransferFromX_from661_toUpdateHelper {σ σcur A I}
     {g : Sat256} {sel : UInt256} {k C : ℕ}
     (hcanonSender : (transferFromSenderWord I).toNat < EVM.addressModulus)
     (hcanonReceiver : (transferFromReceiverWord I).toNat < EVM.addressModulus)
     (hsenderNZ : transferFromSenderWord I ≠ ⟨0⟩)
     (hreceiverNZ : transferFromReceiverWord I ≠ ⟨0⟩)
     (rd661 : RD fork erc6909BenchBytecode I g
-      (initState σ σ₀ g A I) ⟨661⟩
+      (initState σ g A I) ⟨661⟩
       [transferFromAmountWord I, transferFromIdWord I, transferFromReceiverWord I,
         transferFromSenderWord I, ⟨649⟩, transferFromCallerWord I, ⟨0⟩,
         transferFromAmountWord I, transferFromIdWord I, transferFromReceiverWord I,
         transferFromSenderWord I, ⟨193⟩, sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σcur k C) :
-    ∃ k C, RD fork erc6909BenchBytecode I g (initState σ σ₀ g A I) ⟨1323⟩
+    ∃ k C, RD fork erc6909BenchBytecode I g (initState σ g A I) ⟨1323⟩
       [transferFromAmountWord I, transferFromIdWord I, transferFromReceiverWord I,
         transferFromSenderWord I, ⟨760⟩, transferFromAmountWord I,
         transferFromIdWord I, transferFromReceiverWord I, transferFromSenderWord I,
@@ -519,18 +519,18 @@ theorem erc6909TransferFromX_from661_toUpdateHelper {σ σ₀ σcur A I}
     jumpdest, push2 ⟨760⟩, dup5, dup5, dup5, dup5, push2 ⟨1323⟩,
     jump (by jump_dest) ]⟩
 
-theorem erc6909TransferFromX_from661_revert_sender_zero {σ σ₀ σcur A I}
+theorem erc6909TransferFromX_from661_revert_sender_zero {σ σcur A I}
     {g : Sat256} {sel : UInt256} {k C : ℕ}
     (hcanonSender : (transferFromSenderWord I).toNat < EVM.addressModulus)
     (hsenderZero : transferFromSenderWord I = ⟨0⟩)
     (rd661 : RD fork erc6909BenchBytecode I g
-      (initState σ σ₀ g A I) ⟨661⟩
+      (initState σ g A I) ⟨661⟩
       [transferFromAmountWord I, transferFromIdWord I, transferFromReceiverWord I,
         transferFromSenderWord I, ⟨649⟩, transferFromCallerWord I, ⟨0⟩,
         transferFromAmountWord I, transferFromIdWord I, transferFromReceiverWord I,
         transferFromSenderWord I, ⟨193⟩, sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σcur k C) :
-    RDrev fork erc6909BenchBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork erc6909BenchBytecode g (initState σ g A I) := by
   have rd676 := evm_run rd661 with [
     jumpdest, push1 ⟨1⟩, push1 ⟨1⟩, push1 ⟨160⟩, shl, sub, dup5, and,
     push2 ⟨707⟩,
@@ -557,20 +557,20 @@ theorem erc6909TransferFromX_from661_revert_sender_zero {σ σ₀ σcur A I}
     dup1, swap2, sub, swap1,
     raw rev 0 (by decide) mem_cost (by evm_ov) ]
 
-theorem erc6909TransferFromX_from661_revert_receiver_zero {σ σ₀ σcur A I}
+theorem erc6909TransferFromX_from661_revert_receiver_zero {σ σcur A I}
     {g : Sat256} {sel : UInt256} {k C : ℕ}
     (hcanonSender : (transferFromSenderWord I).toNat < EVM.addressModulus)
     (hcanonReceiver : (transferFromReceiverWord I).toNat < EVM.addressModulus)
     (hsenderNZ : transferFromSenderWord I ≠ ⟨0⟩)
     (hreceiverZero : transferFromReceiverWord I = ⟨0⟩)
     (rd661 : RD fork erc6909BenchBytecode I g
-      (initState σ σ₀ g A I) ⟨661⟩
+      (initState σ g A I) ⟨661⟩
       [transferFromAmountWord I, transferFromIdWord I, transferFromReceiverWord I,
         transferFromSenderWord I, ⟨649⟩, transferFromCallerWord I, ⟨0⟩,
         transferFromAmountWord I, transferFromIdWord I, transferFromReceiverWord I,
         transferFromSenderWord I, ⟨193⟩, sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σcur k C) :
-    RDrev fork erc6909BenchBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork erc6909BenchBytecode g (initState σ g A I) := by
   have rd722 := evm_run rd661 with [
     jumpdest, push1 ⟨1⟩, push1 ⟨1⟩, push1 ⟨160⟩, shl, sub, dup5, and,
     push2 ⟨707⟩,
@@ -605,20 +605,20 @@ theorem erc6909TransferFromX_from661_revert_receiver_zero {σ σ₀ σcur A I}
     dup1, swap2, sub, swap1,
     raw rev 0 (by decide) mem_cost (by evm_ov) ]
 
-theorem erc6909TransferFromX_from661_toUpdateHelper_base {σ σ₀ σcur A I}
+theorem erc6909TransferFromX_from661_toUpdateHelper_base {σ σcur A I}
     {g : Sat256} {sel : UInt256} {k C : ℕ} {base : ByteArray}
     (hcanonSender : (transferFromSenderWord I).toNat < EVM.addressModulus)
     (hcanonReceiver : (transferFromReceiverWord I).toNat < EVM.addressModulus)
     (hsenderNZ : transferFromSenderWord I ≠ ⟨0⟩)
     (hreceiverNZ : transferFromReceiverWord I ≠ ⟨0⟩)
     (rd661 : RD fork erc6909BenchBytecode I g
-      (initState σ σ₀ g A I) ⟨661⟩
+      (initState σ g A I) ⟨661⟩
       [transferFromAmountWord I, transferFromIdWord I, transferFromReceiverWord I,
         transferFromSenderWord I, ⟨649⟩, transferFromCallerWord I, ⟨0⟩,
         transferFromAmountWord I, transferFromIdWord I, transferFromReceiverWord I,
         transferFromSenderWord I, ⟨193⟩, sel]
       base (UInt256.ofNat 3) ByteArray.empty σcur k C) :
-    ∃ k C, RD fork erc6909BenchBytecode I g (initState σ σ₀ g A I) ⟨1323⟩
+    ∃ k C, RD fork erc6909BenchBytecode I g (initState σ g A I) ⟨1323⟩
       [transferFromAmountWord I, transferFromIdWord I, transferFromReceiverWord I,
         transferFromSenderWord I, ⟨760⟩, transferFromAmountWord I,
         transferFromIdWord I, transferFromReceiverWord I, transferFromSenderWord I,
@@ -647,22 +647,22 @@ theorem erc6909TransferFromX_from661_toUpdateHelper_base {σ σ₀ σcur A I}
     jump (by jump_dest) ]⟩
 
 theorem erc6909TransferFromX_from1193_allowanceMax_to1323_base
-    {σ σ₀ A I} {g : Sat256} {sel : UInt256} {k C : ℕ}
+    {σ A I} {g : Sat256} {sel : UInt256} {k C : ℕ}
     {base : ByteArray}
     (hallowanceMax : UInt256.size - 1 ≤
-      (transferFromCurrentAllowanceWord (initState σ σ₀ g A I) I).toNat)
+      (transferFromCurrentAllowanceWord (initState σ g A I) I).toNat)
     (hcanonSender : (transferFromSenderWord I).toNat < EVM.addressModulus)
     (hcanonReceiver : (transferFromReceiverWord I).toNat < EVM.addressModulus)
     (hsenderNZ : transferFromSenderWord I ≠ ⟨0⟩)
     (hreceiverNZ : transferFromReceiverWord I ≠ ⟨0⟩)
-    (rd1193 : RD fork erc6909BenchBytecode I g (initState σ σ₀ g A I) ⟨1193⟩
-      [transferFromCurrentAllowanceWord (initState σ σ₀ g A I) I,
+    (rd1193 : RD fork erc6909BenchBytecode I g (initState σ g A I) ⟨1193⟩
+      [transferFromCurrentAllowanceWord (initState σ g A I) I,
         transferFromAmountWord I, transferFromIdWord I, transferFromCallerWord I,
         transferFromSenderWord I, ⟨637⟩, transferFromCallerWord I, ⟨0⟩,
         transferFromAmountWord I, transferFromIdWord I, transferFromReceiverWord I,
         transferFromSenderWord I, ⟨193⟩, sel]
       base (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    ∃ k C, RD fork erc6909BenchBytecode I g (initState σ σ₀ g A I) ⟨1323⟩
+    ∃ k C, RD fork erc6909BenchBytecode I g (initState σ g A I) ⟨1323⟩
       [transferFromAmountWord I, transferFromIdWord I, transferFromReceiverWord I,
         transferFromSenderWord I, ⟨760⟩, transferFromAmountWord I,
         transferFromIdWord I, transferFromReceiverWord I, transferFromSenderWord I,
@@ -671,40 +671,39 @@ theorem erc6909TransferFromX_from1193_allowanceMax_to1323_base
         ⟨193⟩, sel]
       base (UInt256.ofNat 3) ByteArray.empty σ k C := by
   obtain ⟨_, _, rd661⟩ := erc6909TransferFromX_from1193_allowanceMax_to661_base
-    (σ := σ) (σ₀ := σ₀)
-    (A := A) (g := g) (sel := sel) (base := base) hallowanceMax rd1193
+    (σ := σ)     (A := A) (g := g) (sel := sel) (base := base) hallowanceMax rd1193
   exact erc6909TransferFromX_from661_toUpdateHelper_base
-    (σ := σ) (σ₀ := σ₀) (σcur := σ)
+    (σ := σ) (σcur := σ)
     (A := A) (g := g) (sel := sel) (base := base) hcanonSender hcanonReceiver
     hsenderNZ hreceiverNZ rd661
 
 set_option maxHeartbeats 2000000 in
 theorem erc6909TransferFromX_from1193_allowanceDebit_to661_base
-    {σ σ₀ A I} {g : Sat256} {sel : UInt256} {k C : ℕ}
+    {σ A I} {g : Sat256} {sel : UInt256} {k C : ℕ}
     {base : ByteArray}
     (hbase : base.size = 96)
     (hcanonSender : (transferFromSenderWord I).toNat < EVM.addressModulus)
     (hallowanceNotMax :
-      (transferFromCurrentAllowanceWord (initState σ σ₀ g A I) I).toNat <
+      (transferFromCurrentAllowanceWord (initState σ g A I) I).toNat <
         UInt256.size - 1)
     (hallowanceEnough : (transferFromAmountWord I).toNat ≤
-      (transferFromCurrentAllowanceWord (initState σ σ₀ g A I) I).toNat)
-    (rd1193 : RD fork erc6909BenchBytecode I g (initState σ σ₀ g A I) ⟨1193⟩
-      [transferFromCurrentAllowanceWord (initState σ σ₀ g A I) I,
+      (transferFromCurrentAllowanceWord (initState σ g A I) I).toNat)
+    (rd1193 : RD fork erc6909BenchBytecode I g (initState σ g A I) ⟨1193⟩
+      [transferFromCurrentAllowanceWord (initState σ g A I) I,
         transferFromAmountWord I, transferFromIdWord I, transferFromCallerWord I,
         transferFromSenderWord I, ⟨637⟩, transferFromCallerWord I, ⟨0⟩,
         transferFromAmountWord I, transferFromIdWord I, transferFromReceiverWord I,
         transferFromSenderWord I, ⟨193⟩, sel]
       base (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    (I.perm = true ∧ ∃ k C, RD fork erc6909BenchBytecode I g (initState σ σ₀ g A I) ⟨661⟩
+    (I.perm = true ∧ ∃ k C, RD fork erc6909BenchBytecode I g (initState σ g A I) ⟨661⟩
       [transferFromAmountWord I, transferFromIdWord I, transferFromReceiverWord I,
         transferFromSenderWord I, ⟨649⟩, transferFromCallerWord I, ⟨0⟩,
         transferFromAmountWord I, transferFromIdWord I, transferFromReceiverWord I,
         transferFromSenderWord I, ⟨193⟩, sel]
       (transferFromAllowanceScratchMem base I) (UInt256.ofNat 3) ByteArray.empty
       (sstoreAccountMap I.codeOwner σ (transferFromAllowanceSlotI I)
-        (transferFromAllowanceDebitWord (initState σ σ₀ g A I) I)) k C)
-    ∨ (I.perm = false ∧ RDstatic fork erc6909BenchBytecode g (initState σ σ₀ g A I)) := by
+        (transferFromAllowanceDebitWord (initState σ g A I) I)) k C)
+    ∨ (I.perm = false ∧ RDstatic fork erc6909BenchBytecode g (initState σ g A I)) := by
   let ownerMem := twoWordHashMem (transferFromSenderWord I) ⟨2⟩ base
   let ownerKeyMem := wordAt0Mem (transferFromSenderWord I) base
   let spenderMem := twoWordHashMem (transferFromCallerWord I)
@@ -726,13 +725,13 @@ theorem erc6909TransferFromX_from1193_allowanceDebit_to661_base
       exact Nat.sub_lt hpos (by decide))
   have hltMax :
       UInt256.lt
-        (transferFromCurrentAllowanceWord (initState σ σ₀ g A I) I)
+        (transferFromCurrentAllowanceWord (initState σ g A I) I)
         (UInt256.lnot (⟨0⟩ : UInt256)) = ⟨1⟩ := by
     rw [uint256_lnot_zero_max]
     exact ult_one (by simpa [hmaxToNat] using hallowanceNotMax)
   have hltAmount :
       UInt256.lt
-        (transferFromCurrentAllowanceWord (initState σ σ₀ g A I) I)
+        (transferFromCurrentAllowanceWord (initState σ g A I) I)
         (transferFromAmountWord I) = ⟨0⟩ := ult_zero hallowanceEnough
   have hslot := transferFromAllowanceKeccakSlot I hcanonSender
   have rd1202 := evm_run rd1193 with [
@@ -834,17 +833,17 @@ theorem erc6909TransferFromX_from1193_allowanceDebit_to661_base
       (by decide) (by evm_ov) ]
   have hdebit :
       UInt256.sub
-          (transferFromCurrentAllowanceWord (initState σ σ₀ g A I) I)
+          (transferFromCurrentAllowanceWord (initState σ g A I) I)
           (transferFromAmountWord I) =
-        transferFromAllowanceDebitWord (initState σ σ₀ g A I) I := by
+        transferFromAllowanceDebitWord (initState σ g A I) I := by
     apply u256_inj
     rw [usub_toNat hallowanceEnough]
     unfold transferFromAllowanceDebitWord
     rw [ulit_toNat' _ (lt_of_le_of_lt
       (Nat.sub_le
-        (transferFromCurrentAllowanceWord (initState σ σ₀ g A I) I).toNat
+        (transferFromCurrentAllowanceWord (initState σ g A I) I).toNat
         (transferFromAmountWord I).toNat)
-      (transferFromCurrentAllowanceWord (initState σ σ₀ g A I) I).val.isLt)]
+      (transferFromCurrentAllowanceWord (initState σ g A I) I).val.isLt)]
   have rd1315₀ := evm_run rd1310 with [dup3, dup3, sub, swap1]
   have rd1315 := rd1315₀
   rw [hdebit] at rd1315
@@ -857,9 +856,8 @@ theorem erc6909TransferFromX_from1193_allowanceDebit_to661_base
   have rd637 := evm_run rd1316 with [
     jumpdest, pop, pop, pop, pop, pop, jump (by jump_dest) ]
   exact erc6909TransferFromX_from637_to661_base
-    (σ := σ) (σ₀ := σ₀)
-    (σcur := sstoreAccountMap I.codeOwner σ (transferFromAllowanceSlotI I)
-      (transferFromAllowanceDebitWord (initState σ σ₀ g A I) I))
+    (σ := σ)     (σcur := sstoreAccountMap I.codeOwner σ (transferFromAllowanceSlotI I)
+      (transferFromAllowanceDebitWord (initState σ g A I) I))
     (A := A) (g := g) (sel := sel) (base := transferFromAllowanceScratchMem base I)
     rd637
 

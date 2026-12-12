@@ -11,7 +11,7 @@ set_option maxRecDepth 2000
 
 def constructorDomainState (evm : EVM.State) : EVM.State :=
   Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨3⟩
-    (constructorDomainHashWord (UInt256.ofNat evm.executionEnv.codeOwner.val))
+    (constructorDomainHashWord (UInt256.ofNat evm.executionEnv.block.chainId) (UInt256.ofNat evm.executionEnv.codeOwner.val))
 
 def constructorFactoryState (evm : EVM.State) : EVM.State :=
   Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨5⟩
@@ -21,7 +21,7 @@ def constructorFactoryState (evm : EVM.State) : EVM.State :=
 theorem constructorAssignDomain (evm : EVM.State) :
     assignStorageRef? config { contract := contract, locals := ∅ } evm .storage
       domainSeparatorRef (wordBytes32Value
-        (constructorDomainHashWord (UInt256.ofNat evm.executionEnv.codeOwner.val))) =
+        (constructorDomainHashWord (UInt256.ofNat evm.executionEnv.block.chainId) (UInt256.ofNat evm.executionEnv.codeOwner.val))) =
       .ok ({ contract := contract, locals := ∅ }, constructorDomainState evm) := by
   apply assignStorageRef_storage_scalar_value (hbackend := rfl)
     (hleaf := Or.inl ⟨_, rfl⟩) (ty := bytes32St)

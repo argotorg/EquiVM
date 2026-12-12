@@ -11,7 +11,7 @@ namespace BlindAuction
 
 set_option maxHeartbeats 10000000 in
 theorem scratch_blindAuctionReveal_postLoop_fromDone
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     {callargs : Store} {values fakes secrets : List Value}
     {loopLen secretsLenWord fakesLenWord valuesLenWord : UInt256}
     {aDone : RevealLoopCursor} {LDone : Store} {evmDone : EVM.State}
@@ -25,13 +25,13 @@ theorem scratch_blindAuctionReveal_postLoop_fromDone
         (((∅ : Store).insert "values" (.array values)).insert "fakes" (.array fakes)).insert
           "secrets" (.array secrets))
     (evmStele : EVM.State)
-    (hevmStele : evmStele = initState σ σ₀ (Sat256.ofUInt256 g) A I)
+    (hevmStele : evmStele = initState σ (Sat256.ofUInt256 g) A I)
     (hwvStele : evmStele.executionEnv.weiValue = ⟨0⟩)
     (hafterBody :
       (Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner ⟨1⟩).toNat <
-        (UInt256.ofNat evmStele.executionEnv.header.timestamp).toNat)
+        (UInt256.ofNat evmStele.executionEnv.block.time).toNat)
     (hbeforeBody :
-      (UInt256.ofNat evmStele.executionEnv.header.timestamp).toNat <
+      (UInt256.ofNat evmStele.executionEnv.block.time).toNat <
         (Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner ⟨2⟩).toNat)
     (hbiddingAbsent : callargs.get? biddingEndRef.base = none)
     (hrevealAbsent : callargs.get? revealEndRef.base = none)
@@ -55,10 +55,10 @@ theorem scratch_blindAuctionReveal_postLoop_fromDone
         (.binary .lt (.var "i") (.var "length")) scratch_revealLoopPostStmts
         scratch_revealLoopBodyStmts
         (.ok { contract := blindAuctionContract, locals := LDone } evmDone))
-    (hInvDone : RevealLoopInv loopLen values fakes secrets I σ₀ A 0 aDone LDone evmDone)
+    (hInvDone : RevealLoopInv loopLen values fakes secrets I  A 0 aDone LDone evmDone)
     (rd1331 :
       RD fork blindAuctionBytecode I (Sat256.ofUInt256 g)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨1331⟩
+        (initState σ (Sat256.ofUInt256 g) A I) ⟨1331⟩
         (scratch_revealEvmLoopStack aDone.idx aDone.refund loopLen
           (revealScratchRevealEndWord σ I)
           (revealScratchBiddingEndWord σ I)
@@ -68,7 +68,7 @@ theorem scratch_blindAuctionReveal_postLoop_fromDone
           (blindAuctionSelWord I))
         aDone.mem aDone.aw ByteArray.empty aDone.acc kDone CDone) :
     runtimeRefinementFor fork blindAuctionConfig blindAuctionContract
-      σ σ₀ g A I := by
+      σ g A I := by
   rcases hInvDone with
     ⟨_hiDone, _hlenDone, hrefundDone, _hbidsDone, _hvaluesDone,
       _hfakesDone, _hsecretsDone, _hvariantDone, _hidxLeDone,
@@ -86,7 +86,7 @@ theorem scratch_blindAuctionReveal_postLoop_fromDone
   obtain ⟨gasArg, k1349, C1349, rd1349⟩ :=
     scratch_blindAuctionRevealX_loopExit_toCall
       (I := I) (g := Sat256.ofUInt256 g)
-      (s0 := initState σ σ₀ (Sat256.ofUInt256 g) A I)
+      (s0 := initState σ (Sat256.ofUInt256 g) A I)
       (acc := aDone.acc) (mem := aDone.mem) (aw := aDone.aw)
       (rdata := ByteArray.empty) (k := kDone) (C := CDone)
       (i := aDone.idx) (refund := aDone.refund) (len := loopLen)
@@ -113,7 +113,7 @@ theorem scratch_blindAuctionReveal_postLoop_fromDone
   · have hpf : I.perm = false := by simpa using (not_or.mp hpv).1
     have hval : aDone.refund ≠ ⟨0⟩ := (not_or.mp hpv).2
     have hst : RDstatic fork blindAuctionBytecode (Sat256.ofUInt256 g)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) :=
+        (initState σ (Sat256.ofUInt256 g) A I) :=
       RD.callValueStatic rd1349 hpf hval (by decide) (by simp)
     exact hst.reEquivStaticHalt hcode hd hdec (by
       rw [← hevmStele]
@@ -126,7 +126,7 @@ theorem scratch_blindAuctionReveal_postLoop_fromDone
   by_cases hdepthEq : I.depth = 1024
   · exact scratch_blindAuctionReveal_postLoop_callDepth_fromCall
 
-      (σ := σ)  (σ₀ := σ₀) (A := A)
+      (σ := σ)  (A := A)
       (I := I) (g := g)
       (callargs := callargs) (values := values) (fakes := fakes) (secrets := secrets)
       (loopLen := loopLen) (secretsLenWord := secretsLenWord)
@@ -148,7 +148,7 @@ theorem scratch_blindAuctionReveal_postLoop_fromDone
           (aDone.acc.get? I.codeOwner |>.elim ⟨0⟩ (·.balance))
     · exact scratch_blindAuctionReveal_postLoop_callMade_fromCall
 
-        (σ := σ)  (σ₀ := σ₀) (A := A)
+        (σ := σ)  (A := A)
         (I := I) (g := g)
         (callargs := callargs) (values := values) (fakes := fakes) (secrets := secrets)
         (loopLen := loopLen) (secretsLenWord := secretsLenWord)
@@ -162,7 +162,7 @@ theorem scratch_blindAuctionReveal_postLoop_fromDone
         hdepthEq hbalance
     · exact scratch_blindAuctionReveal_postLoop_callInsufficient_fromCall
 
-        (σ := σ)  (σ₀ := σ₀) (A := A)
+        (σ := σ)  (A := A)
         (I := I) (g := g)
         (callargs := callargs) (values := values) (fakes := fakes) (secrets := secrets)
         (loopLen := loopLen) (secretsLenWord := secretsLenWord)

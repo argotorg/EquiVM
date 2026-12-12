@@ -16,12 +16,12 @@ namespace UniswapV2Pair
 
 set_option maxHeartbeats 1500000 in
 theorem uniswapBurnBody
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hperm : I.perm = true) (hwv : I.weiValue = ⟨0⟩)
     (hsel : selIs I ⟨#[0x89, 0xaf, 0xcb, 0x44]⟩)
     (hdispatch : dispatchMsg contract I.calldata = some burnTransition) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   by_cases hsz36 : 36 ≤ I.calldata.size
   · by_cases hlocked :
       (σ.get? I.codeOwner |>.option ⟨0⟩ (fun acc => acc.storage.getD ⟨12⟩ ⟨0⟩)) ≠
@@ -35,7 +35,7 @@ theorem uniswapBurnBody
       have hsz4 : 4 ≤ I.calldata.size :=
         calldata_size_ge_of_selIs I ⟨#[0x89, 0xaf, 0xcb, 0x44]⟩ rfl hsel
       have hreach : ∃ k C, RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨1163⟩
+          (initState σ (Sat256.ofUInt256 g) A I) ⟨1163⟩
           [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
           σ k C :=
         uniswapReachBurnBody (g := Sat256.ofUInt256 g) hcode hwv hsz4 hsize hsel
@@ -43,7 +43,7 @@ theorem uniswapBurnBody
         hsz36 hsize hreach
       have hlockEntered := uniswapBurnX_lockEntered (g := Sat256.ofUInt256 g)
         hperm hunlocked hdecoded
-      let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
+      let evmS := initState σ (Sat256.ofUInt256 g) A I
       have hunlockedStele :
           Stele.EVM.storageLoad evmS evmS.executionEnv.codeOwner ⟨12⟩ = ⟨1⟩ := by
         simpa [evmS, initState, Stele.EVM.storageLoad,
@@ -170,15 +170,15 @@ theorem uniswapBurnBody
                   rd4387 hdepth hnoCode1 hout32 houtSize
                   (by simp only [List.length_cons, List.length_nil]; omega)
                 have he0I := he0.trans he
-                have hσ0L : evmL.σ₀ = σ₀ := by
+                have hσ0L : evmL.executionEnv.tx.σ₀ = I.tx.σ₀ := by
                   simpa [evmL, uniswapLockEnteredState, uniswapUnlockedState, evmS,
                     initState] using
                     storageStore_σ0 evmS evmS.executionEnv.codeOwner ⟨12⟩ ⟨0⟩
                 obtain ⟨evm1, hcallRaw1, ha1, he1, hs1⟩ :=
                   uniswapBalanceTypedCallFromState_source (evm1S := evm0) (inOff := ⟨128⟩)
-                    ha0.symm hs0 he0I hdepth
+                    ha0.symm (by rw [he0I]) he0I hdepth
                     (balanceOfThisRebuiltCalldataMem_encode I.codeOwner out hout32 houtSize)
-                    (by simpa [hσ0L, initState] using! hΘ1)
+                    (by simpa [initState] using! hΘ1)
                 have hcall1 : typedCallViaEVM fork config evm0
                     (EVM.address (uniswapAddressAtSlot evmL ⟨7⟩)) "balanceOf" 0
                     [.address evm0.executionEnv.codeOwner] (z1, evm1, out1) false := by
@@ -233,12 +233,12 @@ theorem uniswapBurnBody
                     have hr0 : uniswapReserve0Word evmL =
                         reserve0Word (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I := by
                       simpa only [evmL, evmS] using mintReserve0Word_initState_eq_evm
-                        (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
+                        (σ := σ) (A := A) (I := I)
                         (g := Sat256.ofUInt256 g)
                     have hr1 : uniswapReserve1Word evmL =
                         reserve1Word (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I := by
                       simpa only [evmL, evmS] using mintReserve1Word_initState_eq_evm
-                        (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
+                        (σ := σ) (A := A) (I := I)
                         (g := Sat256.ofUInt256 g)
                     have hfeeArgs := evalExprs_burn_mintFeeArgs evmL evm1 I balance0 balance1
                     rw [hr0, hr1] at hfeeArgs
@@ -304,7 +304,7 @@ theorem uniswapBurnBody
                           have heBurn : evmBurn.executionEnv = I := by
                             simpa only [evmBurn, burnFunctionPostState, burnFunctionAfterBalanceState,
                               storageStore_executionEnv] using heFee
-                          have hsBurn : evmBurn.σ₀ = σ₀ := by
+                          have hsBurn : evmBurn.executionEnv.tx.σ₀ = I.tx.σ₀ := by
                             simpa only [evmBurn, burnFunctionPostState, burnFunctionAfterBalanceState,
                               storageStore_σ0, initState] using hsFee
                           obtain ⟨_, _, rd6370⟩ := uniswapBurnRuntimeFirstSafeTransferEntry rd4617
@@ -517,12 +517,12 @@ theorem uniswapBurnBody
 
 /-- `burn` with any call permission; a static call halts at the lock-entry `SSTORE`. -/
 theorem uniswapBurnBodyAnyPerm
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hsel : selIs I ⟨#[0x89, 0xaf, 0xcb, 0x44]⟩)
     (hdispatch : dispatchMsg contract I.calldata = some burnTransition) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   by_cases hperm : I.perm = true
   · exact uniswapBurnBody hcode hsize hperm hwv hsel hdispatch
   replace hperm : I.perm = false := by simpa using hperm
@@ -539,11 +539,11 @@ theorem uniswapBurnBodyAnyPerm
       have hsz4 : 4 ≤ I.calldata.size :=
         calldata_size_ge_of_selIs I ⟨#[0x89, 0xaf, 0xcb, 0x44]⟩ rfl hsel
       have hreach : ∃ k C, RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨1163⟩
+          (initState σ (Sat256.ofUInt256 g) A I) ⟨1163⟩
           [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
           σ k C :=
         uniswapReachBurnBody (g := Sat256.ofUInt256 g) hcode hwv hsz4 hsize hsel
-      let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
+      let evmS := initState σ (Sat256.ofUInt256 g) A I
       have hunlockedStele :
           Stele.EVM.storageLoad evmS evmS.executionEnv.codeOwner ⟨12⟩ = ⟨1⟩ := by
         simpa [evmS, initState, Stele.EVM.storageLoad,

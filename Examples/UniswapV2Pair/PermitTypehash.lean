@@ -26,11 +26,11 @@ theorem uniswapPermitTypehashBodyReturns (evm : EVM.State) (locals : Store)
     uniswapFixedBytesLiteralBodyReturns evm locals bytes32Width permitTypehashBytes h
 
 /-- From `PERMIT_TYPEHASH()`'s external body entry (pc 933), bytecode returns the EIP-712 hash. -/
-theorem uniswapX_permitTypehash {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem uniswapX_permitTypehash {σ A I} {g : Sat256} {sel : UInt256}
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I g
-      (initState σ σ₀ g A I) ⟨933⟩ [sel]
+      (initState σ g A I) ⟨933⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDret fork uniswapV2PairBytecode g (initState σ σ₀ g A I) σ
+    RDret fork uniswapV2PairBytecode g (initState σ g A I) σ
       (UInt256.toByteArray permitTypehashWord) := by
   exact RD.uniswapWordConstGetterExternal (entry := ⟨933⟩) (routine := ⟨3092⟩)
     (val := permitTypehashWord) (width := 32) (op := .PUSH32) hreach
@@ -48,11 +48,11 @@ theorem uniswapDecode_permitTypehash {I : ExecutionEnv} (hsz : 4 ≤ I.calldata.
 
 /-- Runtime-only `PERMIT_TYPEHASH()` slice from selector dispatch through return. -/
 theorem uniswapPermitTypehashRuntimeBody
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hsel : selIs I ⟨#[0x30, 0xad, 0xf8, 0x1f]⟩) :
     RDret fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) σ
+      (initState σ (Sat256.ofUInt256 g) A I) σ
       (UInt256.toByteArray permitTypehashWord) := by
   have hsz : 4 ≤ I.calldata.size :=
     calldata_size_ge_of_selIs I ⟨#[0x30, 0xad, 0xf8, 0x1f]⟩ rfl hsel
@@ -61,25 +61,25 @@ theorem uniswapPermitTypehashRuntimeBody
 
 /-- `PERMIT_TYPEHASH()` body core, parameterized by dispatcher/decode facts owned by `Correct`. -/
 theorem uniswapPermitTypehashBodyCore
-    {σ σ₀ A I} {g : UInt256} {sel : UInt256}
+    {σ A I} {g : UInt256} {sel : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hdispatch : dispatchMsg contract I.calldata = some permitTypehashTransition)
     (hdecode :
       config.externalABI.decodeCalldata? (permitTypehashTransition.params.map Param.name)
         (transitionSignature permitTypehashTransition).paramTypes I.calldata = some ∅)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨933⟩ [sel]
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨933⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   have hbody :
       ExecTransitionBody fork config contract
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
+        (initState σ (Sat256.ofUInt256 g) A I) ∅
         permitTypehashTransition.body
         (.returned { contract := contract, locals := ∅ }
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+          (initState σ (Sat256.ofUInt256 g) A I)
           (some [(.fixedBytes bytes32Width permitTypehashBytes)])) := by
     exact uniswapPermitTypehashBodyReturns
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
+      (initState σ (Sat256.ofUInt256 g) A I) ∅
       (by simp only [initState]; exact hwv)
   have henc :
     returnEquiv (UInt256.toByteArray permitTypehashWord)
@@ -101,11 +101,11 @@ theorem uniswapPermitTypehashBodyCore
 
 /-- `PERMIT_TYPEHASH()` body wrapper for top-level routing: selector match supplies decode and reach. -/
 theorem uniswapPermitTypehashBody
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hsel : selIs I ⟨#[0x30, 0xad, 0xf8, 0x1f]⟩)
     (hdispatch : dispatchMsg contract I.calldata = some permitTypehashTransition) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   have hsz : 4 ≤ I.calldata.size :=
     calldata_size_ge_of_selIs I ⟨#[0x30, 0xad, 0xf8, 0x1f]⟩ rfl hsel
   exact uniswapPermitTypehashBodyCore hcode hwv hdispatch

@@ -167,12 +167,12 @@ theorem uniswapApproveBodyStatic (evm : EVM.State) (I : ExecutionEnv)
 
 /-- The optimized external wrapper for `approve(address,uint256)` accepts canonical calldata and
     jumps to the external approve routine at pc 2894. -/
-theorem uniswapApproveX_decoded {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem uniswapApproveX_decoded {σ A I} {g : Sat256} {sel : UInt256}
     (hsz68 : 68 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I g
-      (initState σ σ₀ g A I) ⟨753⟩ [sel]
+      (initState σ g A I) ⟨753⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I) ⟨2894⟩
+    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ g A I) ⟨2894⟩
         [approveValueWord I, approveSpenderMaskedWord I, ⟨797⟩, sel]
         solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   obtain ⟨_, _, rd775⟩ := RD.addressUint256ExternalLenOk
@@ -190,13 +190,13 @@ theorem uniswapApproveX_decoded {σ σ₀ A I} {g : Sat256} {sel : UInt256}
 This covers calldata with a selector present but fewer than two ABI words. The dispatcher-level
 `calldatasize < 4` branch remains in `Correct.lean`.
 -/
-theorem uniswapApproveX_shortarg {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem uniswapApproveX_shortarg {σ A I} {g : Sat256} {sel : UInt256}
     (hsz4 : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hshort : I.calldata.size < 68)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I g
-      (initState σ σ₀ g A I) ⟨753⟩ [sel]
+      (initState σ g A I) ⟨753⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork uniswapV2PairBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork uniswapV2PairBytecode g (initState σ g A I) := by
   exact RD.addressUint256ExternalShort
     (entry := ⟨753⟩) (ret := ⟨797⟩) (routine := ⟨2894⟩)
     hreach uniswap_address_uint256_external_entry_wf hsz4 hsize hshort
@@ -235,12 +235,12 @@ theorem RD.uniswapApproveExternalFinish {g : Sat256} {s0 : State} {ee : Executio
 
 /-- Chained canonical-success prefix for `approve(address,uint256)`, from the dispatcher body pc
     to the shared internal `_approve` routine at pc 7412. -/
-theorem uniswapApproveX_toInternal {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem uniswapApproveX_toInternal {σ A I} {g : Sat256} {sel : UInt256}
     (hsz68 : 68 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I g
-      (initState σ σ₀ g A I) ⟨753⟩ [sel]
+      (initState σ g A I) ⟨753⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I) ⟨7412⟩
+    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ g A I) ⟨7412⟩
       (approveValueWord I :: approveSpenderMaskedWord I :: uniswapSourceWord I :: ⟨2907⟩ ::
         ⟨0⟩ :: approveValueWord I :: approveSpenderMaskedWord I :: ⟨797⟩ :: [sel])
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
@@ -253,12 +253,12 @@ theorem uniswapApproveX_toInternal {σ σ₀ A I} {g : Sat256} {sel : UInt256}
 
 /-- Chained canonical-success prefix for `approve(address,uint256)`, through the first
     nested-mapping hash inside the shared internal `_approve` routine. -/
-theorem uniswapApproveX_innerHash {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem uniswapApproveX_innerHash {σ A I} {g : Sat256} {sel : UInt256}
     (hsz68 : 68 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I g
-      (initState σ σ₀ g A I) ⟨753⟩ [sel]
+      (initState σ g A I) ⟨753⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I) ⟨7441⟩
+    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ g A I) ⟨7441⟩
       (mapSlot (uniswapSourceWord I) ⟨2⟩ :: ⟨64⟩ :: ⟨32⟩ :: ⟨0⟩ ::
         uniswapSourceWord I :: solcAddrMask :: approveValueWord I :: approveSpenderMaskedWord I ::
         uniswapSourceWord I :: ⟨2907⟩ :: ⟨0⟩ :: approveValueWord I ::
@@ -277,13 +277,13 @@ theorem uniswapApproveX_innerHash {σ σ₀ A I} {g : Sat256} {sel : UInt256}
 
 /-- Chained canonical-success prefix for `approve(address,uint256)`, through the exact
     `SSTORE` of `allowance[msg.sender][spender]`. -/
-theorem uniswapApproveX_store {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem uniswapApproveX_store {σ A I} {g : Sat256} {sel : UInt256}
     (hperm : I.perm = true)
     (hsz68 : 68 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I g
-      (initState σ σ₀ g A I) ⟨753⟩ [sel]
+      (initState σ g A I) ⟨753⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I) ⟨7457⟩
+    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ g A I) ⟨7457⟩
       (⟨32⟩ :: ⟨64⟩ :: uniswapSourceWord I :: approveSpenderMaskedWord I ::
         approveValueWord I :: approveSpenderMaskedWord I :: uniswapSourceWord I :: ⟨2907⟩ ::
         ⟨0⟩ :: approveValueWord I :: approveSpenderMaskedWord I :: ⟨797⟩ :: [sel])
@@ -309,13 +309,13 @@ theorem uniswapApproveX_store {σ σ₀ A I} {g : Sat256} {sel : UInt256}
 
 /-- Chained canonical-success prefix for `approve(address,uint256)`, through the `Approval`
     event and back to the external approve continuation. -/
-theorem uniswapApproveX_emit {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem uniswapApproveX_emit {σ A I} {g : Sat256} {sel : UInt256}
     (hperm : I.perm = true)
     (hsz68 : 68 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I g
-      (initState σ σ₀ g A I) ⟨753⟩ [sel]
+      (initState σ g A I) ⟨753⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I) ⟨2907⟩
+    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ g A I) ⟨2907⟩
       (⟨0⟩ :: approveValueWord I :: approveSpenderMaskedWord I :: ⟨797⟩ :: [sel])
       (uniswapApproveLogMem (uniswapSourceWord I) (approveSpenderMaskedWord I)
         (approveValueWord I))
@@ -335,13 +335,13 @@ theorem uniswapApproveX_emit {σ σ₀ A I} {g : Sat256} {sel : UInt256}
   exact ⟨_, _, by simpa [uniswapApproveHashMem] using rd2907⟩
 
 /-- Complete EVM path for `approve(address,uint256)`, returning ABI `true`. -/
-theorem uniswapApproveX_success {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem uniswapApproveX_success {σ A I} {g : Sat256} {sel : UInt256}
     (hperm : I.perm = true)
     (hsz68 : 68 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I g
-      (initState σ σ₀ g A I) ⟨753⟩ [sel]
+      (initState σ g A I) ⟨753⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDret fork uniswapV2PairBytecode g (initState σ σ₀ g A I)
+    RDret fork uniswapV2PairBytecode g (initState σ g A I)
       (sstoreAccountMap I.codeOwner σ
         (mapSlot (approveSpenderMaskedWord I) (mapSlot (uniswapSourceWord I) ⟨2⟩))
         (approveValueWord I))
@@ -386,7 +386,7 @@ theorem uniswapApproveX_success {σ σ₀ A I} {g : Sat256} {sel : UInt256}
 /- Success refinement slice for `approve(address,uint256)`. -/
 set_option maxHeartbeats 2000000 in
 theorem uniswapApproveBodyCoreOk
-    {σ σ₀ A I} {g : UInt256} {sel : UInt256}
+    {σ A I} {g : UInt256} {sel : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hperm : I.perm = true) (hwv : I.weiValue = ⟨0⟩)
     (hsz68 : 68 ≤ I.calldata.size)
@@ -395,10 +395,10 @@ theorem uniswapApproveBodyCoreOk
       config.externalABI.decodeCalldata? (approveTransition.params.map Param.name)
         (transitionSignature approveTransition).paramTypes I.calldata = some (approveStore I))
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨753⟩ [sel]
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨753⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
-  let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
+    runtimeRefinementFor fork config contract σ g A I := by
+  let evmS := initState σ (Sat256.ofUInt256 g) A I
   have hbody :
       ExecTransitionBody fork config contract evmS (approveStore I) approveTransition.body
         (.returned { contract := contract, locals := approveStore I }
@@ -412,7 +412,7 @@ theorem uniswapApproveBodyCoreOk
   have hstate : approvePostState evmS I =
       initState (sstoreAccountMap I.codeOwner σ
         (mapSlot (approveSpenderMaskedWord I) (mapSlot (uniswapSourceWord I) ⟨2⟩))
-        (approveValueWord I)) σ₀ (Sat256.ofUInt256 g) A I := by
+        (approveValueWord I)) (Sat256.ofUInt256 g) A I := by
     unfold approvePostState
     rw [hslotS]
     dsimp [EVM.storageStore, State.lookupAccount, evmS, initState]
@@ -429,14 +429,14 @@ theorem uniswapApproveBodyCoreOk
 The non-canonical branch is intentionally not claimed here; it remains explicit proof work.
 -/
 theorem uniswapApproveBodyCoreDecodeFailed_short
-    {σ σ₀ A I} {g : UInt256} {sel : UInt256}
+    {σ A I} {g : UInt256} {sel : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hsz4 : 4 ≤ I.calldata.size) (hshort : I.calldata.size < 68)
     (hdispatch : dispatchMsg contract I.calldata = some approveTransition)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨753⟩ [sel]
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨753⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   have hdec := uniswapDecode_approve_none_short (I := I) hsz4 hshort
   exact (uniswapApproveX_shortarg (g := Sat256.ofUInt256 g)
       hsz4 hsize hshort hreach)
@@ -445,13 +445,13 @@ theorem uniswapApproveBodyCoreDecodeFailed_short
 /-- Success `approve(address,uint256)` refinement slice, packaged from selector dispatch
 through the body core. -/
 theorem uniswapApproveBodyOk
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hperm : I.perm = true) (hwv : I.weiValue = ⟨0⟩)
     (hsel : selIs I ⟨#[0x09, 0x5e, 0xa7, 0xb3]⟩)
     (hsz68 : 68 ≤ I.calldata.size)
     (hdispatch : dispatchMsg contract I.calldata = some approveTransition)
-    : runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    : runtimeRefinementFor fork config contract σ g A I := by
   have hsz4 : 4 ≤ I.calldata.size :=
     calldata_size_ge_of_selIs I ⟨#[0x09, 0x5e, 0xa7, 0xb3]⟩ rfl hsel
   exact uniswapApproveBodyCoreOk hcode hsize hperm hwv hsz68
@@ -462,43 +462,43 @@ theorem uniswapApproveBodyOk
 /-- Short-calldata decode-failure `approve(address,uint256)` refinement slice, packaged from
 selector dispatch through the body core. -/
 theorem uniswapApproveBodyDecodeFailed_short
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hsel : selIs I ⟨#[0x09, 0x5e, 0xa7, 0xb3]⟩)
     (hshort : I.calldata.size < 68)
     (hdispatch : dispatchMsg contract I.calldata = some approveTransition) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   have hsz4 : 4 ≤ I.calldata.size :=
     calldata_size_ge_of_selIs I ⟨#[0x09, 0x5e, 0xa7, 0xb3]⟩ rfl hsel
   exact uniswapApproveBodyCoreDecodeFailed_short hcode hsize hsz4 hshort hdispatch
     (uniswapReachApproveBody (g := Sat256.ofUInt256 g) hcode hwv hsz4 hsize hsel)
 
 theorem uniswapApproveBody
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hperm : I.perm = true) (hwv : I.weiValue = ⟨0⟩)
     (hsel : selIs I ⟨#[0x09, 0x5e, 0xa7, 0xb3]⟩)
     (hdispatch : dispatchMsg contract I.calldata = some approveTransition)
-    : runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    : runtimeRefinementFor fork config contract σ g A I := by
   by_cases hsz68 : 68 ≤ I.calldata.size
   · exact uniswapApproveBodyOk hcode hsize hperm hwv hsel hsz68 hdispatch
   · exact uniswapApproveBodyDecodeFailed_short hcode hsize hwv hsel (by omega) hdispatch
 
 /-- `approve` with any call permission; a static call halts at the allowance `SSTORE`. -/
 theorem uniswapApproveBodyAnyPerm
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hsel : selIs I ⟨#[0x09, 0x5e, 0xa7, 0xb3]⟩)
     (hdispatch : dispatchMsg contract I.calldata = some approveTransition) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   by_cases hperm : I.perm = true
   · exact uniswapApproveBody hcode hsize hperm hwv hsel hdispatch
   replace hperm : I.perm = false := by simpa using hperm
   by_cases hsz68 : 68 ≤ I.calldata.size
   · have hsz4 : 4 ≤ I.calldata.size :=
       calldata_size_ge_of_selIs I ⟨#[0x09, 0x5e, 0xa7, 0xb3]⟩ rfl hsel
-    obtain ⟨_, _, rd7441⟩ := uniswapApproveX_innerHash (fork := fork) (σ := σ) (σ₀ := σ₀) (A := A)
+    obtain ⟨_, _, rd7441⟩ := uniswapApproveX_innerHash (fork := fork) (σ := σ) (A := A)
       (g := Sat256.ofUInt256 g) hsz68 hsize
       (uniswapReachApproveBody (g := Sat256.ofUInt256 g) hcode hwv hsz4 hsize hsel)
     have hcanonMasked : (approveSpenderMaskedWord I).toNat < EVM.addressModulus := by
@@ -507,7 +507,7 @@ theorem uniswapApproveBodyAnyPerm
     exact (RD.uniswapApproveInternalStoreStatic rd7441 hperm hcanonMasked
         (by simp only [List.length_cons, List.length_nil]; omega))
       |>.reEquivStaticHalt hcode hdispatch (uniswapDecode_approve_ok hsz68)
-        (uniswapApproveBodyStatic (initState σ σ₀ (Sat256.ofUInt256 g) A I) I
+        (uniswapApproveBodyStatic (initState σ (Sat256.ofUInt256 g) A I) I
           (by simp only [initState]; exact hwv) (by simp only [initState]; exact hperm))
   · exact uniswapApproveBodyDecodeFailed_short hcode hsize hwv hsel (by omega) hdispatch
 

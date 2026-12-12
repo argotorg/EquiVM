@@ -10,7 +10,7 @@ namespace UniswapV2Pair
 
 set_option maxHeartbeats 1000000 in
 theorem uniswapMintInitialSmallRootRevertsFromFactoryCases
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     {σFee σ'' : AccountMap}
     {evm0S evm1S evmFeeS : EVM.State}
     {out0 out1 outFee o o1 : ByteArray} {k C : ℕ}
@@ -22,8 +22,8 @@ theorem uniswapMintInitialSmallRootRevertsFromFactoryCases
     (hwv : I.weiValue = ⟨0⟩)
     (hunlockedStele :
       Stele.EVM.storageLoad
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
+          (initState σ (Sat256.ofUInt256 g) A I)
+          (initState σ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
           ⟨12⟩ =
         ⟨1⟩)
     (hguard0 :
@@ -32,9 +32,9 @@ theorem uniswapMintInitialSmallRootRevertsFromFactoryCases
           locals :=
             mintReserveStore
               (uniswapLockEnteredState
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I)) I }
+                (initState σ (Sat256.ofUInt256 g) A I)) I }
         (uniswapLockEnteredState
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I))
+          (initState σ (Sat256.ofUInt256 g) A I))
         (.binary .gt (.extCodeSize (.storage token0Ref)) (.intLit 0)) = .ok (.bool true))
     (hguard1 :
       evalExpr? config
@@ -42,21 +42,21 @@ theorem uniswapMintInitialSmallRootRevertsFromFactoryCases
           locals :=
             (mintReserveStore
                 (uniswapLockEnteredState
-                  (initState σ σ₀ (Sat256.ofUInt256 g) A I)) I).insert
+                  (initState σ (Sat256.ofUInt256 g) A I)) I).insert
               "balance0" (uniswapUint256Value balance0) }
         evm0S (.binary .gt (.extCodeSize (.storage token1Ref)) (.intLit 0)) =
           .ok (.bool true))
     (hcall0 : typedCallViaEVM fork config
       (uniswapLockEnteredState
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I))
+        (initState σ (Sat256.ofUInt256 g) A I))
       (EVM.address
         (uniswapAddressAtSlot
           (uniswapLockEnteredState
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I)) ⟨6⟩))
+            (initState σ (Sat256.ofUInt256 g) A I)) ⟨6⟩))
       "balanceOf" 0
       [.address
         (uniswapLockEnteredState
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)).executionEnv.codeOwner]
+          (initState σ (Sat256.ofUInt256 g) A I)).executionEnv.codeOwner]
       (true, evm0S, out0) false)
     (hdec0 :
       config.externalABI.decode? "balanceOf" out0 = some [uniswapUint256Value balance0])
@@ -68,22 +68,22 @@ theorem uniswapMintInitialSmallRootRevertsFromFactoryCases
     (hle0Source :
       (uniswapReserve0Word
         (uniswapLockEnteredState
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I))).toNat ≤
+          (initState σ (Sat256.ofUInt256 g) A I))).toNat ≤
           balance0.toNat)
     (hle1Source :
       (uniswapReserve1Word
         (uniswapLockEnteredState
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I))).toNat ≤
+          (initState σ (Sat256.ofUInt256 g) A I))).toNat ≤
           balance1.toNat)
     (hfeeGuard :
       evalExpr? config
         (mintFeeCallFrame
           (uniswapReserve0Word
             (uniswapLockEnteredState
-              (initState σ σ₀ (Sat256.ofUInt256 g) A I)))
+              (initState σ (Sat256.ofUInt256 g) A I)))
           (uniswapReserve1Word
             (uniswapLockEnteredState
-              (initState σ σ₀ (Sat256.ofUInt256 g) A I))))
+              (initState σ (Sat256.ofUInt256 g) A I))))
         evm1S (.binary .gt (.extCodeSize (.storage factoryRef)) (.intLit 0)) =
           .ok (.bool true))
     (hfeeCall : typedCallViaEVM fork config evm1S
@@ -95,7 +95,7 @@ theorem uniswapMintInitialSmallRootRevertsFromFactoryCases
     (henvFeeI : evmFeeS.executionEnv = I)
     (hperm : I.perm = true)
     (rd7781 : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨7781⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨7781⟩
       [(if zFee then (⟨1⟩ : UInt256) else ⟨0⟩), ⟨132⟩,
         feeToSelectorWord, mintFeeFactoryWord σ'' I, ⟨0⟩, ⟨0⟩,
         reserve1Word (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I,
@@ -118,12 +118,12 @@ theorem uniswapMintInitialSmallRootRevertsFromFactoryCases
     (hamount0Eq :
       mintAmount0Word
           (uniswapLockEnteredState
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I)) balance0 =
+            (initState σ (Sat256.ofUInt256 g) A I)) balance0 =
         amount0)
     (hamount1Eq :
       mintAmount1Word
           (uniswapLockEnteredState
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I)) balance1 =
+            (initState σ (Sat256.ofUInt256 g) A I)) balance1 =
         amount1)
     (hsmall :
       (UInt256.land (UInt256.ofNat (fromByteArrayBigEndian (outFee.extract 0 32)))
@@ -148,7 +148,7 @@ theorem uniswapMintInitialSmallRootRevertsFromFactoryCases
           ⟨0⟩ ∧
         amount0.toNat * amount1.toNat < UInt256.size ∧
         (UInt256.mul amount0 amount1).toNat ≤ 3)) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   have hmem :
       (feeToStaticcallMem
         (balanceOfThisRebuiltStaticcallMem (UInt256.ofNat I.codeOwner.val) o o1)
@@ -179,20 +179,20 @@ theorem uniswapMintInitialSmallRootRevertsFromFactoryCases
         mintAmountProductNat
             (mintAmount0Word
               (uniswapLockEnteredState
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I)) balance0)
+                (initState σ (Sat256.ofUInt256 g) A I)) balance0)
             (mintAmount1Word
               (uniswapLockEnteredState
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I)) balance1) <
+                (initState σ (Sat256.ofUInt256 g) A I)) balance1) <
           UInt256.size := by
       simpa [mintAmountProductNat, hamount0Eq, hamount1Eq] using hfit
     have hsmallSource :
         (mintAmountProductWord
             (mintAmount0Word
               (uniswapLockEnteredState
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I)) balance0)
+                (initState σ (Sat256.ofUInt256 g) A I)) balance0)
             (mintAmount1Word
               (uniswapLockEnteredState
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I)) balance1)).toNat ≤
+                (initState σ (Sat256.ofUInt256 g) A I)) balance1)).toNat ≤
           3 := by
       rw [mintAmountProductWord_eq_mul _ _ hfitSource]
       simpa [hamount0Eq, hamount1Eq] using hsmall
@@ -202,11 +202,11 @@ theorem uniswapMintInitialSmallRootRevertsFromFactoryCases
         hkLastZero
     have hbody :
         ExecTransitionBody fork config contract
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) (mintStore I)
+          (initState σ (Sat256.ofUInt256 g) A I) (mintStore I)
           mintTransition.body .reverted := by
       exact ExecFuncBody.execBlockRevert
         (uniswapMintInitialSmallRootReverts_feeOff_kLastZero (fork := fork) (hperm := by assumption)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) evm0S evm1S evmFeeS I
+          (initState σ (Sat256.ofUInt256 g) A I) evm0S evm1S evmFeeS I
           feeTo (by simp only [initState]; exact hwv) hunlockedStele hguard0 hguard1
           hcall0 hdec0 hcall1 hdec1 hle0Source hle1Source hfeeGuard hfeeCall hfeeDec
           hfeeToAddr hkLastSource htotalSource hfitSource hsmallSource)
@@ -228,20 +228,20 @@ theorem uniswapMintInitialSmallRootRevertsFromFactoryCases
           mintAmountProductNat
               (mintAmount0Word
                 (uniswapLockEnteredState
-                  (initState σ σ₀ (Sat256.ofUInt256 g) A I)) balance0)
+                  (initState σ (Sat256.ofUInt256 g) A I)) balance0)
               (mintAmount1Word
                 (uniswapLockEnteredState
-                  (initState σ σ₀ (Sat256.ofUInt256 g) A I)) balance1) <
+                  (initState σ (Sat256.ofUInt256 g) A I)) balance1) <
             UInt256.size := by
         simpa [mintAmountProductNat, hamount0Eq, hamount1Eq] using hfit
       have hsmallSource :
           (mintAmountProductWord
               (mintAmount0Word
                 (uniswapLockEnteredState
-                  (initState σ σ₀ (Sat256.ofUInt256 g) A I)) balance0)
+                  (initState σ (Sat256.ofUInt256 g) A I)) balance0)
               (mintAmount1Word
                 (uniswapLockEnteredState
-                  (initState σ σ₀ (Sat256.ofUInt256 g) A I)) balance1)).toNat ≤
+                  (initState σ (Sat256.ofUInt256 g) A I)) balance1)).toNat ≤
             3 := by
         rw [mintAmountProductWord_eq_mul _ _ hfitSource]
         simpa [hamount0Eq, hamount1Eq] using hsmall
@@ -251,11 +251,11 @@ theorem uniswapMintInitialSmallRootRevertsFromFactoryCases
           hkLastZero
       have hbody :
           ExecTransitionBody fork config contract
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I) (mintStore I)
+            (initState σ (Sat256.ofUInt256 g) A I) (mintStore I)
             mintTransition.body .reverted := by
         exact ExecFuncBody.execBlockRevert
           (uniswapMintInitialSmallRootReverts_feeOn_kLastZero (fork := fork) (hperm := by assumption)
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I) evm0S evm1S
+            (initState σ (Sat256.ofUInt256 g) A I) evm0S evm1S
             evmFeeS I feeTo (by simp only [initState]; exact hwv) hunlockedStele hguard0
             hguard1 hcall0 hdec0 hcall1 hdec1 hle0Source hle1Source hfeeGuard hfeeCall
             hfeeDec hfeeToAddr hkLastSource htotalSource hfitSource hsmallSource)
@@ -293,20 +293,20 @@ theorem uniswapMintInitialSmallRootRevertsFromFactoryCases
           mintAmountProductNat
               (mintAmount0Word
                 (uniswapLockEnteredState
-                  (initState σ σ₀ (Sat256.ofUInt256 g) A I)) balance0)
+                  (initState σ (Sat256.ofUInt256 g) A I)) balance0)
               (mintAmount1Word
                 (uniswapLockEnteredState
-                  (initState σ σ₀ (Sat256.ofUInt256 g) A I)) balance1) <
+                  (initState σ (Sat256.ofUInt256 g) A I)) balance1) <
             UInt256.size := by
         simpa [mintAmountProductNat, hamount0Eq, hamount1Eq] using hfit
       have hsmallSource :
           (mintAmountProductWord
               (mintAmount0Word
                 (uniswapLockEnteredState
-                  (initState σ σ₀ (Sat256.ofUInt256 g) A I)) balance0)
+                  (initState σ (Sat256.ofUInt256 g) A I)) balance0)
               (mintAmount1Word
                 (uniswapLockEnteredState
-                  (initState σ σ₀ (Sat256.ofUInt256 g) A I)) balance1)).toNat ≤
+                  (initState σ (Sat256.ofUInt256 g) A I)) balance1)).toNat ≤
             3 := by
         rw [mintAmountProductWord_eq_mul _ _ hfitSource]
         simpa [hamount0Eq, hamount1Eq] using hsmall
@@ -316,11 +316,11 @@ theorem uniswapMintInitialSmallRootRevertsFromFactoryCases
           hperm hkLastNonzero
       have hbody :
           ExecTransitionBody fork config contract
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I) (mintStore I)
+            (initState σ (Sat256.ofUInt256 g) A I) (mintStore I)
             mintTransition.body .reverted := by
         exact ExecFuncBody.execBlockRevert
           (uniswapMintInitialSmallRootReverts_feeOff_kLastNonzero (fork := fork) (hperm := by assumption)
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I) evm0S evm1S
+            (initState σ (Sat256.ofUInt256 g) A I) evm0S evm1S
             evmFeeS I feeTo (by simp only [initState]; exact hwv) hunlockedStele hguard0
             hguard1 hcall0 hdec0 hcall1 hdec1 hle0Source hle1Source hfeeGuard hfeeCall
             hfeeDec hfeeToAddr hkLastSource htotalSource hfitSource hsmallSource)

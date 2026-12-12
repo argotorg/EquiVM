@@ -1057,13 +1057,13 @@ theorem RD.uniswapSkimSafeTransferCallMade {g : Sat256} {s0 : State}
       (z : Bool) (out : ByteArray) (A_in : Substate) (callGas : UInt256) (k' C' : ℕ),
       (∃ (g'' : UInt256) (A' : Substate),
         (σ', g'', A', z, out) =
-          Ethereum.EVM.Θ fork σ s0.σ₀ A_in
-            (AccountAddress.ofUInt256 (UInt256.ofNat ee.codeOwner)) ee.sender
+          Ethereum.EVM.Θ fork σ A_in
+            (AccountAddress.ofUInt256 (UInt256.ofNat ee.codeOwner))
             (AccountAddress.ofUInt256 (UInt256.land token solcAddrMask))
             (toExecute fork σ (AccountAddress.ofUInt256 (UInt256.land token solcAddrMask)))
-            callGas (UInt256.ofNat ee.gasPrice) ⟨0⟩ ⟨0⟩
+            callGas ⟨0⟩ ⟨0⟩
             ((skimSafeTransferCallMem2 self o toWord value).readWithPadding 292 68)
-            (ee.depth + 1) ee.header ee.blobVersionedHashes ee.blocks ee.perm)
+            (ee.depth + 1) ee.block ee.tx ee.perm)
       ∧ RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨6595⟩
           ((if z then ⟨1⟩ else ⟨0⟩) :: ⟨360⟩ ::
             UInt256.land token solcAddrMask :: ⟨96⟩ :: ⟨0⟩ ::
@@ -1106,13 +1106,13 @@ theorem RD.uniswapSkimSafeTransferEntryToCallMade {g : Sat256} {s0 : State}
       (k' C' : ℕ),
       (∃ (g'' : UInt256) (A' : Substate),
         (σ', g'', A', z, out) =
-          Ethereum.EVM.Θ fork σ s0.σ₀ A_in
-            (AccountAddress.ofUInt256 (UInt256.ofNat ee.codeOwner)) ee.sender
+          Ethereum.EVM.Θ fork σ A_in
+            (AccountAddress.ofUInt256 (UInt256.ofNat ee.codeOwner))
             (AccountAddress.ofUInt256 (UInt256.land token solcAddrMask))
             (toExecute fork σ (AccountAddress.ofUInt256 (UInt256.land token solcAddrMask)))
-            callGas (UInt256.ofNat ee.gasPrice) ⟨0⟩ ⟨0⟩
+            callGas ⟨0⟩ ⟨0⟩
             ((skimSafeTransferCallMem2 self o toWord value).readWithPadding 292 68)
-            (ee.depth + 1) ee.header ee.blobVersionedHashes ee.blocks ee.perm)
+            (ee.depth + 1) ee.block ee.tx ee.perm)
       ∧ RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨6595⟩
           ((if z then ⟨1⟩ else ⟨0⟩) :: ⟨360⟩ ::
             UInt256.land token solcAddrMask :: ⟨96⟩ :: ⟨0⟩ ::

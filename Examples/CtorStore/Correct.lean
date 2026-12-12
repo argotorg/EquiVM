@@ -29,10 +29,10 @@ theorem ctorStoreDispatch_none (cd : ByteArray) :
   rfl
 
 set_option maxHeartbeats 400000 in
-theorem ctorStoreRuntimeRevert {σ σ₀ A I} {g : Sat256}
+theorem ctorStoreRuntimeRevert {σ A I} {g : Sat256}
     (hcode : I.code = ctorStoreRuntimeBytecode) :
-    RDrev fork ctorStoreRuntimeBytecode g (initState σ σ₀ g A I) := by
-  set s0 := initState σ σ₀ g A I with hs0
+    RDrev fork ctorStoreRuntimeBytecode g (initState σ g A I) := by
+  set s0 := initState σ g A I with hs0
   have rd0 :
       RD fork ctorStoreRuntimeBytecode I g s0 ⟨0⟩ [] ByteArray.empty (UInt256.ofNat 0)
         ByteArray.empty σ 0 0 := by
@@ -50,10 +50,9 @@ theorem ctorStoreRuntimeRevert {σ σ₀ A I} {g : Sat256}
 
 theorem ctorStoreRuntimeCorrect :
     runtimeRefinement ctorStoreConfig ctorStoreRuntimeBytecode CtorStore.contract := by
-  refine ⟨fun fork _hfork σ σ₀ g A I hcode _hsize => ?_⟩
+  refine ⟨fun fork _hfork σ g A I hcode _hsize => ?_⟩
   exact (ctorStoreRuntimeRevert (fork := fork) (σ := σ)
-    (σ₀ := σ₀)
-    (A := A) (I := I) (g := Sat256.ofUInt256 g) hcode).reEquivNoDispatch hcode
+        (A := A) (I := I) (g := Sat256.ofUInt256 g) hcode).reEquivNoDispatch hcode
       (ctorStoreDispatch_none I.calldata)
 
 /-! ## Constructor side -/
@@ -242,16 +241,16 @@ theorem ctorStoreFinal_read (w : UInt256) :
       ctorStoreInitcode_runtime_window]]
 
 set_option maxHeartbeats 400000 in
-theorem ctorStoreInitcodeRun {σ σ₀ A I} {g : Sat256}
+theorem ctorStoreInitcodeRun {σ A I} {g : Sat256}
     (w : UInt256)
     (hcode : I.code = ctorStoreInitcode ++ (EVM.Word.toBytesBE w).toByteArray)
     (hperm : I.perm = true) :
     RDret fork (ctorStoreInitcode ++ (EVM.Word.toBytesBE w).toByteArray) g
-      (initState σ σ₀ g A I)
+      (initState σ g A I)
       (sstoreAccountMap I.codeOwner σ ⟨0⟩ w)
       ctorStoreRuntimeBytecode := by
   set code := ctorStoreInitcode ++ (EVM.Word.toBytesBE w).toByteArray with hcodeDef
-  set s0 := initState σ σ₀ g A I with hs0
+  set s0 := initState σ g A I with hs0
   have rd0 :
       RD fork code I g s0 ⟨0⟩ [] ByteArray.empty (UInt256.ofNat 0) ByteArray.empty
         σ 0 0 := by
@@ -343,21 +342,20 @@ theorem ctorStoreCtorBodyReturns (evm : EVM.State) (locals : Store) (i : Int)
 
 theorem ctorStoreSteleCtorExec
     {σ : Ethereum.AccountMap}
-    {σ₀ : Ethereum.AccountMap}
     {g : Ethereum.UInt256}
     {A : Ethereum.Substate}
     {I : Ethereum.ExecutionEnv}
     (i : Int) (h0 : 0 ≤ i) (hperm : I.perm = true) :
-    steleCtorExec fork ctorStoreConfig CtorStore.contract [.int i] σ σ₀ g A I
+    steleCtorExec fork ctorStoreConfig CtorStore.contract [.int i] σ g A I
       (.returned
         { contract := CtorStore.contract
           locals := Std.HashMap.ofList (List.zip (CtorStore.contract.ctor.params.map Param.name) [.int i]) }
         (EVM.storageStore
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+          (initState σ (Sat256.ofUInt256 g) A I)
           I.codeOwner ⟨0⟩ (EVM.word i.toNat))
         none) := by
   refine steleCtorExec.intro
-    (evmState := initState σ σ₀ (Sat256.ofUInt256 g) A I)
+    (evmState := initState σ (Sat256.ofUInt256 g) A I)
     (argsStore := Std.HashMap.ofList (List.zip (CtorStore.contract.ctor.params.map Param.name) [.int i]))
     ?_ rfl rfl ?_
   · rfl
@@ -369,13 +367,12 @@ theorem ctorStoreSteleCtorExec
 theorem ctorStoreConstructorCorrect :
     typedConstructorRefinement ctorStoreConfig ctorStoreInitcode CtorStore.contract
       (fun _ => ctorStoreRuntimeBytecode) := by
-  intro fork _hfork σ σ₀ g A I args deployedInitcode hdeploy hcode _hcalldata hperm
+  intro fork _hfork σ g A I args deployedInitcode hdeploy hcode _hcalldata hperm
   rcases ctorStoreDeployment_shape hdeploy with ⟨i, hargs, h0, _hlt, hdeployed⟩
   subst args
   rw [hdeployed] at hcode
   have hrd := ctorStoreInitcodeRun (fork := fork) (σ := σ)
-      (σ₀ := σ₀)
-      (A := A) (I := I) (g := Sat256.ofUInt256 g) (w := EVM.word i.toNat) hcode hperm
+            (A := A) (I := I) (g := Sat256.ofUInt256 g) (w := EVM.word i.toNat) hcode hperm
   rcases hrd with hoog | ⟨s, hX, hacc⟩
   · exact typedConstructorRefinementFor.outOfGas
       (Xi_error_of_X (g := g) (by
@@ -386,7 +383,7 @@ theorem ctorStoreConstructorCorrect :
       simpa [initState, Sat256.ofUInt256] using! hX)
     rw [hacc] at hsuccess
     refine typedConstructorRefinementFor.execution hsuccess
-      (ctorStoreSteleCtorExec (fork := fork) (σ := σ) (σ₀ := σ₀) (g := g) (A := A) (I := I)
+      (ctorStoreSteleCtorExec (fork := fork) (σ := σ) (g := g) (A := A) (I := I)
         i h0 hperm) ?_
     refine ctorResultEquiv.success rfl rfl ?_ rfl
     simp [storageStore_accountMap, initState]

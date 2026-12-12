@@ -413,15 +413,15 @@ macro "vyper_erc20_allowance_decode" : tactic =>
   `(tactic| native_decide)
 
 
-theorem erc20X_allowanceFromEntry {σ σ₀ A I} {g : Sat256}
+theorem erc20X_allowanceFromEntry {σ A I} {g : Sat256}
     (hwv : I.weiValue = ⟨0⟩)
     (hsz68 : 68 ≤ I.calldata.size)
     (hsize : I.calldata.size < UInt256.size)
     (hcanonOwner : (allowanceOwnerWord I).toNat < EVM.addressModulus)
     (hcanonSpender : (allowanceSpenderWord I).toNat < EVM.addressModulus)
-    (hreach : ∃ k C, RD fork vyperERC20Bytecode I g (initState σ σ₀ g A I) ⟨681⟩
+    (hreach : ∃ k C, RD fork vyperERC20Bytecode I g (initState σ g A I) ⟨681⟩
       [allowanceSelectorWord] allowanceDispatchMem (UInt256.ofNat 1) ByteArray.empty σ k C) :
-    RDret fork vyperERC20Bytecode g (initState σ σ₀ g A I) σ
+    RDret fork vyperERC20Bytecode g (initState σ g A I) σ
       (UInt256.toByteArray (allowanceWord σ I)) := by
   obtain ⟨k, C, rd681⟩ := hreach
   have hslot := allowanceOuterKeccakSlot I hcanonOwner hcanonSpender
@@ -556,13 +556,13 @@ theorem erc20X_allowanceFromEntry {σ σ₀ A I} {g : Sat256}
     (allowanceReturnMem_read128 (allowanceOwnerWord I) (allowanceSpenderWord I) (allowanceWord σ I))
     (by evm_ov)
 
-theorem erc20AllowanceX_shortarg {σ σ₀ A I} {g : Sat256}
+theorem erc20AllowanceX_shortarg {σ A I} {g : Sat256}
     (hwv : I.weiValue = ⟨0⟩)
     (hsize : I.calldata.size < UInt256.size)
     (hshort : I.calldata.size < 68)
-    (hreach : ∃ k C, RD fork vyperERC20Bytecode I g (initState σ σ₀ g A I) ⟨681⟩
+    (hreach : ∃ k C, RD fork vyperERC20Bytecode I g (initState σ g A I) ⟨681⟩
       [allowanceSelectorWord] allowanceDispatchMem (UInt256.ofNat 1) ByteArray.empty σ k C) :
-    RDrev fork vyperERC20Bytecode g (initState σ σ₀ g A I) := by
+    RDrev fork vyperERC20Bytecode g (initState σ g A I) := by
   obtain ⟨_, _, rd681⟩ := hreach
   have hsizeGuard := calldataSizeGuardShort (n := I.calldata.size) (m := 68)
     hsize (by norm_num [UInt256.size]) hshort
@@ -582,17 +582,16 @@ theorem erc20AllowanceX_shortarg {σ σ₀ A I} {g : Sat256}
     or,
     push2 ⟨801⟩,
     jumpiT (by rw [hwv, hsizeGuard68]; decide) (by jump_dest)]
-  exact vyperRuntimeRevert801 (σ := σ) (σ₀ := σ₀)
-    (A := A) (g := g) rd801 rfl (by norm_num)
+  exact vyperRuntimeRevert801 (σ := σ)     (A := A) (g := g) rd801 rfl (by norm_num)
 
-theorem erc20AllowanceX_noncanon_owner {σ σ₀ A I} {g : Sat256}
+theorem erc20AllowanceX_noncanon_owner {σ A I} {g : Sat256}
     (hwv : I.weiValue = ⟨0⟩)
     (hsz68 : 68 ≤ I.calldata.size)
     (hsize : I.calldata.size < UInt256.size)
     (hnc : ¬ (allowanceOwnerWord I).toNat < EVM.addressModulus)
-    (hreach : ∃ k C, RD fork vyperERC20Bytecode I g (initState σ σ₀ g A I) ⟨681⟩
+    (hreach : ∃ k C, RD fork vyperERC20Bytecode I g (initState σ g A I) ⟨681⟩
       [allowanceSelectorWord] allowanceDispatchMem (UInt256.ofNat 1) ByteArray.empty σ k C) :
-    RDrev fork vyperERC20Bytecode g (initState σ σ₀ g A I) := by
+    RDrev fork vyperERC20Bytecode g (initState σ g A I) := by
   obtain ⟨_, _, rd681⟩ := hreach
   have hsizeGuard := calldataSizeGuard68 (n := I.calldata.size) hsz68 hsize
   have hcanonGuard : UInt256.shiftRight (allowanceOwnerWord I) ⟨160⟩ ≠ ⟨0⟩ := by
@@ -621,18 +620,17 @@ theorem erc20AllowanceX_noncanon_owner {σ σ₀ A I} {g : Sat256}
     jumpiT (by
       simp [allowanceOwnerWord, calldataWord]
       exact hcanonGuard) (by jump_dest)]
-  exact vyperRuntimeRevert801 (σ := σ) (σ₀ := σ₀)
-    (A := A) (g := g) rd801 rfl (by simp only [List.length_cons, List.length_nil]; omega)
+  exact vyperRuntimeRevert801 (σ := σ)     (A := A) (g := g) rd801 rfl (by simp only [List.length_cons, List.length_nil]; omega)
 
-theorem erc20AllowanceX_noncanon_spender {σ σ₀ A I} {g : Sat256}
+theorem erc20AllowanceX_noncanon_spender {σ A I} {g : Sat256}
     (hwv : I.weiValue = ⟨0⟩)
     (hsz68 : 68 ≤ I.calldata.size)
     (hsize : I.calldata.size < UInt256.size)
     (hcanonOwner : (allowanceOwnerWord I).toNat < EVM.addressModulus)
     (hnc : ¬ (allowanceSpenderWord I).toNat < EVM.addressModulus)
-    (hreach : ∃ k C, RD fork vyperERC20Bytecode I g (initState σ σ₀ g A I) ⟨681⟩
+    (hreach : ∃ k C, RD fork vyperERC20Bytecode I g (initState σ g A I) ⟨681⟩
       [allowanceSelectorWord] allowanceDispatchMem (UInt256.ofNat 1) ByteArray.empty σ k C) :
-    RDrev fork vyperERC20Bytecode g (initState σ σ₀ g A I) := by
+    RDrev fork vyperERC20Bytecode g (initState σ g A I) := by
   obtain ⟨_, _, rd681⟩ := hreach
   have hsizeGuard := calldataSizeGuard68 (n := I.calldata.size) hsz68 hsize
   have hcanonOwnerGuard : UInt256.shiftRight (allowanceOwnerWord I) ⟨160⟩ = ⟨0⟩ :=
@@ -676,8 +674,7 @@ theorem erc20AllowanceX_noncanon_spender {σ σ₀ A I} {g : Sat256}
     jumpiT (by
       simp [allowanceSpenderWord, calldataWord]
       exact hcanonSpenderGuard) (by jump_dest)]
-  exact vyperRuntimeRevert801 (σ := σ) (σ₀ := σ₀)
-    (A := A) (g := g) rd801 rfl (by simp only [List.length_cons, List.length_nil]; omega)
+  exact vyperRuntimeRevert801 (σ := σ)     (A := A) (g := g) rd801 rfl (by simp only [List.length_cons, List.length_nil]; omega)
 
 theorem erc20AllowanceSelector_size {I : ExecutionEnv}
     (hsel : ((⟨#[0xdd, 0x62, 0xed, 0x3e]⟩ : ByteArray) == I.calldata.extract 0 4) = true) :
@@ -711,16 +708,15 @@ theorem allowanceDispatchMem_mload0 :
       = (⟨681⟩ : UInt256) := by
   native_decide
 
-theorem erc20X_allowanceReach {σ σ₀ A I} {g : Sat256}
+theorem erc20X_allowanceReach {σ A I} {g : Sat256}
     (hcode : I.code = vyperERC20Bytecode)
     (hsel : ((⟨#[0xdd, 0x62, 0xed, 0x3e]⟩ : ByteArray) == I.calldata.extract 0 4) = true) :
-    ∃ k C, RD fork vyperERC20Bytecode I g (initState σ σ₀ g A I) ⟨681⟩
+    ∃ k C, RD fork vyperERC20Bytecode I g (initState σ g A I) ⟨681⟩
       [allowanceSelectorWord] allowanceDispatchMem (UInt256.ofNat 1) ByteArray.empty
       σ k C := by
   have hsz := erc20AllowanceSelector_size hsel
   have hword := allowanceSelectorWord_of_calldata (I := I) hsz hsel
-  have rd0 := RD.initState (fork := fork) (σ := σ) (σ₀ := σ₀)
-    (A := A) (g := g) hcode
+  have rd0 := RD.initState (fork := fork) (σ := σ)     (A := A) (g := g) hcode
   have rdBeforeCopy0 := evm_run rd0 with [
     push0,
     calldataload,
@@ -773,28 +769,28 @@ theorem erc20Dispatch_allowance {cd : ByteArray}
     · rw [selectorOf, vyperERC20TransferSelectorBytes, hcd]; decide
 
 theorem erc20AllowanceBodyCore
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = vyperERC20Bytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsize : I.calldata.size < UInt256.size)
     (hsel : ((⟨#[0xdd, 0x62, 0xed, 0x3e]⟩ : ByteArray) == I.calldata.extract 0 4) = true)
     (hreach : ∃ k C, RD fork vyperERC20Bytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨681⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨681⟩
       [allowanceSelectorWord] allowanceDispatchMem (UInt256.ofNat 1) ByteArray.empty
       σ k C) :
     runtimeRefinementFor fork vyperERC20Config erc20Contract
-      σ σ₀ g A I := by
+      σ g A I := by
   have hd := erc20Dispatch_allowance (cd := I.calldata) hsel
   have hbody :
       ExecTransitionBody fork vyperERC20Config erc20Contract
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+        (initState σ (Sat256.ofUInt256 g) A I)
         (allowanceStore I)
         ERC20.allowanceTransition.body
         (.returned { contract := erc20Contract, locals := allowanceStore I }
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+          (initState σ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (allowanceWord σ I).toNat))])) := by
     simpa [allowanceWord, allowanceSlot, initState, Stele.EVM.storageLoad,
       State.lookupAccount] using! erc20AllowanceBodyReturns
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) I
+        (initState σ (Sat256.ofUInt256 g) A I) I
         (by simp only [initState]; exact hwv)
   have hsz4 := erc20AllowanceSelector_size hsel
   by_cases hsz68 : 68 ≤ I.calldata.size
@@ -841,14 +837,14 @@ theorem erc20AllowanceBodyCore
       |>.reEquivDecodingFailed hcode hd hdec
 
 theorem erc20AllowanceRuntimeSuccess
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = vyperERC20Bytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsize : I.calldata.size < UInt256.size)
     (hsel : ((⟨#[0xdd, 0x62, 0xed, 0x3e]⟩ : ByteArray) == I.calldata.extract 0 4) = true) :
     runtimeRefinementFor fork vyperERC20Config erc20Contract
-      σ σ₀ g A I := by
+      σ g A I := by
   exact erc20AllowanceBodyCore hcode hwv hsize hsel
     (erc20X_allowanceReach (fork := fork) (σ := σ)
-      (σ₀ := σ₀) (A := A) (g := Sat256.ofUInt256 g) hcode hsel)
+      (A := A) (g := Sat256.ofUInt256 g) hcode hsel)
 
 end VyperERC20

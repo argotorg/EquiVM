@@ -63,10 +63,10 @@ theorem ctorTruthDecode_empty {I : Ethereum.ExecutionEnv} (hsz : 4 ≤ I.calldat
   simpa [CtorTruth.truthTransition] using! truthDecode_empty (I := I) hsz
 
 theorem ctorTruthReEquiv_callvalueZero
-    {σ σ₀ A I} {g : Sat256}
+    {σ A I} {g : Sat256}
     (hcode : I.code = ctorTruthRuntimeBytecode) (hsize : I.calldata.size < Ethereum.UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) :
-    runtimeRefinementFor fork ctorTruthConfig CtorTruth.contract σ σ₀ g.toUInt256 A I := by
+    runtimeRefinementFor fork ctorTruthConfig CtorTruth.contract σ g.toUInt256 A I := by
   have hcode' : I.code = truthBytecode := by
     rw [← ctorTruthRuntime_eq_truthBytecode]
     exact hcode
@@ -79,7 +79,7 @@ theorem ctorTruthReEquiv_callvalueZero
         rw [ctorTruthDispatch.eq, if_pos hmatch]
       exact (truthX_cvz_success hcode' hwv hsz hsize hmatch).reEquivExecution hcode' hd
         (ctorTruthDecode_empty hsz)
-        (ctorTruthBodyReturns (initState σ σ₀ g A I) ∅
+        (ctorTruthBodyReturns (initState σ g A I) ∅
           (by simp only [initState]; exact hwv))
         (returnEquiv_of_encode Reasoning.Theory.boolTrueReturnEncoding)
     · rw [Bool.not_eq_true] at hmatch
@@ -89,7 +89,7 @@ theorem ctorTruthReEquiv_callvalueZero
 /-- Runtime bytecode refines the Stele runtime specification. -/
 theorem ctorTruthRuntimeCorrect :
     runtimeRefinement ctorTruthConfig ctorTruthRuntimeBytecode CtorTruth.contract := by
-  refine ⟨fun fork _hfork σ σ₀ g A I hcode hsize => ?_⟩
+  refine ⟨fun fork _hfork σ g A I hcode hsize => ?_⟩
   by_cases hwv : I.weiValue = ⟨0⟩
   · exact ctorTruthReEquiv_callvalueZero (g := Sat256.ofUInt256 g) hcode hsize hwv
   · have hcode' : I.code = truthBytecode := by
@@ -139,12 +139,12 @@ theorem ctorTruthFinal_read :
   exact ctorTruthRuntime_extract_all
 
 set_option maxHeartbeats 400000 in
-theorem ctorTruthInitcodeRun {σ σ₀ A I} {g : Sat256}
+theorem ctorTruthInitcodeRun {σ A I} {g : Sat256}
     (hcode : I.code = ctorTruthInitcode) :
     RDret fork ctorTruthInitcode g
-      (initState σ σ₀ g A I) σ
+      (initState σ g A I) σ
       ctorTruthRuntimeBytecode := by
-  set s0 := initState σ σ₀ g A I with hs0
+  set s0 := initState σ g A I with hs0
   have rd0 :
       RD fork ctorTruthInitcode I g s0 ⟨0⟩ [] ByteArray.empty (UInt256.ofNat 0) ByteArray.empty
         σ 0 0 := by

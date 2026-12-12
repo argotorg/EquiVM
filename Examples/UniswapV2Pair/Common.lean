@@ -83,15 +83,15 @@ macro "uniswap_const_getter_wf" : term =>
     unfold Reasoning.Reach.uniswapConstGetterWf
     repeat' first | apply And.intro | native_decide)
 
-theorem RD.uniswapGetterThunk {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem RD.uniswapGetterThunk {σ A I} {g : Sat256} {sel : UInt256}
     {entry returnPc routine : UInt256}
     (hreach : ∃ k C, RD fork UniswapV2Pair.uniswapV2PairBytecode I g
-      (Reasoning.Theory.initState σ σ₀ g A I) entry [sel]
+      (Reasoning.Theory.initState σ g A I) entry [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
     (hentry : uniswapGetterEntryWf entry returnPc routine)
     (hroutine : (D_J UniswapV2Pair.uniswapV2PairBytecode 0).contains routine = true) :
     ∃ k C, RD fork UniswapV2Pair.uniswapV2PairBytecode I g
-      (Reasoning.Theory.initState σ σ₀ g A I) routine (returnPc :: [sel])
+      (Reasoning.Theory.initState σ g A I) routine (returnPc :: [sel])
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   exact RD.solcGetterThunk hreach hentry hroutine
 
@@ -498,17 +498,17 @@ theorem RD.uniswapReturnUint8_949 {g : Sat256} {s0 : State} {ee : ExecutionEnv} 
     (solcReturnMem_read128 (UInt256.land val ⟨255⟩))
     hov
 
-theorem RD.addressGetterExternal {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem RD.addressGetterExternal {σ A I} {g : Sat256} {sel : UInt256}
     {entry routine slot : UInt256}
     (hreach : ∃ k C, RD fork UniswapV2Pair.uniswapV2PairBytecode I g
-      (Reasoning.Theory.initState σ σ₀ g A I) entry [sel]
+      (Reasoning.Theory.initState σ g A I) entry [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
     (hentry : uniswapAddressGetterEntryWf entry routine)
     (hgetter : uniswapAddressSlotGetterWf routine slot)
     (hroutine : (D_J UniswapV2Pair.uniswapV2PairBytecode 0).contains routine = true)
     (hret825 : (D_J UniswapV2Pair.uniswapV2PairBytecode 0).contains ⟨825⟩ = true) :
     RDret fork UniswapV2Pair.uniswapV2PairBytecode g
-      (Reasoning.Theory.initState σ σ₀ g A I) σ
+      (Reasoning.Theory.initState σ g A I) σ
       (UInt256.toByteArray (Reasoning.Reach.solcAddressSlotWord slot σ I)) := by
   simpa [Reasoning.Reach.solcAddressSlotWord, Reasoning.Reach.solcSlotWordAt, solcSlotWord]
     using RD.solcAddressGetterExternal (returnPc := ⟨825⟩)
@@ -517,17 +517,17 @@ theorem RD.addressGetterExternal {σ σ₀ A I} {g : Sat256} {sel : UInt256}
         unfold solcReturnAddressFromMemWf
         repeat' first | apply And.intro | native_decide)
 
-theorem RD.uniswapWordGetterExternal {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem RD.uniswapWordGetterExternal {σ A I} {g : Sat256} {sel : UInt256}
     {entry routine slot : UInt256}
     (hreach : ∃ k C, RD fork UniswapV2Pair.uniswapV2PairBytecode I g
-      (Reasoning.Theory.initState σ σ₀ g A I) entry [sel]
+      (Reasoning.Theory.initState σ g A I) entry [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
     (hentry : uniswapWordGetterEntryWf entry routine)
     (hgetter : uniswapWordSlotGetterWf routine slot)
     (hroutine : (D_J UniswapV2Pair.uniswapV2PairBytecode 0).contains routine = true)
     (hret861 : (D_J UniswapV2Pair.uniswapV2PairBytecode 0).contains ⟨861⟩ = true) :
     RDret fork UniswapV2Pair.uniswapV2PairBytecode g
-      (Reasoning.Theory.initState σ σ₀ g A I) σ
+      (Reasoning.Theory.initState σ g A I) σ
       (UInt256.toByteArray (Reasoning.Reach.solcSlotWordAt slot σ I)) := by
   simpa [Reasoning.Reach.solcSlotWordAt, solcSlotWord]
     using RD.solcWordGetterExternal (returnPc := ⟨861⟩)
@@ -536,17 +536,17 @@ theorem RD.uniswapWordGetterExternal {σ σ₀ A I} {g : Sat256} {sel : UInt256}
         unfold solcReturnWordFromMemWf
         repeat' first | apply And.intro | native_decide)
 
-theorem RD.uniswapWordConstGetterExternal {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem RD.uniswapWordConstGetterExternal {σ A I} {g : Sat256} {sel : UInt256}
     {entry routine val : UInt256} {width : Nat} {op : Operation.POp}
     (hreach : ∃ k C, RD fork UniswapV2Pair.uniswapV2PairBytecode I g
-      (Reasoning.Theory.initState σ σ₀ g A I) entry [sel]
+      (Reasoning.Theory.initState σ g A I) entry [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
     (hentry : uniswapWordGetterEntryWf entry routine)
     (hgetter : uniswapConstGetterWf routine val width op)
     (hroutine : (D_J UniswapV2Pair.uniswapV2PairBytecode 0).contains routine = true)
     (hret861 : (D_J UniswapV2Pair.uniswapV2PairBytecode 0).contains ⟨861⟩ = true) :
     RDret fork UniswapV2Pair.uniswapV2PairBytecode g
-      (Reasoning.Theory.initState σ σ₀ g A I) σ
+      (Reasoning.Theory.initState σ g A I) σ
       (UInt256.toByteArray val) := by
   exact RD.solcWordConstGetterExternal (returnPc := ⟨861⟩)
     hreach hentry hgetter hroutine hret861
@@ -554,17 +554,17 @@ theorem RD.uniswapWordConstGetterExternal {σ σ₀ A I} {g : Sat256} {sel : UIn
       unfold solcReturnWordFromMemWf
       repeat' first | apply And.intro | native_decide)
 
-theorem RD.uniswapUint8ConstGetterExternal {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem RD.uniswapUint8ConstGetterExternal {σ A I} {g : Sat256} {sel : UInt256}
     {entry routine val : UInt256} {width : Nat} {op : Operation.POp}
     (hreach : ∃ k C, RD fork UniswapV2Pair.uniswapV2PairBytecode I g
-      (Reasoning.Theory.initState σ σ₀ g A I) entry [sel]
+      (Reasoning.Theory.initState σ g A I) entry [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
     (hentry : uniswapGetterEntryWf entry ⟨949⟩ routine)
     (hgetter : uniswapConstGetterWf routine val width op)
     (hroutine : (D_J UniswapV2Pair.uniswapV2PairBytecode 0).contains routine = true)
     (hret949 : (D_J UniswapV2Pair.uniswapV2PairBytecode 0).contains ⟨949⟩ = true) :
     RDret fork UniswapV2Pair.uniswapV2PairBytecode g
-      (Reasoning.Theory.initState σ σ₀ g A I) σ
+      (Reasoning.Theory.initState σ g A I) σ
       (UInt256.toByteArray (UInt256.land val ⟨255⟩)) := by
   exact RD.solcUint8ConstGetterExternal (returnPc := ⟨949⟩)
     hreach hentry hgetter hroutine hret949
@@ -577,7 +577,7 @@ end Reasoning.Reach
 namespace UniswapV2Pair
 
 theorem uniswapAddressGetterBodyCore
-    {σ σ₀ A I} {g : UInt256} {sel : UInt256}
+    {σ A I} {g : UInt256} {sel : UInt256}
     {transition : TransitionDecl} {entry routine slot : UInt256}
     (hcode : I.code = uniswapV2PairBytecode)
     (hdispatch : dispatchMsg contract I.calldata = some transition)
@@ -585,7 +585,7 @@ theorem uniswapAddressGetterBodyCore
       config.externalABI.decodeCalldata? (transition.params.map Param.name)
         (transitionSignature transition).paramTypes I.calldata = some ∅)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) entry [sel]
+      (initState σ (Sat256.ofUInt256 g) A I) entry [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
     (hentry : Reasoning.Reach.uniswapAddressGetterEntryWf entry routine)
     (hgetter : Reasoning.Reach.uniswapAddressSlotGetterWf routine slot)
@@ -593,12 +593,12 @@ theorem uniswapAddressGetterBodyCore
     (hreturn : transition.returnType = [addr])
     (hbody :
       ExecTransitionBody fork config contract
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅ transition.body
+        (initState σ (Sat256.ofUInt256 g) A I) ∅ transition.body
         (.returned { contract := contract, locals := ∅ }
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+          (initState σ (Sat256.ofUInt256 g) A I)
           (some [(.address (AccountAddress.ofNat
             (solcAddressSlotWord slot σ I).toNat))]))) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   have henc :
       returnEquiv (UInt256.toByteArray (solcAddressSlotWord slot σ I))
         (some [(.address (AccountAddress.ofNat (solcAddressSlotWord slot σ I).toNat))])
@@ -613,7 +613,7 @@ theorem uniswapAddressGetterBodyCore
     hcode hdispatch hdecode hbody henc
 
 theorem uniswapUint256GetterBodyCore
-    {σ σ₀ A I} {g : UInt256} {sel : UInt256}
+    {σ A I} {g : UInt256} {sel : UInt256}
     {transition : TransitionDecl} {entry routine slot : UInt256}
     (hcode : I.code = uniswapV2PairBytecode)
     (hdispatch : dispatchMsg contract I.calldata = some transition)
@@ -621,7 +621,7 @@ theorem uniswapUint256GetterBodyCore
       config.externalABI.decodeCalldata? (transition.params.map Param.name)
         (transitionSignature transition).paramTypes I.calldata = some ∅)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) entry [sel]
+      (initState σ (Sat256.ofUInt256 g) A I) entry [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
     (hentry : Reasoning.Reach.uniswapWordGetterEntryWf entry routine)
     (hgetter : Reasoning.Reach.uniswapWordSlotGetterWf routine slot)
@@ -629,11 +629,11 @@ theorem uniswapUint256GetterBodyCore
     (hreturn : transition.returnType = [uint256])
     (hbody :
       ExecTransitionBody fork config contract
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅ transition.body
+        (initState σ (Sat256.ofUInt256 g) A I) ∅ transition.body
         (.returned { contract := contract, locals := ∅ }
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+          (initState σ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (solcSlotWordAt slot σ I).toNat))]))) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   have henc :
       returnEquiv (UInt256.toByteArray (solcSlotWordAt slot σ I))
         (some [(.int (Int.ofNat (solcSlotWordAt slot σ I).toNat))])
@@ -647,7 +647,7 @@ theorem uniswapUint256GetterBodyCore
     hcode hdispatch hdecode hbody henc
 
 theorem uniswapBytes32GetterBodyCore
-    {σ σ₀ A I} {g : UInt256} {sel : UInt256}
+    {σ A I} {g : UInt256} {sel : UInt256}
     {transition : TransitionDecl} {entry routine slot : UInt256}
     (hcode : I.code = uniswapV2PairBytecode)
     (hdispatch : dispatchMsg contract I.calldata = some transition)
@@ -655,7 +655,7 @@ theorem uniswapBytes32GetterBodyCore
       config.externalABI.decodeCalldata? (transition.params.map Param.name)
         (transitionSignature transition).paramTypes I.calldata = some ∅)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) entry [sel]
+      (initState σ (Sat256.ofUInt256 g) A I) entry [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
     (hentry : Reasoning.Reach.uniswapWordGetterEntryWf entry routine)
     (hgetter : Reasoning.Reach.uniswapWordSlotGetterWf routine slot)
@@ -663,12 +663,12 @@ theorem uniswapBytes32GetterBodyCore
     (hreturn : transition.returnType = [bytes32])
     (hbody :
       ExecTransitionBody fork config contract
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅ transition.body
+        (initState σ (Sat256.ofUInt256 g) A I) ∅ transition.body
         (.returned { contract := contract, locals := ∅ }
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+          (initState σ (Sat256.ofUInt256 g) A I)
           (some [(.fixedBytes ⟨31, by decide⟩
             (EVM.Word.toBytesBE (solcSlotWordAt slot σ I)))]))) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   have henc :
       returnEquiv (UInt256.toByteArray (solcSlotWordAt slot σ I))
         (some [(.fixedBytes ⟨31, by decide⟩

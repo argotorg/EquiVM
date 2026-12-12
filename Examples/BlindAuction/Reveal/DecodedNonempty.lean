@@ -12,7 +12,7 @@ attribute [local irreducible] RevealLoopRunFromStart
 
 set_option maxHeartbeats 10000000 in
 theorem scratch_blindAuctionReveal_decoded_nonempty_bids
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     {callargs : Store} {values fakes secrets : List Value}
     {valuesLenWord fakesLenWord secretsLenWord : UInt256}
     (hcode : I.code = blindAuctionBytecode)
@@ -42,17 +42,17 @@ theorem scratch_blindAuctionReveal_decoded_nonempty_bids
     (hfakesEq : revealScratchBidsLengthWord σ I = fakesLenWord)
     (hsecretsEq : revealScratchBidsLengthWord σ I = secretsLenWord)
     (h963 : ∃ k C, RD fork blindAuctionBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨963⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨963⟩
       [revealScratchRevealEndWord σ I, revealScratchBiddingEndWord σ I, secretsLenWord,
         ⟨4⟩ + revealSecretsOffsetWord I + ⟨32⟩, fakesLenWord,
         ⟨4⟩ + revealFakesOffsetWord I + ⟨32⟩, valuesLenWord,
         ⟨4⟩ + revealValuesOffsetWord I + ⟨32⟩, ⟨276⟩, blindAuctionSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
     runtimeRefinementFor fork blindAuctionConfig blindAuctionContract
-      σ σ₀ g A I := by
+      σ g A I := by
   obtain ⟨_, _, rd963⟩ := h963
   let evmStele : EVM.State :=
-    initState σ σ₀ (Sat256.ofUInt256 g) A I
+    initState σ (Sat256.ofUInt256 g) A I
   have hwvStele : evmStele.executionEnv.weiValue = ⟨0⟩ := by
     simpa [evmStele, initState] using hwv
   have hbiddingAbsent : callargs.get? biddingEndRef.base = none :=
@@ -61,12 +61,12 @@ theorem scratch_blindAuctionReveal_decoded_nonempty_bids
     blindAuctionDecode_reveal_callargs_absent hdec (by decide) (by decide) (by decide)
   have hafterBody :
       (Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner ⟨1⟩).toNat <
-        (UInt256.ofNat evmStele.executionEnv.header.timestamp).toNat := by
+        (UInt256.ofNat evmStele.executionEnv.block.time).toNat := by
     change (revealScratchBiddingEndWord σ I).toNat <
       (revealScratchTimestampWord I).toNat
     exact hafter
   have hbeforeBody :
-      (UInt256.ofNat evmStele.executionEnv.header.timestamp).toNat <
+      (UInt256.ofNat evmStele.executionEnv.block.time).toNat <
         (Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner ⟨2⟩).toNat := by
     change (revealScratchTimestampWord I).toNat <
       (revealScratchRevealEndWord σ I).toNat
@@ -81,7 +81,7 @@ theorem scratch_blindAuctionReveal_decoded_nonempty_bids
     blindAuctionRevealX_from963_lengthsOk_toLoopInit
       (σ := σ) (I := I)
       (g := Sat256.ofUInt256 g)
-      (s0 := initState σ σ₀
+      (s0 := initState σ
         (Sat256.ofUInt256 g) A I)
       rd963 hvaluesEq hfakesEq hsecretsEq hbidsHash
   let loopLen : UInt256 := revealScratchBidsLengthWord σ I
@@ -107,7 +107,7 @@ theorem scratch_blindAuctionReveal_decoded_nonempty_bids
         exact lt_usize 64 (by norm_num),
       hfpIdx := by decide }
   let Inv : ℕ → RevealLoopCursor → Store → EVM.State → Prop :=
-    RevealLoopInv loopLen values fakes secrets I σ₀ A
+    RevealLoopInv loopLen values fakes secrets I  A
   have hinitInv :
       Inv loopLen.toNat initCursor
         (scratch_revealLoopStore callargs loopLen ⟨0⟩ ⟨0⟩) evmStele := by
@@ -147,7 +147,7 @@ theorem scratch_blindAuctionReveal_decoded_nonempty_bids
         secrets.length = secretsLenWord.toNat →
         UInt256.gt valuesLenWord revealMaxU64 = ⟨0⟩ →
         RevealLoopRunFromStart fork I (Sat256.ofUInt256 g)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) σ₀ A loopLen
+          (initState σ (Sat256.ofUInt256 g) A I)  A loopLen
           revealEnd biddingEnd secretsLenWord secretsEnd fakesLenWord fakesEnd
           valuesLenWord valuesEnd sel values fakes secrets := by
     intro revealEnd biddingEnd secretsEnd fakesEnd valuesEnd sel hsecretsEnd hfakesEnd
@@ -156,8 +156,8 @@ theorem scratch_blindAuctionReveal_decoded_nonempty_bids
     exact
       scratch_revealLoop_fromLoopStart_or_revert
         (I := I) (g := Sat256.ofUInt256 g)
-        (s0 := initState σ σ₀ (Sat256.ofUInt256 g) A I)
-        (σ₀ := σ₀) (A := A)
+        (s0 := initState σ (Sat256.ofUInt256 g) A I)
+        (A := A)
         (loopLen := loopLen) (revealEnd := revealEnd) (biddingEnd := biddingEnd)
         (secretsLenWord := secretsLenWord) (secretsEnd := secretsEnd)
         (fakesLenWord := fakesLenWord) (fakesEnd := fakesEnd)
@@ -169,7 +169,7 @@ theorem scratch_blindAuctionReveal_decoded_nonempty_bids
   exact
     scratch_blindAuctionReveal_nonempty_fromLoopStart
       (I := I) (g := g)
-      (σ := σ)  (σ₀ := σ₀) (A := A)
+      (σ := σ)  (A := A)
       (callargs := callargs)
       (values := values) (fakes := fakes) (secrets := secrets)
       (loopLen := loopLen)

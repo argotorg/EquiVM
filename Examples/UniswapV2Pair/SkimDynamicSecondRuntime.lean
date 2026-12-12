@@ -926,15 +926,15 @@ theorem RD.uniswapSkimSecondBalanceOfStaticcallMade_dynamic {g : Sat256} {s0 : S
       (callGas : UInt256) (k' C' : ℕ),
       (∃ (g'' : UInt256) (A' : Substate),
         (σ', g'', A', z, out2) = Ethereum.EVM.Θ
-          fork σ s0.σ₀ A_in
-          (AccountAddress.ofUInt256 (UInt256.ofNat ee.codeOwner)) ee.sender
+          fork σ A_in
+          (AccountAddress.ofUInt256 (UInt256.ofNat ee.codeOwner))
           (AccountAddress.ofUInt256 (UInt256.land token1 solcAddrMask))
           (toExecute fork σ (AccountAddress.ofUInt256 (UInt256.land token1 solcAddrMask)))
-          callGas (UInt256.ofNat ee.gasPrice) ⟨0⟩ ⟨0⟩
+          callGas ⟨0⟩ ⟨0⟩
           ((skimSecondBalanceDynamicCalldataMem (UInt256.ofNat ee.codeOwner.val) o
               toWord value out1)
             |>.readWithPadding (skimSafeTransferReturnDataPtr out1).toNat 36)
-          (ee.depth + 1) ee.header ee.blobVersionedHashes ee.blocks false)
+          (ee.depth + 1) ee.block ee.tx false)
       ∧ RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨5273⟩
           ((if z then (⟨1⟩ : UInt256) else ⟨0⟩) ::
             (skimSafeTransferReturnDataPtr out1 + ⟨36⟩) ::

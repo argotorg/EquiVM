@@ -22,10 +22,10 @@ matched body PC to its per-function proof.
 -/
 
 /-- `callvalue ≠ 0` makes the global non-payable guard revert before dispatch. -/
-theorem accessControlNonPayable {σ σ₀ A I} {g : UInt256}
+theorem accessControlNonPayable {σ A I} {g : UInt256}
     (hcode : I.code = accessControlBenchBytecode) (hwv : I.weiValue ≠ ⟨0⟩) :
     runtimeRefinementFor fork config contract
-      σ σ₀ g A I := by
+      σ g A I := by
   exact (accessControlX_callvalue_ne (g := Sat256.ofUInt256 g) hcode hwv).reEquivElim hcode
     fun _ _ hrev => by
       by_cases hdisp : dispatchMsg contract I.calldata = none
@@ -40,26 +40,26 @@ theorem accessControlNonPayable {σ σ₀ A I} {g : UInt256}
         · obtain ⟨callargs, hca⟩ := Option.ne_none_iff_exists'.mp hdec
           exact reEquiv_execution ht hca
             (accessControlBodyReverts_nonPayable t htmem
-              (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+              (initState σ (Sat256.ofUInt256 g) A I)
               callargs (by simp only [initState]; exact hwv))
             (by rw [hrev]; exact execResultsEquiv.revert rfl rfl)
 
 /-- Calldata shorter than a selector (`size < 4`) reverts before Stele dispatch. -/
-theorem accessControlShortRevert {σ σ₀ A I} {g : UInt256}
+theorem accessControlShortRevert {σ A I} {g : UInt256}
     (hcode : I.code = accessControlBenchBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hsz : I.calldata.size < 4) :
     runtimeRefinementFor fork config contract
-      σ σ₀ g A I := by
+      σ g A I := by
   exact (accessControlX_short (g := Sat256.ofUInt256 g) hcode hwv hsz).reEquivNoDispatch
     hcode (accessControlDispatch_none_short hsz)
 
 /-- `size ≥ 4` but no selector matches: no Stele dispatch and EVM fallthrough reverts. -/
-theorem accessControlNoDispatch {σ σ₀ A I} {g : UInt256}
+theorem accessControlNoDispatch {σ A I} {g : UInt256}
     (hcode : I.code = accessControlBenchBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hnm : ∀ i, i < 7 → (accessControlSelBytes i == I.calldata.extract 0 4) = false) :
     runtimeRefinementFor fork config contract
-      σ σ₀ g A I := by
+      σ g A I := by
   by_cases hsz : 4 ≤ I.calldata.size
   · exact (accessControlX_noMatch (g := Sat256.ofUInt256 g) hcode hwv hsz hsize hnm)
       |>.reEquivNoDispatch hcode (accessControlDispatch_none_nomatch hnm)
@@ -70,7 +70,7 @@ theorem accessControlNoDispatch {σ σ₀ A I} {g : UInt256}
 /-- The deployed AccessControl benchmark runtime bytecode refines the Stele specification. -/
 theorem accessControlCorrect :
     runtimeRefinement config accessControlBenchBytecode contract := by
-  refine ⟨fun fork _hfork σ σ₀ g A I hcode hsize => ?_⟩
+  refine ⟨fun fork _hfork σ g A I hcode hsize => ?_⟩
   by_cases hwv : I.weiValue = ⟨0⟩
   · by_cases hsz : 4 ≤ I.calldata.size
     · by_cases h0 : selIs I ⟨#[0x01, 0xff, 0xc9, 0xa7]⟩

@@ -84,13 +84,13 @@ set_option maxHeartbeats 1000000 in
 /- Runtime-only Mint suffix from `_mint(to, liquidity)` return through elapsed-zero `_update`,
 `Sync`, fee-off handling, final `Mint`, unlock, and ABI return. -/
 theorem uniswapMintRuntimeAfterInternalMintUpdateElapsedZeroFeeOffReturns
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     {σMint : AccountMap}
     {mem rdata : ByteArray} {k C : ℕ}
     {totalSupply feeOn amount0 amount1 balance0 balance1 reserve0 reserve1 liquidity toWord sel :
       UInt256}
     (rd3914 : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨3914⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨3914⟩
       [totalSupply, feeOn, amount1, amount0, balance1, balance0, reserve1, reserve0,
         liquidity, toWord, ⟨861⟩, sel]
       mem feeToStaticcallActiveWords rdata σMint k C)
@@ -108,7 +108,7 @@ theorem uniswapMintRuntimeAfterInternalMintUpdateElapsedZeroFeeOffReturns
       (uniswapUpdateTimestampWord I) balance1 balance0
     let σPacked := sstoreAccountMap I.codeOwner σMint ⟨8⟩ packed
     RDret fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+      (initState σ (Sat256.ofUInt256 g) A I)
       (sstoreAccountMap I.codeOwner σPacked ⟨12⟩ (⟨1⟩ : UInt256))
       (UInt256.toByteArray liquidity) := by
   let packed := uniswapUpdatePackedReserveWord (solcSlotWordAt ⟨8⟩ σMint I)
@@ -162,13 +162,13 @@ set_option maxHeartbeats 1000000 in
 /- Runtime-only Mint suffix from `_mint(to, liquidity)` return through elapsed-zero `_update`,
 `Sync`, fee-on `kLast` update, final `Mint`, unlock, and ABI return. -/
 theorem uniswapMintRuntimeAfterInternalMintUpdateElapsedZeroFeeOnReturns
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     {σMint : AccountMap}
     {mem rdata : ByteArray} {k C : ℕ}
     {totalSupply feeOn amount0 amount1 balance0 balance1 reserve0 reserve1 liquidity toWord sel :
       UInt256}
     (rd3914 : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨3914⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨3914⟩
       [totalSupply, feeOn, amount1, amount0, balance1, balance0, reserve1, reserve0,
         liquidity, toWord, ⟨861⟩, sel]
       mem feeToStaticcallActiveWords rdata σMint k C)
@@ -193,7 +193,7 @@ theorem uniswapMintRuntimeAfterInternalMintUpdateElapsedZeroFeeOnReturns
       (uniswapUpdateTimestampWord I) balance1 balance0
     let σPacked := sstoreAccountMap I.codeOwner σMint ⟨8⟩ packed
     RDret fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+      (initState σ (Sat256.ofUInt256 g) A I)
       (sstoreAccountMap I.codeOwner
         (sstoreAccountMap I.codeOwner σPacked ⟨11⟩
           (UInt256.mul (UInt256.land (solcSlotWordAt ⟨8⟩ σPacked I) reserve112Mask)
@@ -252,13 +252,13 @@ set_option maxHeartbeats 1000000 in
 /- Runtime-only Mint suffix from `_mint(to, liquidity)` return through the cumulative `_update`
 path, fee-off handling, final `Mint`, unlock, and ABI return. -/
 theorem uniswapMintRuntimeAfterInternalMintUpdateCumulativeFeeOffReturns
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     {σMint : AccountMap}
     {mem rdata : ByteArray} {k C : ℕ}
     {totalSupply feeOn amount0 amount1 balance0 balance1 reserve0 reserve1 liquidity toWord sel :
       UInt256}
     (rd3914 : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨3914⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨3914⟩
       [totalSupply, feeOn, amount1, amount0, balance1, balance0, reserve1, reserve0,
         liquidity, toWord, ⟨861⟩, sel]
       mem feeToStaticcallActiveWords rdata σMint k C)
@@ -275,7 +275,7 @@ theorem uniswapMintRuntimeAfterInternalMintUpdateCumulativeFeeOffReturns
     (hmem64 : mem.readWithPadding 64 32 = UInt256.toByteArray ⟨128⟩)
     (hperm : I.perm = true) :
     RDret fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+      (initState σ (Sat256.ofUInt256 g) A I)
       (uniswapUpdateCumulativeReturnMapWith σMint I balance0 balance1 reserve0 reserve1)
       (UInt256.toByteArray liquidity) := by
   obtain ⟨_, _, rd6959⟩ := uniswapMintRuntimeUpdateEntry rd3914
@@ -361,13 +361,13 @@ set_option maxHeartbeats 1000000 in
 /- Runtime-only Mint suffix from `_mint(to, liquidity)` return through the cumulative `_update`
 path, fee-on `kLast` update, final `Mint`, unlock, and ABI return. -/
 theorem uniswapMintRuntimeAfterInternalMintUpdateCumulativeFeeOnReturns
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     {σMint : AccountMap}
     {mem rdata : ByteArray} {k C : ℕ}
     {totalSupply feeOn amount0 amount1 balance0 balance1 reserve0 reserve1 liquidity toWord sel :
       UInt256}
     (rd3914 : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨3914⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨3914⟩
       [totalSupply, feeOn, amount1, amount0, balance1, balance0, reserve1, reserve0,
         liquidity, toWord, ⟨861⟩, sel]
       mem feeToStaticcallActiveWords rdata σMint k C)
@@ -394,7 +394,7 @@ theorem uniswapMintRuntimeAfterInternalMintUpdateCumulativeFeeOnReturns
     (hmem64 : mem.readWithPadding 64 32 = UInt256.toByteArray ⟨128⟩)
     (hperm : I.perm = true) :
     RDret fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+      (initState σ (Sat256.ofUInt256 g) A I)
       (sstoreAccountMap I.codeOwner
         (sstoreAccountMap I.codeOwner
           (uniswapUpdateCumulativePackedMapWith σMint I balance0 balance1 reserve0 reserve1)
@@ -501,13 +501,13 @@ set_option maxHeartbeats 1000000 in
 `_mint(to, liquidity)`, elapsed-zero `_update`, fee-off handling, final `Mint`, unlock, and ABI
 return. -/
 theorem uniswapMintRuntimeLiquidityMintUpdateElapsedZeroFeeOffReturns
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     {σFee : AccountMap}
     {mem rdata : ByteArray} {k C : ℕ}
     {totalSupply feeOn amount0 amount1 balance0 balance1 reserve0 reserve1 liquidity toWord sel :
       UInt256}
     (rd3841 : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨3841⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨3841⟩
       [totalSupply, feeOn, amount1, amount0, balance1, balance0, reserve1, reserve0,
         liquidity, toWord, ⟨861⟩, sel]
       mem feeToStaticcallActiveWords rdata σFee k C)
@@ -551,7 +551,7 @@ theorem uniswapMintRuntimeLiquidityMintUpdateElapsedZeroFeeOffReturns
       (uniswapUpdateTimestampWord I) balance1 balance0
     let σPacked := sstoreAccountMap I.codeOwner σAfterMint ⟨8⟩ packed
     RDret fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+      (initState σ (Sat256.ofUInt256 g) A I)
       (sstoreAccountMap I.codeOwner σPacked ⟨12⟩ (⟨1⟩ : UInt256))
       (UInt256.toByteArray liquidity) := by
   let mintMem := uniswapInternalMintLogMem liquidity
@@ -591,13 +591,13 @@ set_option maxHeartbeats 1000000 in
 `_mint(to, liquidity)`, elapsed-zero `_update`, fee-on `kLast`, final `Mint`, unlock, and ABI
 return. -/
 theorem uniswapMintRuntimeLiquidityMintUpdateElapsedZeroFeeOnReturns
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     {σFee : AccountMap}
     {mem rdata : ByteArray} {k C : ℕ}
     {totalSupply feeOn amount0 amount1 balance0 balance1 reserve0 reserve1 liquidity toWord sel :
       UInt256}
     (rd3841 : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨3841⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨3841⟩
       [totalSupply, feeOn, amount1, amount0, balance1, balance0, reserve1, reserve0,
         liquidity, toWord, ⟨861⟩, sel]
       mem feeToStaticcallActiveWords rdata σFee k C)
@@ -658,7 +658,7 @@ theorem uniswapMintRuntimeLiquidityMintUpdateElapsedZeroFeeOnReturns
       (uniswapUpdateTimestampWord I) balance1 balance0
     let σPacked := sstoreAccountMap I.codeOwner σAfterMint ⟨8⟩ packed
     RDret fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+      (initState σ (Sat256.ofUInt256 g) A I)
       (sstoreAccountMap I.codeOwner
         (sstoreAccountMap I.codeOwner σPacked ⟨11⟩
           (UInt256.mul (UInt256.land (solcSlotWordAt ⟨8⟩ σPacked I) reserve112Mask)
@@ -701,13 +701,13 @@ theorem uniswapMintRuntimeLiquidityMintUpdateElapsedZeroFeeOnReturns
 set_option maxHeartbeats 1000000 in
 /- Runtime-only initial-liquidity branch after `sqrt` through the fee-off final return. -/
 theorem uniswapMintRuntimeInitialLiquidityAfterRootUpdateElapsedZeroFeeOffReturns
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     {σFee : AccountMap}
     {mem rdata : ByteArray} {k C : ℕ}
     {root feeOn amount0 amount1 balance0 balance1 reserve0 reserve1 liquidity toWord sel :
       UInt256}
     (rd2531 : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨2531⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨2531⟩
       [root, ⟨1000⟩, ⟨3742⟩, ⟨0⟩, feeOn, amount1, amount0, balance1, balance0,
         reserve1, reserve0, ⟨0⟩, toWord, ⟨861⟩, sel]
       mem feeToStaticcallActiveWords rdata σFee k C)
@@ -815,7 +815,7 @@ theorem uniswapMintRuntimeInitialLiquidityAfterRootUpdateElapsedZeroFeeOffReturn
       (uniswapUpdateTimestampWord I) balance1 balance0
     let σPacked := sstoreAccountMap I.codeOwner σAfterMint ⟨8⟩ packed
     RDret fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+      (initState σ (Sat256.ofUInt256 g) A I)
       (sstoreAccountMap I.codeOwner σPacked ⟨12⟩ (⟨1⟩ : UInt256))
       (UInt256.toByteArray liquidity) := by
   let minimumMem :=
@@ -851,13 +851,13 @@ theorem uniswapMintRuntimeInitialLiquidityAfterRootUpdateElapsedZeroFeeOffReturn
 set_option maxHeartbeats 1000000 in
 /- Runtime-only initial-liquidity branch after `sqrt` through the fee-on final return. -/
 theorem uniswapMintRuntimeInitialLiquidityAfterRootUpdateElapsedZeroFeeOnReturns
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     {σFee : AccountMap}
     {mem rdata : ByteArray} {k C : ℕ}
     {root feeOn amount0 amount1 balance0 balance1 reserve0 reserve1 liquidity toWord sel :
       UInt256}
     (rd2531 : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨2531⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨2531⟩
       [root, ⟨1000⟩, ⟨3742⟩, ⟨0⟩, feeOn, amount1, amount0, balance1, balance0,
         reserve1, reserve0, ⟨0⟩, toWord, ⟨861⟩, sel]
       mem feeToStaticcallActiveWords rdata σFee k C)
@@ -996,7 +996,7 @@ theorem uniswapMintRuntimeInitialLiquidityAfterRootUpdateElapsedZeroFeeOnReturns
       (uniswapUpdateTimestampWord I) balance1 balance0
     let σPacked := sstoreAccountMap I.codeOwner σAfterMint ⟨8⟩ packed
     RDret fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+      (initState σ (Sat256.ofUInt256 g) A I)
       (sstoreAccountMap I.codeOwner
         (sstoreAccountMap I.codeOwner σPacked ⟨11⟩
           (UInt256.mul (UInt256.land (solcSlotWordAt ⟨8⟩ σPacked I) reserve112Mask)
@@ -1037,19 +1037,19 @@ set_option maxHeartbeats 1000000 in
 /- Runtime-only initial-liquidity branch: one sqrt-loop iteration with the Mint continuation
 stack shape. -/
 theorem uniswapMintRuntimeInitialLiquidityLoopStep
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     {σFee : AccountMap}
     {mem rdata : ByteArray} {aw : UInt256} {k C : ℕ}
     {x z y feeOn amount0 amount1 balance0 balance1 reserve0 reserve1 toWord sel : UInt256}
     (rd8067 : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨8067⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨8067⟩
       [x, z, y, ⟨2531⟩, ⟨1000⟩, ⟨3742⟩, ⟨0⟩, feeOn, amount1, amount0, balance1,
         balance0, reserve1, reserve0, ⟨0⟩, toWord, ⟨861⟩, sel]
       mem aw rdata σFee k C)
     (hlt : x.toNat < z.toNat)
     (hx : x ≠ ⟨0⟩) :
     ∃ k' C', RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨8067⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨8067⟩
       [UInt256.div (UInt256.div y x + x) ⟨2⟩, x, y, ⟨2531⟩, ⟨1000⟩, ⟨3742⟩,
         ⟨0⟩, feeOn, amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩,
         toWord, ⟨861⟩, sel]
@@ -1060,13 +1060,13 @@ theorem uniswapMintRuntimeInitialLiquidityLoopStep
 set_option maxHeartbeats 1000000 in
 /- Runtime-only initial-liquidity branch from a sqrt-loop exit through the fee-off final return. -/
 theorem uniswapMintRuntimeInitialLiquidityLoopExitUpdateElapsedZeroFeeOffReturns
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     {σFee : AccountMap}
     {mem rdata : ByteArray} {k C : ℕ}
     {x root y feeOn amount0 amount1 balance0 balance1 reserve0 reserve1 liquidity toWord
       sel : UInt256}
     (rd8067 : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨8067⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨8067⟩
       [x, root, y, ⟨2531⟩, ⟨1000⟩, ⟨3742⟩, ⟨0⟩, feeOn, amount1, amount0,
         balance1, balance0, reserve1, reserve0, ⟨0⟩, toWord, ⟨861⟩, sel]
       mem feeToStaticcallActiveWords rdata σFee k C)
@@ -1175,7 +1175,7 @@ theorem uniswapMintRuntimeInitialLiquidityLoopExitUpdateElapsedZeroFeeOffReturns
       (uniswapUpdateTimestampWord I) balance1 balance0
     let σPacked := sstoreAccountMap I.codeOwner σAfterMint ⟨8⟩ packed
     RDret fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+      (initState σ (Sat256.ofUInt256 g) A I)
       (sstoreAccountMap I.codeOwner σPacked ⟨12⟩ (⟨1⟩ : UInt256))
       (UInt256.toByteArray liquidity) := by
   obtain ⟨_, _, rd2531⟩ :=
@@ -1188,13 +1188,13 @@ theorem uniswapMintRuntimeInitialLiquidityLoopExitUpdateElapsedZeroFeeOffReturns
 set_option maxHeartbeats 1000000 in
 /- Runtime-only initial-liquidity branch from a sqrt-loop exit through the fee-on final return. -/
 theorem uniswapMintRuntimeInitialLiquidityLoopExitUpdateElapsedZeroFeeOnReturns
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     {σFee : AccountMap}
     {mem rdata : ByteArray} {k C : ℕ}
     {x root y feeOn amount0 amount1 balance0 balance1 reserve0 reserve1 liquidity toWord
       sel : UInt256}
     (rd8067 : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨8067⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨8067⟩
       [x, root, y, ⟨2531⟩, ⟨1000⟩, ⟨3742⟩, ⟨0⟩, feeOn, amount1, amount0,
         balance1, balance0, reserve1, reserve0, ⟨0⟩, toWord, ⟨861⟩, sel]
       mem feeToStaticcallActiveWords rdata σFee k C)
@@ -1334,7 +1334,7 @@ theorem uniswapMintRuntimeInitialLiquidityLoopExitUpdateElapsedZeroFeeOnReturns
       (uniswapUpdateTimestampWord I) balance1 balance0
     let σPacked := sstoreAccountMap I.codeOwner σAfterMint ⟨8⟩ packed
     RDret fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+      (initState σ (Sat256.ofUInt256 g) A I)
       (sstoreAccountMap I.codeOwner
         (sstoreAccountMap I.codeOwner σPacked ⟨11⟩
           (UInt256.mul (UInt256.land (solcSlotWordAt ⟨8⟩ σPacked I) reserve112Mask)

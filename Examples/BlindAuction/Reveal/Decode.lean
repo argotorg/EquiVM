@@ -232,12 +232,12 @@ theorem blindAuctionDispatch_reveal {cd : ByteArray}
   rw [selectorOf, blindAuctionBidSelectorBytes, hcd]
   decide
 
-theorem blindAuctionX_reveal_nonpayable {σ σ₀ A I} {g : Sat256}
+theorem blindAuctionX_reveal_nonpayable {σ A I} {g : Sat256}
     (hwv : I.weiValue ≠ ⟨0⟩)
     (hreach : ∃ k C, RD fork blindAuctionBytecode I g
-      (initState σ σ₀ g A I) ⟨387⟩ [blindAuctionSelWord I]
+      (initState σ g A I) ⟨387⟩ [blindAuctionSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork blindAuctionBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork blindAuctionBytecode g (initState σ g A I) := by
   obtain ⟨_, _, rd387⟩ := hreach
   have rd395 := evm_run rd387 with [
     jumpdest, callvalue, dup1, iszero, push2 ⟨398⟩,
@@ -245,13 +245,13 @@ theorem blindAuctionX_reveal_nonpayable {σ σ₀ A I} {g : Sat256}
   exact rd395.revertStub (by decide) (by decide) (by decide)
     (by simp only [List.length_cons, List.length_nil]; omega)
 
-theorem blindAuctionX_reveal_decodeEntry {σ σ₀ A I} {g : Sat256}
+theorem blindAuctionX_reveal_decodeEntry {σ A I} {g : Sat256}
     (hwv : I.weiValue = ⟨0⟩)
     (hreach : ∃ k C, RD fork blindAuctionBytecode I g
-      (initState σ σ₀ g A I) ⟨387⟩ [blindAuctionSelWord I]
+      (initState σ g A I) ⟨387⟩ [blindAuctionSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
     ∃ k C, RD fork blindAuctionBytecode I g
-      (initState σ σ₀ g A I) ⟨1785⟩
+      (initState σ g A I) ⟨1785⟩
       [⟨4⟩, UInt256.ofNat I.calldata.size, ⟨413⟩, ⟨276⟩, blindAuctionSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   obtain ⟨_, _, rd387⟩ := hreach
@@ -262,14 +262,14 @@ theorem blindAuctionX_reveal_decodeEntry {σ σ₀ A I} {g : Sat256}
     push2 ⟨1785⟩, jump (by jump_dest)]
   exact ⟨_, _, rd1785⟩
 
-theorem blindAuctionRevealX_decode_head_revert {σ σ₀ A I} {g : Sat256}
+theorem blindAuctionRevealX_decode_head_revert {σ A I} {g : Sat256}
     (hslt :
       UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨96⟩ = ⟨1⟩)
     (hentry : ∃ k C, RD fork blindAuctionBytecode I g
-      (initState σ σ₀ g A I) ⟨1785⟩
+      (initState σ g A I) ⟨1785⟩
       [⟨4⟩, UInt256.ofNat I.calldata.size, ⟨413⟩, ⟨276⟩, blindAuctionSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork blindAuctionBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork blindAuctionBytecode g (initState σ g A I) := by
   obtain ⟨_, _, rd1785⟩ := hentry
   exact evm_run rd1785 with [
     jumpdest, push0, push0, push0, push0, push0, push0, push1 ⟨96⟩,
@@ -277,15 +277,15 @@ theorem blindAuctionRevealX_decode_head_revert {σ σ₀ A I} {g : Sat256}
     jumpiNT (by rw [hslt]; decide),
     raw revertStub (by decide) (by decide) (by decide) (by evm_ov) ]
 
-theorem blindAuctionRevealX_decode_head_ok {σ σ₀ A I} {g : Sat256}
+theorem blindAuctionRevealX_decode_head_ok {σ A I} {g : Sat256}
     (hslt :
       UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨96⟩ = ⟨0⟩)
     (hentry : ∃ k C, RD fork blindAuctionBytecode I g
-      (initState σ σ₀ g A I) ⟨1785⟩
+      (initState σ g A I) ⟨1785⟩
       [⟨4⟩, UInt256.ofNat I.calldata.size, ⟨413⟩, ⟨276⟩, blindAuctionSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
     ∃ k C, RD fork blindAuctionBytecode I g
-      (initState σ σ₀ g A I) ⟨1806⟩
+      (initState σ g A I) ⟨1806⟩
       [⟨0⟩, ⟨0⟩, ⟨0⟩, ⟨0⟩, ⟨0⟩, ⟨0⟩, ⟨4⟩,
         UInt256.ofNat I.calldata.size, ⟨413⟩, ⟨276⟩, blindAuctionSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
@@ -296,14 +296,14 @@ theorem blindAuctionRevealX_decode_head_ok {σ σ₀ A I} {g : Sat256}
     jumpiT (by rw [hslt]; decide) (by jump_dest) ]
   exact ⟨_, _, rd1806⟩
 
-theorem blindAuctionRevealX_decode_valuesOffset_revert {σ σ₀ A I} {g : Sat256}
+theorem blindAuctionRevealX_decode_valuesOffset_revert {σ A I} {g : Sat256}
     (hgt : UInt256.gt (revealValuesOffsetWord I) revealMaxU64 = ⟨1⟩)
     (hhead : ∃ k C, RD fork blindAuctionBytecode I g
-      (initState σ σ₀ g A I) ⟨1806⟩
+      (initState σ g A I) ⟨1806⟩
       [⟨0⟩, ⟨0⟩, ⟨0⟩, ⟨0⟩, ⟨0⟩, ⟨0⟩, ⟨4⟩,
         UInt256.ofNat I.calldata.size, ⟨413⟩, ⟨276⟩, blindAuctionSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork blindAuctionBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork blindAuctionBytecode g (initState σ g A I) := by
   obtain ⟨_, _, rd1806⟩ := hhead
   have rd1809 := evm_run rd1806 with [jumpdest, dup7, calldataload]
   have rd1818 := RD.pushConst rd1809 revealMaxU64 (width := 8) (op := .PUSH8)
@@ -318,15 +318,15 @@ theorem blindAuctionRevealX_decode_valuesOffset_revert {σ σ₀ A I} {g : Sat25
       rw [hgt']; decide),
     raw revertStub (by decide) (by decide) (by decide) (by evm_ov) ]
 
-theorem blindAuctionRevealX_decode_valuesOffset_ok {σ σ₀ A I} {g : Sat256}
+theorem blindAuctionRevealX_decode_valuesOffset_ok {σ A I} {g : Sat256}
     (hgt : UInt256.gt (revealValuesOffsetWord I) revealMaxU64 = ⟨0⟩)
     (hhead : ∃ k C, RD fork blindAuctionBytecode I g
-      (initState σ σ₀ g A I) ⟨1806⟩
+      (initState σ g A I) ⟨1806⟩
       [⟨0⟩, ⟨0⟩, ⟨0⟩, ⟨0⟩, ⟨0⟩, ⟨0⟩, ⟨4⟩,
         UInt256.ofNat I.calldata.size, ⟨413⟩, ⟨276⟩, blindAuctionSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
     ∃ k C, RD fork blindAuctionBytecode I g
-      (initState σ σ₀ g A I) ⟨1828⟩
+      (initState σ g A I) ⟨1828⟩
       [revealValuesOffsetWord I, ⟨0⟩, ⟨0⟩, ⟨0⟩, ⟨0⟩, ⟨0⟩, ⟨0⟩, ⟨4⟩,
         UInt256.ofNat I.calldata.size, ⟨413⟩, ⟨276⟩, blindAuctionSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
@@ -527,18 +527,18 @@ theorem blindAuctionRevealDecodeSecretsCall1883_to_1713
   exact ⟨_, _, by simpa [revealSecretsOffsetWord, calldataWord] using! rd1925⟩
 
 theorem blindAuctionRevealDecode1806_hugeDynamic_reverts
-    {σ σ₀ A I} {g : Sat256} {k C : Nat}
+    {σ A I} {g : Sat256} {k C : Nat}
     (rd : RD fork blindAuctionBytecode I g
-      (initState σ σ₀ g A I) ⟨1806⟩
+      (initState σ g A I) ⟨1806⟩
       [⟨0⟩, ⟨0⟩, ⟨0⟩, ⟨0⟩, ⟨0⟩, ⟨0⟩, ⟨4⟩,
         UInt256.ofNat I.calldata.size, ⟨413⟩, ⟨276⟩, blindAuctionSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
     (hcalldataGe : 2 ^ 255 ≤ I.calldata.size)
     (hsize : I.calldata.size < UInt256.size) :
-    RDrev fork blindAuctionBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork blindAuctionBytecode g (initState σ g A I) := by
   by_cases hvaluesGt : UInt256.gt (revealValuesOffsetWord I) revealMaxU64 = ⟨1⟩
   · exact blindAuctionRevealX_decode_valuesOffset_revert
-      (σ := σ) (σ₀ := σ₀) (A := A)
+      (σ := σ) (A := A)
       (I := I) (g := g) hvaluesGt ⟨k, C, rd⟩
   · have hvaluesGt0 :
         UInt256.gt (revealValuesOffsetWord I) revealMaxU64 = ⟨0⟩ :=

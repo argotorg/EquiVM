@@ -85,7 +85,7 @@ theorem fromBytes'_take_wordLE (w : UInt256) (n : Nat) :
     simp only [List.mem_map] at hl
     rcases hl with ⟨b, _hb, rfl⟩
     exact b.toFin.isLt
-  have htake := Nat.ofDigits_mod_pow_eq_ofDigits_take n (by decide)
+  have htake := Nat.ofDigits_mod_pow_eq_ofDigits_take (p := 256) n (by decide)
     (bs.map (fun b : UInt8 => b.toNat)) hlt
   rw [fromBytes'_eq_ofDigits (bs.take n), List.map_take]
   rw [← htake, hfull]
@@ -101,7 +101,7 @@ theorem fromBytes'_drop_wordLE (w : UInt256) (n : Nat) :
     simp only [List.mem_map] at hl
     rcases hl with ⟨b, _hb, rfl⟩
     exact b.toFin.isLt
-  have hdrop := Nat.ofDigits_div_pow_eq_ofDigits_drop n (by decide)
+  have hdrop := Nat.ofDigits_div_pow_eq_ofDigits_drop (p := 256) n (by decide)
     (bs.map (fun b : UInt8 => b.toNat)) hlt
   rw [fromBytes'_eq_ofDigits (bs.drop n), List.map_drop]
   rw [← hdrop, hfull]

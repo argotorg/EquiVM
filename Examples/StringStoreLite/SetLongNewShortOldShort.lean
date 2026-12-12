@@ -16,7 +16,7 @@ set_option maxHeartbeats 20000000
 namespace StringStoreLite
 
 theorem stringStoreLiteSetNewShortOldShortValidRuntime
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = stringStoreLiteBytecode)
     (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
@@ -47,7 +47,7 @@ theorem stringStoreLiteSetNewShortOldShortValidRuntime
           (UInt256.land (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩) ⟨127⟩)
           ⟨32⟩) ≠ ⟨0⟩) :
     runtimeRefinementFor fork stringStoreLiteConfig stringStoreLiteContract
-      σ σ₀ g A I := by
+      σ g A I := by
   have hsel' : ((⟨#[0x4e, 0xd3, 0x88, 0x5e]⟩ : ByteArray) == I.calldata.extract 0 4) =
       true := by
     simpa [selIs] using hsel
@@ -62,7 +62,7 @@ theorem stringStoreLiteSetNewShortOldShortValidRuntime
     (((⟨4⟩ : UInt256) + calldataWord I.calldata 4) + ⟨32⟩)
   let oldLen : UInt256 :=
     UInt256.land (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩) ⟨127⟩
-  let evmStele0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
+  let evmStele0 := initState σ (Sat256.ofUInt256 g) A I
   let evmStele1 := Stele.EVM.storageStore evmStele0 I.codeOwner ⟨0⟩
     (solidityShortBytesWord (setDecodedValueBytes I))
   have hlenAbi :
@@ -102,11 +102,11 @@ theorem stringStoreLiteSetNewShortOldShortValidRuntime
         (UInt256.ofNat I.calldata.size) = ⟨0⟩ :=
     calldataPayloadWord_zero_of_payload I.calldata hsize hoffMax hlenWord hlenMax hpayload
   obtain ⟨k175, C175, rd175₀⟩ := stringStoreLiteX_setDecoderOkCore
-    (σ := σ) (σ₀ := σ₀) (A := A)
+    (σ := σ) (A := A)
     (I := I) (g := Sat256.ofUInt256 g)
     hcode hwv hsz36 hhi hsize hsel hoffMax hstart hlenMaxWord hpayloadWord
   have rd175 : RD fork stringStoreLiteBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨175⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨175⟩
       [len, payloadStart, ⟨93⟩, stringStoreLiteSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k175 C175 := by
     simpa [len, payloadStart] using rd175₀

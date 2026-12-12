@@ -705,13 +705,13 @@ theorem uniswapDecode_permit_none_short {I : ExecutionEnv}
 
 This covers calldata with a selector present but fewer than the seven static ABI words expected by
 the optimized external wrapper. -/
-theorem uniswapPermitX_shortarg {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem uniswapPermitX_shortarg {σ A I} {g : Sat256} {sel : UInt256}
     (hsz4 : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hshort : I.calldata.size < 228)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I g
-      (initState σ σ₀ g A I) ⟨1340⟩ [sel]
+      (initState σ g A I) ⟨1340⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork uniswapV2PairBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork uniswapV2PairBytecode g (initState σ g A I) := by
   have hlt :
       UInt256.lt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨224⟩ = ⟨1⟩ := by
     apply ult_one
@@ -730,12 +730,12 @@ theorem uniswapPermitX_shortarg {σ σ₀ A I} {g : Sat256} {sel : UInt256}
 
 /-- The optimized external wrapper for `permit` decodes the seven static ABI words and jumps to
 the shared permit routine at pc 5473. Legacy address words are masked before the jump. -/
-theorem uniswapPermitX_decoded_masked {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem uniswapPermitX_decoded_masked {σ A I} {g : Sat256} {sel : UInt256}
     (hsz228 : 228 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I g
-      (initState σ σ₀ g A I) ⟨1340⟩ [sel]
+      (initState σ g A I) ⟨1340⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I) ⟨5473⟩
+    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ g A I) ⟨5473⟩
       [permitSWord I, permitRWord I, permitVWord I, permitDeadlineWord I,
         permitValueWord I, permitSpenderMaskedWord I, permitOwnerMaskedWord I, ⟨570⟩, sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by

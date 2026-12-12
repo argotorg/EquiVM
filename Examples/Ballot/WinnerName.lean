@@ -33,8 +33,8 @@ def winnerNameNameWord (sigma : AccountMap) (I : ExecutionEnv) : UInt256 :=
   sigma.get? I.codeOwner |>.option ⟨0⟩
     (fun acc => acc.storage.getD (winnerNameNameSlot (winningProposalResultWord sigma I)) ⟨0⟩)
 
-theorem winnerNameNameCurrent_init {σ σ₀ A I} {g : Sat256} :
-    winnerNameNameCurrent (initState σ σ₀ g A I) =
+theorem winnerNameNameCurrent_init {σ A I} {g : Sat256} :
+    winnerNameNameCurrent (initState σ g A I) =
       winnerNameNameWord σ I := by
   rw [winnerNameNameCurrent, winnerNameNameWord]
   rw [winningProposalResultCurrent_init]
@@ -227,12 +227,12 @@ theorem winnerNameNameSlot_evm (w : UInt256) :
   rw [u256_zero_add]
   rw [u256_mul_comm ⟨2⟩ w]
 
-theorem ballotX_winnerName_ok {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem ballotX_winnerName_ok {σ A I} {g : Sat256} {sel : UInt256}
     (hbound : (winningProposalResultWord σ I).toNat < (winningProposalLengthWord σ I).toNat)
     (hreach : ∃ k C, RD fork ballotBytecode I g
-      (initState σ σ₀ g A I) ⟨417⟩ [sel]
+      (initState σ g A I) ⟨417⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDret fork ballotBytecode g (initState σ σ₀ g A I) σ
+    RDret fork ballotBytecode g (initState σ g A I) σ
       (UInt256.toByteArray (winnerNameNameWord σ I)) := by
   obtain ⟨_, _, rd417⟩ := hreach
   have rd1700 := evm_run rd417 with [
@@ -241,7 +241,7 @@ theorem ballotX_winnerName_ok {σ σ₀ A I} {g : Sat256} {sel : UInt256}
     jumpdest, push0, push1 ⟨2⟩, push2 ⟨1711⟩, push2 ⟨1315⟩, jump (by jump_dest)]
   obtain ⟨mem', _, _, hmem', hread64', rd1711⟩ :=
     ballotWinningProposalRoutine (σ := σ) (I := I) (g := g)
-      (s0 := initState σ σ₀ g A I) (ret := ⟨1711⟩)
+      (s0 := initState σ g A I) (ret := ⟨1711⟩)
       (R := [⟨2⟩, ⟨0⟩, ⟨272⟩, sel]) (mem := solcFreePtrMem)
       (rdata := ByteArray.empty) solcFreePtrMem_size solcFreePtrMem_read64 (by jump_dest)
       (by simp only [List.length_cons, List.length_nil]; omega) rd1315
@@ -276,7 +276,7 @@ theorem ballotX_winnerName_ok {σ σ₀ A I} {g : Sat256} {sel : UInt256}
     swap1, push1 ⟨2⟩, mul, add, push0, add]
   obtain ⟨_, _, rd1743⟩ := rd1742pre.sload (by decide) (by evm_ov)
   have rd272raw := evm_run rd1743 with [swap1, pop, swap1, jump (by jump_dest)]
-  have hrd272 : ∃ k C, RD fork ballotBytecode I g (initState σ σ₀ g A I) ⟨272⟩
+  have hrd272 : ∃ k C, RD fork ballotBytecode I g (initState σ g A I) ⟨272⟩
       [winnerNameNameWord σ I, sel] nameBaseMem (UInt256.ofNat 3)
       ByteArray.empty σ k C := by
     exact ⟨_, _, by simpa [winnerNameNameWord, winnerNameNameSlot_evm] using rd272raw⟩
@@ -308,12 +308,12 @@ theorem ballotX_winnerName_ok {σ σ₀ A I} {g : Sat256} {sel : UInt256}
   exact RD.ballotReturnOneWord194OfMem rd194 hmload64 hread128
     (by simp only [List.length_cons, List.length_nil]; omega)
 
-theorem ballotX_winnerName_oob {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem ballotX_winnerName_oob {σ A I} {g : Sat256} {sel : UInt256}
     (hbound : ¬ (winningProposalResultWord σ I).toNat < (winningProposalLengthWord σ I).toNat)
     (hreach : ∃ k C, RD fork ballotBytecode I g
-      (initState σ σ₀ g A I) ⟨417⟩ [sel]
+      (initState σ g A I) ⟨417⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork ballotBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork ballotBytecode g (initState σ g A I) := by
   obtain ⟨_, _, rd417⟩ := hreach
   have rd1700 := evm_run rd417 with [
     jumpdest, push2 ⟨272⟩, push2 ⟨1700⟩, jump (by jump_dest)]
@@ -321,7 +321,7 @@ theorem ballotX_winnerName_oob {σ σ₀ A I} {g : Sat256} {sel : UInt256}
     jumpdest, push0, push1 ⟨2⟩, push2 ⟨1711⟩, push2 ⟨1315⟩, jump (by jump_dest)]
   obtain ⟨_, _, _, _, _, rd1711⟩ :=
     ballotWinningProposalRoutine (σ := σ) (I := I) (g := g)
-      (s0 := initState σ σ₀ g A I) (ret := ⟨1711⟩)
+      (s0 := initState σ g A I) (ret := ⟨1711⟩)
       (R := [⟨2⟩, ⟨0⟩, ⟨272⟩, sel]) (mem := solcFreePtrMem)
       (rdata := ByteArray.empty) solcFreePtrMem_size solcFreePtrMem_read64 (by jump_dest)
       (by simp only [List.length_cons, List.length_nil]; omega) rd1315
@@ -378,15 +378,15 @@ theorem ballotDecode_winnerName {I : ExecutionEnv} (hsz : 4 ≤ I.calldata.size)
   exact decodeCalldata_empty_ok hsz
 
 theorem ballotWinnerNameBodyCore
-    {σ σ₀ A I} {g : UInt256} {sel : UInt256}
+    {σ A I} {g : UInt256} {sel : UInt256}
     (hcode : I.code = ballotBytecode) (_hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hsel : ((⟨#[0xe2, 0xba, 0x53, 0xf0]⟩ : ByteArray) == I.calldata.extract 0 4) = true)
     (hreach : ∃ k C, RD fork ballotBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨417⟩ [sel]
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨417⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
     runtimeRefinementFor fork ballotConfig ballotContract
-      σ σ₀ g A I := by
+      σ g A I := by
   have hsz4 := ballotWinnerNameSelector_size hsel
   have hd := ballotDispatch_winnerName (cd := I.calldata) hsel
   have hdec := ballotDecode_winnerName (I := I) hsz4
@@ -394,17 +394,17 @@ theorem ballotWinnerNameBodyCore
       (winningProposalResultWord σ I).toNat < (winningProposalLengthWord σ I).toNat
   · have hboundCurrent :
         (winningProposalResultCurrent
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)).toNat <
+          (initState σ (Sat256.ofUInt256 g) A I)).toNat <
           (winningProposalLengthCurrent
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I)).toNat := by
+            (initState σ (Sat256.ofUInt256 g) A I)).toNat := by
       simpa [winningProposalResultCurrent_init,
         winningProposalLengthWord_eq_current_init] using! hbound
     obtain ⟨locals', hbody⟩ := ballotWinnerNameBodyReturns
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+      (initState σ (Sat256.ofUInt256 g) A I)
       (by simp only [initState]; exact hwv) hboundCurrent
     have hname :
         winnerNameNameCurrent
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I) =
+            (initState σ (Sat256.ofUInt256 g) A I) =
           winnerNameNameWord σ I := by
       exact winnerNameNameCurrent_init
     exact (ballotX_winnerName_ok (g := Sat256.ofUInt256 g) hbound hreach)
@@ -416,13 +416,13 @@ theorem ballotWinnerNameBodyCore
           (by simpa [bytes32] using bytes32ReturnEncoding (winnerNameNameWord σ I))))
   · have hboundCurrent :
         ¬ (winningProposalResultCurrent
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)).toNat <
+          (initState σ (Sat256.ofUInt256 g) A I)).toNat <
           (winningProposalLengthCurrent
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I)).toNat := by
+            (initState σ (Sat256.ofUInt256 g) A I)).toNat := by
       simpa [winningProposalResultCurrent_init,
         winningProposalLengthWord_eq_current_init] using! hbound
     have hbody := ballotWinnerNameBodyReverts_oob (fork := fork)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+      (initState σ (Sat256.ofUInt256 g) A I)
       (by simp only [initState]; exact hwv) hboundCurrent
     exact (ballotX_winnerName_oob (g := Sat256.ofUInt256 g) hbound hreach)
       |>.reEquivExecutionRevert hcode hd hdec hbody

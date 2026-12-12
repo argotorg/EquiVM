@@ -20,17 +20,17 @@ namespace Ballot
 /-! ## Nonterminal delegate-chain out-of-gas branch -/
 
 set_option maxHeartbeats 4000000 in
-theorem ballotDelegateX_loopContinueFrom972CurrentCost {σ σ₀ A I}
+theorem ballotDelegateX_loopContinueFrom972CurrentCost {σ A I}
     {g : Sat256} {sel old w : UInt256} {k C : ℕ}
     (hcanon : w.toNat < EVM.addressModulus)
     (hnext : delegateVoterDelegateWord σ I w ≠ ⟨0⟩)
     (hnotSender : delegateVoterDelegateWord σ I w ≠ delegateSourceWord I)
-    (hreach : RD fork ballotBytecode I g (initState σ σ₀ g A I) ⟨972⟩
+    (hreach : RD fork ballotBytecode I g (initState σ g A I) ⟨972⟩
       [delegateSenderSlot I, w, ⟨156⟩, sel]
       (delegateCurrentLoopMem I old) (UInt256.ofNat 3) ByteArray.empty σ k C) :
     ∃ k' C',
       C + 1 ≤ C' ∧
-        RD fork ballotBytecode I g (initState σ σ₀ g A I) ⟨972⟩
+        RD fork ballotBytecode I g (initState σ g A I) ⟨972⟩
           [delegateSenderSlot I, delegateVoterDelegateWord σ I w, ⟨156⟩, sel]
           (delegateCurrentLoopMem I w) (UInt256.ofNat 3) ByteArray.empty σ k' C' := by
   have rd973 := evm_run hreach with [jumpdest]
@@ -60,7 +60,7 @@ theorem ballotDelegateX_loopContinueFrom972CurrentCost {σ σ₀ A I}
     rd995.sloadMono (by decide) (by evm_ov)
   obtain ⟨k1002, C1002, hC1002, rd1002⟩ : ∃ k' C',
       C + 1 ≤ C' ∧
-        RD fork ballotBytecode I g (initState σ σ₀ g A I) ⟨1002⟩
+        RD fork ballotBytecode I g (initState σ g A I) ⟨1002⟩
           [delegateVoterPackedWord σ I w, solcAddrMask, delegateSenderSlot I, w, ⟨156⟩, sel]
           (delegateCurrentLoopMem I w) (UInt256.ofNat 3) ByteArray.empty σ k' C' := by
     refine ⟨k1002₀, C1002₀, ?_, ?_⟩
@@ -110,7 +110,7 @@ theorem ballotDelegateX_loopContinueFrom972CurrentCost {σ σ₀ A I}
     rd1041.sloadMono (by decide) (by evm_ov)
   obtain ⟨k1042, C1042, hC1042, rd1042⟩ : ∃ k' C',
       C + 1 ≤ C' ∧
-        RD fork ballotBytecode I g (initState σ σ₀ g A I) ⟨1042⟩
+        RD fork ballotBytecode I g (initState σ g A I) ⟨1042⟩
           [delegateVoterPackedWord σ I w, delegateSenderSlot I, solcAddrMask, ⟨156⟩, sel]
           (delegateCurrentLoopMem I w) (UInt256.ofNat 3) ByteArray.empty σ k' C' := by
     refine ⟨k1042₀, C1042₀, ?_, ?_⟩
@@ -138,15 +138,15 @@ theorem ballotDelegateX_loopContinueFrom972CurrentCost {σ σ₀ A I}
       u256_land_comm solcAddrMask (UInt256.div (delegateVoterPackedWord σ I w) ⟨256⟩)]
       using rd972next⟩
 
-theorem ballotDelegateChainReachHeaderStepsFromFirstCost {σ σ₀ A I}
+theorem ballotDelegateChainReachHeaderStepsFromFirstCost {σ A I}
     {g : Sat256} {sel : UInt256} {k C : ℕ} (n : Nat)
     (hcontinue : ∀ i, 1 ≤ i → i < 1 + n → delegateChainContinuesAt σ I i)
-    (hreach : RD fork ballotBytecode I g (initState σ σ₀ g A I) ⟨972⟩
+    (hreach : RD fork ballotBytecode I g (initState σ g A I) ⟨972⟩
       (delegateChainStack σ I sel 1) (delegateChainHeaderMem σ I 1)
       (UInt256.ofNat 3) ByteArray.empty σ k C) :
     ∃ k' C',
       C + n ≤ C' ∧
-        RD fork ballotBytecode I g (initState σ σ₀ g A I) ⟨972⟩
+        RD fork ballotBytecode I g (initState σ g A I) ⟨972⟩
           (delegateChainStack σ I sel (1 + n)) (delegateChainHeaderMem σ I (1 + n))
           (UInt256.ofNat 3) ByteArray.empty σ k' C' := by
   induction n generalizing k C with
@@ -162,7 +162,7 @@ theorem ballotDelegateChainReachHeaderStepsFromFirstCost {σ σ₀ A I}
     obtain ⟨hnext, hnotSender⟩ := hstepContinue
     obtain ⟨k', C', hC', hrd'⟩ :=
       ballotDelegateX_loopContinueFrom972CurrentCost
-        (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g) (sel := sel)
+        (σ := σ) (A := A) (I := I) (g := g) (sel := sel)
         (old := delegateChainPrev σ I (1 + n)) (w := delegateChainWord σ I (1 + n))
         (delegateChainWord_canonical_of_pos σ I (by omega))
         (by simpa [delegateChainContinuesAt] using hnext)
@@ -174,18 +174,18 @@ theorem ballotDelegateChainReachHeaderStepsFromFirstCost {σ σ₀ A I}
     · simpa [delegateChainStack, delegateChainHeaderMem, delegateChainPrev_succ,
         Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using hrd'
 
-theorem ballotDelegateChainOOGFrom972First {σ σ₀ A I}
+theorem ballotDelegateChainOOGFrom972First {σ A I}
     {g : Sat256} {sel : UInt256}
     (hcontinue : ∀ i, 1 ≤ i → i ≤ g.toNat + 1 → delegateChainContinuesAt σ I i)
-    (hreach : ∃ k C, RD fork ballotBytecode I g (initState σ σ₀ g A I) ⟨972⟩
+    (hreach : ∃ k C, RD fork ballotBytecode I g (initState σ g A I) ⟨972⟩
       (delegateChainStack σ I sel 1) (delegateChainHeaderMem σ I 1)
       (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    X fork (g.toNat + 1) (D_J ballotBytecode 0) (initState σ σ₀ g A I) =
+    X fork (g.toNat + 1) (D_J ballotBytecode 0) (initState σ g A I) =
       .error .OutOfGass := by
   obtain ⟨k0, C0, hrd0⟩ := hreach
   obtain ⟨k', C', hC', hrd'⟩ :=
     ballotDelegateChainReachHeaderStepsFromFirstCost
-      (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g) (sel := sel)
+      (σ := σ) (A := A) (I := I) (g := g) (sel := sel)
       (k := k0) (C := C0) (g.toNat + 1)
       (by
         intro i hi hlt
@@ -193,7 +193,7 @@ theorem ballotDelegateChainOOGFrom972First {σ σ₀ A I}
       hrd0
   exact RD.oog_of_cost_gt hrd' (by omega)
 
-theorem ballotDelegateChainOOGFrom245 {σ σ₀ A I} {g : Sat256}
+theorem ballotDelegateChainOOGFrom245 {σ A I} {g : Sat256}
     {sel : UInt256}
     (hsz36 : 36 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hbig : I.calldata.size < 2 ^ 255 + 4)
@@ -204,15 +204,15 @@ theorem ballotDelegateChainOOGFrom245 {σ σ₀ A I} {g : Sat256}
     (hnext0 : delegateVoterDelegateWord σ I (delegateToWord I) ≠ ⟨0⟩)
     (hcycle0 : delegateVoterDelegateWord σ I (delegateToWord I) ≠ delegateSourceWord I)
     (hcontinue : ∀ i, 1 ≤ i → i ≤ g.toNat + 1 → delegateChainContinuesAt σ I i)
-    (hreach : ∃ k C, RD fork ballotBytecode I g (initState σ σ₀ g A I) ⟨245⟩ [sel]
+    (hreach : ∃ k C, RD fork ballotBytecode I g (initState σ g A I) ⟨245⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    X fork (g.toNat + 1) (D_J ballotBytecode 0) (initState σ σ₀ g A I) =
+    X fork (g.toNat + 1) (D_J ballotBytecode 0) (initState σ g A I) =
       .error .OutOfGass := by
   have hfirst := ballotDelegateChainReachFirstFrom245
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g) (sel := sel)
+    (σ := σ) (A := A) (I := I) (g := g) (sel := sel)
     hsz36 hsize hbig hcanon hweight hvoted hnotself hnext0 hcycle0 hreach
   exact ballotDelegateChainOOGFrom972First
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g) (sel := sel)
+    (σ := σ) (A := A) (I := I) (g := g) (sel := sel)
     hcontinue hfirst
 
 end Ballot

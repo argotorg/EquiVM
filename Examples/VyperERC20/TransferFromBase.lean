@@ -184,26 +184,26 @@ def transferFromAccountMapAfterToI
     (transferFromAccountMapAfterBalanceI σ I allowanceDebit balanceDebit)
     (transferFromToSlot I) newTo
 
-theorem transferFromCurrentAllowanceRaw_initState {σ σ₀ A I} {g : Sat256} :
+theorem transferFromCurrentAllowanceRaw_initState {σ A I} {g : Sat256} :
     transferFromCurrentAllowanceRaw σ I =
-      transferFromCurrentAllowanceWord (initState σ σ₀ g A I) I := by
+      transferFromCurrentAllowanceWord (initState σ g A I) I := by
   simpa [transferFromCurrentAllowanceRaw, transferFromCurrentAllowanceWord,
     transferFromAllowanceSlot, transferFromAllowanceSlotI, initState, Stele.EVM.storageLoad,
     State.lookupAccount, Account.lookupStorage]
 
-theorem transferFromFromBalanceRaw_initState {σ σ₀ A I} {g : Sat256} :
+theorem transferFromFromBalanceRaw_initState {σ A I} {g : Sat256} :
     transferFromFromBalanceRaw σ I =
-      transferFromFromBalanceWord (initState σ σ₀ g A I) I := by
+      transferFromFromBalanceWord (initState σ g A I) I := by
   simpa [transferFromFromBalanceRaw, transferFromFromBalanceWord,
     transferFromFromSlot, initState, Stele.EVM.storageLoad, State.lookupAccount,
     Account.lookupStorage]
 
 theorem transferFromFromBalanceRawAfterAllowance_initState
-    {σ σ₀ A I} {g : Sat256} :
+    {σ A I} {g : Sat256} :
     transferFromFromBalanceRawAfterAllowance σ I
-        (transferFromAllowanceDebitWord (initState σ σ₀ g A I) I) =
-      transferFromFromBalanceWord (transferFromAfterAllowanceState (initState σ σ₀ g A I) I) I := by
-  let evm0 := initState σ σ₀ g A I
+        (transferFromAllowanceDebitWord (initState σ g A I) I) =
+      transferFromFromBalanceWord (transferFromAfterAllowanceState (initState σ g A I) I) I := by
+  let evm0 := initState σ g A I
   have hcodeOwner :
       (transferFromAfterAllowanceState evm0 I).executionEnv.codeOwner = I.codeOwner := by
     simpa [evm0, initState] using transferFromAfterAllowance_codeOwner (evm := evm0) (I := I)
@@ -214,12 +214,12 @@ theorem transferFromFromBalanceRawAfterAllowance_initState
     Account.lookupStorage, storageStore_accountMap]
 
 theorem transferFromToBalanceRawAfterBalance_initState
-    {σ σ₀ A I} {g : Sat256} :
+    {σ A I} {g : Sat256} :
     transferFromToBalanceRawAfterBalance σ I
-        (transferFromAllowanceDebitWord (initState σ σ₀ g A I) I)
+        (transferFromAllowanceDebitWord (initState σ g A I) I)
         (transferFromBalanceDebitWord
-          (transferFromAfterAllowanceState (initState σ σ₀ g A I) I) I) =
-      transferFromToBalanceWord (initState σ σ₀ g A I) I := by
+          (transferFromAfterAllowanceState (initState σ g A I) I) I) =
+      transferFromToBalanceWord (initState σ g A I) I := by
   simpa [transferFromToBalanceRawAfterBalance, transferFromToBalanceWord,
     transferFromAfterBalanceState, transferFromAfterAllowanceState,
     transferFromAfterBalance_codeOwner, transferFromAfterAllowance_codeOwner,
@@ -1180,8 +1180,8 @@ def transferFromAfterToLoadMemI (σ : AccountMap) (I : ExecutionEnv) : ByteArray
   wordAt0Mem ⟨0⟩ (wordAt32Mem (transferFromToWord I) (transferFromAfterFromLoadMemI σ I))
 
 def transferFromAllowanceDebitI
-    (σ σ₀ : AccountMap) (A : Substate) (I : ExecutionEnv) (g : Sat256) : UInt256 :=
-  transferFromAllowanceDebitWord (initState σ σ₀ g A I) I
+    (σ : AccountMap) (A : Substate) (I : ExecutionEnv) (g : Sat256) : UInt256 :=
+  transferFromAllowanceDebitWord (initState σ g A I) I
 
 def transferFromLogMem
     (src dst caller allowance val : UInt256) : ByteArray :=
@@ -2328,16 +2328,15 @@ theorem transferFromSelectorWord_of_calldata {I : ExecutionEnv}
     have hne : UInt256.ofNat 0 ≠ (⟨1⟩ : UInt256) := by decide
     exact False.elim (hne h)
 
-theorem erc20X_transferFromReach {σ σ₀ A I} {g : Sat256}
+theorem erc20X_transferFromReach {σ A I} {g : Sat256}
     (hcode : I.code = vyperERC20Bytecode)
     (hsel : ((⟨#[0x23, 0xb8, 0x72, 0xdd]⟩ : ByteArray) == I.calldata.extract 0 4) = true) :
-    ∃ k C, RD fork vyperERC20Bytecode I g (initState σ σ₀ g A I) ⟨331⟩
+    ∃ k C, RD fork vyperERC20Bytecode I g (initState σ g A I) ⟨331⟩
       [transferFromSelectorWord] transferFromDispatchMem (UInt256.ofNat 1) ByteArray.empty
       σ k C := by
   have hsz := erc20TransferFromSelector_size hsel
   have hword := transferFromSelectorWord_of_calldata (I := I) hsz hsel
-  have rd0 := RD.initState (fork := fork) (σ := σ) (σ₀ := σ₀)
-    (A := A) (g := g) hcode
+  have rd0 := RD.initState (fork := fork) (σ := σ)     (A := A) (g := g) hcode
   have rdBeforeCopy0 := evm_run rd0 with [
     push0, calldataload, push1 ⟨224⟩, shr, push1 ⟨2⟩, push1 ⟨7⟩, dup3, mod,
     push1 ⟨1⟩, shl, push2 ⟨805⟩, add, push1 ⟨30⟩]
@@ -2354,14 +2353,14 @@ theorem erc20X_transferFromReach {σ σ₀ A I} {g : Sat256}
       (by decide) (by evm_ov)]
   exact ⟨_, _, rdBeforeJump.jump (by native_decide) (by jump_dest) (by evm_ov)⟩
 
-theorem erc20TransferFromX_shortarg {σ σ₀ A I} {g : Sat256}
+theorem erc20TransferFromX_shortarg {σ A I} {g : Sat256}
     (hwv : I.weiValue = ⟨0⟩)
     (hsize : I.calldata.size < UInt256.size)
     (hshort : I.calldata.size < 100)
-    (hreach : ∃ k C, RD fork vyperERC20Bytecode I g (initState σ σ₀ g A I) ⟨331⟩
+    (hreach : ∃ k C, RD fork vyperERC20Bytecode I g (initState σ g A I) ⟨331⟩
       [transferFromSelectorWord] transferFromDispatchMem (UInt256.ofNat 1) ByteArray.empty
       σ k C) :
-    RDrev fork vyperERC20Bytecode g (initState σ σ₀ g A I) := by
+    RDrev fork vyperERC20Bytecode g (initState σ g A I) := by
   obtain ⟨_, _, rd331⟩ := hreach
   have hsizeGuard := calldataSizeGuardShort (n := I.calldata.size) (m := 100)
     hsize (by norm_num [UInt256.size]) hshort
@@ -2373,18 +2372,17 @@ theorem erc20TransferFromX_shortarg {σ σ₀ A I} {g : Sat256}
     dup2, xor, push2 ⟨797⟩, jumpiNT (by native_decide),
     push1 ⟨100⟩, calldatasize, lt, callvalue, or, push2 ⟨801⟩,
     jumpiT (by rw [hwv, hsizeGuard100]; decide) (by jump_dest)]
-  exact vyperRuntimeRevert801 (σ := σ) (σ₀ := σ₀)
-    (A := A) (I := I) (g := g) rd801 rfl (by norm_num)
+  exact vyperRuntimeRevert801 (σ := σ)     (A := A) (I := I) (g := g) rd801 rfl (by norm_num)
 
-theorem erc20TransferFromX_noncanon_from {σ σ₀ A I} {g : Sat256}
+theorem erc20TransferFromX_noncanon_from {σ A I} {g : Sat256}
     (hwv : I.weiValue = ⟨0⟩)
     (hsz100 : 100 ≤ I.calldata.size)
     (hsize : I.calldata.size < UInt256.size)
     (hnc : ¬ (transferFromFromWord I).toNat < EVM.addressModulus)
-    (hreach : ∃ k C, RD fork vyperERC20Bytecode I g (initState σ σ₀ g A I) ⟨331⟩
+    (hreach : ∃ k C, RD fork vyperERC20Bytecode I g (initState σ g A I) ⟨331⟩
       [transferFromSelectorWord] transferFromDispatchMem (UInt256.ofNat 1) ByteArray.empty
       σ k C) :
-    RDrev fork vyperERC20Bytecode g (initState σ σ₀ g A I) := by
+    RDrev fork vyperERC20Bytecode g (initState σ g A I) := by
   obtain ⟨_, _, rd331⟩ := hreach
   have hsizeGuard := calldataSizeGuardOk (n := I.calldata.size) (m := 100) hsz100 hsize
   have hsizeGuard100 : UInt256.lt (UInt256.ofNat I.calldata.size) ⟨100⟩ = ⟨0⟩ := by
@@ -2402,21 +2400,20 @@ theorem erc20TransferFromX_noncanon_from {σ σ₀ A I} {g : Sat256}
     jumpiT (by
       simp [transferFromFromWord, calldataWord]
       exact hcanonGuard) (by jump_dest)]
-  exact vyperRuntimeRevert801 (σ := σ) (σ₀ := σ₀)
-    (A := A) (I := I) (g := g) rd801 rfl (by
+  exact vyperRuntimeRevert801 (σ := σ)     (A := A) (I := I) (g := g) rd801 rfl (by
       simp only [List.length_cons, List.length_nil]
       omega)
 
-theorem erc20TransferFromX_noncanon_to {σ σ₀ A I} {g : Sat256}
+theorem erc20TransferFromX_noncanon_to {σ A I} {g : Sat256}
     (hwv : I.weiValue = ⟨0⟩)
     (hsz100 : 100 ≤ I.calldata.size)
     (hsize : I.calldata.size < UInt256.size)
     (hcanonFrom : (transferFromFromWord I).toNat < EVM.addressModulus)
     (hnc : ¬ (transferFromToWord I).toNat < EVM.addressModulus)
-    (hreach : ∃ k C, RD fork vyperERC20Bytecode I g (initState σ σ₀ g A I) ⟨331⟩
+    (hreach : ∃ k C, RD fork vyperERC20Bytecode I g (initState σ g A I) ⟨331⟩
       [transferFromSelectorWord] transferFromDispatchMem (UInt256.ofNat 1) ByteArray.empty
       σ k C) :
-    RDrev fork vyperERC20Bytecode g (initState σ σ₀ g A I) := by
+    RDrev fork vyperERC20Bytecode g (initState σ g A I) := by
   obtain ⟨_, _, rd331⟩ := hreach
   have hsizeGuard := calldataSizeGuardOk (n := I.calldata.size) (m := 100) hsz100 hsize
   have hsizeGuard100 : UInt256.lt (UInt256.ofNat I.calldata.size) ⟨100⟩ = ⟨0⟩ := by
@@ -2443,8 +2440,7 @@ theorem erc20TransferFromX_noncanon_to {σ σ₀ A I} {g : Sat256}
     jumpiT (by
       simp [transferFromToWord, calldataWord]
       exact hcanonToGuard) (by jump_dest)]
-  exact vyperRuntimeRevert801 (σ := σ) (σ₀ := σ₀)
-    (A := A) (I := I) (g := g) rd801 rfl (by
+  exact vyperRuntimeRevert801 (σ := σ)     (A := A) (I := I) (g := g) rd801 rfl (by
       simp only [List.length_cons, List.length_nil]
       omega)
 

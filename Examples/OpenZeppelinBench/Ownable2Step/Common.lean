@@ -78,7 +78,7 @@ theorem ownable2StepMatches {I : ExecutionEnv} (i : ℕ) (hi : i < 5)
     interval_cases i <;> decide
 
 /-- Standard solc prologue/guards/selector-load, then linear dispatch to a body entry. -/
-theorem ownable2StepReachBody {σ σ₀ A I} {g : Sat256}
+theorem ownable2StepReachBody {σ A I} {g : Sat256}
     (i : ℕ) (hi4 : i ≤ 4) (bodyPC : UInt256)
     (hcode : I.code = ownable2StepBenchBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
@@ -94,7 +94,7 @@ theorem ownable2StepReachBody {σ σ₀ A I} {g : Sat256}
     (hjd : (D_J ownable2StepBenchBytecode 0).contains bodyPC = true)
     (hbody : armTgt ownable2StepBenchBytecode
         (nthArmPc ownable2StepBenchBytecode ownable2StepFirstArmPc i) = bodyPC) :
-    ∃ k C, RD fork ownable2StepBenchBytecode I g (initState σ σ₀ g A I) bodyPC
+    ∃ k C, RD fork ownable2StepBenchBytecode I g (initState σ g A I) bodyPC
         [ownable2StepSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
         σ k C := by
   exact solcDispatchReachBody
@@ -142,9 +142,9 @@ theorem ownable2StepBodyReverts_nonPayable
   rcases ht with rfl | rfl | rfl | rfl | rfl <;>
     exact bodyReverts_nonPayable h
 
-theorem ownable2StepX_callvalue_ne {σ σ₀ A I} {g : Sat256}
+theorem ownable2StepX_callvalue_ne {σ A I} {g : Sat256}
     (hcode : I.code = ownable2StepBenchBytecode) (hwv : I.weiValue ≠ ⟨0⟩) :
-    RDrev fork ownable2StepBenchBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork ownable2StepBenchBytecode g (initState σ g A I) := by
   exact solcGuardCallvalueNonzeroRevert
     (ctgt := solcGuardTgt ownable2StepBenchBytecode)
     (opC := solcGuardTgtOp ownable2StepBenchBytecode)
@@ -153,12 +153,11 @@ theorem ownable2StepX_callvalue_ne {σ σ₀ A I} {g : Sat256}
       (by decide) (by decide))
     hwv (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
 
-theorem ownable2StepX_short {σ σ₀ A I} {g : Sat256}
+theorem ownable2StepX_short {σ A I} {g : Sat256}
     (hcode : I.code = ownable2StepBenchBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : I.calldata.size < 4) :
-    RDrev fork ownable2StepBenchBytecode g (initState σ σ₀ g A I) := by
-  have h0 := solcGuardPrologueRD (fork := fork) (σ := σ) (σ₀ := σ₀)
-    (A := A) (g := g) hcode (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+    RDrev fork ownable2StepBenchBytecode g (initState σ g A I) := by
+  have h0 := solcGuardPrologueRD (fork := fork) (σ := σ)     (A := A) (g := g) hcode (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
   obtain ⟨_, _, h1⟩ := solcGuardCallvalueZero
     (ctgt := solcGuardTgt ownable2StepBenchBytecode)
     (opC := solcGuardTgtOp ownable2StepBenchBytecode)
@@ -172,11 +171,11 @@ theorem ownable2StepX_short {σ σ₀ A I} {g : Sat256}
     h1 hsz (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
     (by decide) (by jump_dest) (by decide) (by decide) (by decide)
 
-theorem ownable2StepX_noMatch {σ σ₀ A I} {g : Sat256}
+theorem ownable2StepX_noMatch {σ A I} {g : Sat256}
     (hcode : I.code = ownable2StepBenchBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hnm : ∀ i, i < 5 → (ownable2StepSelBytes i == I.calldata.extract 0 4) = false) :
-    RDrev fork ownable2StepBenchBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork ownable2StepBenchBytecode g (initState σ g A I) := by
   have heq0 : ∀ j, j < 5 →
       UInt256.eq
         (armSelNat ownable2StepBenchBytecode
@@ -186,8 +185,7 @@ theorem ownable2StepX_noMatch {σ σ₀ A I} {g : Sat256}
     rw [ownable2StepArmEq I hsz j hj]
     rw [hnm j hj]
     rfl
-  have h0 := solcGuardPrologueRD (fork := fork) (σ := σ) (σ₀ := σ₀)
-    (A := A) (g := g) hcode (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+  have h0 := solcGuardPrologueRD (fork := fork) (σ := σ)     (A := A) (g := g) hcode (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
   obtain ⟨_, _, h1⟩ := solcGuardCallvalueZero
     (ctgt := solcGuardTgt ownable2StepBenchBytecode)
     (opC := solcGuardTgtOp ownable2StepBenchBytecode)
@@ -201,7 +199,7 @@ theorem ownable2StepX_noMatch {σ σ₀ A I} {g : Sat256}
     h1 hsz hsize (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
   obtain ⟨k3, C3, h3⟩ :=
     solcSelectorLoad h2 (by decide) (by decide) (by decide) (by decide) (by simp)
-  have h4 : RD fork ownable2StepBenchBytecode I g (initState σ σ₀ g A I)
+  have h4 : RD fork ownable2StepBenchBytecode I g (initState σ g A I)
       ownable2StepFirstArmPc [ownable2StepSelWord I] solcFreePtrMem (UInt256.ofNat 3)
       ByteArray.empty σ k3 C3 := by
     simpa [ownable2StepFirstArmPc, ownable2StepSelWord, solcFirstArmPcFromPrefix,
@@ -219,7 +217,7 @@ theorem ownable2StepX_noMatch {σ σ₀ A I} {g : Sat256}
     |>.selectorArmNotTakenAuto (ownable2StepArmsWellFormed 4 (by omega)) (heq0 4 (by omega))
         (by simp)
   have h85 : ∃ k C, RD fork ownable2StepBenchBytecode I g
-      (initState σ σ₀ g A I) ⟨85⟩ [ownable2StepSelWord I] solcFreePtrMem
+      (initState σ g A I) ⟨85⟩ [ownable2StepSelWord I] solcFreePtrMem
       (UInt256.ofNat 3) ByteArray.empty σ k C := by
     refine ⟨k3 + 5 + 5 + 5 + 5 + 5, C3 + 22 + 22 + 22 + 22 + 22, ?_⟩
     simpa [ownable2StepFirstArmPc, nthArmPc, selArmNextPc, armTgtWidth, armTgt,
@@ -228,11 +226,11 @@ theorem ownable2StepX_noMatch {σ σ₀ A I} {g : Sat256}
   exact evm_run h85rd with [
     jumpdest, raw revertStub (by decide) (by decide) (by decide) (by evm_ov) ]
 
-theorem ownable2StepNonPayable {σ σ₀ A I}
+theorem ownable2StepNonPayable {σ A I}
     {g : UInt256}
     (hcode : I.code = ownable2StepBenchBytecode) (hwv : I.weiValue ≠ ⟨0⟩) :
     runtimeRefinementFor fork config contract
-      σ σ₀ g A I := by
+      σ g A I := by
   exact (ownable2StepX_callvalue_ne (g := Sat256.ofUInt256 g) hcode hwv).reEquivElim hcode
     fun _ _ hrev => by
       by_cases hdisp : dispatchMsg contract I.calldata = none
@@ -247,26 +245,26 @@ theorem ownable2StepNonPayable {σ σ₀ A I}
         · obtain ⟨callargs, hca⟩ := Option.ne_none_iff_exists'.mp hdec
           exact reEquiv_execution ht hca
             (ownable2StepBodyReverts_nonPayable t htmem
-              (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+              (initState σ (Sat256.ofUInt256 g) A I)
               callargs (by simp only [initState]; exact hwv))
             (by rw [hrev]; exact execResultsEquiv.revert rfl rfl)
 
-theorem ownable2StepShortRevert {σ σ₀ A I}
+theorem ownable2StepShortRevert {σ A I}
     {g : UInt256}
     (hcode : I.code = ownable2StepBenchBytecode) (_hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hsz : I.calldata.size < 4) :
     runtimeRefinementFor fork config contract
-      σ σ₀ g A I := by
+      σ g A I := by
   exact (ownable2StepX_short (g := Sat256.ofUInt256 g) hcode hwv hsz).reEquivNoDispatch hcode
     (ownable2StepDispatch_none_short hsz)
 
-theorem ownable2StepNoDispatch {σ σ₀ A I}
+theorem ownable2StepNoDispatch {σ A I}
     {g : UInt256}
     (hcode : I.code = ownable2StepBenchBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hnm : ∀ i, i < 5 → (ownable2StepSelBytes i == I.calldata.extract 0 4) = false) :
     runtimeRefinementFor fork config contract
-      σ σ₀ g A I := by
+      σ g A I := by
   by_cases hsz : 4 ≤ I.calldata.size
   · exact (ownable2StepX_noMatch (g := Sat256.ofUInt256 g) hcode hwv hsz hsize hnm)
       |>.reEquivNoDispatch hcode (ownable2StepDispatch_none_nomatch hnm)

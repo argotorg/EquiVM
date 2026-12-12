@@ -17,7 +17,7 @@ theorem uniswapOptionalSafeTransferAnyDepthCases
       (value ≠ ⟨0⟩ ∧ ∃ k C, RD fork uniswapV2PairBytecode I g s0 ⟨6370⟩
         (value :: toWord :: tokenWord :: ret :: R) mem aw rdata σ k C))
     (hAccounts : σ = evm.accountMap) (henv : evm.executionEnv = I)
-    (hσ0 : evm.σ₀ = s0.σ₀)
+    (hσ0 : evm.executionEnv.tx.σ₀ = s0.executionEnv.tx.σ₀)
     (hcaller : caller.contract = contract)
     (hcond : evalExpr? config caller evm condition = .ok (.bool (decide (0 < value.toNat))))
     (hargs : evalExprs? config caller evm [tokenExpr, toExpr, valueExpr] = .ok (safeTransferArgs token recipient value))
@@ -32,7 +32,7 @@ theorem uniswapOptionalSafeTransferAnyDepthCases
     (∃ evm' σ' mem' aw' ptr' data' k' C',
       ExecStmt fork config caller evm (.ite condition [.internalCall "_safeTransfer" [tokenExpr, toExpr, valueExpr] retVar] [])
         (.ok (optionalSafeTransferFrame caller retVar value) evm') ∧
-      σ' = evm'.accountMap ∧ evm'.σ₀ = s0.σ₀ ∧ evm'.executionEnv = I ∧
+      σ' = evm'.accountMap ∧ evm'.executionEnv.tx.σ₀ = s0.executionEnv.tx.σ₀ ∧ evm'.executionEnv = I ∧
       SafeTransferMemoryReady mem' aw' ptr' ∧ ptr'.toNat ≤ ptr.toNat + 2 ^ 138 + 227 ∧
       RD fork uniswapV2PairBytecode I g s0 ret R mem' aw' data' σ' k' C') := by
   by_cases hdepth : I.depth.val < 1024

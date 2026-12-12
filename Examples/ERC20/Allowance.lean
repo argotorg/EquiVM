@@ -485,11 +485,11 @@ theorem allowanceReturnMem_read128 (owner spender val : UInt256) :
 
 /-- Wrapper pc 322 sets up calldata bounds for `allowance(address,address)` and jumps to the
     two-address tuple decoder at pc 2221. -/
-theorem erc20AllowanceX_toDecoder {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem erc20AllowanceX_toDecoder {σ A I} {g : Sat256} {sel : UInt256}
     (hsz4 : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
-    (hreach : ∃ k C, RD fork erc20Bytecode I g (initState σ σ₀ g A I) ⟨322⟩ [sel]
+    (hreach : ∃ k C, RD fork erc20Bytecode I g (initState σ g A I) ⟨322⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    ∃ k C, RD fork erc20Bytecode I g (initState σ σ₀ g A I) ⟨2221⟩
+    ∃ k C, RD fork erc20Bytecode I g (initState σ g A I) ⟨2221⟩
         [⟨4⟩, UInt256.ofNat I.calldata.size, ⟨343⟩, ⟨348⟩, sel]
         solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   obtain ⟨k, C, rd⟩ := hreach
@@ -502,19 +502,19 @@ theorem erc20AllowanceX_toDecoder {σ σ₀ A I} {g : Sat256} {sel : UInt256}
 
 /-- The two-address tuple decoder accepts two static words and jumps to the address decoder for
     the `owner` argument. -/
-theorem erc20AllowanceX_dec1874_owner {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem erc20AllowanceX_dec1874_owner {σ A I} {g : Sat256} {sel : UInt256}
     (hsz68 : 68 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hszhi : I.calldata.size < 2 ^ 255 + 4)
-    (hreach : ∃ k C, RD fork erc20Bytecode I g (initState σ σ₀ g A I) ⟨322⟩ [sel]
+    (hreach : ∃ k C, RD fork erc20Bytecode I g (initState σ g A I) ⟨322⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    ∃ k C, RD fork erc20Bytecode I g (initState σ σ₀ g A I) ⟨1874⟩
+    ∃ k C, RD fork erc20Bytecode I g (initState σ g A I) ⟨1874⟩
         [⟨4⟩ + ⟨0⟩, UInt256.ofNat I.calldata.size, ⟨2256⟩, ⟨0⟩, ⟨0⟩, ⟨0⟩,
           ⟨4⟩, UInt256.ofNat I.calldata.size, ⟨343⟩, ⟨348⟩, sel]
         solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   have hslt : UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨64⟩ = ⟨0⟩ :=
     solcDecodeLenCheckOk_4_64 hsz68 hszhi hsize
   obtain ⟨k, C, rd⟩ := erc20AllowanceX_toDecoder
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel) (by omega) hsize hreach
+    (σ := σ) (A := A) (g := g) (sel := sel) (by omega) hsize hreach
   exact ⟨_, _, evm_run rd with [
     jumpdest, push0, push0, push1 ⟨64⟩, dup4, dup6, sub, slt, iszero,
     push2 ⟨2243⟩, jumpiT (by rw [hslt]; decide) erc20_jd,
@@ -523,34 +523,34 @@ theorem erc20AllowanceX_dec1874_owner {σ σ₀ A I} {g : Sat256} {sel : UInt256
 
 /-- The `owner` address decode (success): one application of the shared `RD.erc20DecodeAddrOk`
     routine, replacing the former `dec1852`/`dec1835`/`dec1861`/`dec2256` chain. -/
-theorem erc20AllowanceX_dec2256 {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem erc20AllowanceX_dec2256 {σ A I} {g : Sat256} {sel : UInt256}
     (hsz68 : 68 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hszhi : I.calldata.size < 2 ^ 255 + 4)
     (hcanonOwner : (allowanceOwnerWord I).toNat < EVM.addressModulus)
-    (hreach : ∃ k C, RD fork erc20Bytecode I g (initState σ σ₀ g A I) ⟨322⟩ [sel]
+    (hreach : ∃ k C, RD fork erc20Bytecode I g (initState σ g A I) ⟨322⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    ∃ k C, RD fork erc20Bytecode I g (initState σ σ₀ g A I) ⟨2256⟩
+    ∃ k C, RD fork erc20Bytecode I g (initState σ g A I) ⟨2256⟩
         [allowanceOwnerWord I, ⟨0⟩, ⟨0⟩, ⟨0⟩, ⟨4⟩, UInt256.ofNat I.calldata.size,
           ⟨343⟩, ⟨348⟩, sel]
         solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   obtain ⟨k, C, rd⟩ := erc20AllowanceX_dec1874_owner
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel) hsz68 hsize hszhi hreach
+    (σ := σ) (A := A) (g := g) (sel := sel) hsz68 hsize hszhi hreach
   exact RD.erc20DecodeAddrOk rd hcanonOwner (by jump_dest) (by evm_ov)
 
 /-- After the first address has been decoded, the tuple decoder jumps to the address decoder for
     the `spender` argument. -/
-theorem erc20AllowanceX_dec1874_spender {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem erc20AllowanceX_dec1874_spender {σ A I} {g : Sat256} {sel : UInt256}
     (hsz68 : 68 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hszhi : I.calldata.size < 2 ^ 255 + 4)
     (hcanonOwner : (allowanceOwnerWord I).toNat < EVM.addressModulus)
-    (hreach : ∃ k C, RD fork erc20Bytecode I g (initState σ σ₀ g A I) ⟨322⟩ [sel]
+    (hreach : ∃ k C, RD fork erc20Bytecode I g (initState σ g A I) ⟨322⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    ∃ k C, RD fork erc20Bytecode I g (initState σ σ₀ g A I) ⟨1874⟩
+    ∃ k C, RD fork erc20Bytecode I g (initState σ g A I) ⟨1874⟩
         [⟨4⟩ + ⟨32⟩, UInt256.ofNat I.calldata.size, ⟨2273⟩, ⟨32⟩, ⟨0⟩,
           allowanceOwnerWord I, ⟨4⟩, UInt256.ofNat I.calldata.size, ⟨343⟩, ⟨348⟩, sel]
         solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   obtain ⟨k, C, rd⟩ := erc20AllowanceX_dec2256
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel) hsz68 hsize hszhi hcanonOwner hreach
+    (σ := σ) (A := A) (g := g) (sel := sel) hsz68 hsize hszhi hcanonOwner hreach
   exact ⟨_, _, evm_run rd with [
     jumpdest, swap3, pop, pop, push1 ⟨32⟩, push2 ⟨2273⟩, dup6, dup3, dup7,
     add, push2 ⟨1874⟩, jump erc20_jd ]⟩
@@ -558,35 +558,35 @@ theorem erc20AllowanceX_dec1874_spender {σ σ₀ A I} {g : Sat256} {sel : UInt2
 /-- The `spender` address decode (success): a second application of the shared
     `RD.erc20DecodeAddrOk` routine, replacing the former `dec1852`/`dec1835`/`dec1861`/`dec2273`
     chain. -/
-theorem erc20AllowanceX_dec2273 {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem erc20AllowanceX_dec2273 {σ A I} {g : Sat256} {sel : UInt256}
     (hsz68 : 68 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hszhi : I.calldata.size < 2 ^ 255 + 4)
     (hcanonOwner : (allowanceOwnerWord I).toNat < EVM.addressModulus)
     (hcanonSpender : (allowanceSpenderWord I).toNat < EVM.addressModulus)
-    (hreach : ∃ k C, RD fork erc20Bytecode I g (initState σ σ₀ g A I) ⟨322⟩ [sel]
+    (hreach : ∃ k C, RD fork erc20Bytecode I g (initState σ g A I) ⟨322⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    ∃ k C, RD fork erc20Bytecode I g (initState σ σ₀ g A I) ⟨2273⟩
+    ∃ k C, RD fork erc20Bytecode I g (initState σ g A I) ⟨2273⟩
         [allowanceSpenderWord I, ⟨32⟩, ⟨0⟩, allowanceOwnerWord I, ⟨4⟩,
           UInt256.ofNat I.calldata.size, ⟨343⟩, ⟨348⟩, sel]
         solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   obtain ⟨k, C, rd⟩ := erc20AllowanceX_dec1874_spender
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel) hsz68 hsize hszhi hcanonOwner hreach
+    (σ := σ) (A := A) (g := g) (sel := sel) hsz68 hsize hszhi hcanonOwner hreach
   exact RD.erc20DecodeAddrOk rd hcanonSpender (by jump_dest) (by evm_ov)
 
 /-- The two-address tuple decoder returns to the external wrapper, which jumps to the internal
     `allowance` body at pc 1768. -/
-theorem erc20AllowanceX_decoded {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem erc20AllowanceX_decoded {σ A I} {g : Sat256} {sel : UInt256}
     (hsz68 : 68 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hszhi : I.calldata.size < 2 ^ 255 + 4)
     (hcanonOwner : (allowanceOwnerWord I).toNat < EVM.addressModulus)
     (hcanonSpender : (allowanceSpenderWord I).toNat < EVM.addressModulus)
-    (hreach : ∃ k C, RD fork erc20Bytecode I g (initState σ σ₀ g A I) ⟨322⟩ [sel]
+    (hreach : ∃ k C, RD fork erc20Bytecode I g (initState σ g A I) ⟨322⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    ∃ k C, RD fork erc20Bytecode I g (initState σ σ₀ g A I) ⟨1768⟩
+    ∃ k C, RD fork erc20Bytecode I g (initState σ g A I) ⟨1768⟩
         [allowanceSpenderWord I, allowanceOwnerWord I, ⟨348⟩, sel]
         solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   obtain ⟨k, C, rd⟩ := erc20AllowanceX_dec2273
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel)
+    (σ := σ) (A := A) (g := g) (sel := sel)
     hsz68 hsize hszhi hcanonOwner hcanonSpender hreach
   exact ⟨_, _, evm_run rd with [
     jumpdest, swap2, pop, pop, swap3, pop, swap3, swap1, pop, jump erc20_jd,
@@ -594,17 +594,17 @@ theorem erc20AllowanceX_decoded {σ σ₀ A I} {g : Sat256} {sel : UInt256}
 
 /-- The EVM `allowance(address,address)` path loads the explicit nested mapping slot and returns
     it as a single ABI word. -/
-theorem erc20X_allowance {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem erc20X_allowance {σ A I} {g : Sat256} {sel : UInt256}
     (hsz68 : 68 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hszhi : I.calldata.size < 2 ^ 255 + 4)
     (hcanonOwner : (allowanceOwnerWord I).toNat < EVM.addressModulus)
     (hcanonSpender : (allowanceSpenderWord I).toNat < EVM.addressModulus)
-    (hreach : ∃ k C, RD fork erc20Bytecode I g (initState σ σ₀ g A I) ⟨322⟩ [sel]
+    (hreach : ∃ k C, RD fork erc20Bytecode I g (initState σ g A I) ⟨322⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDret fork erc20Bytecode g (initState σ σ₀ g A I) σ
+    RDret fork erc20Bytecode g (initState σ g A I) σ
       (UInt256.toByteArray (allowanceWord σ I)) := by
   obtain ⟨k, C, rd1768⟩ := erc20AllowanceX_decoded
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel)
+    (σ := σ) (A := A) (g := g) (sel := sel)
     hsz68 hsize hszhi hcanonOwner hcanonSpender hreach
   have hslot := allowanceOuterKeccakSlot I hcanonOwner hcanonSpender
   have rd1797 := evm_run rd1768 with [
@@ -664,61 +664,61 @@ theorem erc20X_allowance {σ σ₀ A I} {g : Sat256} {sel : UInt256}
 
 /-! ## Decode-failure traces and top-level body theorem -/
 
-theorem erc20AllowanceX_shortarg {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem erc20AllowanceX_shortarg {σ A I} {g : Sat256} {sel : UInt256}
     (hsz4 : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hshort : I.calldata.size < 68)
-    (hreach : ∃ k C, RD fork erc20Bytecode I g (initState σ σ₀ g A I) ⟨322⟩ [sel]
+    (hreach : ∃ k C, RD fork erc20Bytecode I g (initState σ g A I) ⟨322⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork erc20Bytecode g (initState σ σ₀ g A I) := by
+    RDrev fork erc20Bytecode g (initState σ g A I) := by
   have hslt : UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨64⟩ = ⟨1⟩ :=
     solcDecodeLenCheckShort_4_64 hsz4 hshort hsize
   obtain ⟨k, C, rd⟩ := erc20AllowanceX_toDecoder
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel) hsz4 hsize hreach
+    (σ := σ) (A := A) (g := g) (sel := sel) hsz4 hsize hreach
   exact evm_run rd with [
     jumpdest, push0, push0, push1 ⟨64⟩, dup4, dup6, sub, slt, iszero,
     push2 ⟨2243⟩, jumpiNT (by rw [hslt]; decide),
     push2 ⟨2242⟩, push2 ⟨1800⟩, jump erc20_jd,
     jumpdest, raw revertStub (by decide) (by decide) (by decide) (by evm_ov) ]
 
-theorem erc20AllowanceX_hugearg {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem erc20AllowanceX_hugearg {σ A I} {g : Sat256} {sel : UInt256}
     (hsz4 : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hbig : 2 ^ 255 + 4 ≤ I.calldata.size)
-    (hreach : ∃ k C, RD fork erc20Bytecode I g (initState σ σ₀ g A I) ⟨322⟩ [sel]
+    (hreach : ∃ k C, RD fork erc20Bytecode I g (initState σ g A I) ⟨322⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork erc20Bytecode g (initState σ σ₀ g A I) := by
+    RDrev fork erc20Bytecode g (initState σ g A I) := by
   have hslt : UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨64⟩ = ⟨1⟩ :=
     solcDecodeLenCheckHuge_4_64 hbig hsize
   obtain ⟨k, C, rd⟩ := erc20AllowanceX_toDecoder
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel) hsz4 hsize hreach
+    (σ := σ) (A := A) (g := g) (sel := sel) hsz4 hsize hreach
   exact evm_run rd with [
     jumpdest, push0, push0, push1 ⟨64⟩, dup4, dup6, sub, slt, iszero,
     push2 ⟨2243⟩, jumpiNT (by rw [hslt]; decide),
     push2 ⟨2242⟩, push2 ⟨1800⟩, jump erc20_jd,
     jumpdest, raw revertStub (by decide) (by decide) (by decide) (by evm_ov) ]
 
-theorem erc20AllowanceX_noncanon_owner {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem erc20AllowanceX_noncanon_owner {σ A I} {g : Sat256} {sel : UInt256}
     (hsz68 : 68 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hszhi : I.calldata.size < 2 ^ 255 + 4)
     (hnc : UInt256.eq (allowanceOwnerWord I)
       (UInt256.land (allowanceOwnerWord I) erc20AddrMask) = ⟨0⟩)
-    (hreach : ∃ k C, RD fork erc20Bytecode I g (initState σ σ₀ g A I) ⟨322⟩ [sel]
+    (hreach : ∃ k C, RD fork erc20Bytecode I g (initState σ g A I) ⟨322⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork erc20Bytecode g (initState σ σ₀ g A I) := by
+    RDrev fork erc20Bytecode g (initState σ g A I) := by
   obtain ⟨k, C, rd⟩ := erc20AllowanceX_dec1874_owner
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel) hsz68 hsize hszhi hreach
+    (σ := σ) (A := A) (g := g) (sel := sel) hsz68 hsize hszhi hreach
   exact RD.erc20DecodeAddrRevert rd hnc (by evm_ov)
 
-theorem erc20AllowanceX_noncanon_spender {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem erc20AllowanceX_noncanon_spender {σ A I} {g : Sat256} {sel : UInt256}
     (hsz68 : 68 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hszhi : I.calldata.size < 2 ^ 255 + 4)
     (hcanonOwner : (allowanceOwnerWord I).toNat < EVM.addressModulus)
     (hnc : UInt256.eq (allowanceSpenderWord I)
       (UInt256.land (allowanceSpenderWord I) erc20AddrMask) = ⟨0⟩)
-    (hreach : ∃ k C, RD fork erc20Bytecode I g (initState σ σ₀ g A I) ⟨322⟩ [sel]
+    (hreach : ∃ k C, RD fork erc20Bytecode I g (initState σ g A I) ⟨322⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork erc20Bytecode g (initState σ σ₀ g A I) := by
+    RDrev fork erc20Bytecode g (initState σ g A I) := by
   obtain ⟨k, C, rd⟩ := erc20AllowanceX_dec1874_spender
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel)
+    (σ := σ) (A := A) (g := g) (sel := sel)
     hsz68 hsize hszhi hcanonOwner hreach
   exact RD.erc20DecodeAddrRevert rd hnc (by evm_ov)
 
@@ -747,15 +747,15 @@ theorem erc20Dispatch_allowance {cd : ByteArray}
   · rw [selectorOf, erc20BalanceOfSelectorBytes, hcd]; decide
 
 theorem erc20AllowanceBodyCore
-    {σ σ₀ A I} {g : UInt256} {sel : UInt256}
+    {σ A I} {g : UInt256} {sel : UInt256}
     (hcode : I.code = erc20Bytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hsel : ((⟨#[0xdd, 0x62, 0xed, 0x3e]⟩ : ByteArray) == I.calldata.extract 0 4) = true)
     (hreach : ∃ k C, RD fork erc20Bytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨322⟩ [sel]
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨322⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
     runtimeRefinementFor fork erc20Config erc20Contract
-      σ σ₀ g A I := by
+      σ g A I := by
   have hsz4 := erc20AllowanceSelector_size hsel
   have hd := erc20Dispatch_allowance (cd := I.calldata) hsel
   by_cases hsz68 : 68 ≤ I.calldata.size
@@ -765,15 +765,15 @@ theorem erc20AllowanceBodyCore
         · have hdec := erc20Decode_allowance_ok (I := I) hsz68 hbig hcanonOwner hcanonSpender
           have hbody :
               ExecTransitionBody fork erc20Config erc20Contract
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+                (initState σ (Sat256.ofUInt256 g) A I)
                 (allowanceStore I)
                 allowanceTransition.body
                 (.returned { contract := erc20Contract, locals := allowanceStore I }
-                  (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+                  (initState σ (Sat256.ofUInt256 g) A I)
                   (some [(.int (Int.ofNat (allowanceWord σ I).toNat))])) := by
             simpa [allowanceWord, allowanceSlot, initState, Stele.EVM.storageLoad,
               State.lookupAccount] using! erc20AllowanceBodyReturns
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I) I
+                (initState σ (Sat256.ofUInt256 g) A I) I
                 (by simp only [initState]; exact hwv)
           exact (erc20X_allowance (g := Sat256.ofUInt256 g)
               hsz68 hsize hbig hcanonOwner hcanonSpender hreach)

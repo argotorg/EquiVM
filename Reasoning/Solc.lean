@@ -1575,9 +1575,9 @@ theorem fromBytes'_drop_take_wordLE_land_div_mask (w : UInt256) (off size : Nat)
     simp only [List.mem_map] at hl
     rcases hl with ⟨b, _hb, rfl⟩
     exact b.toFin.isLt
-  have hdrop := Nat.ofDigits_div_pow_eq_ofDigits_drop off (by decide)
+  have hdrop := Nat.ofDigits_div_pow_eq_ofDigits_drop (p := 256) off (by decide)
     (bs.map (fun b : UInt8 => b.toNat)) hlt
-  have htake := Nat.ofDigits_mod_pow_eq_ofDigits_take size (by decide)
+  have htake := Nat.ofDigits_mod_pow_eq_ofDigits_take (p := 256) size (by decide)
     ((bs.map (fun b : UInt8 => b.toNat)).drop off)
     (fun l hl => hlt l (List.mem_of_mem_drop hl))
   rw [fromBytes'_eq_ofDigits (((EVM.Word.toBytesLEWithSizeProof w).1.drop off).take size)]
@@ -1624,9 +1624,9 @@ theorem fromBytes'_drop1_take20_wordLE_solcAddrMask (w : UInt256) :
     simp only [List.mem_map] at hl
     rcases hl with ⟨b, _hb, rfl⟩
     exact b.toFin.isLt
-  have hdrop := Nat.ofDigits_div_pow_eq_ofDigits_drop 1 (by decide)
+  have hdrop := Nat.ofDigits_div_pow_eq_ofDigits_drop (p := 256) 1 (by decide)
     (bs.map (fun b : UInt8 => b.toNat)) hlt
-  have htake := Nat.ofDigits_mod_pow_eq_ofDigits_take 20 (by decide)
+  have htake := Nat.ofDigits_mod_pow_eq_ofDigits_take (p := 256) 20 (by decide)
     ((bs.map (fun b : UInt8 => b.toNat)).drop 1)
     (fun l hl => hlt l (List.mem_of_mem_drop hl))
   rw [fromBytes'_eq_ofDigits (((EVM.Word.toBytesLEWithSizeProof w).1.drop 1).take 20)]

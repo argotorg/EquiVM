@@ -9,13 +9,13 @@ namespace UniswapV2Pair
 
 set_option maxRecDepth 2000000 in
 theorem uniswapMintProportionalArithmeticCases
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     {σFee : AccountMap}
     {mem rdata : ByteArray} {k C : ℕ}
     {feeOn totalSupply amount0 amount1 balance0 balance1 reserve0 reserve1 toWord sel : UInt256}
     {locals : Store} (evm : EVM.State)
     (rd3762 : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨3762⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨3762⟩
       [totalSupply, feeOn, amount1, amount0, balance1, balance0, reserve1, reserve0,
         ⟨0⟩, toWord, ⟨861⟩, sel]
       mem feeToStaticcallActiveWords rdata σFee k C)
@@ -35,9 +35,9 @@ theorem uniswapMintProportionalArithmeticCases
     (ExecStmt fork config { contract := contract, locals := locals } evm
       mintLiquidityBranchStmt .reverted ∧
       (RDrev fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∨
+          (initState σ (Sat256.ofUInt256 g) A I) ∨
         RDinvalid fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I))) := by
+          (initState σ (Sat256.ofUInt256 g) A I))) := by
   by_cases hfit0 : mintAmountProductNat amount0 totalSupply < UInt256.size
   · by_cases hz0 : reserve0 = ⟨0⟩
     · have hsource := uniswapMintProportionalLiquidity0DivZeroReverts (fork := fork) evm amount0

@@ -278,11 +278,11 @@ theorem balanceOfReturnMem_read128 (owner val : UInt256) :
 
 /-- Wrapper pc 226 sets up calldata bounds for `balanceOf(address)` and jumps to the
     one-address tuple decoder at pc 2178. -/
-theorem erc20BalanceOfX_toDecoder {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem erc20BalanceOfX_toDecoder {σ A I} {g : Sat256} {sel : UInt256}
     (hsz4 : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
-    (hreach : ∃ k C, RD fork erc20Bytecode I g (initState σ σ₀ g A I) ⟨226⟩ [sel]
+    (hreach : ∃ k C, RD fork erc20Bytecode I g (initState σ g A I) ⟨226⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    ∃ k C, RD fork erc20Bytecode I g (initState σ σ₀ g A I) ⟨2178⟩
+    ∃ k C, RD fork erc20Bytecode I g (initState σ g A I) ⟨2178⟩
         [⟨4⟩, UInt256.ofNat I.calldata.size, ⟨247⟩, ⟨252⟩, sel]
         solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   obtain ⟨k, C, rd⟩ := hreach
@@ -295,19 +295,19 @@ theorem erc20BalanceOfX_toDecoder {σ σ₀ A I} {g : Sat256} {sel : UInt256}
 
 /-- The one-address tuple decoder accepts calldata with at least one static word and jumps to the
     address element decoder at pc 1874. -/
-theorem erc20BalanceOfX_dec1874 {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem erc20BalanceOfX_dec1874 {σ A I} {g : Sat256} {sel : UInt256}
     (hsz36 : 36 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hszhi : I.calldata.size < 2 ^ 255 + 4)
-    (hreach : ∃ k C, RD fork erc20Bytecode I g (initState σ σ₀ g A I) ⟨226⟩ [sel]
+    (hreach : ∃ k C, RD fork erc20Bytecode I g (initState σ g A I) ⟨226⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    ∃ k C, RD fork erc20Bytecode I g (initState σ σ₀ g A I) ⟨1874⟩
+    ∃ k C, RD fork erc20Bytecode I g (initState σ g A I) ⟨1874⟩
         [⟨4⟩ + ⟨0⟩, UInt256.ofNat I.calldata.size, ⟨2212⟩, ⟨0⟩, ⟨0⟩, ⟨4⟩,
           UInt256.ofNat I.calldata.size, ⟨247⟩, ⟨252⟩, sel]
         solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   have hslt : UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨32⟩ = ⟨0⟩ :=
     solcDecodeLenCheckOk_4_32 hsz36 hszhi hsize
   obtain ⟨k, C, rd⟩ := erc20BalanceOfX_toDecoder
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel) (by omega) hsize hreach
+    (σ := σ) (A := A) (g := g) (sel := sel) (by omega) hsize hreach
   exact ⟨_, _, evm_run rd with [
     jumpdest, push0, push1 ⟨32⟩, dup3, dup5, sub, slt, iszero, push2 ⟨2199⟩,
     jumpiT (by rw [hslt]; decide) erc20_jd,
@@ -316,49 +316,49 @@ theorem erc20BalanceOfX_dec1874 {σ σ₀ A I} {g : Sat256} {sel : UInt256}
 
 /-- The `owner` address decode (success): one application of the shared `RD.erc20DecodeAddrOk`
     routine, replacing the former `dec1852`/`dec1835`/`dec1861`/`dec2212` chain. -/
-theorem erc20BalanceOfX_dec2212 {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem erc20BalanceOfX_dec2212 {σ A I} {g : Sat256} {sel : UInt256}
     (hsz36 : 36 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hszhi : I.calldata.size < 2 ^ 255 + 4)
     (hcanon : (balanceOfOwnerWord I).toNat < EVM.addressModulus)
-    (hreach : ∃ k C, RD fork erc20Bytecode I g (initState σ σ₀ g A I) ⟨226⟩ [sel]
+    (hreach : ∃ k C, RD fork erc20Bytecode I g (initState σ g A I) ⟨226⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    ∃ k C, RD fork erc20Bytecode I g (initState σ σ₀ g A I) ⟨2212⟩
+    ∃ k C, RD fork erc20Bytecode I g (initState σ g A I) ⟨2212⟩
         [balanceOfOwnerWord I, ⟨0⟩, ⟨0⟩, ⟨4⟩, UInt256.ofNat I.calldata.size,
           ⟨247⟩, ⟨252⟩, sel]
         solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   obtain ⟨k, C, rd⟩ := erc20BalanceOfX_dec1874
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel) hsz36 hsize hszhi hreach
+    (σ := σ) (A := A) (g := g) (sel := sel) hsz36 hsize hszhi hreach
   exact RD.erc20DecodeAddrOk rd hcanon (by jump_dest) (by evm_ov)
 
 /-- The one-address tuple decoder returns to the external wrapper, which jumps to the internal
     `balanceOf` body at pc 1345. -/
-theorem erc20BalanceOfX_decoded {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem erc20BalanceOfX_decoded {σ A I} {g : Sat256} {sel : UInt256}
     (hsz36 : 36 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hszhi : I.calldata.size < 2 ^ 255 + 4)
     (hcanon : (balanceOfOwnerWord I).toNat < EVM.addressModulus)
-    (hreach : ∃ k C, RD fork erc20Bytecode I g (initState σ σ₀ g A I) ⟨226⟩ [sel]
+    (hreach : ∃ k C, RD fork erc20Bytecode I g (initState σ g A I) ⟨226⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    ∃ k C, RD fork erc20Bytecode I g (initState σ σ₀ g A I) ⟨1345⟩
+    ∃ k C, RD fork erc20Bytecode I g (initState σ g A I) ⟨1345⟩
         [balanceOfOwnerWord I, ⟨252⟩, sel]
         solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   obtain ⟨k, C, rd⟩ := erc20BalanceOfX_dec2212
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel) hsz36 hsize hszhi hcanon hreach
+    (σ := σ) (A := A) (g := g) (sel := sel) hsz36 hsize hszhi hcanon hreach
   exact ⟨_, _, evm_run rd with [
     jumpdest, swap2, pop, pop, swap3, swap2, pop, pop, jump erc20_jd,
     jumpdest, push2 ⟨1345⟩, jump erc20_jd ]⟩
 
 /-- The EVM `balanceOf(address)` path loads the explicit mapping slot and returns it as a single
     ABI word. -/
-theorem erc20X_balanceOf {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem erc20X_balanceOf {σ A I} {g : Sat256} {sel : UInt256}
     (hsz36 : 36 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hszhi : I.calldata.size < 2 ^ 255 + 4)
     (hcanon : (balanceOfOwnerWord I).toNat < EVM.addressModulus)
-    (hreach : ∃ k C, RD fork erc20Bytecode I g (initState σ σ₀ g A I) ⟨226⟩ [sel]
+    (hreach : ∃ k C, RD fork erc20Bytecode I g (initState σ g A I) ⟨226⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDret fork erc20Bytecode g (initState σ σ₀ g A I) σ
+    RDret fork erc20Bytecode g (initState σ g A I) σ
       (UInt256.toByteArray (balanceOfWord σ I)) := by
   obtain ⟨k, C, rd1345⟩ := erc20BalanceOfX_decoded
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel) hsz36 hsize hszhi hcanon hreach
+    (σ := σ) (A := A) (g := g) (sel := sel) hsz36 hsize hszhi hcanon hreach
   have hslot := balanceOfKeccakSlot I hcanon
   have rd1362 := evm_run rd1345 with [
     jumpdest, push0, push1 ⟨32⟩,
@@ -403,48 +403,48 @@ theorem erc20X_balanceOf {σ σ₀ A I} {g : Sat256} {sel : UInt256}
 
 /-! ## Decode-failure traces and top-level body theorem -/
 
-theorem erc20BalanceOfX_shortarg {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem erc20BalanceOfX_shortarg {σ A I} {g : Sat256} {sel : UInt256}
     (hsz4 : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hshort : I.calldata.size < 36)
-    (hreach : ∃ k C, RD fork erc20Bytecode I g (initState σ σ₀ g A I) ⟨226⟩ [sel]
+    (hreach : ∃ k C, RD fork erc20Bytecode I g (initState σ g A I) ⟨226⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork erc20Bytecode g (initState σ σ₀ g A I) := by
+    RDrev fork erc20Bytecode g (initState σ g A I) := by
   have hslt : UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨32⟩ = ⟨1⟩ :=
     solcDecodeLenCheckShort_4_32 hsz4 hshort hsize
   obtain ⟨k, C, rd⟩ := erc20BalanceOfX_toDecoder
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel) hsz4 hsize hreach
+    (σ := σ) (A := A) (g := g) (sel := sel) hsz4 hsize hreach
   exact evm_run rd with [
     jumpdest, push0, push1 ⟨32⟩, dup3, dup5, sub, slt, iszero, push2 ⟨2199⟩,
     jumpiNT (by rw [hslt]; decide),
     push2 ⟨2198⟩, push2 ⟨1800⟩, jump erc20_jd,
     jumpdest, raw revertStub (by decide) (by decide) (by decide) (by evm_ov) ]
 
-theorem erc20BalanceOfX_hugearg {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem erc20BalanceOfX_hugearg {σ A I} {g : Sat256} {sel : UInt256}
     (hsz4 : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hbig : 2 ^ 255 + 4 ≤ I.calldata.size)
-    (hreach : ∃ k C, RD fork erc20Bytecode I g (initState σ σ₀ g A I) ⟨226⟩ [sel]
+    (hreach : ∃ k C, RD fork erc20Bytecode I g (initState σ g A I) ⟨226⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork erc20Bytecode g (initState σ σ₀ g A I) := by
+    RDrev fork erc20Bytecode g (initState σ g A I) := by
   have hslt : UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨32⟩ = ⟨1⟩ :=
     solcDecodeLenCheckHuge_4_32 hbig hsize
   obtain ⟨k, C, rd⟩ := erc20BalanceOfX_toDecoder
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel) hsz4 hsize hreach
+    (σ := σ) (A := A) (g := g) (sel := sel) hsz4 hsize hreach
   exact evm_run rd with [
     jumpdest, push0, push1 ⟨32⟩, dup3, dup5, sub, slt, iszero, push2 ⟨2199⟩,
     jumpiNT (by rw [hslt]; decide),
     push2 ⟨2198⟩, push2 ⟨1800⟩, jump erc20_jd,
     jumpdest, raw revertStub (by decide) (by decide) (by decide) (by evm_ov) ]
 
-theorem erc20BalanceOfX_noncanon {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem erc20BalanceOfX_noncanon {σ A I} {g : Sat256} {sel : UInt256}
     (hsz36 : 36 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hszhi : I.calldata.size < 2 ^ 255 + 4)
     (hnc : UInt256.eq (balanceOfOwnerWord I)
       (UInt256.land (balanceOfOwnerWord I) erc20AddrMask) = ⟨0⟩)
-    (hreach : ∃ k C, RD fork erc20Bytecode I g (initState σ σ₀ g A I) ⟨226⟩ [sel]
+    (hreach : ∃ k C, RD fork erc20Bytecode I g (initState σ g A I) ⟨226⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork erc20Bytecode g (initState σ σ₀ g A I) := by
+    RDrev fork erc20Bytecode g (initState σ g A I) := by
   obtain ⟨k, C, rd⟩ := erc20BalanceOfX_dec1874
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel) hsz36 hsize hszhi hreach
+    (σ := σ) (A := A) (g := g) (sel := sel) hsz36 hsize hszhi hreach
   exact RD.erc20DecodeAddrRevert rd hnc (by evm_ov)
 
 theorem erc20BalanceOfSelector_size {I : ExecutionEnv}
@@ -471,15 +471,15 @@ theorem erc20Dispatch_balanceOf {cd : ByteArray}
   · rw [selectorOf, erc20TransferFromSelectorBytes, hcd]; decide
 
 theorem erc20BalanceOfBodyCore
-    {σ σ₀ A I} {g : UInt256} {sel : UInt256}
+    {σ A I} {g : UInt256} {sel : UInt256}
     (hcode : I.code = erc20Bytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hsel : ((⟨#[0x70, 0xa0, 0x82, 0x31]⟩ : ByteArray) == I.calldata.extract 0 4) = true)
     (hreach : ∃ k C, RD fork erc20Bytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨226⟩ [sel]
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨226⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
     runtimeRefinementFor fork erc20Config erc20Contract
-      σ σ₀ g A I := by
+      σ g A I := by
   have hsz4 := erc20BalanceOfSelector_size hsel
   have hd := erc20Dispatch_balanceOf (cd := I.calldata) hsel
   by_cases hsz36 : 36 ≤ I.calldata.size
@@ -488,15 +488,15 @@ theorem erc20BalanceOfBodyCore
       · have hdec := erc20Decode_balanceOf_ok (I := I) hsz36 hbig hcanon
         have hbody :
             ExecTransitionBody fork erc20Config erc20Contract
-              (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+              (initState σ (Sat256.ofUInt256 g) A I)
               (balanceOfStore I)
               balanceOfTransition.body
               (.returned { contract := erc20Contract, locals := balanceOfStore I }
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+                (initState σ (Sat256.ofUInt256 g) A I)
                 (some [(.int (Int.ofNat (balanceOfWord σ I).toNat))])) := by
           simpa [balanceOfWord, balanceOfSlot, initState, Stele.EVM.storageLoad,
             State.lookupAccount] using! erc20BalanceOfBodyReturns
-              (initState σ σ₀ (Sat256.ofUInt256 g) A I) I
+              (initState σ (Sat256.ofUInt256 g) A I) I
               (by simp only [initState]; exact hwv)
         exact (erc20X_balanceOf (g := Sat256.ofUInt256 g) hsz36 hsize hbig hcanon hreach)
           |>.reEquivExecutionGen hcode hd hdec hbody (by rfl)

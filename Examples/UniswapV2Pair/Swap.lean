@@ -27,12 +27,12 @@ set_option maxHeartbeats 2000000
 namespace UniswapV2Pair
 
 theorem uniswapSwapBody
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hperm : I.perm = true) (hwv : I.weiValue = ⟨0⟩)
     (hsel : selIs I ⟨#[0x02, 0x2c, 0x0d, 0x9f]⟩)
     (hdispatch : dispatchMsg contract I.calldata = some swapTransition) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   by_cases hsz132 : 132 ≤ I.calldata.size
   · by_cases hoff : solcLegacyMaxU32 < swapDataOffset I
     · exact uniswapSwapBodyDecodeFailed_offsetHuge hcode hsize hwv hsel hsz132 hoff
@@ -46,9 +46,9 @@ theorem uniswapSwapBody
           · have hpayloadLe := swapPayloadPresent_le (I := I) hlenWord hpayload
             have hsz4 : 4 ≤ I.calldata.size := by omega
             obtain ⟨_, _, rd1475⟩ := uniswapSwapDecodeRuntimeOk hsize hsz132 hoff hlenWord hlenHuge hpayloadLe
-              (uniswapReachSwapBody (fork := fork) (σ := σ) (σ₀ := σ₀) (A := A)
+              (uniswapReachSwapBody (fork := fork) (σ := σ) (A := A)
                 (g := Sat256.ofUInt256 g) hcode hwv hsz4 hsize hsel)
-            let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
+            let evmS := initState σ (Sat256.ofUInt256 g) A I
             have hstorage : Stele.EVM.storageLoad evmS evmS.executionEnv.codeOwner ⟨12⟩ =
                 (σ.get? I.codeOwner |>.option ⟨0⟩ (fun acc => acc.storage.getD ⟨12⟩ ⟨0⟩)) := by
               rfl
@@ -332,12 +332,12 @@ theorem uniswapSwapBody
 
 /-- `swap` with any call permission; a static call halts at the lock-entry `SSTORE`. -/
 theorem uniswapSwapBodyAnyPerm
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hsel : selIs I ⟨#[0x02, 0x2c, 0x0d, 0x9f]⟩)
     (hdispatch : dispatchMsg contract I.calldata = some swapTransition) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   by_cases hperm : I.perm = true
   · exact uniswapSwapBody hcode hsize hperm hwv hsel hdispatch
   replace hperm : I.perm = false := by simpa using hperm
@@ -355,9 +355,9 @@ theorem uniswapSwapBodyAnyPerm
             have hsz4 : 4 ≤ I.calldata.size := by omega
             obtain ⟨_, _, rd1475⟩ := uniswapSwapDecodeRuntimeOk hsize hsz132 hoff hlenWord
               hlenHuge hpayloadLe
-              (uniswapReachSwapBody (fork := fork) (σ := σ) (σ₀ := σ₀) (A := A)
+              (uniswapReachSwapBody (fork := fork) (σ := σ) (A := A)
                 (g := Sat256.ofUInt256 g) hcode hwv hsz4 hsize hsel)
-            let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
+            let evmS := initState σ (Sat256.ofUInt256 g) A I
             have hstorage : Stele.EVM.storageLoad evmS evmS.executionEnv.codeOwner ⟨12⟩ =
                 (σ.get? I.codeOwner |>.option ⟨0⟩
                   (fun acc => acc.storage.getD ⟨12⟩ ⟨0⟩)) := by

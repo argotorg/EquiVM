@@ -35,11 +35,11 @@ theorem uniswapDecode_symbol {I : ExecutionEnv} (hsz : 4 ≤ I.calldata.size) :
   exact decodeCalldata_empty_ok hsz
 
 /-- Reach the `name()` body entry through the optimized dispatcher. -/
-theorem uniswapReachNameBody {σ σ₀ A I} {g : Sat256}
+theorem uniswapReachNameBody {σ A I} {g : Sat256}
     (hcode : I.code = uniswapV2PairBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I ⟨#[0x06, 0xfd, 0xde, 0x03]⟩) :
-    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I) ⟨572⟩
+    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ g A I) ⟨572⟩
         [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   have hword : uniswapSelWord I = ⟨0x06fdde03⟩ :=
     uniswapSelWord_eq_of_beq I hsz 0x06 0xfd 0xde 0x03 ⟨0x06fdde03⟩ (by decide) hsel
@@ -57,11 +57,11 @@ theorem uniswapReachNameBody {σ σ₀ A I} {g : Sat256}
     (by decide)
 
 /-- Reach the `symbol()` body entry through the optimized dispatcher. -/
-theorem uniswapReachSymbolBody {σ σ₀ A I} {g : Sat256}
+theorem uniswapReachSymbolBody {σ A I} {g : Sat256}
     (hcode : I.code = uniswapV2PairBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I ⟨#[0x95, 0xd8, 0x9b, 0x41]⟩) :
-    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I) ⟨1226⟩
+    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ g A I) ⟨1226⟩
         [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   have hword : uniswapSelWord I = ⟨0x95d89b41⟩ :=
     uniswapSelWord_eq_of_beq I hsz 0x95 0xd8 0x9b 0x41 ⟨0x95d89b41⟩ (by decide) hsel

@@ -351,19 +351,19 @@ theorem uniswapSyncBodyReturns_conditionFalse_packed (evm evm0 evm1 : EVM.State)
         using hbody)
 
 theorem syncToken0GuardTrue_initState_of_code
-    {σ σ₀ A I} {g : Sat256}
+    {σ A I} {g : Sat256}
     (htoken0Code :
       extCodeSizeWord (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩)
         (UInt256.land solcAddrMask
           (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I)) ≠
         ⟨0⟩) :
-    syncToken0GuardTrue (initState σ σ₀ g A I) := by
+    syncToken0GuardTrue (initState σ g A I) := by
   let σLockS := sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩
   let token0WordS := solcSlotWordAt ⟨6⟩ σLockS I
   have hcodeStele :
       extCodeSizeWord σLockS (UInt256.land solcAddrMask token0WordS) ≠ ⟨0⟩ := by
     simpa [σLockS, token0WordS] using htoken0Code
-  let evmS := initState σ σ₀ g A I
+  let evmS := initState σ g A I
   let evmL := uniswapLockEnteredState evmS
   have hstorage :
       evalExpr? config { contract := contract, locals := ∅ } evmL
@@ -419,18 +419,18 @@ set_option maxHeartbeats 1000000 in
 At depth 1024 the `STATICCALL` is not made, pushes status `0`, and the high-level
 call-success guard reverts. -/
 theorem uniswapSyncRuntimeFirstBalanceOfStaticcallDepthReverts
-    {σ σ₀ A I} {g : UInt256} {k C : ℕ}
+    {σ A I} {g : UInt256} {k C : ℕ}
     {gasArg target inOffset inSize outOffset outSize : UInt256}
     {t : List UInt256} {mem rdata : ByteArray} {aw : UInt256}
     (rd6175 : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨6175⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨6175⟩
       (gasArg :: target :: inOffset :: inSize :: outOffset :: outSize :: t)
       mem aw rdata (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) k C)
     (hdepth : I.depth = 1024)
     (hovStatic : t.length + 1 ≤ 1024)
     (hovGuard : t.length + 5 ≤ 1024) :
     RDrev fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) := by
+      (initState σ (Sat256.ofUInt256 g) A I) := by
   obtain ⟨_, _, rd6176⟩ :=
     RD.solcStaticcallDepthLimit rd6175 (by native_decide) hdepth hovStatic
   have rdRev :=
@@ -443,7 +443,7 @@ theorem uniswapSyncRuntimeFirstBalanceOfStaticcallDepthReverts
   simpa using rdRev
 
 theorem uniswapSyncBodyCoreRevert_firstCallDepth
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hdepth : I.depth = 1024)
     (hunlocked :
@@ -460,10 +460,10 @@ theorem uniswapSyncBodyCoreRevert_firstCallDepth
         (transitionSignature syncTransition).paramTypes I.calldata = some ∅)
     (hRuntime :
       RDrev fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I))
+        (initState σ (Sat256.ofUInt256 g) A I))
     (hperm : I.perm = true) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
-  let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
+    runtimeRefinementFor fork config contract σ g A I := by
+  let evmS := initState σ (Sat256.ofUInt256 g) A I
   let evmL := uniswapLockEnteredState evmS
   let target := EVM.address (uniswapAddressAtSlot evmL ⟨6⟩)
   have hunlockedStele :
@@ -496,7 +496,7 @@ theorem uniswapSyncBodyCoreRevert_firstCallDepth
   exact hRuntime.reEquivExecutionRevert hcode hdispatch hdecode hbody
 
 theorem uniswapSyncBodyRevert_firstCallDepth
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hperm : I.perm = true) (hwv : I.weiValue = ⟨0⟩)
     (hsel : selIs I ⟨#[0xff, 0xf6, 0xca, 0xe9]⟩)
@@ -510,10 +510,10 @@ theorem uniswapSyncBodyRevert_firstCallDepth
           (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I)) ≠
         ⟨0⟩)
     (hdispatch : dispatchMsg contract I.calldata = some syncTransition) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   have hRuntime :
       RDrev fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) := by
+        (initState σ (Sat256.ofUInt256 g) A I) := by
     obtain ⟨_, _, _, rd6175⟩ :=
       uniswapSyncRuntimeFirstBalanceOfStaticcallEntry
         (g := g) hcode hsize hwv hsel hperm hunlocked htoken0Code
@@ -710,12 +710,12 @@ theorem uniswapSyncBodyReverts_secondNoCode (evm evm0 : EVM.State)
 
 set_option maxRecDepth 100000000 in
 theorem uniswapSyncBody
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hperm : I.perm = true) (hwv : I.weiValue = ⟨0⟩)
     (hsel : selIs I ⟨#[0xff, 0xf6, 0xca, 0xe9]⟩)
     (hdispatch : dispatchMsg contract I.calldata = some syncTransition) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   by_cases hlocked :
       (σ.get? I.codeOwner |>.option ⟨0⟩ (fun acc => acc.storage.getD ⟨12⟩ ⟨0⟩)) ≠
         ⟨1⟩
@@ -736,13 +736,12 @@ theorem uniswapSyncBody
       · obtain ⟨σ', z, o, A_in, callGas, _kExt, _CExt, hΘ, rd6176,
             hsecondExt, hoSize⟩ :=
           uniswapSyncRuntimeSecondBalanceOfExtcodesize
-            (σ := σ) (σ₀ := σ₀)
-            (A := A) (I := I) (g := g) hcode hsize hwv hsel hperm hdepth
+            (σ := σ)             (A := A) (I := I) (g := g) hcode hsize hwv hsel hperm hdepth
             hunlocked htoken0NoCode
         have hrev :
             z = false →
               RDrev fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I) := by
+                (initState σ (Sat256.ofUInt256 g) A I) := by
           intro hz
           have hstatus : (if z then (⟨1⟩ : UInt256) else ⟨0⟩) = ⟨0⟩ := by
             simp [hz]
@@ -755,7 +754,7 @@ theorem uniswapSyncBody
         have hrevShort :
             z = true → o.size < 32 →
               RDrev fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I) := by
+                (initState σ (Sat256.ofUInt256 g) A I) := by
           intro hz hshort
           have hstatus : (if z then (⟨1⟩ : UInt256) else ⟨0⟩) ≠ ⟨0⟩ := by
             rw [hz]
@@ -775,11 +774,11 @@ theorem uniswapSyncBody
             (by simp only [List.length_cons, List.length_nil]; omega)
         obtain ⟨evm0S, hcallAll, hPostAccounts0Eq, henv0, hσ0⟩ :=
           uniswapFirstBalanceTypedCall_source
-            (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)
+            (σ := σ) (A := A) (I := I) (g := g)
             (σ' := σ') (z := z) (o := o)
             (A_in := A_in) (callGas := callGas) hdepth hΘ
         have hPostAccounts0 : σ' = evm0S.accountMap := hPostAccounts0Eq.symm
-        let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
+        let evmS := initState σ (Sat256.ofUInt256 g) A I
         have henv0I : evm0S.executionEnv = I := by
           simpa [evmS, uniswapLockEnteredState, uniswapUnlockedState, initState,
             storageStore_executionEnv] using henv0
@@ -879,8 +878,7 @@ theorem uniswapSyncBody
                   (by simp only [List.length_cons, List.length_nil]; omega)
               obtain ⟨evm1S, hcall1All, hPostAccounts1Eq, henv1, hσ01⟩ :=
                 uniswapSyncSecondBalanceTypedCall_source
-                  (σ1 := σ') (σ₀ := σ₀)
-                  (I := I) (evm0S := evm0S) (σ2 := σ'')
+                  (σ1 := σ')                   (I := I) (evm0S := evm0S) (σ2 := σ'')
                   (z2 := z1) (out2 := o1) (A_in2 := A_in1)
                   (callGas2 := callGas1) (o := o)
                   hPostAccounts0 hσ0 henv0I hdepth
@@ -1199,7 +1197,7 @@ theorem uniswapSyncBody
                             {k7241 C7241 : ℕ} {rdata7241 : ByteArray}
                             (rd7241 :
                               RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-                                (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+                                (initState σ (Sat256.ofUInt256 g) A I)
                                 ⟨7241⟩
                                 (uniswapUpdateElapsedWord (solcSlotWordAt ⟨8⟩ σ'' I) I ::
                                   uniswapUpdateTimestampWord I ::
@@ -1216,7 +1214,7 @@ theorem uniswapSyncBody
                                   (uniswapLockExitedState
                                     (syncUpdatePackedReserveState evm1S balance0 balance1))
                                   none)) :
-                            runtimeRefinementFor fork config contract σ σ₀ g A I := by
+                            runtimeRefinementFor fork config contract σ g A I := by
                           obtain ⟨_, _, rd7339⟩ :=
                             RD.uniswapUpdateStorePackedReserves
                               (by
@@ -1453,7 +1451,7 @@ theorem uniswapSyncBody
                                 hsourceReserve1
                             exact uniswapSyncBodyCumulativeSuccess
                               (σ := σ)
-                               (σ₀ := σ₀) (A := A) (I := I)
+                               (A := A) (I := I)
                               (g := g) (σ'' := σ'') (o := o)
                               (o1 := o1) (evm1S := evm1S) (balance0 := balance0)
                               (balance1 := balance1)
@@ -1719,12 +1717,12 @@ theorem uniswapSyncBody
 
 /-- `sync` with any call permission; a static call halts at the lock-entry `SSTORE`. -/
 theorem uniswapSyncBodyAnyPerm
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hsel : selIs I ⟨#[0xff, 0xf6, 0xca, 0xe9]⟩)
     (hdispatch : dispatchMsg contract I.calldata = some syncTransition) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   by_cases hperm : I.perm = true
   · exact uniswapSyncBody hcode hsize hperm hwv hsel hdispatch
   replace hperm : I.perm = false := by simpa using hperm
@@ -1735,13 +1733,13 @@ theorem uniswapSyncBodyAnyPerm
   have hunlocked := not_not.mp hlocked
   have hsz4 : 4 ≤ I.calldata.size :=
     calldata_size_ge_of_selIs I ⟨#[0xff, 0xf6, 0xca, 0xe9]⟩ rfl hsel
-  let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
+  let evmS := initState σ (Sat256.ofUInt256 g) A I
   have hunlockedStele :
       Stele.EVM.storageLoad evmS evmS.executionEnv.codeOwner ⟨12⟩ = ⟨1⟩ := by
     simpa [evmS, initState, Stele.EVM.storageLoad, State.lookupAccount,
       Account.lookupStorage] using hunlocked
   exact (uniswapSyncX_lockEnteredStatic (g := Sat256.ofUInt256 g) hperm hunlocked
-      (uniswapReachSyncBody (fork := fork) (σ := σ) (σ₀ := σ₀) (A := A) (g := Sat256.ofUInt256 g)
+      (uniswapReachSyncBody (fork := fork) (σ := σ) (A := A) (g := Sat256.ofUInt256 g)
         hcode hwv hsz4 hsize hsel))
     |>.reEquivStaticHalt hcode hdispatch (uniswapDecode_sync hsz4)
       (uniswapSyncBodyStatic evmS (by simp only [evmS, initState]; exact hwv) hunlockedStele

@@ -107,12 +107,12 @@ theorem tinyQuoteReturnEncoding (v : TinyImmutables) (amount : UInt256) :
   rw [← hmod]
   simpa [uint256] using! uint256ReturnEncoding (UInt256.mul amount v.scale)
 
-theorem tinyQuoteX_toDecoder {σ σ₀ A I} {g : Sat256} (v : TinyImmutables)
+theorem tinyQuoteX_toDecoder {σ A I} {g : Sat256} (v : TinyImmutables)
     (hreach : ∃ k C, RD fork (deployedRuntime v) I g
-      (initState σ σ₀ g A I) ⟨148⟩ [solcSelectorWord I]
+      (initState σ g A I) ⟨148⟩ [solcSelectorWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
     ∃ k C, RD fork (deployedRuntime v) I g
-      (initState σ σ₀ g A I) ⟨396⟩
+      (initState σ g A I) ⟨396⟩
       [⟨4⟩, UInt256.ofNat I.calldata.size, ⟨162⟩, ⟨167⟩, solcSelectorWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   obtain ⟨k, C, rd148⟩ := hreach
@@ -122,14 +122,14 @@ theorem tinyQuoteX_toDecoder {σ σ₀ A I} {g : Sat256} (v : TinyImmutables)
     simpa [tinyImmutableBlocks.tinyImmutable_block_148_stack,
       deployedRuntime] using! h⟩
 
-theorem tinyQuoteX_decoded {σ σ₀ A I} {g : Sat256} (v : TinyImmutables)
+theorem tinyQuoteX_decoded {σ A I} {g : Sat256} (v : TinyImmutables)
     (hsz36 : 36 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hszhi : I.calldata.size < 2 ^ 255 + 4)
     (hreach : ∃ k C, RD fork (deployedRuntime v) I g
-      (initState σ σ₀ g A I) ⟨148⟩ [solcSelectorWord I]
+      (initState σ g A I) ⟨148⟩ [solcSelectorWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
     ∃ k C, RD fork (deployedRuntime v) I g
-      (initState σ σ₀ g A I) ⟨220⟩
+      (initState σ g A I) ⟨220⟩
       [calldataWord I.calldata 4, ⟨167⟩, solcSelectorWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   have hslt : UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨32⟩ =
@@ -157,13 +157,13 @@ theorem tinyQuoteX_decoded {σ σ₀ A I} {g : Sat256} (v : TinyImmutables)
       tinyImmutableBlocks.tinyImmutable_block_412_stack, calldataWord,
       deployedRuntime] using! rd220⟩
 
-theorem tinyQuoteX_decodeRevert {σ σ₀ A I} {g : Sat256} (v : TinyImmutables)
+theorem tinyQuoteX_decodeRevert {σ A I} {g : Sat256} (v : TinyImmutables)
     (hslt : UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨32⟩ =
       ⟨1⟩)
     (hreach : ∃ k C, RD fork (deployedRuntime v) I g
-      (initState σ σ₀ g A I) ⟨148⟩ [solcSelectorWord I]
+      (initState σ g A I) ⟨148⟩ [solcSelectorWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork (deployedRuntime v) g (initState σ σ₀ g A I) := by
+    RDrev fork (deployedRuntime v) g (initState σ g A I) := by
   obtain ⟨_, _, rd396⟩ := tinyQuoteX_toDecoder (v := v) hreach
   have rd409 := tinyImmutableBlocks.tinyImmutable_block_396_fallthrough
     (immWords := wordsOf (immStore v)) (by simp)
@@ -176,38 +176,38 @@ theorem tinyQuoteX_decodeRevert {σ σ₀ A I} {g : Sat256} (v : TinyImmutables)
     (by simp [tinyImmutableBlocks.tinyImmutable_block_396_fallthrough_stack]) rd409
   simpa using! hrev
 
-theorem tinyQuoteX_shortarg {σ σ₀ A I} {g : Sat256} (v : TinyImmutables)
+theorem tinyQuoteX_shortarg {σ A I} {g : Sat256} (v : TinyImmutables)
     (hsz4 : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hshort : I.calldata.size < 36)
     (hreach : ∃ k C, RD fork (deployedRuntime v) I g
-      (initState σ σ₀ g A I) ⟨148⟩ [solcSelectorWord I]
+      (initState σ g A I) ⟨148⟩ [solcSelectorWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork (deployedRuntime v) g (initState σ σ₀ g A I) := by
+    RDrev fork (deployedRuntime v) g (initState σ g A I) := by
   have hslt : UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨32⟩ =
       ⟨1⟩ :=
     solcDecodeLenCheckShort_4_32 hsz4 hshort hsize
   exact tinyQuoteX_decodeRevert (v := v) hslt hreach
 
-theorem tinyQuoteX_hugearg {σ σ₀ A I} {g : Sat256} (v : TinyImmutables)
+theorem tinyQuoteX_hugearg {σ A I} {g : Sat256} (v : TinyImmutables)
     (hsize : I.calldata.size < UInt256.size)
     (hbig : 2 ^ 255 + 4 ≤ I.calldata.size)
     (hreach : ∃ k C, RD fork (deployedRuntime v) I g
-      (initState σ σ₀ g A I) ⟨148⟩ [solcSelectorWord I]
+      (initState σ g A I) ⟨148⟩ [solcSelectorWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork (deployedRuntime v) g (initState σ σ₀ g A I) := by
+    RDrev fork (deployedRuntime v) g (initState σ g A I) := by
   have hslt : UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨32⟩ =
       ⟨1⟩ :=
     solcDecodeLenCheckHuge_4_32 hbig hsize
   exact tinyQuoteX_decodeRevert (v := v) hslt hreach
 
 set_option maxHeartbeats 1000000 in
-theorem tinyQuoteX_success {σ σ₀ A I} {g : Sat256} (v : TinyImmutables)
+theorem tinyQuoteX_success {σ A I} {g : Sat256} (v : TinyImmutables)
     (hcaller : I.source = v.owner)
     (hreach : ∃ k C, RD fork (deployedRuntime v) I g
-      (initState σ σ₀ g A I) ⟨220⟩
+      (initState σ g A I) ⟨220⟩
       [calldataWord I.calldata 4, ⟨167⟩, solcSelectorWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDret fork (deployedRuntime v) g (initState σ σ₀ g A I) σ
+    RDret fork (deployedRuntime v) g (initState σ g A I) σ
       (UInt256.toByteArray (UInt256.mul (calldataWord I.calldata 4) v.scale)) := by
   obtain ⟨k, C, rd220⟩ := hreach
   have heq : UInt256.eq
@@ -227,7 +227,7 @@ theorem tinyQuoteX_success {σ σ₀ A I} {g : Sat256} (v : TinyImmutables)
     exact tinyContains167 v
   have rd167' := tinyImmutableBlocks.tinyImmutable_block_358 (immWords := wordsOf (immStore v))
     (by simp) hvalid167 rd358
-  have rd167 : RD fork (deployedRuntime v) I g (initState σ σ₀ g A I) ⟨167⟩
+  have rd167 : RD fork (deployedRuntime v) I g (initState σ g A I) ⟨167⟩
       [EVM.wordOfInt (Int.ofNat v.scale.toNat) * calldataWord I.calldata 4,
         solcSelectorWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ (k + 9 + 6) (C + 30 + 22) := by
@@ -237,19 +237,19 @@ theorem tinyQuoteX_success {σ σ₀ A I} {g : Sat256} (v : TinyImmutables)
   have hret := RD.tinyBlocksReturnWord167 (v := v) (R := [solcSelectorWord I]) rd167
     (by simp)
   rw [wordOfInt_ofNat_toNat] at hret
-  change RDret fork (deployedRuntime v) g (initState σ σ₀ g A I) σ
+  change RDret fork (deployedRuntime v) g (initState σ g A I) σ
     (UInt256.toByteArray (UInt256.mul v.scale (calldataWord I.calldata 4))) at hret
   rw [u256_mul_comm v.scale (calldataWord I.calldata 4)] at hret
   exact hret
 
 set_option maxHeartbeats 1000000 in
-theorem tinyQuoteX_unauthorized {σ σ₀ A I} {g : Sat256} (v : TinyImmutables)
+theorem tinyQuoteX_unauthorized {σ A I} {g : Sat256} (v : TinyImmutables)
     (hcaller : I.source ≠ v.owner)
     (hreach : ∃ k C, RD fork (deployedRuntime v) I g
-      (initState σ σ₀ g A I) ⟨220⟩
+      (initState σ g A I) ⟨220⟩
       [calldataWord I.calldata 4, ⟨167⟩, solcSelectorWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork (deployedRuntime v) g (initState σ σ₀ g A I) := by
+    RDrev fork (deployedRuntime v) g (initState σ g A I) := by
   obtain ⟨_, _, rd220⟩ := hreach
   have heq : UInt256.eq
       (UInt256.land (EVM.Word.ofNat (↑v.owner : Nat)) solcAddrMask)
@@ -266,16 +266,16 @@ theorem tinyQuoteX_unauthorized {σ σ₀ A I} {g : Sat256} (v : TinyImmutables)
   simpa using! hrev
 
 theorem tinyQuoteBodyCore
-    {σ σ₀ A I} {g : UInt256} (v : TinyImmutables)
+    {σ A I} {g : UInt256} (v : TinyImmutables)
     (hcode : I.code = deployedRuntime v) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
     (howner : (ownerSelBytes == I.calldata.extract 0 4) = false)
     (hsel : (quoteSelBytes == I.calldata.extract 0 4) = true) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I (immStore v) := by
+    runtimeRefinementFor fork config contract σ g A I (immStore v) := by
   have hsz4 := tinyQuoteSelector_size hsel
   have hd := tinyDispatch_quote v howner hsel
   have hreach := tinyBlocksReachQuoteBody (fork := fork) (σ := σ)
-    (σ₀ := σ₀) (A := A) (I := I) (g := Sat256.ofUInt256 g) v hcode hwv hsz4 hsize
+    (A := A) (I := I) (g := Sat256.ofUInt256 g) v hcode hwv hsz4 hsize
     howner hsel
   by_cases hshort : I.calldata.size < 36
   · exact (tinyQuoteX_shortarg (g := Sat256.ofUInt256 g) v hsz4 hsize hshort hreach)
@@ -291,15 +291,15 @@ theorem tinyQuoteBodyCore
       by_cases hcaller : I.source = v.owner
       · have hbody :
             ExecTransitionBody fork config contract
-              (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+              (initState σ (Sat256.ofUInt256 g) A I)
               (quoteAmountStore I) quoteTransition.body
               (.returned
                 { contract := contract, locals := quoteAmountStore I, immutables := immStore v }
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+                (initState σ (Sat256.ofUInt256 g) A I)
                 (some [.int ((quoteAmountValue I * Int.ofNat v.scale.toNat) %
                   Int.ofNat EVM.wordModulus)])) (immStore v) := by
           exact tinyQuoteBodyReturns v
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I) (quoteAmountStore I)
+            (initState σ (Sat256.ofUInt256 g) A I) (quoteAmountStore I)
             (quoteAmountValue I)
             (by simp only [initState]; exact hwv)
             (by simp only [initState]; exact hcaller)
@@ -311,10 +311,10 @@ theorem tinyQuoteBodyCore
                 tinyQuoteReturnEncoding v (calldataWord I.calldata 4)))
       · have hbody :
             ExecTransitionBody fork config contract
-              (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+              (initState σ (Sat256.ofUInt256 g) A I)
               (quoteAmountStore I) quoteTransition.body .reverted (immStore v) := by
           exact tinyQuoteBodyRevertsUnauthorized v
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I) (quoteAmountStore I)
+            (initState σ (Sat256.ofUInt256 g) A I) (quoteAmountStore I)
             (by simp only [initState]; exact hwv)
             (by simp only [initState]; exact hcaller)
         exact (tinyQuoteX_unauthorized (g := Sat256.ofUInt256 g) v hcaller ⟨_, _, rd220⟩)

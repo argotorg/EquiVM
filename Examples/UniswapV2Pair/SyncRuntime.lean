@@ -12,11 +12,11 @@ namespace UniswapV2Pair
 /-! ## `sync()` runtime trace prefix -/
 
 /-- The optimized external wrapper for `sync()` jumps to the external sync routine at pc 6016. -/
-theorem uniswapSyncX_decoded {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem uniswapSyncX_decoded {σ A I} {g : Sat256} {sel : UInt256}
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I g
-      (initState σ σ₀ g A I) ⟨1467⟩ [sel]
+      (initState σ g A I) ⟨1467⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I) ⟨6016⟩
+    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ g A I) ⟨6016⟩
       [⟨570⟩, sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   exact RD.uniswapGetterThunk
@@ -24,15 +24,15 @@ theorem uniswapSyncX_decoded {σ σ₀ A I} {g : Sat256} {sel : UInt256}
     hreach uniswap_getter_entry_wf (by jump_dest)
 
 /-- After the external wrapper, `sync()` successfully enters the Uniswap lock. -/
-theorem uniswapSyncX_lockEntered {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem uniswapSyncX_lockEntered {σ A I} {g : Sat256} {sel : UInt256}
     (hperm : I.perm = true)
     (hunlocked :
       (σ.get? I.codeOwner |>.option ⟨0⟩ (fun acc => acc.storage.getD ⟨12⟩ ⟨0⟩)) =
         ⟨1⟩)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I g
-      (initState σ σ₀ g A I) ⟨1467⟩ [sel]
+      (initState σ g A I) ⟨1467⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I) ⟨6097⟩
+    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ g A I) ⟨6097⟩
       [⟨570⟩, sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
       (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) k C := by
@@ -44,15 +44,15 @@ theorem uniswapSyncX_lockEntered {σ σ₀ A I} {g : Sat256} {sel : UInt256}
   exact ⟨_, _, by simpa using! rd6097⟩
 
 /-- In a static call, `sync()` halts at the lock-entry `SSTORE`. -/
-theorem uniswapSyncX_lockEnteredStatic {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem uniswapSyncX_lockEnteredStatic {σ A I} {g : Sat256} {sel : UInt256}
     (hperm : I.perm = false)
     (hunlocked :
       (σ.get? I.codeOwner |>.option ⟨0⟩ (fun acc => acc.storage.getD ⟨12⟩ ⟨0⟩)) =
         ⟨1⟩)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I g
-      (initState σ σ₀ g A I) ⟨1467⟩ [sel]
+      (initState σ g A I) ⟨1467⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDstatic fork uniswapV2PairBytecode g (initState σ σ₀ g A I) := by
+    RDstatic fork uniswapV2PairBytecode g (initState σ g A I) := by
   obtain ⟨_, _, rd6016⟩ := uniswapSyncX_decoded (g := g) hreach
   exact RD.uniswapLockEnterOkStatic
     (pc := ⟨6016⟩) (okPc := ⟨6091⟩) (R := [⟨570⟩, sel])
@@ -61,7 +61,7 @@ theorem uniswapSyncX_lockEnteredStatic {σ σ₀ A I} {g : Sat256} {sel : UInt25
 
 /-- Runtime-only `sync()` slice from selector dispatch through successful lock entry. -/
 theorem uniswapSyncRuntimeLockEntered
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hsel : selIs I ⟨#[0xff, 0xf6, 0xca, 0xe9]⟩)
     (hperm : I.perm = true)
@@ -69,7 +69,7 @@ theorem uniswapSyncRuntimeLockEntered
       (σ.get? I.codeOwner |>.option ⟨0⟩ (fun acc => acc.storage.getD ⟨12⟩ ⟨0⟩)) =
         ⟨1⟩) :
     ∃ k C, RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨6097⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨6097⟩
       [⟨570⟩, uniswapSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
       (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) k C := by
@@ -83,7 +83,7 @@ set_option maxHeartbeats 1000000 in
 /-- Runtime-only `sync()` slice from successful lock entry to the first
 `token0.balanceOf(address(this))` code-existence guard. -/
 theorem uniswapSyncRuntimeFirstBalanceOfExtcodesize
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hsel : selIs I ⟨#[0xff, 0xf6, 0xca, 0xe9]⟩)
     (hperm : I.perm = true)
@@ -91,7 +91,7 @@ theorem uniswapSyncRuntimeFirstBalanceOfExtcodesize
       (σ.get? I.codeOwner |>.option ⟨0⟩ (fun acc => acc.storage.getD ⟨12⟩ ⟨0⟩)) =
         ⟨1⟩) :
     ∃ k C, RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨6160⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨6160⟩
       [UInt256.land solcAddrMask
           (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I),
         UInt256.land solcAddrMask
@@ -111,7 +111,7 @@ theorem uniswapSyncRuntimeFirstBalanceOfExtcodesize
   have rd6099 := evm_run rd6097 with [push1 ⟨6⟩]
   obtain ⟨k6100, C6100, rd6100₀⟩ := rd6099.sload (by native_decide) (by evm_ov)
   have rd6100 : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨6100⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨6100⟩
       [token0Word, ⟨570⟩, uniswapSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σLock k6100 C6100 := by
     simpa [σLock, token0Word, solcSlotWordAt, solcSlotWord] using! rd6100₀
@@ -151,7 +151,7 @@ set_option maxHeartbeats 1000000 in
 /-- Runtime-only `sync()` slice through the first `balanceOf` code-existence guard when
 `token0` has deployed code, stopping immediately before `GAS; STATICCALL`. -/
 theorem uniswapSyncRuntimeFirstBalanceOfStaticcallReady
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hsel : selIs I ⟨#[0xff, 0xf6, 0xca, 0xe9]⟩)
     (hperm : I.perm = true)
@@ -164,7 +164,7 @@ theorem uniswapSyncRuntimeFirstBalanceOfStaticcallReady
           (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I)) ≠
         ⟨0⟩) :
     ∃ k C, RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨6174⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨6174⟩
       [UInt256.land solcAddrMask
           (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I),
         ⟨128⟩, ⟨36⟩, ⟨128⟩, ⟨32⟩, ⟨164⟩, balanceOfSelectorWord,
@@ -192,7 +192,7 @@ set_option maxHeartbeats 1000000 in
 /-- Runtime-only `sync()` slice through `GAS`, stopping at the first
 `token0.balanceOf(address(this))` `STATICCALL`. -/
 theorem uniswapSyncRuntimeFirstBalanceOfStaticcallEntry
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hsel : selIs I ⟨#[0xff, 0xf6, 0xca, 0xe9]⟩)
     (hperm : I.perm = true)
@@ -205,7 +205,7 @@ theorem uniswapSyncRuntimeFirstBalanceOfStaticcallEntry
           (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I)) ≠
         ⟨0⟩) :
     ∃ gasWord k C, RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨6175⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨6175⟩
       [gasWord,
         UInt256.land solcAddrMask
           (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I),
@@ -234,7 +234,7 @@ set_option maxHeartbeats 1000000 in
 /-- Runtime-only `sync()` slice through the first opaque
 `token0.balanceOf(address(this))` `STATICCALL`, exposing the shared `Θ` result. -/
 theorem uniswapSyncRuntimeFirstBalanceOfStaticcallMade
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hsel : selIs I ⟨#[0xff, 0xf6, 0xca, 0xe9]⟩)
     (hperm : I.perm = true)
@@ -250,9 +250,9 @@ theorem uniswapSyncRuntimeFirstBalanceOfStaticcallMade
     ∃ (σ' : AccountMap)
       (z : Bool) (o : ByteArray) (A_in : Substate) (callGas : UInt256) (k C : ℕ),
       (∃ (g'' : UInt256) (A' : Substate),
-        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) σ₀
+        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩)
           A_in
-          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val)) I.sender
+          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val))
           (AccountAddress.ofUInt256
             (UInt256.land solcAddrMask
               (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I)))
@@ -260,11 +260,11 @@ theorem uniswapSyncRuntimeFirstBalanceOfStaticcallMade
             (AccountAddress.ofUInt256
               (UInt256.land solcAddrMask
                 (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I))))
-          callGas (UInt256.ofNat I.gasPrice) ⟨0⟩ ⟨0⟩
+          callGas ⟨0⟩ ⟨0⟩
           ((balanceOfThisCalldataMem (UInt256.ofNat I.codeOwner.val)).readWithPadding 128 36)
-          (I.depth + 1) I.header I.blobVersionedHashes I.blocks false)
+          (I.depth + 1) I.block I.tx false)
       ∧ RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨6176⟩
+          (initState σ (Sat256.ofUInt256 g) A I) ⟨6176⟩
           [(if z then (⟨1⟩ : UInt256) else ⟨0⟩), ⟨164⟩, balanceOfSelectorWord,
             UInt256.land solcAddrMask
               (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I),
@@ -290,15 +290,15 @@ theorem uniswapSyncRuntimeFirstBalanceOfStaticcallMade
 
 set_option maxHeartbeats 1000000 in
 theorem uniswapSyncRuntimeFirstBalanceOfStaticcallFailureGuard
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     {σ' : AccountMap}
     {z : Bool} {o : ByteArray} {A_in : Substate} {callGas : UInt256}
     {k C : ℕ} {R : List UInt256}
     (hΘ :
       ∃ (g'' : UInt256) (A' : Substate),
-        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) σ₀
+        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩)
           A_in
-          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val)) I.sender
+          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val))
           (AccountAddress.ofUInt256
             (UInt256.land solcAddrMask
               (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I)))
@@ -306,11 +306,11 @@ theorem uniswapSyncRuntimeFirstBalanceOfStaticcallFailureGuard
             (AccountAddress.ofUInt256
               (UInt256.land solcAddrMask
                 (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I))))
-          callGas (UInt256.ofNat I.gasPrice) ⟨0⟩ ⟨0⟩
+          callGas ⟨0⟩ ⟨0⟩
           ((balanceOfThisCalldataMem (UInt256.ofNat I.codeOwner.val)).readWithPadding 128 36)
-          (I.depth + 1) I.header I.blobVersionedHashes I.blocks false)
+          (I.depth + 1) I.block I.tx false)
     (rd6176 : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨6176⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨6176⟩
       ((if z then (⟨1⟩ : UInt256) else ⟨0⟩) :: ⟨164⟩ :: balanceOfSelectorWord ::
         UInt256.land solcAddrMask
           (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I) :: R)
@@ -321,9 +321,9 @@ theorem uniswapSyncRuntimeFirstBalanceOfStaticcallFailureGuard
     ∃ (σ' : AccountMap)
       (z : Bool) (o : ByteArray) (A_in : Substate) (callGas : UInt256),
       (∃ (g'' : UInt256) (A' : Substate),
-        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) σ₀
+        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩)
           A_in
-          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val)) I.sender
+          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val))
           (AccountAddress.ofUInt256
             (UInt256.land solcAddrMask
               (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I)))
@@ -331,18 +331,18 @@ theorem uniswapSyncRuntimeFirstBalanceOfStaticcallFailureGuard
             (AccountAddress.ofUInt256
               (UInt256.land solcAddrMask
                 (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I))))
-          callGas (UInt256.ofNat I.gasPrice) ⟨0⟩ ⟨0⟩
+          callGas ⟨0⟩ ⟨0⟩
           ((balanceOfThisCalldataMem (UInt256.ofNat I.codeOwner.val)).readWithPadding 128 36)
-          (I.depth + 1) I.header I.blobVersionedHashes I.blocks false)
+          (I.depth + 1) I.block I.tx false)
       ∧ (z = false →
         RDrev fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I))
+          (initState σ (Sat256.ofUInt256 g) A I))
       ∧ (z = true → o.size < 32 →
         RDrev fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I))
+          (initState σ (Sat256.ofUInt256 g) A I))
       ∧ (z = true → 32 ≤ o.size →
         ∃ k' C', RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨6217⟩
+          (initState σ (Sat256.ofUInt256 g) A I) ⟨6217⟩
           (UInt256.ofNat (fromByteArrayBigEndian (o.extract 0 32)) :: R)
           (balanceOfThisStaticcallMem (UInt256.ofNat I.codeOwner.val) o)
           balanceOfThisStaticcallActiveWords o σ' k' C')
@@ -398,7 +398,7 @@ set_option maxHeartbeats 1000000 in
 /-- Runtime-only `sync()` slice through the first `balanceOf` post-call status guard.
 When the opaque `STATICCALL` succeeds, control reaches the success path at pc 6194. -/
 theorem uniswapSyncRuntimeFirstBalanceOfStaticcallSuccessGuard
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hsel : selIs I ⟨#[0xff, 0xf6, 0xca, 0xe9]⟩)
     (hperm : I.perm = true)
@@ -414,9 +414,9 @@ theorem uniswapSyncRuntimeFirstBalanceOfStaticcallSuccessGuard
     ∃ (σ' : AccountMap)
       (z : Bool) (o : ByteArray) (A_in : Substate) (callGas : UInt256) (k C : ℕ),
       (∃ (g'' : UInt256) (A' : Substate),
-        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) σ₀
+        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩)
           A_in
-          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val)) I.sender
+          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val))
           (AccountAddress.ofUInt256
             (UInt256.land solcAddrMask
               (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I)))
@@ -424,11 +424,11 @@ theorem uniswapSyncRuntimeFirstBalanceOfStaticcallSuccessGuard
             (AccountAddress.ofUInt256
               (UInt256.land solcAddrMask
                 (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I))))
-          callGas (UInt256.ofNat I.gasPrice) ⟨0⟩ ⟨0⟩
+          callGas ⟨0⟩ ⟨0⟩
           ((balanceOfThisCalldataMem (UInt256.ofNat I.codeOwner.val)).readWithPadding 128 36)
-          (I.depth + 1) I.header I.blobVersionedHashes I.blocks false)
+          (I.depth + 1) I.block I.tx false)
       ∧ RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨6176⟩
+          (initState σ (Sat256.ofUInt256 g) A I) ⟨6176⟩
           [(if z then (⟨1⟩ : UInt256) else ⟨0⟩), ⟨164⟩, balanceOfSelectorWord,
             UInt256.land solcAddrMask
               (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I),
@@ -437,7 +437,7 @@ theorem uniswapSyncRuntimeFirstBalanceOfStaticcallSuccessGuard
           balanceOfThisStaticcallActiveWords o σ' k C
       ∧ (z = true →
         ∃ k' C', RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨6194⟩
+          (initState σ (Sat256.ofUInt256 g) A I) ⟨6194⟩
           [⟨164⟩, balanceOfSelectorWord,
             UInt256.land solcAddrMask
               (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I),
@@ -466,7 +466,7 @@ theorem uniswapSyncRuntimeFirstBalanceOfStaticcallSuccessGuard
 set_option maxHeartbeats 1000000 in
 /-- Runtime-only `sync()` slice decoding the first successful `balanceOf` return word. -/
 theorem uniswapSyncRuntimeFirstBalanceOfReturnWordDecoded
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hsel : selIs I ⟨#[0xff, 0xf6, 0xca, 0xe9]⟩)
     (hperm : I.perm = true)
@@ -482,9 +482,9 @@ theorem uniswapSyncRuntimeFirstBalanceOfReturnWordDecoded
     ∃ (σ' : AccountMap)
       (z : Bool) (o : ByteArray) (A_in : Substate) (callGas : UInt256) (k C : ℕ),
       (∃ (g'' : UInt256) (A' : Substate),
-        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) σ₀
+        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩)
           A_in
-          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val)) I.sender
+          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val))
           (AccountAddress.ofUInt256
             (UInt256.land solcAddrMask
               (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I)))
@@ -492,11 +492,11 @@ theorem uniswapSyncRuntimeFirstBalanceOfReturnWordDecoded
             (AccountAddress.ofUInt256
               (UInt256.land solcAddrMask
                 (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I))))
-          callGas (UInt256.ofNat I.gasPrice) ⟨0⟩ ⟨0⟩
+          callGas ⟨0⟩ ⟨0⟩
           ((balanceOfThisCalldataMem (UInt256.ofNat I.codeOwner.val)).readWithPadding 128 36)
-          (I.depth + 1) I.header I.blobVersionedHashes I.blocks false)
+          (I.depth + 1) I.block I.tx false)
       ∧ RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨6176⟩
+          (initState σ (Sat256.ofUInt256 g) A I) ⟨6176⟩
           [(if z then (⟨1⟩ : UInt256) else ⟨0⟩), ⟨164⟩, balanceOfSelectorWord,
             UInt256.land solcAddrMask
               (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I),
@@ -505,7 +505,7 @@ theorem uniswapSyncRuntimeFirstBalanceOfReturnWordDecoded
           balanceOfThisStaticcallActiveWords o σ' k C
       ∧ (z = true → 32 ≤ o.size →
         ∃ k' C', RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨6217⟩
+          (initState σ (Sat256.ofUInt256 g) A I) ⟨6217⟩
           [UInt256.ofNat (fromByteArrayBigEndian (o.extract 0 32)),
             ⟨6363⟩, ⟨570⟩, uniswapSelWord I]
           (balanceOfThisStaticcallMem (UInt256.ofNat I.codeOwner.val) o)
@@ -535,7 +535,7 @@ set_option maxHeartbeats 1000000 in
 /-- Runtime-only `sync()` slice reading `token1` from storage before the second
 `balanceOf(address(this))` call is assembled. -/
 theorem uniswapSyncRuntimeSecondBalanceOfToken1Sloaded
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hsel : selIs I ⟨#[0xff, 0xf6, 0xca, 0xe9]⟩)
     (hperm : I.perm = true)
@@ -551,9 +551,9 @@ theorem uniswapSyncRuntimeSecondBalanceOfToken1Sloaded
     ∃ (σ' : AccountMap)
       (z : Bool) (o : ByteArray) (A_in : Substate) (callGas : UInt256) (k C : ℕ),
       (∃ (g'' : UInt256) (A' : Substate),
-        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) σ₀
+        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩)
           A_in
-          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val)) I.sender
+          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val))
           (AccountAddress.ofUInt256
             (UInt256.land solcAddrMask
               (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I)))
@@ -561,11 +561,11 @@ theorem uniswapSyncRuntimeSecondBalanceOfToken1Sloaded
             (AccountAddress.ofUInt256
               (UInt256.land solcAddrMask
                 (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I))))
-          callGas (UInt256.ofNat I.gasPrice) ⟨0⟩ ⟨0⟩
+          callGas ⟨0⟩ ⟨0⟩
           ((balanceOfThisCalldataMem (UInt256.ofNat I.codeOwner.val)).readWithPadding 128 36)
-          (I.depth + 1) I.header I.blobVersionedHashes I.blocks false)
+          (I.depth + 1) I.block I.tx false)
       ∧ RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨6176⟩
+          (initState σ (Sat256.ofUInt256 g) A I) ⟨6176⟩
           [(if z then (⟨1⟩ : UInt256) else ⟨0⟩), ⟨164⟩, balanceOfSelectorWord,
             UInt256.land solcAddrMask
               (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I),
@@ -574,7 +574,7 @@ theorem uniswapSyncRuntimeSecondBalanceOfToken1Sloaded
           balanceOfThisStaticcallActiveWords o σ' k C
       ∧ (z = true → 32 ≤ o.size →
         ∃ k' C', RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨6220⟩
+          (initState σ (Sat256.ofUInt256 g) A I) ⟨6220⟩
           [solcSlotWordAt ⟨7⟩ σ' I,
             UInt256.ofNat (fromByteArrayBigEndian (o.extract 0 32)),
             ⟨6363⟩, ⟨570⟩, uniswapSelWord I]
@@ -599,7 +599,7 @@ set_option maxHeartbeats 1000000 in
 /-- Runtime-only `sync()` slice preparing the second `balanceOf(address(this))` selector
 after `token1` has been loaded, stopping at the selector `MSTORE`. -/
 theorem uniswapSyncRuntimeSecondBalanceOfSelectorReady
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hsel : selIs I ⟨#[0xff, 0xf6, 0xca, 0xe9]⟩)
     (hperm : I.perm = true)
@@ -615,9 +615,9 @@ theorem uniswapSyncRuntimeSecondBalanceOfSelectorReady
     ∃ (σ' : AccountMap)
       (z : Bool) (o : ByteArray) (A_in : Substate) (callGas : UInt256) (k C : ℕ),
       (∃ (g'' : UInt256) (A' : Substate),
-        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) σ₀
+        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩)
           A_in
-          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val)) I.sender
+          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val))
           (AccountAddress.ofUInt256
             (UInt256.land solcAddrMask
               (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I)))
@@ -625,11 +625,11 @@ theorem uniswapSyncRuntimeSecondBalanceOfSelectorReady
             (AccountAddress.ofUInt256
               (UInt256.land solcAddrMask
                 (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I))))
-          callGas (UInt256.ofNat I.gasPrice) ⟨0⟩ ⟨0⟩
+          callGas ⟨0⟩ ⟨0⟩
           ((balanceOfThisCalldataMem (UInt256.ofNat I.codeOwner.val)).readWithPadding 128 36)
-          (I.depth + 1) I.header I.blobVersionedHashes I.blocks false)
+          (I.depth + 1) I.block I.tx false)
       ∧ RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨6176⟩
+          (initState σ (Sat256.ofUInt256 g) A I) ⟨6176⟩
           [(if z then (⟨1⟩ : UInt256) else ⟨0⟩), ⟨164⟩, balanceOfSelectorWord,
             UInt256.land solcAddrMask
               (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I),
@@ -638,7 +638,7 @@ theorem uniswapSyncRuntimeSecondBalanceOfSelectorReady
           balanceOfThisStaticcallActiveWords o σ' k C
       ∧ (z = true → 32 ≤ o.size →
         ∃ k' C', RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨6233⟩
+          (initState σ (Sat256.ofUInt256 g) A I) ⟨6233⟩
           [⟨128⟩, balanceOfSelectorShifted, ⟨128⟩, ⟨64⟩,
             solcSlotWordAt ⟨7⟩ σ' I,
             UInt256.ofNat (fromByteArrayBigEndian (o.extract 0 32)),
@@ -670,7 +670,7 @@ set_option maxHeartbeats 1000000 in
 /-- Runtime-only `sync()` slice rebuilding the second `balanceOf(address(this))` calldata
 buffer after the first returned balance has been decoded. -/
 theorem uniswapSyncRuntimeSecondBalanceOfCalldataRebuilt
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hsel : selIs I ⟨#[0xff, 0xf6, 0xca, 0xe9]⟩)
     (hperm : I.perm = true)
@@ -686,9 +686,9 @@ theorem uniswapSyncRuntimeSecondBalanceOfCalldataRebuilt
     ∃ (σ' : AccountMap)
       (z : Bool) (o : ByteArray) (A_in : Substate) (callGas : UInt256) (k C : ℕ),
       (∃ (g'' : UInt256) (A' : Substate),
-        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) σ₀
+        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩)
           A_in
-          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val)) I.sender
+          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val))
           (AccountAddress.ofUInt256
             (UInt256.land solcAddrMask
               (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I)))
@@ -696,11 +696,11 @@ theorem uniswapSyncRuntimeSecondBalanceOfCalldataRebuilt
             (AccountAddress.ofUInt256
               (UInt256.land solcAddrMask
                 (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I))))
-          callGas (UInt256.ofNat I.gasPrice) ⟨0⟩ ⟨0⟩
+          callGas ⟨0⟩ ⟨0⟩
           ((balanceOfThisCalldataMem (UInt256.ofNat I.codeOwner.val)).readWithPadding 128 36)
-          (I.depth + 1) I.header I.blobVersionedHashes I.blocks false)
+          (I.depth + 1) I.block I.tx false)
       ∧ RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨6176⟩
+          (initState σ (Sat256.ofUInt256 g) A I) ⟨6176⟩
           [(if z then (⟨1⟩ : UInt256) else ⟨0⟩), ⟨164⟩, balanceOfSelectorWord,
             UInt256.land solcAddrMask
               (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I),
@@ -709,7 +709,7 @@ theorem uniswapSyncRuntimeSecondBalanceOfCalldataRebuilt
           balanceOfThisStaticcallActiveWords o σ' k C
       ∧ (z = true → 32 ≤ o.size →
         ∃ k' C', RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨6240⟩
+          (initState σ (Sat256.ofUInt256 g) A I) ⟨6240⟩
           [⟨128⟩, ⟨64⟩, solcSlotWordAt ⟨7⟩ σ' I,
             UInt256.ofNat (fromByteArrayBigEndian (o.extract 0 32)),
             ⟨6363⟩, ⟨570⟩, uniswapSelWord I]
@@ -740,7 +740,7 @@ set_option maxHeartbeats 1000000 in
 /-- Runtime-only `sync()` slice cleaning the second `balanceOf` target address before the
 second code-existence guard is assembled. -/
 theorem uniswapSyncRuntimeSecondBalanceOfToken1Cleaned
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hsel : selIs I ⟨#[0xff, 0xf6, 0xca, 0xe9]⟩)
     (hperm : I.perm = true)
@@ -756,9 +756,9 @@ theorem uniswapSyncRuntimeSecondBalanceOfToken1Cleaned
     ∃ (σ' : AccountMap)
       (z : Bool) (o : ByteArray) (A_in : Substate) (callGas : UInt256) (k C : ℕ),
       (∃ (g'' : UInt256) (A' : Substate),
-        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) σ₀
+        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩)
           A_in
-          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val)) I.sender
+          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val))
           (AccountAddress.ofUInt256
             (UInt256.land solcAddrMask
               (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I)))
@@ -766,11 +766,11 @@ theorem uniswapSyncRuntimeSecondBalanceOfToken1Cleaned
             (AccountAddress.ofUInt256
               (UInt256.land solcAddrMask
                 (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I))))
-          callGas (UInt256.ofNat I.gasPrice) ⟨0⟩ ⟨0⟩
+          callGas ⟨0⟩ ⟨0⟩
           ((balanceOfThisCalldataMem (UInt256.ofNat I.codeOwner.val)).readWithPadding 128 36)
-          (I.depth + 1) I.header I.blobVersionedHashes I.blocks false)
+          (I.depth + 1) I.block I.tx false)
       ∧ RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨6176⟩
+          (initState σ (Sat256.ofUInt256 g) A I) ⟨6176⟩
           [(if z then (⟨1⟩ : UInt256) else ⟨0⟩), ⟨164⟩, balanceOfSelectorWord,
             UInt256.land solcAddrMask
               (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I),
@@ -779,7 +779,7 @@ theorem uniswapSyncRuntimeSecondBalanceOfToken1Cleaned
           balanceOfThisStaticcallActiveWords o σ' k C
       ∧ (z = true → 32 ≤ o.size →
         ∃ k' C', RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨6254⟩
+          (initState σ (Sat256.ofUInt256 g) A I) ⟨6254⟩
           [⟨128⟩, ⟨128⟩, UInt256.land solcAddrMask (solcSlotWordAt ⟨7⟩ σ' I),
             UInt256.ofNat (fromByteArrayBigEndian (o.extract 0 32)),
             ⟨6363⟩, ⟨570⟩, uniswapSelWord I]
@@ -815,7 +815,7 @@ set_option maxHeartbeats 1000000 in
 /-- Runtime-only `sync()` slice from the cleaned second `balanceOf` target to the
 second `token1.balanceOf(address(this))` code-existence guard. -/
 theorem uniswapSyncRuntimeSecondBalanceOfExtcodesize
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hsel : selIs I ⟨#[0xff, 0xf6, 0xca, 0xe9]⟩)
     (hperm : I.perm = true)
@@ -831,9 +831,9 @@ theorem uniswapSyncRuntimeSecondBalanceOfExtcodesize
     ∃ (σ' : AccountMap)
       (z : Bool) (o : ByteArray) (A_in : Substate) (callGas : UInt256) (k C : ℕ),
       (∃ (g'' : UInt256) (A' : Substate),
-        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) σ₀
+        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩)
           A_in
-          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val)) I.sender
+          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val))
           (AccountAddress.ofUInt256
             (UInt256.land solcAddrMask
               (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I)))
@@ -841,11 +841,11 @@ theorem uniswapSyncRuntimeSecondBalanceOfExtcodesize
             (AccountAddress.ofUInt256
               (UInt256.land solcAddrMask
                 (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I))))
-          callGas (UInt256.ofNat I.gasPrice) ⟨0⟩ ⟨0⟩
+          callGas ⟨0⟩ ⟨0⟩
           ((balanceOfThisCalldataMem (UInt256.ofNat I.codeOwner.val)).readWithPadding 128 36)
-          (I.depth + 1) I.header I.blobVersionedHashes I.blocks false)
+          (I.depth + 1) I.block I.tx false)
       ∧ RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨6176⟩
+          (initState σ (Sat256.ofUInt256 g) A I) ⟨6176⟩
           [(if z then (⟨1⟩ : UInt256) else ⟨0⟩), ⟨164⟩, balanceOfSelectorWord,
             UInt256.land solcAddrMask
               (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I),
@@ -854,7 +854,7 @@ theorem uniswapSyncRuntimeSecondBalanceOfExtcodesize
           balanceOfThisStaticcallActiveWords o σ' k C
       ∧ (z = true → 32 ≤ o.size →
         ∃ k' C', RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨6279⟩
+          (initState σ (Sat256.ofUInt256 g) A I) ⟨6279⟩
           [UInt256.land solcAddrMask (solcSlotWordAt ⟨7⟩ σ' I),
             UInt256.land solcAddrMask (solcSlotWordAt ⟨7⟩ σ' I),
             ⟨128⟩, ⟨36⟩, ⟨128⟩, ⟨32⟩, ⟨164⟩, balanceOfSelectorWord,
@@ -883,7 +883,7 @@ set_option maxHeartbeats 1000000 in
 /-- Runtime-only `sync()` slice through the second `balanceOf` code-existence guard when
 `token1` has deployed code after the first opaque call, stopping at the second `STATICCALL`. -/
 theorem uniswapSyncRuntimeSecondBalanceOfStaticcallEntry
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hsel : selIs I ⟨#[0xff, 0xf6, 0xca, 0xe9]⟩)
     (hperm : I.perm = true)
@@ -899,9 +899,9 @@ theorem uniswapSyncRuntimeSecondBalanceOfStaticcallEntry
     ∃ (σ' : AccountMap)
       (z : Bool) (o : ByteArray) (A_in : Substate) (callGas : UInt256) (k C : ℕ),
       (∃ (g'' : UInt256) (A' : Substate),
-        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) σ₀
+        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩)
           A_in
-          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val)) I.sender
+          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val))
           (AccountAddress.ofUInt256
             (UInt256.land solcAddrMask
               (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I)))
@@ -909,11 +909,11 @@ theorem uniswapSyncRuntimeSecondBalanceOfStaticcallEntry
             (AccountAddress.ofUInt256
               (UInt256.land solcAddrMask
                 (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I))))
-          callGas (UInt256.ofNat I.gasPrice) ⟨0⟩ ⟨0⟩
+          callGas ⟨0⟩ ⟨0⟩
           ((balanceOfThisCalldataMem (UInt256.ofNat I.codeOwner.val)).readWithPadding 128 36)
-          (I.depth + 1) I.header I.blobVersionedHashes I.blocks false)
+          (I.depth + 1) I.block I.tx false)
       ∧ RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨6176⟩
+          (initState σ (Sat256.ofUInt256 g) A I) ⟨6176⟩
           [(if z then (⟨1⟩ : UInt256) else ⟨0⟩), ⟨164⟩, balanceOfSelectorWord,
             UInt256.land solcAddrMask
               (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I),
@@ -924,7 +924,7 @@ theorem uniswapSyncRuntimeSecondBalanceOfStaticcallEntry
         extCodeSizeWord σ'
           (UInt256.land solcAddrMask (solcSlotWordAt ⟨7⟩ σ' I)) ≠ ⟨0⟩ →
         ∃ gasWord k' C', RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨6294⟩
+          (initState σ (Sat256.ofUInt256 g) A I) ⟨6294⟩
           [gasWord, UInt256.land solcAddrMask (solcSlotWordAt ⟨7⟩ σ' I),
             ⟨128⟩, ⟨36⟩, ⟨128⟩, ⟨32⟩, ⟨164⟩, balanceOfSelectorWord,
             UInt256.land solcAddrMask (solcSlotWordAt ⟨7⟩ σ' I),
@@ -951,7 +951,7 @@ set_option maxHeartbeats 1000000 in
 /-- Runtime-only `sync()` slice through the second opaque
 `token1.balanceOf(address(this))` `STATICCALL`, exposing its shared `Θ` result. -/
 theorem uniswapSyncRuntimeSecondBalanceOfStaticcallMade
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hsel : selIs I ⟨#[0xff, 0xf6, 0xca, 0xe9]⟩)
     (hperm : I.perm = true)
@@ -967,9 +967,9 @@ theorem uniswapSyncRuntimeSecondBalanceOfStaticcallMade
     ∃ (σ' : AccountMap)
       (z : Bool) (o : ByteArray) (A_in : Substate) (callGas : UInt256) (k C : ℕ),
       (∃ (g'' : UInt256) (A' : Substate),
-        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) σ₀
+        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩)
           A_in
-          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val)) I.sender
+          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val))
           (AccountAddress.ofUInt256
             (UInt256.land solcAddrMask
               (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I)))
@@ -977,11 +977,11 @@ theorem uniswapSyncRuntimeSecondBalanceOfStaticcallMade
             (AccountAddress.ofUInt256
               (UInt256.land solcAddrMask
                 (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I))))
-          callGas (UInt256.ofNat I.gasPrice) ⟨0⟩ ⟨0⟩
+          callGas ⟨0⟩ ⟨0⟩
           ((balanceOfThisCalldataMem (UInt256.ofNat I.codeOwner.val)).readWithPadding 128 36)
-          (I.depth + 1) I.header I.blobVersionedHashes I.blocks false)
+          (I.depth + 1) I.block I.tx false)
       ∧ RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨6176⟩
+          (initState σ (Sat256.ofUInt256 g) A I) ⟨6176⟩
           [(if z then (⟨1⟩ : UInt256) else ⟨0⟩), ⟨164⟩, balanceOfSelectorWord,
             UInt256.land solcAddrMask
               (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I),
@@ -996,19 +996,19 @@ theorem uniswapSyncRuntimeSecondBalanceOfStaticcallMade
           (k' C' : ℕ),
           (∃ (g'' : UInt256) (A' : Substate),
             (σ'', g'', A', z1, o1) = Ethereum.EVM.Θ
-              fork σ' σ₀ A_in1
-              (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val)) I.sender
+              fork σ' A_in1
+              (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val))
               (AccountAddress.ofUInt256
                 (UInt256.land solcAddrMask (solcSlotWordAt ⟨7⟩ σ' I)))
               (toExecute fork σ'
                 (AccountAddress.ofUInt256
                   (UInt256.land solcAddrMask (solcSlotWordAt ⟨7⟩ σ' I))))
-              callGas1 (UInt256.ofNat I.gasPrice) ⟨0⟩ ⟨0⟩
+              callGas1 ⟨0⟩ ⟨0⟩
               ((balanceOfThisRebuiltCalldataMem
                 (UInt256.ofNat I.codeOwner.val) o).readWithPadding 128 36)
-              (I.depth + 1) I.header I.blobVersionedHashes I.blocks false)
+              (I.depth + 1) I.block I.tx false)
           ∧ RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨6295⟩
+            (initState σ (Sat256.ofUInt256 g) A I) ⟨6295⟩
             [(if z1 then (⟨1⟩ : UInt256) else ⟨0⟩), ⟨164⟩, balanceOfSelectorWord,
               UInt256.land solcAddrMask (solcSlotWordAt ⟨7⟩ σ' I),
               UInt256.ofNat (fromByteArrayBigEndian (o.extract 0 32)),
@@ -1033,13 +1033,13 @@ theorem uniswapSyncRuntimeSecondBalanceOfStaticcallMade
 
 set_option maxHeartbeats 1000000 in
 theorem uniswapSyncRuntimeSecondBalanceOfStaticcallFailureGuard
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     {σ' : AccountMap} {σ'' : AccountMap}
     {z1 : Bool} {o o1 : ByteArray}
     {k C : ℕ} {R : List UInt256}
     (hprevlo : 32 ≤ o.size) (hprevhi : o.size < UInt256.size)
     (rd6295 : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨6295⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨6295⟩
       ((if z1 then (⟨1⟩ : UInt256) else ⟨0⟩) :: ⟨164⟩ :: balanceOfSelectorWord ::
         UInt256.land solcAddrMask (solcSlotWordAt ⟨7⟩ σ' I) :: R)
       (balanceOfThisRebuiltStaticcallMem (UInt256.ofNat I.codeOwner.val) o o1)
@@ -1048,13 +1048,13 @@ theorem uniswapSyncRuntimeSecondBalanceOfStaticcallFailureGuard
     (hov : R.length + 8 ≤ 1024) :
     (z1 = false →
       RDrev fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I))
+        (initState σ (Sat256.ofUInt256 g) A I))
     ∧ (z1 = true → o1.size < 32 →
       RDrev fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I))
+        (initState σ (Sat256.ofUInt256 g) A I))
     ∧ (z1 = true → 32 ≤ o1.size →
       ∃ k' C', RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨6336⟩
+        (initState σ (Sat256.ofUInt256 g) A I) ⟨6336⟩
         (UInt256.ofNat (fromByteArrayBigEndian (o1.extract 0 32)) :: R)
         (balanceOfThisRebuiltStaticcallMem (UInt256.ofNat I.codeOwner.val) o o1)
         balanceOfThisStaticcallActiveWords o1 σ'' k' C') := by
@@ -1108,7 +1108,7 @@ set_option maxHeartbeats 1000000 in
 /-- Runtime-only `sync()` slice through the second `balanceOf` post-call status guard.
 When the second opaque `STATICCALL` succeeds, control reaches the success path at pc 6313. -/
 theorem uniswapSyncRuntimeSecondBalanceOfStaticcallSuccessGuard
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hsel : selIs I ⟨#[0xff, 0xf6, 0xca, 0xe9]⟩)
     (hperm : I.perm = true)
@@ -1124,9 +1124,9 @@ theorem uniswapSyncRuntimeSecondBalanceOfStaticcallSuccessGuard
     ∃ (σ' : AccountMap)
       (z : Bool) (o : ByteArray) (A_in : Substate) (callGas : UInt256) (k C : ℕ),
       (∃ (g'' : UInt256) (A' : Substate),
-        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) σ₀
+        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩)
           A_in
-          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val)) I.sender
+          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val))
           (AccountAddress.ofUInt256
             (UInt256.land solcAddrMask
               (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I)))
@@ -1134,11 +1134,11 @@ theorem uniswapSyncRuntimeSecondBalanceOfStaticcallSuccessGuard
             (AccountAddress.ofUInt256
               (UInt256.land solcAddrMask
                 (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I))))
-          callGas (UInt256.ofNat I.gasPrice) ⟨0⟩ ⟨0⟩
+          callGas ⟨0⟩ ⟨0⟩
           ((balanceOfThisCalldataMem (UInt256.ofNat I.codeOwner.val)).readWithPadding 128 36)
-          (I.depth + 1) I.header I.blobVersionedHashes I.blocks false)
+          (I.depth + 1) I.block I.tx false)
       ∧ RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨6176⟩
+          (initState σ (Sat256.ofUInt256 g) A I) ⟨6176⟩
           [(if z then (⟨1⟩ : UInt256) else ⟨0⟩), ⟨164⟩, balanceOfSelectorWord,
             UInt256.land solcAddrMask
               (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I),
@@ -1153,19 +1153,19 @@ theorem uniswapSyncRuntimeSecondBalanceOfStaticcallSuccessGuard
           (k' C' : ℕ),
           (∃ (g'' : UInt256) (A' : Substate),
             (σ'', g'', A', z1, o1) = Ethereum.EVM.Θ
-              fork σ' σ₀ A_in1
-              (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val)) I.sender
+              fork σ' A_in1
+              (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val))
               (AccountAddress.ofUInt256
                 (UInt256.land solcAddrMask (solcSlotWordAt ⟨7⟩ σ' I)))
               (toExecute fork σ'
                 (AccountAddress.ofUInt256
                   (UInt256.land solcAddrMask (solcSlotWordAt ⟨7⟩ σ' I))))
-              callGas1 (UInt256.ofNat I.gasPrice) ⟨0⟩ ⟨0⟩
+              callGas1 ⟨0⟩ ⟨0⟩
               ((balanceOfThisRebuiltCalldataMem
                 (UInt256.ofNat I.codeOwner.val) o).readWithPadding 128 36)
-              (I.depth + 1) I.header I.blobVersionedHashes I.blocks false)
+              (I.depth + 1) I.block I.tx false)
           ∧ RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨6295⟩
+            (initState σ (Sat256.ofUInt256 g) A I) ⟨6295⟩
             [(if z1 then (⟨1⟩ : UInt256) else ⟨0⟩), ⟨164⟩, balanceOfSelectorWord,
               UInt256.land solcAddrMask (solcSlotWordAt ⟨7⟩ σ' I),
               UInt256.ofNat (fromByteArrayBigEndian (o.extract 0 32)),
@@ -1174,7 +1174,7 @@ theorem uniswapSyncRuntimeSecondBalanceOfStaticcallSuccessGuard
             balanceOfThisStaticcallActiveWords o1 σ'' k' C'
           ∧ (z1 = true →
             ∃ k'' C'', RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-              (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨6313⟩
+              (initState σ (Sat256.ofUInt256 g) A I) ⟨6313⟩
               [⟨164⟩, balanceOfSelectorWord,
                 UInt256.land solcAddrMask (solcSlotWordAt ⟨7⟩ σ' I),
                 UInt256.ofNat (fromByteArrayBigEndian (o.extract 0 32)),
@@ -1206,7 +1206,7 @@ set_option maxHeartbeats 1000000 in
 /-- Runtime-only `sync()` slice through decoding the second successful
 `token1.balanceOf(address(this))` return word. -/
 theorem uniswapSyncRuntimeSecondBalanceOfReturnWordDecoded
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hsel : selIs I ⟨#[0xff, 0xf6, 0xca, 0xe9]⟩)
     (hperm : I.perm = true)
@@ -1222,9 +1222,9 @@ theorem uniswapSyncRuntimeSecondBalanceOfReturnWordDecoded
     ∃ (σ' : AccountMap)
       (z : Bool) (o : ByteArray) (A_in : Substate) (callGas : UInt256) (k C : ℕ),
       (∃ (g'' : UInt256) (A' : Substate),
-        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) σ₀
+        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩)
           A_in
-          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val)) I.sender
+          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val))
           (AccountAddress.ofUInt256
             (UInt256.land solcAddrMask
               (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I)))
@@ -1232,11 +1232,11 @@ theorem uniswapSyncRuntimeSecondBalanceOfReturnWordDecoded
             (AccountAddress.ofUInt256
               (UInt256.land solcAddrMask
                 (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I))))
-          callGas (UInt256.ofNat I.gasPrice) ⟨0⟩ ⟨0⟩
+          callGas ⟨0⟩ ⟨0⟩
           ((balanceOfThisCalldataMem (UInt256.ofNat I.codeOwner.val)).readWithPadding 128 36)
-          (I.depth + 1) I.header I.blobVersionedHashes I.blocks false)
+          (I.depth + 1) I.block I.tx false)
       ∧ RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨6176⟩
+          (initState σ (Sat256.ofUInt256 g) A I) ⟨6176⟩
           [(if z then (⟨1⟩ : UInt256) else ⟨0⟩), ⟨164⟩, balanceOfSelectorWord,
             UInt256.land solcAddrMask
               (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I),
@@ -1251,19 +1251,19 @@ theorem uniswapSyncRuntimeSecondBalanceOfReturnWordDecoded
           (k' C' : ℕ),
           (∃ (g'' : UInt256) (A' : Substate),
             (σ'', g'', A', z1, o1) = Ethereum.EVM.Θ
-              fork σ' σ₀ A_in1
-              (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val)) I.sender
+              fork σ' A_in1
+              (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val))
               (AccountAddress.ofUInt256
                 (UInt256.land solcAddrMask (solcSlotWordAt ⟨7⟩ σ' I)))
               (toExecute fork σ'
                 (AccountAddress.ofUInt256
                   (UInt256.land solcAddrMask (solcSlotWordAt ⟨7⟩ σ' I))))
-              callGas1 (UInt256.ofNat I.gasPrice) ⟨0⟩ ⟨0⟩
+              callGas1 ⟨0⟩ ⟨0⟩
               ((balanceOfThisRebuiltCalldataMem
                 (UInt256.ofNat I.codeOwner.val) o).readWithPadding 128 36)
-              (I.depth + 1) I.header I.blobVersionedHashes I.blocks false)
+              (I.depth + 1) I.block I.tx false)
           ∧ RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨6295⟩
+            (initState σ (Sat256.ofUInt256 g) A I) ⟨6295⟩
             [(if z1 then (⟨1⟩ : UInt256) else ⟨0⟩), ⟨164⟩, balanceOfSelectorWord,
               UInt256.land solcAddrMask (solcSlotWordAt ⟨7⟩ σ' I),
               UInt256.ofNat (fromByteArrayBigEndian (o.extract 0 32)),
@@ -1272,7 +1272,7 @@ theorem uniswapSyncRuntimeSecondBalanceOfReturnWordDecoded
             balanceOfThisStaticcallActiveWords o1 σ'' k' C'
           ∧ (z1 = true → 32 ≤ o1.size →
             ∃ k'' C'', RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-              (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨6336⟩
+              (initState σ (Sat256.ofUInt256 g) A I) ⟨6336⟩
               [UInt256.ofNat (fromByteArrayBigEndian (o1.extract 0 32)),
                 UInt256.ofNat (fromByteArrayBigEndian (o.extract 0 32)),
                 ⟨6363⟩, ⟨570⟩, uniswapSelWord I]
@@ -1329,7 +1329,7 @@ set_option maxHeartbeats 1000000 in
 /-- Runtime-only `sync()` slice through the reserve-slot unpack that prepares the shared
 `_update(balance0,balance1,_reserve0,_reserve1)` routine. -/
 theorem uniswapSyncRuntimeReserveSlotUnpacked
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hsel : selIs I ⟨#[0xff, 0xf6, 0xca, 0xe9]⟩)
     (hperm : I.perm = true)
@@ -1345,9 +1345,9 @@ theorem uniswapSyncRuntimeReserveSlotUnpacked
     ∃ (σ' : AccountMap)
       (z : Bool) (o : ByteArray) (A_in : Substate) (callGas : UInt256) (k C : ℕ),
       (∃ (g'' : UInt256) (A' : Substate),
-        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) σ₀
+        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩)
           A_in
-          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val)) I.sender
+          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val))
           (AccountAddress.ofUInt256
             (UInt256.land solcAddrMask
               (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I)))
@@ -1355,11 +1355,11 @@ theorem uniswapSyncRuntimeReserveSlotUnpacked
             (AccountAddress.ofUInt256
               (UInt256.land solcAddrMask
                 (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I))))
-          callGas (UInt256.ofNat I.gasPrice) ⟨0⟩ ⟨0⟩
+          callGas ⟨0⟩ ⟨0⟩
           ((balanceOfThisCalldataMem (UInt256.ofNat I.codeOwner.val)).readWithPadding 128 36)
-          (I.depth + 1) I.header I.blobVersionedHashes I.blocks false)
+          (I.depth + 1) I.block I.tx false)
       ∧ RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨6176⟩
+          (initState σ (Sat256.ofUInt256 g) A I) ⟨6176⟩
           [(if z then (⟨1⟩ : UInt256) else ⟨0⟩), ⟨164⟩, balanceOfSelectorWord,
             UInt256.land solcAddrMask
               (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I),
@@ -1374,19 +1374,19 @@ theorem uniswapSyncRuntimeReserveSlotUnpacked
           (k' C' : ℕ),
           (∃ (g'' : UInt256) (A' : Substate),
             (σ'', g'', A', z1, o1) = Ethereum.EVM.Θ
-              fork σ' σ₀ A_in1
-              (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val)) I.sender
+              fork σ' A_in1
+              (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val))
               (AccountAddress.ofUInt256
                 (UInt256.land solcAddrMask (solcSlotWordAt ⟨7⟩ σ' I)))
               (toExecute fork σ'
                 (AccountAddress.ofUInt256
                   (UInt256.land solcAddrMask (solcSlotWordAt ⟨7⟩ σ' I))))
-              callGas1 (UInt256.ofNat I.gasPrice) ⟨0⟩ ⟨0⟩
+              callGas1 ⟨0⟩ ⟨0⟩
               ((balanceOfThisRebuiltCalldataMem
                 (UInt256.ofNat I.codeOwner.val) o).readWithPadding 128 36)
-              (I.depth + 1) I.header I.blobVersionedHashes I.blocks false)
+              (I.depth + 1) I.block I.tx false)
           ∧ RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨6295⟩
+            (initState σ (Sat256.ofUInt256 g) A I) ⟨6295⟩
             [(if z1 then (⟨1⟩ : UInt256) else ⟨0⟩), ⟨164⟩, balanceOfSelectorWord,
               UInt256.land solcAddrMask (solcSlotWordAt ⟨7⟩ σ' I),
               UInt256.ofNat (fromByteArrayBigEndian (o.extract 0 32)),
@@ -1395,7 +1395,7 @@ theorem uniswapSyncRuntimeReserveSlotUnpacked
             balanceOfThisStaticcallActiveWords o1 σ'' k' C'
           ∧ (z1 = true → 32 ≤ o1.size →
             ∃ k'' C'', RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-              (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨6959⟩
+              (initState σ (Sat256.ofUInt256 g) A I) ⟨6959⟩
               (UInt256.land (UInt256.div (solcSlotWordAt ⟨8⟩ σ'' I) reserve112Shift)
                   reserve112Mask ::
                 UInt256.land (solcSlotWordAt ⟨8⟩ σ'' I) reserve112Mask ::
@@ -1424,7 +1424,7 @@ set_option maxHeartbeats 1000000 in
 /-- Runtime-only `sync()` slice through the shared `_update` overflow guard. When both
 `balanceOf` return words fit in `uint112`, control reaches pc 7060. -/
 theorem uniswapSyncRuntimeUpdateOverflowGuardOk
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hsel : selIs I ⟨#[0xff, 0xf6, 0xca, 0xe9]⟩)
     (hperm : I.perm = true)
@@ -1440,9 +1440,9 @@ theorem uniswapSyncRuntimeUpdateOverflowGuardOk
     ∃ (σ' : AccountMap)
       (z : Bool) (o : ByteArray) (A_in : Substate) (callGas : UInt256) (k C : ℕ),
       (∃ (g'' : UInt256) (A' : Substate),
-        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) σ₀
+        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩)
           A_in
-          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val)) I.sender
+          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val))
           (AccountAddress.ofUInt256
             (UInt256.land solcAddrMask
               (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I)))
@@ -1450,11 +1450,11 @@ theorem uniswapSyncRuntimeUpdateOverflowGuardOk
             (AccountAddress.ofUInt256
               (UInt256.land solcAddrMask
                 (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I))))
-          callGas (UInt256.ofNat I.gasPrice) ⟨0⟩ ⟨0⟩
+          callGas ⟨0⟩ ⟨0⟩
           ((balanceOfThisCalldataMem (UInt256.ofNat I.codeOwner.val)).readWithPadding 128 36)
-          (I.depth + 1) I.header I.blobVersionedHashes I.blocks false)
+          (I.depth + 1) I.block I.tx false)
       ∧ RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨6176⟩
+          (initState σ (Sat256.ofUInt256 g) A I) ⟨6176⟩
           [(if z then (⟨1⟩ : UInt256) else ⟨0⟩), ⟨164⟩, balanceOfSelectorWord,
             UInt256.land solcAddrMask
               (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I),
@@ -1469,19 +1469,19 @@ theorem uniswapSyncRuntimeUpdateOverflowGuardOk
           (k' C' : ℕ),
           (∃ (g'' : UInt256) (A' : Substate),
             (σ'', g'', A', z1, o1) = Ethereum.EVM.Θ
-              fork σ' σ₀ A_in1
-              (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val)) I.sender
+              fork σ' A_in1
+              (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val))
               (AccountAddress.ofUInt256
                 (UInt256.land solcAddrMask (solcSlotWordAt ⟨7⟩ σ' I)))
               (toExecute fork σ'
                 (AccountAddress.ofUInt256
                   (UInt256.land solcAddrMask (solcSlotWordAt ⟨7⟩ σ' I))))
-              callGas1 (UInt256.ofNat I.gasPrice) ⟨0⟩ ⟨0⟩
+              callGas1 ⟨0⟩ ⟨0⟩
               ((balanceOfThisRebuiltCalldataMem
                 (UInt256.ofNat I.codeOwner.val) o).readWithPadding 128 36)
-              (I.depth + 1) I.header I.blobVersionedHashes I.blocks false)
+              (I.depth + 1) I.block I.tx false)
           ∧ RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨6295⟩
+            (initState σ (Sat256.ofUInt256 g) A I) ⟨6295⟩
             [(if z1 then (⟨1⟩ : UInt256) else ⟨0⟩), ⟨164⟩, balanceOfSelectorWord,
               UInt256.land solcAddrMask (solcSlotWordAt ⟨7⟩ σ' I),
               UInt256.ofNat (fromByteArrayBigEndian (o.extract 0 32)),
@@ -1494,7 +1494,7 @@ theorem uniswapSyncRuntimeUpdateOverflowGuardOk
             (UInt256.ofNat (fromByteArrayBigEndian (o1.extract 0 32))).toNat ≤
               reserve112Mask.toNat →
             ∃ k'' C'', RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-              (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨7060⟩
+              (initState σ (Sat256.ofUInt256 g) A I) ⟨7060⟩
               [UInt256.land (UInt256.div (solcSlotWordAt ⟨8⟩ σ'' I) reserve112Shift)
                   reserve112Mask,
                 UInt256.land (solcSlotWordAt ⟨8⟩ σ'' I) reserve112Mask,
@@ -1523,7 +1523,7 @@ set_option maxHeartbeats 1000000 in
 /-- Runtime-only `sync()` slice through the shared `_update` `timeElapsed == 0` branch, reaching
 the reserve-write block at pc 7241 and skipping cumulative price updates. -/
 theorem uniswapSyncRuntimeUpdateElapsedZeroSkipsCumulatives
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hsel : selIs I ⟨#[0xff, 0xf6, 0xca, 0xe9]⟩)
     (hperm : I.perm = true)
@@ -1539,9 +1539,9 @@ theorem uniswapSyncRuntimeUpdateElapsedZeroSkipsCumulatives
     ∃ (σ' : AccountMap)
       (z : Bool) (o : ByteArray) (A_in : Substate) (callGas : UInt256) (k C : ℕ),
       (∃ (g'' : UInt256) (A' : Substate),
-        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) σ₀
+        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩)
           A_in
-          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val)) I.sender
+          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val))
           (AccountAddress.ofUInt256
             (UInt256.land solcAddrMask
               (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I)))
@@ -1549,11 +1549,11 @@ theorem uniswapSyncRuntimeUpdateElapsedZeroSkipsCumulatives
             (AccountAddress.ofUInt256
               (UInt256.land solcAddrMask
                 (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I))))
-          callGas (UInt256.ofNat I.gasPrice) ⟨0⟩ ⟨0⟩
+          callGas ⟨0⟩ ⟨0⟩
           ((balanceOfThisCalldataMem (UInt256.ofNat I.codeOwner.val)).readWithPadding 128 36)
-          (I.depth + 1) I.header I.blobVersionedHashes I.blocks false)
+          (I.depth + 1) I.block I.tx false)
       ∧ RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨6176⟩
+          (initState σ (Sat256.ofUInt256 g) A I) ⟨6176⟩
           [(if z then (⟨1⟩ : UInt256) else ⟨0⟩), ⟨164⟩, balanceOfSelectorWord,
             UInt256.land solcAddrMask
               (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I),
@@ -1568,19 +1568,19 @@ theorem uniswapSyncRuntimeUpdateElapsedZeroSkipsCumulatives
           (k' C' : ℕ),
           (∃ (g'' : UInt256) (A' : Substate),
             (σ'', g'', A', z1, o1) = Ethereum.EVM.Θ
-              fork σ' σ₀ A_in1
-              (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val)) I.sender
+              fork σ' A_in1
+              (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val))
               (AccountAddress.ofUInt256
                 (UInt256.land solcAddrMask (solcSlotWordAt ⟨7⟩ σ' I)))
               (toExecute fork σ'
                 (AccountAddress.ofUInt256
                   (UInt256.land solcAddrMask (solcSlotWordAt ⟨7⟩ σ' I))))
-              callGas1 (UInt256.ofNat I.gasPrice) ⟨0⟩ ⟨0⟩
+              callGas1 ⟨0⟩ ⟨0⟩
               ((balanceOfThisRebuiltCalldataMem
                 (UInt256.ofNat I.codeOwner.val) o).readWithPadding 128 36)
-              (I.depth + 1) I.header I.blobVersionedHashes I.blocks false)
+              (I.depth + 1) I.block I.tx false)
           ∧ RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨6295⟩
+            (initState σ (Sat256.ofUInt256 g) A I) ⟨6295⟩
             [(if z1 then (⟨1⟩ : UInt256) else ⟨0⟩), ⟨164⟩, balanceOfSelectorWord,
               UInt256.land solcAddrMask (solcSlotWordAt ⟨7⟩ σ' I),
               UInt256.ofNat (fromByteArrayBigEndian (o.extract 0 32)),
@@ -1593,16 +1593,16 @@ theorem uniswapSyncRuntimeUpdateElapsedZeroSkipsCumulatives
             (UInt256.ofNat (fromByteArrayBigEndian (o1.extract 0 32))).toNat ≤
               reserve112Mask.toNat →
             UInt256.land
-              (UInt256.sub (UInt256.land reserve32Mask (UInt256.ofNat I.header.timestamp))
+              (UInt256.sub (UInt256.land reserve32Mask (UInt256.ofNat I.block.time))
                 (UInt256.land reserve32Mask
                   (UInt256.div (solcSlotWordAt ⟨8⟩ σ'' I) reserve224Shift)))
               reserve32Mask = ⟨0⟩ →
             ∃ k'' C'', RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-              (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨7241⟩
-              [UInt256.sub (UInt256.land reserve32Mask (UInt256.ofNat I.header.timestamp))
+              (initState σ (Sat256.ofUInt256 g) A I) ⟨7241⟩
+              [UInt256.sub (UInt256.land reserve32Mask (UInt256.ofNat I.block.time))
                   (UInt256.land reserve32Mask
                     (UInt256.div (solcSlotWordAt ⟨8⟩ σ'' I) reserve224Shift)),
-                UInt256.land reserve32Mask (UInt256.ofNat I.header.timestamp),
+                UInt256.land reserve32Mask (UInt256.ofNat I.block.time),
                 UInt256.land (UInt256.div (solcSlotWordAt ⟨8⟩ σ'' I) reserve112Shift)
                   reserve112Mask,
                 UInt256.land (solcSlotWordAt ⟨8⟩ σ'' I) reserve112Mask,
@@ -1633,7 +1633,7 @@ set_option maxHeartbeats 1000000 in
 /-- Runtime-only `sync()` slice for the `timeElapsed == 0` path through the packed reserve
 `SSTORE`, stopping just before the `Sync` event emission. -/
 theorem uniswapSyncRuntimeUpdateElapsedZeroStoresPackedReserves
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hsel : selIs I ⟨#[0xff, 0xf6, 0xca, 0xe9]⟩)
     (hperm : I.perm = true)
@@ -1649,9 +1649,9 @@ theorem uniswapSyncRuntimeUpdateElapsedZeroStoresPackedReserves
     ∃ (σ' : AccountMap)
       (z : Bool) (o : ByteArray) (A_in : Substate) (callGas : UInt256) (k C : ℕ),
       (∃ (g'' : UInt256) (A' : Substate),
-        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) σ₀
+        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩)
           A_in
-          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val)) I.sender
+          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val))
           (AccountAddress.ofUInt256
             (UInt256.land solcAddrMask
               (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I)))
@@ -1659,11 +1659,11 @@ theorem uniswapSyncRuntimeUpdateElapsedZeroStoresPackedReserves
             (AccountAddress.ofUInt256
               (UInt256.land solcAddrMask
                 (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I))))
-          callGas (UInt256.ofNat I.gasPrice) ⟨0⟩ ⟨0⟩
+          callGas ⟨0⟩ ⟨0⟩
           ((balanceOfThisCalldataMem (UInt256.ofNat I.codeOwner.val)).readWithPadding 128 36)
-          (I.depth + 1) I.header I.blobVersionedHashes I.blocks false)
+          (I.depth + 1) I.block I.tx false)
       ∧ RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨6176⟩
+          (initState σ (Sat256.ofUInt256 g) A I) ⟨6176⟩
           [(if z then (⟨1⟩ : UInt256) else ⟨0⟩), ⟨164⟩, balanceOfSelectorWord,
             UInt256.land solcAddrMask
               (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I),
@@ -1678,19 +1678,19 @@ theorem uniswapSyncRuntimeUpdateElapsedZeroStoresPackedReserves
           (k' C' : ℕ),
           (∃ (g'' : UInt256) (A' : Substate),
             (σ'', g'', A', z1, o1) = Ethereum.EVM.Θ
-              fork σ' σ₀ A_in1
-              (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val)) I.sender
+              fork σ' A_in1
+              (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val))
               (AccountAddress.ofUInt256
                 (UInt256.land solcAddrMask (solcSlotWordAt ⟨7⟩ σ' I)))
               (toExecute fork σ'
                 (AccountAddress.ofUInt256
                   (UInt256.land solcAddrMask (solcSlotWordAt ⟨7⟩ σ' I))))
-              callGas1 (UInt256.ofNat I.gasPrice) ⟨0⟩ ⟨0⟩
+              callGas1 ⟨0⟩ ⟨0⟩
               ((balanceOfThisRebuiltCalldataMem
                 (UInt256.ofNat I.codeOwner.val) o).readWithPadding 128 36)
-              (I.depth + 1) I.header I.blobVersionedHashes I.blocks false)
+              (I.depth + 1) I.block I.tx false)
           ∧ RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨6295⟩
+            (initState σ (Sat256.ofUInt256 g) A I) ⟨6295⟩
             [(if z1 then (⟨1⟩ : UInt256) else ⟨0⟩), ⟨164⟩, balanceOfSelectorWord,
               UInt256.land solcAddrMask (solcSlotWordAt ⟨7⟩ σ' I),
               UInt256.ofNat (fromByteArrayBigEndian (o.extract 0 32)),
@@ -1705,7 +1705,7 @@ theorem uniswapSyncRuntimeUpdateElapsedZeroStoresPackedReserves
             UInt256.land (uniswapUpdateElapsedWord (solcSlotWordAt ⟨8⟩ σ'' I) I)
               reserve32Mask = ⟨0⟩ →
             ∃ k'' C'', RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-              (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨7339⟩
+              (initState σ (Sat256.ofUInt256 g) A I) ⟨7339⟩
               [reserve112Shift, reserve112Mask,
                 uniswapUpdatePackedReserveWord (solcSlotWordAt ⟨8⟩ σ'' I)
                   (uniswapUpdateTimestampWord I)
@@ -1795,7 +1795,7 @@ theorem RD.uniswapSyncAfterUpdateToReturn {g : Sat256} {s0 : State}
 
 set_option maxHeartbeats 1000000 in
 theorem uniswapSyncRuntimeUpdateElapsedZeroReturns
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hsel : selIs I ⟨#[0xff, 0xf6, 0xca, 0xe9]⟩)
     (hperm : I.perm = true) (hdepth : I.depth.val < 1024)
@@ -1810,9 +1810,9 @@ theorem uniswapSyncRuntimeUpdateElapsedZeroReturns
     ∃ (σ' : AccountMap)
       (z : Bool) (o : ByteArray) (A_in : Substate) (callGas : UInt256) (k C : ℕ),
       (∃ (g'' : UInt256) (A' : Substate),
-        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) σ₀
+        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩)
           A_in
-          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val)) I.sender
+          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val))
           (AccountAddress.ofUInt256
             (UInt256.land solcAddrMask
               (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I)))
@@ -1820,11 +1820,11 @@ theorem uniswapSyncRuntimeUpdateElapsedZeroReturns
             (AccountAddress.ofUInt256
               (UInt256.land solcAddrMask
                 (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I))))
-          callGas (UInt256.ofNat I.gasPrice) ⟨0⟩ ⟨0⟩
+          callGas ⟨0⟩ ⟨0⟩
           ((balanceOfThisCalldataMem (UInt256.ofNat I.codeOwner.val)).readWithPadding 128 36)
-          (I.depth + 1) I.header I.blobVersionedHashes I.blocks false)
+          (I.depth + 1) I.block I.tx false)
       ∧ RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨6176⟩
+          (initState σ (Sat256.ofUInt256 g) A I) ⟨6176⟩
           [(if z then (⟨1⟩ : UInt256) else ⟨0⟩), ⟨164⟩, balanceOfSelectorWord,
             UInt256.land solcAddrMask
               (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I),
@@ -1839,19 +1839,19 @@ theorem uniswapSyncRuntimeUpdateElapsedZeroReturns
           (k' C' : ℕ),
           (∃ (g'' : UInt256) (A' : Substate),
             (σ'', g'', A', z1, o1) = Ethereum.EVM.Θ
-              fork σ' σ₀ A_in1
-              (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val)) I.sender
+              fork σ' A_in1
+              (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val))
               (AccountAddress.ofUInt256
                 (UInt256.land solcAddrMask (solcSlotWordAt ⟨7⟩ σ' I)))
               (toExecute fork σ'
                 (AccountAddress.ofUInt256
                   (UInt256.land solcAddrMask (solcSlotWordAt ⟨7⟩ σ' I))))
-              callGas1 (UInt256.ofNat I.gasPrice) ⟨0⟩ ⟨0⟩
+              callGas1 ⟨0⟩ ⟨0⟩
               ((balanceOfThisRebuiltCalldataMem
                 (UInt256.ofNat I.codeOwner.val) o).readWithPadding 128 36)
-              (I.depth + 1) I.header I.blobVersionedHashes I.blocks false)
+              (I.depth + 1) I.block I.tx false)
           ∧ RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨6295⟩
+            (initState σ (Sat256.ofUInt256 g) A I) ⟨6295⟩
             [(if z1 then (⟨1⟩ : UInt256) else ⟨0⟩), ⟨164⟩, balanceOfSelectorWord,
               UInt256.land solcAddrMask (solcSlotWordAt ⟨7⟩ σ' I),
               UInt256.ofNat (fromByteArrayBigEndian (o.extract 0 32)),
@@ -1866,7 +1866,7 @@ theorem uniswapSyncRuntimeUpdateElapsedZeroReturns
             UInt256.land (uniswapUpdateElapsedWord (solcSlotWordAt ⟨8⟩ σ'' I) I)
               reserve32Mask = ⟨0⟩ →
             RDret fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
-              (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+              (initState σ (Sat256.ofUInt256 g) A I)
               (sstoreAccountMap I.codeOwner
                 (sstoreAccountMap I.codeOwner σ'' ⟨8⟩
                   (uniswapUpdatePackedReserveWord (solcSlotWordAt ⟨8⟩ σ'' I)
@@ -1943,7 +1943,7 @@ set_option maxHeartbeats 1000000 in
 /-- Runtime-only `sync()` slice showing that the first `balanceOf` guard reverts before the
 external call when `token0` has no deployed code. -/
 theorem uniswapSyncRuntimeFirstBalanceOfMissingCodeReverts
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hsel : selIs I ⟨#[0xff, 0xf6, 0xca, 0xe9]⟩)
     (hperm : I.perm = true)
@@ -1956,7 +1956,7 @@ theorem uniswapSyncRuntimeFirstBalanceOfMissingCodeReverts
           (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I)) =
         ⟨0⟩) :
     RDrev fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) := by
+      (initState σ (Sat256.ofUInt256 g) A I) := by
   let σLock := sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩
   let token0Word := solcSlotWordAt ⟨6⟩ σLock I
   let token0Clean := UInt256.land solcAddrMask token0Word
@@ -1973,14 +1973,14 @@ theorem uniswapSyncRuntimeFirstBalanceOfMissingCodeReverts
   simpa [σLock, token0Word, token0Clean] using rdRev
 
 /-- After the external wrapper, `sync()` reverts when the Uniswap lock is already held. -/
-theorem uniswapSyncX_locked {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem uniswapSyncX_locked {σ A I} {g : Sat256} {sel : UInt256}
     (hlocked :
       (σ.get? I.codeOwner |>.option ⟨0⟩ (fun acc => acc.storage.getD ⟨12⟩ ⟨0⟩)) ≠
         ⟨1⟩)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I g
-      (initState σ σ₀ g A I) ⟨1467⟩ [sel]
+      (initState σ g A I) ⟨1467⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork uniswapV2PairBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork uniswapV2PairBytecode g (initState σ g A I) := by
   obtain ⟨_, _, rd6016⟩ := uniswapSyncX_decoded (g := g) hreach
   exact RD.uniswapLockEnterLocked
     (pc := ⟨6016⟩) (okPc := ⟨6091⟩) (R := [⟨570⟩, sel])

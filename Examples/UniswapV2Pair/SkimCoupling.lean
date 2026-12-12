@@ -40,30 +40,30 @@ theorem uniswapSkimBalanceOfDecode_ok {returndata : ByteArray} (hlo : 32 ≤ ret
     (decodeReturnValueWithMode_legacy_uint256_ok (returndata := returndata) hlo)
 
 theorem uniswapSkimBalanceTypedCallFromState_source
-    {σ1 σ₀ I} {evm1S : EVM.State}
+    {σ1 I} {evm1S : EVM.State}
     {σ2 : AccountMap} {z2 : Bool} {out2 calldataMem : ByteArray} {A_in2 : Substate}
     {callGas2 targetWord inOff : UInt256}
     (hPost : σ1 = evm1S.accountMap)
-    (hσ0 : evm1S.σ₀ = σ₀)
+    (hσ0 : evm1S.executionEnv.tx.σ₀ = I.tx.σ₀)
     (henv : evm1S.executionEnv = I)
     (hdepth : I.depth.val < 1024)
     (hcd : config.externalABI.encode? "balanceOf" [.address I.codeOwner] =
       some (calldataMem.readWithPadding inOff.toNat 36))
     (hΘ : ∃ (g'' : UInt256) (A'_evm : Substate),
       (σ2, g'', A'_evm, z2, out2) =
-        Ethereum.EVM.Θ fork σ1 σ₀ A_in2
-          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val)) I.sender
+        Ethereum.EVM.Θ fork σ1 A_in2
+          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val))
           (AccountAddress.ofUInt256 targetWord)
           (toExecute fork σ1 (AccountAddress.ofUInt256 targetWord))
-          callGas2 (UInt256.ofNat I.gasPrice) ⟨0⟩ ⟨0⟩
+          callGas2 ⟨0⟩ ⟨0⟩
           (calldataMem.readWithPadding inOff.toNat 36)
-          (I.depth + 1) I.header I.blobVersionedHashes I.blocks false) :
+          (I.depth + 1) I.block I.tx false) :
     ∃ evm2S : EVM.State,
       typedCallViaEVM fork config evm1S (AccountAddress.ofUInt256 targetWord)
         "balanceOf" 0 [.address evm1S.executionEnv.codeOwner] (z2, evm2S, out2) false ∧
-      σ2 = evm2S.accountMap ∧ evm2S.σ₀ = σ₀ ∧ evm2S.executionEnv = I := by
+      σ2 = evm2S.accountMap ∧ evm2S.executionEnv.tx.σ₀ = I.tx.σ₀ ∧ evm2S.executionEnv = I := by
   obtain ⟨g'', A'_evm, hΘeq⟩ := hΘ
-  let evmE : EVM.State := { evm1S with accountMap := σ1, σ₀ := σ₀, executionEnv := I }
+  let evmE : EVM.State := { evm1S with accountMap := σ1, executionEnv := I }
   let target : EVM.Address := AccountAddress.ofUInt256 targetWord
   have hdepthNe : evmE.executionEnv.depth ≠ ⟨1024, by decide⟩ := by
     intro hEq
@@ -75,13 +75,12 @@ theorem uniswapSkimBalanceTypedCallFromState_source
       some (calldataMem.readWithPadding inOff.toNat 36) := by
     simpa [evmE] using hcd
   have hΘE : (σ2, g'', A'_evm, z2, out2) =
-      Ethereum.EVM.Θ fork evmE.accountMap evmE.σ₀ A_in2
-        (AccountAddress.ofUInt256 (UInt256.ofNat evmE.executionEnv.codeOwner.val))
-        evmE.executionEnv.sender target (toExecute fork evmE.accountMap target)
-        callGas2 (UInt256.ofNat evmE.executionEnv.gasPrice) ⟨0⟩ ⟨0⟩
+      Ethereum.EVM.Θ fork evmE.accountMap A_in2
+        (AccountAddress.ofUInt256 (UInt256.ofNat evmE.executionEnv.codeOwner.val)) target (toExecute fork evmE.accountMap target)
+        callGas2 ⟨0⟩ ⟨0⟩
         (calldataMem.readWithPadding inOff.toNat 36)
-        (evmE.executionEnv.depth + 1) evmE.executionEnv.header
-        evmE.executionEnv.blobVersionedHashes evmE.executionEnv.blocks false := by
+        (evmE.executionEnv.depth + 1) evmE.executionEnv.block
+        evmE.executionEnv.tx false := by
     simpa [evmE, target] using hΘeq
   obtain ⟨σ2S, A2S, hcallStele, hPost2⟩ :=
     typedCallViaEVM_callMade_sameInputs
@@ -101,34 +100,34 @@ theorem uniswapSkimBalanceTypedCallFromState_source
   · simp [evm2S, henv]
 
 theorem uniswapSkimFirstBalanceTypedCall_source
-    {σ σ₀ A I} {g : UInt256} {σ' : AccountMap}
+    {σ A I} {g : UInt256} {σ' : AccountMap}
     {z : Bool} {o : ByteArray} {A_in : Substate} {callGas : UInt256}
     (hdepth : I.depth.val < 1024)
     (hΘ : ∃ (g'' : UInt256) (A'_evm : Substate),
-      (σ', g'', A'_evm, z, o) = Ethereum.EVM.Θ fork (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) σ₀
+      (σ', g'', A'_evm, z, o) = Ethereum.EVM.Θ fork (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩)
         A_in
-        (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val)) I.sender
+        (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val))
         (AccountAddress.ofUInt256 (UInt256.land solcAddrMask
           (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I)))
         (toExecute fork (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩)
           (AccountAddress.ofUInt256 (UInt256.land solcAddrMask
             (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I))))
-        callGas (UInt256.ofNat I.gasPrice) ⟨0⟩ ⟨0⟩
+        callGas ⟨0⟩ ⟨0⟩
         ((balanceOfThisCalldataMem (UInt256.ofNat I.codeOwner.val)).readWithPadding 128 36)
-        (I.depth + 1) I.header I.blobVersionedHashes I.blocks false) :
+        (I.depth + 1) I.block I.tx false) :
     ∃ evm0S : EVM.State,
       typedCallViaEVM fork config
-        (uniswapLockEnteredState (initState σ σ₀ (Sat256.ofUInt256 g) A I))
+        (uniswapLockEnteredState (initState σ (Sat256.ofUInt256 g) A I))
         (EVM.address (uniswapAddressAtSlot
-          (uniswapLockEnteredState (initState σ σ₀ (Sat256.ofUInt256 g) A I)) ⟨6⟩))
+          (uniswapLockEnteredState (initState σ (Sat256.ofUInt256 g) A I)) ⟨6⟩))
         "balanceOf" 0
         [.address (uniswapLockEnteredState
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)).executionEnv.codeOwner]
+          (initState σ (Sat256.ofUInt256 g) A I)).executionEnv.codeOwner]
         (z, evm0S, o) false ∧
-      σ' = evm0S.accountMap ∧ evm0S.σ₀ = σ₀ ∧
+      σ' = evm0S.accountMap ∧ evm0S.executionEnv.tx.σ₀ = I.tx.σ₀ ∧
       evm0S.executionEnv =
-        (uniswapLockEnteredState (initState σ σ₀ (Sat256.ofUInt256 g) A I)).executionEnv := by
-  let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
+        (uniswapLockEnteredState (initState σ (Sat256.ofUInt256 g) A I)).executionEnv := by
+  let evmS := initState σ (Sat256.ofUInt256 g) A I
   let evmSL := uniswapLockEnteredState evmS
   let σLock := sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩
   let token0Word := solcSlotWordAt ⟨6⟩ σLock I
@@ -153,7 +152,7 @@ theorem uniswapSkimFirstBalanceTypedCall_source
     balanceOfThisCalldataMem_encode I.codeOwner
   obtain ⟨evm0S, hcall, hMap, hσ0, henv⟩ :=
     uniswapSkimBalanceTypedCallFromState_source
-      (σ1 := σLock) (σ₀ := σ₀) (I := I) (evm1S := evmSL) (σ2 := σ')
+      (σ1 := σLock) (I := I) (evm1S := evmSL) (σ2 := σ')
       (z2 := z) (out2 := o) (A_in2 := A_in) (callGas2 := callGas)
       (targetWord := token0Clean)
       (calldataMem := balanceOfThisCalldataMem (UInt256.ofNat I.codeOwner.val))
@@ -171,39 +170,39 @@ theorem uniswapSkimFirstBalanceTypedCall_source
       storageStore_executionEnv] using henv
 
 theorem uniswapSkimFirstBalanceReturn_source
-    {σ σ₀ A I} {g : UInt256} {σ' : AccountMap}
+    {σ A I} {g : UInt256} {σ' : AccountMap}
     {z : Bool} {o : ByteArray} {A_in : Substate} {callGas : UInt256}
     (hdepth : I.depth.val < 1024)
     (hΘ : ∃ (g'' : UInt256) (A'_evm : Substate),
-      (σ', g'', A'_evm, z, o) = Ethereum.EVM.Θ fork (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) σ₀
+      (σ', g'', A'_evm, z, o) = Ethereum.EVM.Θ fork (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩)
         A_in
-        (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val)) I.sender
+        (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val))
         (AccountAddress.ofUInt256 (UInt256.land solcAddrMask
           (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I)))
         (toExecute fork (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩)
           (AccountAddress.ofUInt256 (UInt256.land solcAddrMask
             (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I))))
-        callGas (UInt256.ofNat I.gasPrice) ⟨0⟩ ⟨0⟩
+        callGas ⟨0⟩ ⟨0⟩
         ((balanceOfThisCalldataMem (UInt256.ofNat I.codeOwner.val)).readWithPadding 128 36)
-        (I.depth + 1) I.header I.blobVersionedHashes I.blocks false)
+        (I.depth + 1) I.block I.tx false)
     (hz : z = true) (ho32 : 32 ≤ o.size) :
     ∃ (evm0S : EVM.State) (balance0 : UInt256),
       typedCallViaEVM fork config
-        (uniswapLockEnteredState (initState σ σ₀ (Sat256.ofUInt256 g) A I))
+        (uniswapLockEnteredState (initState σ (Sat256.ofUInt256 g) A I))
         (EVM.address (uniswapAddressAtSlot
-          (uniswapLockEnteredState (initState σ σ₀ (Sat256.ofUInt256 g) A I)) ⟨6⟩))
+          (uniswapLockEnteredState (initState σ (Sat256.ofUInt256 g) A I)) ⟨6⟩))
         "balanceOf" 0 [.address (uniswapLockEnteredState
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)).executionEnv.codeOwner]
+          (initState σ (Sat256.ofUInt256 g) A I)).executionEnv.codeOwner]
         (true, evm0S, o) false ∧
       config.externalABI.decode? "balanceOf" o = some [skimBalanceValue balance0] ∧
-      σ' = evm0S.accountMap ∧ evm0S.σ₀ = σ₀ ∧
+      σ' = evm0S.accountMap ∧ evm0S.executionEnv.tx.σ₀ = I.tx.σ₀ ∧
       evm0S.executionEnv =
-        (uniswapLockEnteredState (initState σ σ₀ (Sat256.ofUInt256 g) A I)).executionEnv ∧
+        (uniswapLockEnteredState (initState σ (Sat256.ofUInt256 g) A I)).executionEnv ∧
       uniswapReserve0Word evm0S = UInt256.land (solcSlotWordAt ⟨8⟩ σ' I) reserve112Mask ∧
       balance0 = UInt256.ofNat (fromByteArrayBigEndian (o.extract 0 32)) := by
   obtain ⟨evm0S, hcallAll, hMap, hσ0, henv⟩ :=
     uniswapSkimFirstBalanceTypedCall_source hdepth hΘ
-  let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
+  let evmS := initState σ (Sat256.ofUInt256 g) A I
   let balance0 := UInt256.ofNat (fromByteArrayBigEndian (o.extract 0 32))
   have hcall0 : typedCallViaEVM fork config (uniswapLockEnteredState evmS)
       (EVM.address (uniswapAddressAtSlot (uniswapLockEnteredState evmS) ⟨6⟩))
@@ -228,18 +227,18 @@ theorem uniswapSkimFirstBalanceReturn_source
     hreserve, rfl⟩
 
 theorem uniswapSkimFirstBalanceStaticReserve0
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     {evm0S : EVM.State} {target : EVM.Address} {name : Ident}
     {args : List Value} {out0 : ByteArray} {z : Bool}
     (hcall0 : typedCallViaEVM fork config
       (uniswapLockEnteredState
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I))
+        (initState σ (Sat256.ofUInt256 g) A I))
       target name 0 args (z, evm0S, out0) false) :
     uniswapReserve0Word evm0S =
       UInt256.land
         (solcSlotWordAt ⟨8⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I)
         reserve112Mask := by
-  let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
+  let evmS := initState σ (Sat256.ofUInt256 g) A I
   let evmL := uniswapLockEnteredState evmS
   let σLockE := sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩
   have hLockStateAccounts : σLockE = evmL.accountMap := by
@@ -255,26 +254,26 @@ theorem uniswapSkimFirstBalanceStaticReserve0
     congrArg (fun w => UInt256.land w reserve112Mask) hslot
 
 theorem uniswapSkimSecondBalanceTypedCall_source
-    {σ1 σ₀ I} {evm1S : EVM.State} {σ2 : AccountMap}
+    {σ1 I} {evm1S : EVM.State} {σ2 : AccountMap}
     {z2 : Bool} {out2 : ByteArray} {A_in2 : Substate} {callGas2 : UInt256}
     {o : ByteArray} {toWord value token1 : UInt256}
-    (hPost : σ1 = evm1S.accountMap) (hσ0 : evm1S.σ₀ = σ₀)
+    (hPost : σ1 = evm1S.accountMap) (hσ0 : evm1S.executionEnv.tx.σ₀ = I.tx.σ₀)
     (henv : evm1S.executionEnv = I) (hdepth : I.depth.val < 1024)
     (ho32 : 32 ≤ o.size) (hoSize : o.size < UInt256.size)
     (hΘ : ∃ (g'' : UInt256) (A'_evm : Substate),
-      (σ2, g'', A'_evm, z2, out2) = Ethereum.EVM.Θ fork σ1 σ₀ A_in2
-        (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val)) I.sender
+      (σ2, g'', A'_evm, z2, out2) = Ethereum.EVM.Θ fork σ1 A_in2
+        (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val))
         (AccountAddress.ofUInt256 (UInt256.land token1 solcAddrMask))
         (toExecute fork σ1 (AccountAddress.ofUInt256 (UInt256.land token1 solcAddrMask)))
-        callGas2 (UInt256.ofNat I.gasPrice) ⟨0⟩ ⟨0⟩
+        callGas2 ⟨0⟩ ⟨0⟩
         ((skimSecondBalanceCalldataMem (UInt256.ofNat I.codeOwner.val) o toWord value)
           |>.readWithPadding 292 36)
-        (I.depth + 1) I.header I.blobVersionedHashes I.blocks false) :
+        (I.depth + 1) I.block I.tx false) :
     ∃ evm2S : EVM.State,
       typedCallViaEVM fork config evm1S
         (AccountAddress.ofUInt256 (UInt256.land token1 solcAddrMask))
         "balanceOf" 0 [.address evm1S.executionEnv.codeOwner] (z2, evm2S, out2) false ∧
-      σ2 = evm2S.accountMap ∧ evm2S.σ₀ = σ₀ ∧ evm2S.executionEnv = I := by
+      σ2 = evm2S.accountMap ∧ evm2S.executionEnv.tx.σ₀ = I.tx.σ₀ ∧ evm2S.executionEnv = I := by
   have hcd : config.externalABI.encode? "balanceOf" [.address I.codeOwner] =
       some ((skimSecondBalanceCalldataMem (UInt256.ofNat I.codeOwner.val) o toWord value)
         |>.readWithPadding 292 36) :=
@@ -285,28 +284,28 @@ theorem uniswapSkimSecondBalanceTypedCall_source
     (inOff := ⟨292⟩) hPost hσ0 henv hdepth hcd hΘ
 
 theorem uniswapSkimSecondBalanceTypedCall_source_dynamic
-    {σ1 σ₀ I} {evm1S : EVM.State} {σ2 : AccountMap}
+    {σ1 I} {evm1S : EVM.State} {σ2 : AccountMap}
     {z2 : Bool} {out2 : ByteArray} {A_in2 : Substate} {callGas2 : UInt256}
     {o out1 : ByteArray} {toWord value token1 : UInt256}
-    (hPost : σ1 = evm1S.accountMap) (hσ0 : evm1S.σ₀ = σ₀)
+    (hPost : σ1 = evm1S.accountMap) (hσ0 : evm1S.executionEnv.tx.σ₀ = I.tx.σ₀)
     (henv : evm1S.executionEnv = I) (hdepth : I.depth.val < 1024)
     (ho32 : 32 ≤ o.size) (hoSize : o.size < UInt256.size)
     (hout1Ne : out1.size ≠ 0) (hout1Size : out1.size < 2 ^ 255)
     (hΘ : ∃ (g'' : UInt256) (A'_evm : Substate),
-      (σ2, g'', A'_evm, z2, out2) = Ethereum.EVM.Θ fork σ1 σ₀ A_in2
-        (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val)) I.sender
+      (σ2, g'', A'_evm, z2, out2) = Ethereum.EVM.Θ fork σ1 A_in2
+        (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val))
         (AccountAddress.ofUInt256 (UInt256.land token1 solcAddrMask))
         (toExecute fork σ1 (AccountAddress.ofUInt256 (UInt256.land token1 solcAddrMask)))
-        callGas2 (UInt256.ofNat I.gasPrice) ⟨0⟩ ⟨0⟩
+        callGas2 ⟨0⟩ ⟨0⟩
         ((skimSecondBalanceDynamicCalldataMem (UInt256.ofNat I.codeOwner.val) o
           toWord value out1)
           |>.readWithPadding (skimSafeTransferReturnDataPtr out1).toNat 36)
-        (I.depth + 1) I.header I.blobVersionedHashes I.blocks false) :
+        (I.depth + 1) I.block I.tx false) :
     ∃ evm2S : EVM.State,
       typedCallViaEVM fork config evm1S
         (AccountAddress.ofUInt256 (UInt256.land token1 solcAddrMask))
         "balanceOf" 0 [.address evm1S.executionEnv.codeOwner] (z2, evm2S, out2) false ∧
-      σ2 = evm2S.accountMap ∧ evm2S.σ₀ = σ₀ ∧ evm2S.executionEnv = I := by
+      σ2 = evm2S.accountMap ∧ evm2S.executionEnv.tx.σ₀ = I.tx.σ₀ ∧ evm2S.executionEnv = I := by
   have hcd : config.externalABI.encode? "balanceOf" [.address I.codeOwner] =
       some ((skimSecondBalanceDynamicCalldataMem (UInt256.ofNat I.codeOwner.val) o
         toWord value out1)
@@ -505,20 +504,20 @@ theorem skimToken1GuardAfterFirstTransfer_true {σ : AccountMap}
   exact hpositive
 
 theorem skimToken0GuardFalse_initState_of_noCode
-    {σ σ₀ A I} {g : Sat256}
+    {σ A I} {g : Sat256}
     (htoken0NoCode :
       extCodeSizeWord (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩)
         (UInt256.land solcAddrMask
           (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I)) =
         ⟨0⟩) :
-    skimToken0GuardFalse (initState σ σ₀ g A I) I := by
+    skimToken0GuardFalse (initState σ g A I) I := by
   let σLockS := sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩
   let token0WordS := solcSlotWordAt ⟨6⟩ σLockS I
   have hnoStele :
       extCodeSizeWord σLockS (UInt256.land solcAddrMask token0WordS) = ⟨0⟩ := by
     simpa [σLockS, token0WordS] using htoken0NoCode
   unfold skimToken0GuardFalse
-  let evmS := initState σ σ₀ g A I
+  let evmS := initState σ g A I
   let evmL := uniswapLockEnteredState evmS
   have hstorage :
       evalExpr? config { contract := contract, locals := skimStore I } evmL
@@ -557,20 +556,20 @@ theorem skimToken0GuardFalse_initState_of_noCode
   simp [evalExpr?, hstorage, EvalResult.bind, bind, pure, evalBinaryOp?, hnoSourceWord]
 
 theorem skimToken0GuardTrue_initState_of_code
-    {σ σ₀ A I} {g : Sat256}
+    {σ A I} {g : Sat256}
     (htoken0Code :
       extCodeSizeWord (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩)
         (UInt256.land solcAddrMask
           (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I)) ≠
         ⟨0⟩) :
-    skimToken0GuardTrue (initState σ σ₀ g A I) I := by
+    skimToken0GuardTrue (initState σ g A I) I := by
   let σLockS := sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩
   let token0WordS := solcSlotWordAt ⟨6⟩ σLockS I
   have hcodeStele :
       extCodeSizeWord σLockS (UInt256.land solcAddrMask token0WordS) ≠ ⟨0⟩ := by
     simpa [σLockS, token0WordS] using htoken0Code
   unfold skimToken0GuardTrue
-  let evmS := initState σ σ₀ g A I
+  let evmS := initState σ g A I
   let evmL := uniswapLockEnteredState evmS
   have hstorage :
       evalExpr? config { contract := contract, locals := skimStore I } evmL
@@ -626,7 +625,7 @@ theorem skimToken0GuardTrue_initState_of_code
   exact hpositive
 
 theorem uniswapSkimBodyCoreRevert_locked
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (maskFn : UInt256 → UInt256)
     (hcode : I.code = uniswapV2PairBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hlocked :
@@ -638,9 +637,9 @@ theorem uniswapSkimBodyCoreRevert_locked
         (transitionSignature skimTransition).paramTypes I.calldata = some (skimStore I))
     (hRuntime :
       RDrev fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I)) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
-  let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
+        (initState σ (Sat256.ofUInt256 g) A I)) :
+    runtimeRefinementFor fork config contract σ g A I := by
+  let evmS := initState σ (Sat256.ofUInt256 g) A I
   let _toWord := maskFn (skimToWord I)
   have hlockedStele :
       Stele.EVM.storageLoad evmS evmS.executionEnv.codeOwner ⟨12⟩ ≠ ⟨1⟩ := by
@@ -660,21 +659,21 @@ source level. The success path still needs the longer masked wrapper trace; the 
 first-no-code reverts are handled separately below.
 -/
 theorem uniswapSkimBodyCoreDecodeFailed_short
-    {σ σ₀ A I} {g : UInt256} {sel : UInt256}
+    {σ A I} {g : UInt256} {sel : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hsz4 : 4 ≤ I.calldata.size) (hshort : I.calldata.size < 36)
     (hdispatch : dispatchMsg contract I.calldata = some skimTransition)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨1286⟩ [sel]
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨1286⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   have hdec := uniswapDecode_skim_none_short (I := I) hsz4 hshort
   exact (uniswapSkimX_shortarg (g := Sat256.ofUInt256 g)
       hsz4 hsize hshort hreach)
     |>.reEquivDecodingFailed hcode hdispatch hdec
 
 theorem uniswapSkimBodyCoreRevert_firstNoCode
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (maskFn : UInt256 → UInt256)
     (hcode : I.code = uniswapV2PairBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hunlocked :
@@ -691,10 +690,10 @@ theorem uniswapSkimBodyCoreRevert_firstNoCode
         (transitionSignature skimTransition).paramTypes I.calldata = some (skimStore I))
     (hRuntime :
       RDrev fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I))
+        (initState σ (Sat256.ofUInt256 g) A I))
     (hperm : I.perm = true) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
-  let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
+    runtimeRefinementFor fork config contract σ g A I := by
+  let evmS := initState σ (Sat256.ofUInt256 g) A I
   let _toWord := maskFn (skimToWord I)
   have hunlockedStele :
       Stele.EVM.storageLoad evmS evmS.executionEnv.codeOwner ⟨12⟩ = ⟨1⟩ := by
@@ -710,7 +709,7 @@ theorem uniswapSkimBodyCoreRevert_firstNoCode
   exact hRuntime.reEquivExecutionRevert hcode hdispatch hdecode hbody
 
 theorem uniswapSkimBodyCoreRevert_firstCallDepth
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (maskFn : UInt256 → UInt256)
     (hcode : I.code = uniswapV2PairBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hdepth : I.depth = 1024)
@@ -728,10 +727,10 @@ theorem uniswapSkimBodyCoreRevert_firstCallDepth
         (transitionSignature skimTransition).paramTypes I.calldata = some (skimStore I))
     (hRuntime :
       RDrev fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I))
+        (initState σ (Sat256.ofUInt256 g) A I))
     (hperm : I.perm = true) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
-  let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
+    runtimeRefinementFor fork config contract σ g A I := by
+  let evmS := initState σ (Sat256.ofUInt256 g) A I
   let evmL := uniswapLockEnteredState evmS
   let target := EVM.address (uniswapAddressAtSlot evmL ⟨6⟩)
   let _toWord := maskFn (skimToWord I)
@@ -767,7 +766,7 @@ theorem uniswapSkimBodyCoreRevert_firstCallDepth
 /-- Locked-revert `skim(address)` refinement slice, packaged from selector dispatch through the
 body core. -/
 theorem uniswapSkimBodyRevert_locked
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (maskFn : UInt256 → UInt256)
     (hcode : I.code = uniswapV2PairBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hlocked :
@@ -779,27 +778,27 @@ theorem uniswapSkimBodyRevert_locked
         (transitionSignature skimTransition).paramTypes I.calldata = some (skimStore I))
     (hRuntime :
       RDrev fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I)) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+        (initState σ (Sat256.ofUInt256 g) A I)) :
+    runtimeRefinementFor fork config contract σ g A I := by
   exact uniswapSkimBodyCoreRevert_locked maskFn hcode hwv hlocked hdispatch hdecode
     hRuntime
 
 /-- Short-calldata decode-failure `skim(address)` refinement slice, packaged from selector
 dispatch through the body core. -/
 theorem uniswapSkimBodyDecodeFailed_short
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hsel : selIs I ⟨#[0xbc, 0x25, 0xcf, 0x77]⟩)
     (hshort : I.calldata.size < 36)
     (hdispatch : dispatchMsg contract I.calldata = some skimTransition) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   have hsz4 : 4 ≤ I.calldata.size :=
     calldata_size_ge_of_selIs I ⟨#[0xbc, 0x25, 0xcf, 0x77]⟩ rfl hsel
   exact uniswapSkimBodyCoreDecodeFailed_short hcode hsize hsz4 hshort hdispatch
     (uniswapReachSkimBody (g := Sat256.ofUInt256 g) hcode hwv hsz4 hsize hsel)
 
 theorem uniswapSkimBodyRevert_firstNoCode
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (maskFn : UInt256 → UInt256)
     (hcode : I.code = uniswapV2PairBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hunlocked :
@@ -816,9 +815,9 @@ theorem uniswapSkimBodyRevert_firstNoCode
         (transitionSignature skimTransition).paramTypes I.calldata = some (skimStore I))
     (hRuntime :
       RDrev fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I))
+        (initState σ (Sat256.ofUInt256 g) A I))
     (hperm : I.perm = true) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   exact uniswapSkimBodyCoreRevert_firstNoCode (hperm := by assumption) maskFn hcode hwv hunlocked htoken0NoCode
     hdispatch hdecode hRuntime
 
