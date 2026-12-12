@@ -31,9 +31,9 @@ namespace Reasoning.Theory
 abbrev codeOwnerStorageWord (ee : ExecutionEnv) (σ : AccountMap) (slot : UInt256) : UInt256 :=
   σ.get? ee.codeOwner |>.option ⟨0⟩ (fun acc => acc.storage.getD slot ⟨0⟩)
 
-theorem codeOwnerStorageWord_initState {σ σ₀ A I} {g : Sat256}
+theorem codeOwnerStorageWord_initState {σ A I} {g : Sat256}
     (slot : UInt256) :
-    Stele.EVM.storageLoad (initState σ σ₀ g A I) I.codeOwner slot =
+    Stele.EVM.storageLoad (initState σ g A I) I.codeOwner slot =
       codeOwnerStorageWord I σ slot := by
   simp [Stele.EVM.storageLoad, initState, State.lookupAccount, Account.lookupStorage,
     codeOwnerStorageWord]
@@ -1716,10 +1716,10 @@ structure EVMStateEquiv (evm₁ evm₂ : EVM.State) : Prop where
 
 namespace EVMStateEquiv
 
-theorem initState {σ₁ σ₀₁ σ₂ σ₀₂ A I g}
+theorem initState {σ₁ σ₂ A I g}
     (hAccounts : σ₁ = σ₂) :
-    EVMStateEquiv (initState σ₁ σ₀₁ g A I)
-      (initState σ₂ σ₀₂ g A I) :=
+    EVMStateEquiv (initState σ₁ g A I)
+      (initState σ₂ g A I) :=
   ⟨rfl, by simpa [initState] using! hAccounts⟩
 
 theorem storageLoad {evm₁ evm₂ : EVM.State} (h : EVMStateEquiv evm₁ evm₂)
@@ -1894,7 +1894,7 @@ theorem storageLocStore_uint256_int (evm : EVM.State) (slot : UInt256) (n : Int)
     List.append_nil, List.take_of_length_le (by rw [hvlen]), fromBytes'_toBytesLEWithSizeProof]
 
 theorem storageStore_σ₀ (evm : EVM.State) (addr : AccountAddress) (slot val : UInt256) :
-    (Stele.EVM.storageStore evm addr slot val).σ₀ = evm.σ₀ := by
+    (Stele.EVM.storageStore evm addr slot val).executionEnv.tx.σ₀ = evm.executionEnv.tx.σ₀ := by
   simp only [Stele.EVM.storageStore, State.lookupAccount]
   cases evm.accountMap.get? addr <;> simp [Option.option, State.setAccount]
 
@@ -2089,7 +2089,7 @@ theorem storageLocStore_uint256_ofNat (evm : EVM.State) (slot : UInt256) (n : Na
 
 theorem storageStore_σ0 (evm : EVM.State) (a : AccountAddress)
     (slot val : UInt256) :
-    (Stele.EVM.storageStore evm a slot val).σ₀ = evm.σ₀ := by
+    (Stele.EVM.storageStore evm a slot val).executionEnv.tx.σ₀ = evm.executionEnv.tx.σ₀ := by
   unfold Stele.EVM.storageStore State.lookupAccount
   cases evm.accountMap.get? a <;>
     simp [Option.option, State.setAccount, Account.updateStorage]
@@ -2136,28 +2136,12 @@ theorem keyValueToWord_uint256_natCast (w : UInt256) :
 
 theorem evmState_ext {s t : EVM.State}
     (hAccountMap : s.accountMap = t.accountMap)
-    (hSigma0 : s.σ₀ = t.σ₀)
-    (hGas : s.totalGasUsedInBlock = t.totalGasUsedInBlock)
-    (hReceipts : s.transactionReceipts = t.transactionReceipts)
     (hSubstate : s.substate = t.substate)
     (hEnv : s.executionEnv = t.executionEnv)
     (hMachine : s.machineState = t.machineState) : s = t := by
   cases s
   cases t
   simp_all
-
-theorem storageStore_totalGasUsedInBlock
-    (evm : EVM.State) (addr : AccountAddress) (slot val : UInt256) :
-    (Stele.EVM.storageStore evm addr slot val).totalGasUsedInBlock =
-      evm.totalGasUsedInBlock := by
-  simp only [Stele.EVM.storageStore, State.lookupAccount]
-  cases evm.accountMap.get? addr <;> simp [Option.option, State.setAccount]
-
-theorem storageStore_transactionReceipts
-    (evm : EVM.State) (addr : AccountAddress) (slot val : UInt256) :
-    (Stele.EVM.storageStore evm addr slot val).transactionReceipts = evm.transactionReceipts := by
-  simp only [Stele.EVM.storageStore, State.lookupAccount]
-  cases evm.accountMap.get? addr <;> simp [Option.option, State.setAccount]
 
 theorem storageStore_machineState
     (evm : EVM.State) (addr : AccountAddress) (slot val : UInt256) :
@@ -2278,19 +2262,19 @@ theorem solcSlotWordAt_eq_of_equiv {a b : EVM.State} (h : EVMStateEquiv a b) (s 
   rw [h.executionEnv, h.accountMap]
 
 /-- On `evm0`, a code-owner storage read at `slot` is the layout word `solcSlotWordAt slot σ I`. -/
-theorem storageLoad_initState_ofUInt256_solcSlotWordAt {σ σ₀ A I} {g : UInt256} (slot : UInt256) :
-    Stele.EVM.storageLoad (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner slot =
+theorem storageLoad_initState_ofUInt256_solcSlotWordAt {σ A I} {g : UInt256} (slot : UInt256) :
+    Stele.EVM.storageLoad (initState σ (Sat256.ofUInt256 g) A I)
+        (initState σ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner slot =
       solcSlotWordAt slot σ I := by
-  have hco : (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner =
+  have hco : (initState σ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner =
       I.codeOwner := rfl
   rw [hco, codeOwnerStorageWord_initState]
   rfl
 
 theorem storageLoad_after_initState_store
-    {σ σ₀ A I} {g : Sat256} (writeSlot readSlot val : UInt256) :
+    {σ A I} {g : Sat256} (writeSlot readSlot val : UInt256) :
     Stele.EVM.storageLoad
-        (Stele.EVM.storageStore (initState σ σ₀ g A I) I.codeOwner writeSlot val)
+        (Stele.EVM.storageStore (initState σ g A I) I.codeOwner writeSlot val)
         I.codeOwner readSlot =
       solcSlotWordAt readSlot (sstoreAccountMap I.codeOwner σ writeSlot val) I := by
   simp [Stele.EVM.storageLoad, solcSlotWordAt, solcSlotWord, initState,
@@ -2298,11 +2282,11 @@ theorem storageLoad_after_initState_store
     Account.lookupStorage]
 
 theorem storageLoad_after_initState_store₂
-    {σ σ₀ A I} {g : Sat256}
+    {σ A I} {g : Sat256}
     (slot₁ slot₂ readSlot val₁ val₂ : UInt256) :
     Stele.EVM.storageLoad
         (Stele.EVM.storageStore
-          (Stele.EVM.storageStore (initState σ σ₀ g A I)
+          (Stele.EVM.storageStore (initState σ g A I)
             I.codeOwner slot₁ val₁)
           I.codeOwner slot₂ val₂)
         I.codeOwner readSlot =
@@ -2313,12 +2297,12 @@ theorem storageLoad_after_initState_store₂
     storageStore_accountMap, State.lookupAccount, Account.lookupStorage]
 
 theorem storageLoad_after_initState_store₃
-    {σ σ₀ A I} {g : Sat256}
+    {σ A I} {g : Sat256}
     (slot₁ slot₂ slot₃ readSlot val₁ val₂ val₃ : UInt256) :
     Stele.EVM.storageLoad
         (Stele.EVM.storageStore
           (Stele.EVM.storageStore
-            (Stele.EVM.storageStore (initState σ σ₀ g A I)
+            (Stele.EVM.storageStore (initState σ g A I)
               I.codeOwner slot₁ val₁)
             I.codeOwner slot₂ val₂)
           I.codeOwner slot₃ val₃)
@@ -2339,9 +2323,9 @@ theorem storageLoad_codeOwner_eq_solcSlotWordAt (evm : EVM.State) (I : Execution
     solcSlotWord, howner]
 
 /-- The storage word at an arbitrary slot, as read from `initState σ`. -/
-theorem storageLoad_initState_solcSlotWord {σ σ₀ A I} {g : Sat256} (slot : UInt256) :
-    EVM.storageLoad (initState σ σ₀ g A I)
-        (initState σ σ₀ g A I).executionEnv.codeOwner slot =
+theorem storageLoad_initState_solcSlotWord {σ A I} {g : Sat256} (slot : UInt256) :
+    EVM.storageLoad (initState σ g A I)
+        (initState σ g A I).executionEnv.codeOwner slot =
       solcSlotWord σ I slot := by
   simp [EVM.storageLoad, State.lookupAccount, initState, solcSlotWord, solcSlotWord,
     Account.lookupStorage]

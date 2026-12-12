@@ -196,7 +196,7 @@ theorem evalExpr_timestampModUint32 {cfg : Config} {stele : Frame} (evm : EVM.St
     evalExpr? cfg stele evm
       (.inRange (.uint ⟨32, by decide⟩)
         (.binary .mod (.env .timestamp) (.intLit ((2 : Int) ^ 32)))) =
-      .ok (.int (Int.ofNat (UInt256.ofNat evm.executionEnv.header.timestamp).toNat %
+      .ok (.int (Int.ofNat (UInt256.ofNat evm.executionEnv.block.time).toNat %
         ((2 : Int) ^ 32))) := by
   simp only [evalExpr?, envValue, EvalResult.bind, bind, pure, evalBinaryOp?]
   norm_num

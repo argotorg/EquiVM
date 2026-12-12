@@ -34,10 +34,9 @@ namespace Reasoning.Theory
     **definitionally** the `freshEvmState` inside `Ethereum.EVM.Ξ` and the `evmState`
     inside `actExec`, so both can be rewritten to mention this single name. -/
 def initState
-    (σ σ₀ : AccountMap) (g : Sat256) (A : Substate) (I : ExecutionEnv) : State :=
+    (σ : AccountMap) (g : Sat256) (A : Substate) (I : ExecutionEnv) : State :=
   { (default : State) with
       accountMap := σ
-      σ₀ := σ₀
       executionEnv := I
       substate := A
       machineState.gasAvailable := g }
@@ -46,21 +45,21 @@ def initState
 
 /-- If the fuelled iterator errors, so does `Ξ`. -/
 theorem Xi_error_of_X
-    {σ σ₀  A I} {e} {g : UInt256}
+    {σ  A I} {e} {g : UInt256}
     (h : X fork (g.toNat + 1) (D_J I.code 0)
-            (initState σ σ₀ (.ofUInt256 g) A I) = .error e) :
-    Ξ fork σ σ₀ g A I = .error e := by
+            (initState σ (.ofUInt256 g) A I) = .error e) :
+    Ξ fork σ g A I = .error e := by
   unfold Ξ
   simp only [initState, Sat256.ofUInt256] at h
   simp [bind, Except.bind, Sat256.ofUInt256, h]
 
 /-- If the fuelled iterator reverts, so does `Ξ` (same gas/output). -/
 theorem Xi_revert_of_X
-    {σ σ₀ A I} {g' o} {g : UInt256}
+    {σ A I} {g' o} {g : UInt256}
     (h : X fork (g.toNat + 1) (D_J I.code 0)
-            (initState σ σ₀ (.ofUInt256 g) A I)
+            (initState σ (.ofUInt256 g) A I)
           = .ok (.revert g' o)) :
-    Ξ fork σ σ₀ g A I = .ok (.revert g' o) := by
+    Ξ fork σ g A I = .ok (.revert g' o) := by
   unfold Ξ
   simp only [initState, Sat256.ofUInt256] at h
   simp [bind, Except.bind, Sat256.ofUInt256, h]
@@ -68,11 +67,11 @@ theorem Xi_revert_of_X
 /-- If the fuelled iterator succeeds (halts), so does `Ξ`, projecting the relevant
     fields of the final machine state. -/
 theorem Xi_success_of_X
-    {σ σ₀ A I} {s' o} {g : UInt256}
+    {σ A I} {s' o} {g : UInt256}
     (h : X fork (g.toNat + 1) (D_J I.code 0)
-            (initState σ σ₀ (.ofUInt256 g) A I)
+            (initState σ (.ofUInt256 g) A I)
           = .ok (.success s' o)) :
-    Ξ fork σ σ₀ g A I
+    Ξ fork σ g A I
       = .ok (.success (s'.accountMap, s'.machineState.gasAvailable.toUInt256,
                        s'.substate) o) := by
   unfold Ξ
@@ -365,7 +364,7 @@ theorem callvalue_xstep {s : State} {code : ByteArray} {pcv : UInt256} {rest : L
 def stTimestamp (s : State) : State :=
   { s with machineState := { s.machineState with
       pc := s.machineState.pc + ⟨1⟩,
-      stack := UInt256.ofNat s.executionEnv.header.timestamp :: s.machineState.stack,
+      stack := UInt256.ofNat s.executionEnv.block.time :: s.machineState.stack,
       execLength := s.machineState.execLength + 1,
       gasAvailable := s.machineState.gasAvailable.subNat 2 } }
 
@@ -388,7 +387,7 @@ theorem timestamp_xstep {s : State} {code : ByteArray} {pcv : UInt256} {rest : L
 def stNumber (s : State) : State :=
   { s with machineState := { s.machineState with
       pc := s.machineState.pc + ⟨1⟩,
-      stack := UInt256.ofNat s.executionEnv.header.number :: s.machineState.stack,
+      stack := UInt256.ofNat s.executionEnv.block.number :: s.machineState.stack,
       execLength := s.machineState.execLength + 1,
       gasAvailable := s.machineState.gasAvailable.subNat 2 } }
 
@@ -411,7 +410,7 @@ theorem number_xstep {s : State} {code : ByteArray} {pcv : UInt256} {rest : List
 def stPrevrandao (s : State) : State :=
   { s with machineState := { s.machineState with
       pc := s.machineState.pc + ⟨1⟩,
-      stack := s.executionEnv.header.prevRandao :: s.machineState.stack,
+      stack := s.executionEnv.block.prevRandao :: s.machineState.stack,
       execLength := s.machineState.execLength + 1,
       gasAvailable := s.machineState.gasAvailable.subNat 2 } }
 
@@ -434,7 +433,7 @@ theorem prevrandao_xstep {s : State} {code : ByteArray} {pcv : UInt256} {rest : 
 def stGaslimit (s : State) : State :=
   { s with machineState := { s.machineState with
       pc := s.machineState.pc + ⟨1⟩,
-      stack := UInt256.ofNat s.executionEnv.header.gasLimit :: s.machineState.stack,
+      stack := UInt256.ofNat s.executionEnv.block.blockGasLimit :: s.machineState.stack,
       execLength := s.machineState.execLength + 1,
       gasAvailable := s.machineState.gasAvailable.subNat 2 } }
 
@@ -457,7 +456,7 @@ theorem gaslimit_xstep {s : State} {code : ByteArray} {pcv : UInt256} {rest : Li
 def stChainid (s : State) : State :=
   { s with machineState := { s.machineState with
       pc := s.machineState.pc + ⟨1⟩,
-      stack := UInt256.ofNat Ethereum.chainId :: s.machineState.stack,
+      stack := UInt256.ofNat s.executionEnv.block.chainId :: s.machineState.stack,
       execLength := s.machineState.execLength + 1,
       gasAvailable := s.machineState.gasAvailable.subNat 2 } }
 
@@ -482,7 +481,7 @@ theorem chainid_xstep {s : State} {code : ByteArray} {pcv : UInt256} {rest : Lis
 def stBasefee (s : State) : State :=
   { s with machineState := { s.machineState with
       pc := s.machineState.pc + ⟨1⟩,
-      stack := UInt256.ofNat s.executionEnv.header.baseFeePerGas :: s.machineState.stack,
+      stack := UInt256.ofNat s.executionEnv.block.baseFeePerGas :: s.machineState.stack,
       execLength := s.machineState.execLength + 1,
       gasAvailable := s.machineState.gasAvailable.subNat 2 } }
 
@@ -503,10 +502,10 @@ theorem basefee_xstep {s : State} {code : ByteArray} {pcv : UInt256} {rest : Lis
 /-! ### BLOCKHASH (cost `Gblockhash = 20`, pc += 1, pops a block number, pushes its hash) -/
 
 /-- The `BLOCKHASH` word: the hash of block `n` if it is one of the 256 blocks before the
-    current one, else `0`. -/
+    current one (read from the block environment's ancestor hashes, the parent last), else `0`. -/
 def blockHashWord (ee : ExecutionEnv) (n : UInt256) : UInt256 :=
-  if ee.header.number ≤ n.toNat || n.toNat + 256 < ee.header.number then ⟨0⟩
-  else ee.blocks.map ProcessedBlock.hash |>.getD n.toNat ⟨0⟩
+  if ee.block.number ≤ n.toNat || n.toNat + 256 < ee.block.number then ⟨0⟩
+  else ee.block.blockHashes.getD (ee.block.blockHashes.size - (ee.block.number - n.toNat)) ⟨0⟩
 
 def stBlockhash (s : State) (n : UInt256) (t : List UInt256) : State :=
   { s with machineState := { s.machineState with
@@ -1568,10 +1567,7 @@ the `if gas < cost then OOG else …` shape the `RD` machinery consumes. -/
 
 def stSStore (s : State) (slot val : UInt256) (t : List UInt256) : State :=
   let Iₐ := s.executionEnv.codeOwner
-  let v₀ :=
-    match s.σ₀.get? Iₐ with
-    | none => ⟨0⟩
-    | some acc => acc.storage.getD slot ⟨0⟩
+  let v₀ := s.originalStorage Iₐ slot
   let v := (s.accountMap.get! Iₐ).storage.getD slot ⟨0⟩
   let v' := val
   let r_dirtyclear : ℤ :=
@@ -2827,11 +2823,11 @@ set_option autoImplicit false
 set_option maxRecDepth 2000000
 set_option maxHeartbeats 2000000
 
-theorem xi_error_of_X_sat_local {σ σ₀ A I}
+theorem xi_error_of_X_sat_local {σ A I}
     {g : Sat256} {e : ExecutionException}
     (h : X fork (g.toNat + 1) (D_J I.code 0)
-            (initState σ σ₀ g A I) = .error e) :
-    Ξ fork σ σ₀ g.toUInt256 A I = .error e :=
+            (initState σ g A I) = .error e) :
+    Ξ fork σ g.toUInt256 A I = .error e :=
   Xi_error_of_X (g := g.toUInt256) h
 
 end Reasoning.Theory

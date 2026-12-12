@@ -63,7 +63,6 @@ theorem emptyCtorBodyReturns
 theorem emptySteleCtorExec
     {cfg : Config} {contract : ContractDecl}
     {σ : Ethereum.AccountMap}
-    {σ₀ : Ethereum.AccountMap}
     {g : Ethereum.UInt256}
     {A : Ethereum.Substate}
     {I : Ethereum.ExecutionEnv}
@@ -74,14 +73,14 @@ theorem emptySteleCtorExec
     (hbody : contract.ctor.body = [])
     (hdeploy : cfg.selfDeployment initcode args = some deployedInitcode)
     (himm : contract.immutables = [] := by rfl) :
-    steleCtorExec fork cfg contract args σ σ₀ g A I
+    steleCtorExec fork cfg contract args σ g A I
       (.returned
         { contract := contract
           locals := Std.HashMap.ofList (List.zip (contract.ctor.params.map Param.name) args) }
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+        (initState σ (Sat256.ofUInt256 g) A I)
         none) := by
   refine steleCtorExec.intro
-    (evmState := initState σ σ₀ (Sat256.ofUInt256 g) A I)
+    (evmState := initState σ (Sat256.ofUInt256 g) A I)
     (argsStore := Std.HashMap.ofList (List.zip (contract.ctor.params.map Param.name) args))
     ?_ (emptyCtorDeployment_args_length hself hparams hdeploy) rfl ?_
   · rfl
@@ -99,25 +98,23 @@ theorem emptyConstructorCorrect_of_RDret
     (hparams : contract.ctor.params = [])
     (hbody : contract.ctor.body = [])
     (hrun : ∀ {fork : Ethereum.Fork} {σ : Ethereum.AccountMap}
-        {σ₀ : Ethereum.AccountMap}
         {A : Ethereum.Substate}
         {I : Ethereum.ExecutionEnv}
         {g : Sat256},
       I.code = initcode →
-      RDret fork initcode g (initState σ σ₀ g A I) σ runtimeCode)
+      RDret fork initcode g (initState σ g A I) σ runtimeCode)
     (himm : contract.immutables = [] := by rfl) :
     typedConstructorRefinement cfg initcode contract (fun _ => runtimeCode) := by
-  intro fork _hfork σ σ₀ g A I
+  intro fork _hfork σ g A I
       args deployedInitcode hdeploy hcode _hcalldata _hperm
   have hdeployed := emptyCtorDeployment_eq_initcode hself hparams hdeploy
   rw [hdeployed] at hcode
-  have hrd := hrun (fork := fork) (σ := σ) (σ₀ := σ₀)
-      (A := A) (I := I) (g := Sat256.ofUInt256 g) hcode
+  have hrd := hrun (fork := fork) (σ := σ)       (A := A) (I := I) (g := Sat256.ofUInt256 g) hcode
   rcases hrd.xiResult hcode with hoog | ⟨g', A', hsuccess⟩
   · exact typedConstructorRefinementFor.outOfGas (by simpa using! hoog)
   · refine typedConstructorRefinementFor.execution hsuccess
       (emptySteleCtorExec (cfg := cfg) (contract := contract)
-        (σ := σ) (σ₀ := σ₀) (g := g) (A := A) (I := I)
+        (σ := σ) (g := g) (A := A) (I := I)
         (args := args) (initcode := initcode) (deployedInitcode := deployedInitcode)
         hself hparams hbody hdeploy himm) ?_ (ctorImmutablesFit_noImmutables himm)
     exact ctorResultEquiv.success rfl rfl rfl rfl
@@ -128,12 +125,11 @@ theorem emptyContractCorrect_of_RDret
     (hparams : contract.ctor.params = [])
     (hbody : contract.ctor.body = [])
     (hrun : ∀ {fork : Ethereum.Fork} {σ : Ethereum.AccountMap}
-        {σ₀ : Ethereum.AccountMap}
         {A : Ethereum.Substate}
         {I : Ethereum.ExecutionEnv}
         {g : Sat256},
       I.code = initcode →
-      RDret fork initcode g (initState σ σ₀ g A I) σ runtimeCode)
+      RDret fork initcode g (initState σ g A I) σ runtimeCode)
     (hruntime : runtimeRefinement cfg runtimeCode contract)
     (himm : contract.immutables = [] := by rfl) :
     contractRefinement cfg initcode contract :=
@@ -142,13 +138,13 @@ theorem emptyContractCorrect_of_RDret
     hruntime himm
 
 theorem steleEmptyParamsCtorExec_of_body {cfg : Config} {decl : ContractDecl}
-    {σ σ₀ A I} {g : UInt256} {res : ExecResult}
+    {σ A I} {g : UInt256} {res : ExecResult}
     (hparams : decl.ctor.params = [])
-    (hbody : ExecTransitionBody fork cfg decl (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+    (hbody : ExecTransitionBody fork cfg decl (initState σ (Sat256.ofUInt256 g) A I)
       ∅ decl.ctor.body res)
     (himm : decl.immutables = [] := by rfl) :
-    steleCtorExec fork cfg decl [] σ σ₀ g A I res := by
-  have hbody' : ExecTransitionBody fork cfg decl (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+    steleCtorExec fork cfg decl [] σ g A I res := by
+  have hbody' : ExecTransitionBody fork cfg decl (initState σ (Sat256.ofUInt256 g) A I)
       ∅ decl.ctor.body res (initialImmutables decl) := by
     rw [initialImmutables_noImmutables himm]; exact hbody
   refine steleCtorExec.intro rfl ?_ ?_ hbody'
@@ -162,16 +158,16 @@ namespace Reasoning.Reach
 open Reasoning.Theory
 
 theorem RDret.constructorRefinementEmptyParams {cfg : Config} {decl : ContractDecl}
-    {σ σ₀ A I} {g : UInt256} {code runtime : ByteArray}
+    {σ A I} {g : UInt256} {code runtime : ByteArray}
     {acc : AccountMap} {final : EVM.State} {frame : Frame}
     (rd : RDret fork code (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) acc runtime)
+      (initState σ (Sat256.ofUInt256 g) A I) acc runtime)
     (hcode : I.code = code) (hparams : decl.ctor.params = [])
-    (hbody : ExecTransitionBody fork cfg decl (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+    (hbody : ExecTransitionBody fork cfg decl (initState σ (Sat256.ofUInt256 g) A I)
       ∅ decl.ctor.body (.returned frame final none))
     (ha : acc = final.accountMap)
     (himm : decl.immutables = [] := by rfl) :
-    typedConstructorRefinementFor fork cfg decl [] σ σ₀ g A I (fun _ => runtime) := by
+    typedConstructorRefinementFor fork cfg decl [] σ g A I (fun _ => runtime) := by
   rcases rd with hoog | ⟨s, hX, hacc⟩
   · exact typedConstructorRefinementFor.outOfGas
       (by simpa using Xi_error_of_X (by rw [← hcode] at hoog; exact hoog))
@@ -182,14 +178,14 @@ theorem RDret.constructorRefinementEmptyParams {cfg : Config} {decl : ContractDe
       (ctorResultEquiv.success rfl rfl ha rfl) (ctorImmutablesFit_noImmutables himm)
 
 theorem RDrev.constructorRefinementEmptyParams {cfg : Config} {decl : ContractDecl}
-    {σ σ₀ A I} {g : UInt256} {code runtime : ByteArray}
+    {σ A I} {g : UInt256} {code runtime : ByteArray}
     (rd : RDrev fork code (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I))
+      (initState σ (Sat256.ofUInt256 g) A I))
     (hcode : I.code = code) (hparams : decl.ctor.params = [])
-    (hbody : ExecTransitionBody fork cfg decl (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+    (hbody : ExecTransitionBody fork cfg decl (initState σ (Sat256.ofUInt256 g) A I)
       ∅ decl.ctor.body .reverted)
     (himm : decl.immutables = [] := by rfl) :
-    typedConstructorRefinementFor fork cfg decl [] σ σ₀ g A I (fun _ => runtime) := by
+    typedConstructorRefinementFor fork cfg decl [] σ g A I (fun _ => runtime) := by
   rcases rd.xiResult hcode with hoog | ⟨g', o, hxi⟩
   · exact typedConstructorRefinementFor.outOfGas (by simpa using! hoog)
   · exact typedConstructorRefinementFor.execution (by simpa using! hxi)

@@ -18,9 +18,9 @@ abbrev codeOwnerTransientWord (ee : ExecutionEnv) (σ : AccountMap)
     (slot : UInt256) : UInt256 :=
   σ.get? ee.codeOwner |>.option ⟨0⟩ (fun acc => acc.tstorage.getD slot ⟨0⟩)
 
-theorem codeOwnerTransientWord_initState {σ σ₀ A I} {g : Sat256}
+theorem codeOwnerTransientWord_initState {σ A I} {g : Sat256}
     (slot : UInt256) :
-    Stele.EVM.transientLoad (initState σ σ₀ g A I) I.codeOwner slot =
+    Stele.EVM.transientLoad (initState σ g A I) I.codeOwner slot =
       codeOwnerTransientWord I σ slot := by
   simp [Stele.EVM.transientLoad, initState, State.lookupAccount,
     Account.lookupTransientStorage, codeOwnerTransientWord]
@@ -634,7 +634,7 @@ theorem tstoreAccountMap_tstorage_getD_self_zero_present
 
 
 theorem transientStore_σ₀ (evm : EVM.State) (addr : AccountAddress) (slot val : UInt256) :
-    (Stele.EVM.transientStore evm addr slot val).σ₀ = evm.σ₀ := by
+    (Stele.EVM.transientStore evm addr slot val).executionEnv.tx.σ₀ = evm.executionEnv.tx.σ₀ := by
   simp only [Stele.EVM.transientStore, State.lookupAccount]
   cases evm.accountMap.get? addr <;> simp [Option.option, State.setAccount]
 

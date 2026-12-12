@@ -1147,23 +1147,23 @@ theorem timestamp_add_duration_word_eq_left (evm : EVM.State) (biddingTime : Int
     (h0 : 0 ≤ biddingTime)
     (hlt : biddingTime < Int.ofNat (EVM.twoPow 256))
     (hno : ¬ UInt256.size ≤
-      (UInt256.ofNat evm.executionEnv.header.timestamp).toNat +
+      (UInt256.ofNat evm.executionEnv.block.time).toNat +
         (EVM.word biddingTime.toNat).toNat) :
-    EVM.word ((UInt256.ofNat evm.executionEnv.header.timestamp).toNat + biddingTime.toNat) =
-      UInt256.ofNat evm.executionEnv.header.timestamp + EVM.word biddingTime.toNat :=
+    EVM.word ((UInt256.ofNat evm.executionEnv.block.time).toNat + biddingTime.toNat) =
+      UInt256.ofNat evm.executionEnv.block.time + EVM.word biddingTime.toNat :=
   constructorCheckedAddIntWordBaseFirst_eq
-    (UInt256.ofNat evm.executionEnv.header.timestamp) biddingTime h0 hlt hno
+    (UInt256.ofNat evm.executionEnv.block.time) biddingTime h0 hlt hno
 
 theorem timestamp_add_duration_word_eq (evm : EVM.State) (biddingTime : Int)
     (h0 : 0 ≤ biddingTime)
     (hlt : biddingTime < Int.ofNat (EVM.twoPow 256))
     (hno : ¬ UInt256.size ≤
-      (UInt256.ofNat evm.executionEnv.header.timestamp).toNat +
+      (UInt256.ofNat evm.executionEnv.block.time).toNat +
         (EVM.word biddingTime.toNat).toNat) :
-    EVM.word ((UInt256.ofNat evm.executionEnv.header.timestamp).toNat + biddingTime.toNat) =
-      EVM.word biddingTime.toNat + UInt256.ofNat evm.executionEnv.header.timestamp :=
+    EVM.word ((UInt256.ofNat evm.executionEnv.block.time).toNat + biddingTime.toNat) =
+      EVM.word biddingTime.toNat + UInt256.ofNat evm.executionEnv.block.time :=
   constructorCheckedAddIntWord_eq
-    (UInt256.ofNat evm.executionEnv.header.timestamp) biddingTime h0 hlt hno
+    (UInt256.ofNat evm.executionEnv.block.time) biddingTime h0 hlt hno
 
 theorem cast_addressAsUint256 (w : UInt256) :
     castValue? (.address (AccountAddress.ofNat w.toNat)) packedUInt256StorageType =

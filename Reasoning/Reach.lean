@@ -90,7 +90,7 @@ def RD (fork : Ethereum.Fork) (code : ByteArray) (ee : ExecutionEnv) (g : Sat256
     ∧ s.machineState.memory = mem ∧ s.machineState.activeWords = aw ∧ s.machineState.returnData = rdata
     ∧ s.accountMap = acc
     ∧ s.executionEnv = ee
-    ∧ s.σ₀ = s0.σ₀
+    ∧ s.executionEnv.tx.σ₀ = s0.executionEnv.tx.σ₀
 
 /-- The EVM **reach-cursor**: the six fields `RD` pins on the underlying `State` at a program point —
     the transient machine state `pc`/`stack`/`mem`/`aw`/`rdata`, plus the account map.  `RDc` below is `RD` indexed by a
@@ -117,7 +117,7 @@ theorem RD.start {code : ByteArray} {g : Sat256} {s0 s : State} {k C : ℕ}
     (hpc : s.machineState.pc = pc) (hstk : s.machineState.stack = stk)
     (hgas : s.machineState.gasAvailable = g.subNat C) (hk : k ≤ C) (hC : C ≤ g.toNat)
     (hX : X fork (g.toNat + 1) (D_J code 0) s0 = X fork (g.toNat + 1 - k) (D_J code 0) s)
-    (hσ₀ : s.σ₀ = s0.σ₀) :
+    (hσ₀ : s.executionEnv.tx.σ₀ = s0.executionEnv.tx.σ₀) :
     RD fork code s.executionEnv g s0 pc stk s.machineState.memory s.machineState.activeWords
        s.machineState.returnData s.accountMap k C := by
   unfold RD
@@ -139,7 +139,7 @@ theorem RD.startWith {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 s :
     (haw : s.machineState.activeWords = aw)
     (hrdata : s.machineState.returnData = rdata)
     (hacc : s.accountMap = acc)
-    (hee : s.executionEnv = ee) (hσ₀ : s.σ₀ = s0.σ₀) :
+    (hee : s.executionEnv = ee) (hσ₀ : s.executionEnv.tx.σ₀ = s0.executionEnv.tx.σ₀) :
     RD fork code ee g s0 pc stk mem aw rdata acc k C := by
   unfold RD
   exact Or.inr ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀⟩
@@ -149,12 +149,12 @@ theorem RD.startWith {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 s :
     `σ`.  Every contract (runtime or constructor) begins its `evm_run` chain here;
     supersedes the hand-written `RD.start (s := initState …)` setup. -/
 theorem RD.initState {code : ByteArray}
-    {σ σ₀ : AccountMap} {A : Substate} {I : ExecutionEnv} {g : Sat256}
+    {σ : AccountMap} {A : Substate} {I : ExecutionEnv} {g : Sat256}
     (hcode : I.code = code) :
-    RD fork code I g (Reasoning.Theory.initState σ σ₀ g A I) ⟨0⟩ []
+    RD fork code I g (Reasoning.Theory.initState σ g A I) ⟨0⟩ []
       ByteArray.empty (UInt256.ofNat 0) ByteArray.empty σ 0 0 := by
-  apply RD.start (s0 := Reasoning.Theory.initState σ σ₀ g A I)
-    (s := Reasoning.Theory.initState σ σ₀ g A I) (code := code) (g := g)
+  apply RD.start (s0 := Reasoning.Theory.initState σ g A I)
+    (s := Reasoning.Theory.initState σ g A I) (code := code) (g := g)
   · simp [Reasoning.Theory.initState, hcode]
   · simp [Reasoning.Theory.initState]; rfl
   · simp [Reasoning.Theory.initState]; rfl
@@ -1455,7 +1455,7 @@ theorem RD.timestamp {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : S
     (h : RD fork code ee g s0 pc stk mem aw rdata acc k C)
     (hdec : decode code pc = some (.TIMESTAMP, .none))
     (hov : stk.length + 1 ≤ 1024) :
-    RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.ofNat ee.header.timestamp :: stk) mem aw rdata acc
+    RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.ofNat ee.block.time :: stk) mem aw rdata acc
       (k + 1) (C + 2) := by
   unfold RD at h ⊢
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀⟩
@@ -1482,7 +1482,7 @@ theorem RD.number {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : Stat
     (h : RD fork code ee g s0 pc stk mem aw rdata acc k C)
     (hdec : decode code pc = some (.NUMBER, .none))
     (hov : stk.length + 1 ≤ 1024) :
-    RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.ofNat ee.header.number :: stk) mem aw rdata acc
+    RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.ofNat ee.block.number :: stk) mem aw rdata acc
       (k + 1) (C + 2) := by
   unfold RD at h ⊢
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀⟩
@@ -1509,7 +1509,7 @@ theorem RD.prevrandao {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : 
     (h : RD fork code ee g s0 pc stk mem aw rdata acc k C)
     (hdec : decode code pc = some (.PREVRANDAO, .none))
     (hov : stk.length + 1 ≤ 1024) :
-    RD fork code ee g s0 (pc + ⟨1⟩) (ee.header.prevRandao :: stk) mem aw rdata acc
+    RD fork code ee g s0 (pc + ⟨1⟩) (ee.block.prevRandao :: stk) mem aw rdata acc
       (k + 1) (C + 2) := by
   unfold RD at h ⊢
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀⟩
@@ -1536,7 +1536,7 @@ theorem RD.gaslimit {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : St
     (h : RD fork code ee g s0 pc stk mem aw rdata acc k C)
     (hdec : decode code pc = some (.GASLIMIT, .none))
     (hov : stk.length + 1 ≤ 1024) :
-    RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.ofNat ee.header.gasLimit :: stk) mem aw rdata acc
+    RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.ofNat ee.block.blockGasLimit :: stk) mem aw rdata acc
       (k + 1) (C + 2) := by
   unfold RD at h ⊢
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀⟩
@@ -1563,7 +1563,7 @@ theorem RD.chainid {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : Sta
     (h : RD fork code ee g s0 pc stk mem aw rdata acc k C)
     (hdec : decode code pc = some (.CHAINID, .none))
     (hov : stk.length + 1 ≤ 1024) :
-    RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.ofNat Ethereum.chainId :: stk) mem aw rdata acc
+    RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.ofNat ee.block.chainId :: stk) mem aw rdata acc
       (k + 1) (C + 2) := by
   unfold RD at h ⊢
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀⟩
@@ -1576,7 +1576,7 @@ theorem RD.chainid {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : Sta
         ?_, ?_, ?_, ?_, ?_, ?_⟩
       · simp only [stChainid]; exact hcode
       · simp only [stChainid]; rw [hpc]
-      · simp only [stChainid]; rw [hstk]
+      · simp only [stChainid]; rw [hstk, hee]
       · simp only [stChainid]; rw [hgas, Sat256.subNat_sub_add_of_sub_sub]
       · simp only [stChainid]; exact hmem
       · simp only [stChainid]; exact haw
@@ -1593,7 +1593,7 @@ theorem RD.basefee {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : Sta
     (h : RD fork code ee g s0 pc stk mem aw rdata acc k C)
     (hdec : decode code pc = some (.BASEFEE, .none))
     (hov : stk.length + 1 ≤ 1024) :
-    RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.ofNat ee.header.baseFeePerGas :: stk) mem aw rdata acc
+    RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.ofNat ee.block.baseFeePerGas :: stk) mem aw rdata acc
       (k + 1) (C + 2) := by
   unfold RD at h ⊢
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀⟩
@@ -2113,25 +2113,23 @@ theorem RD.jumpiNT {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : Sta
 gas it was forwarded.  Used by the CALL combinators as a local fact while establishing that the
 call step advances the symbolic counters. -/
 theorem Theta_returnedGas_le {fork : Ethereum.Fork}
-    (σ σ₀ : AccountMap) (A : Substate)
-    (s o r : AccountAddress) (c : ToExecute) (g p v v' : UInt256) (d : ByteArray)
-    (e : Fin 1025) (H : BlockHeader) (blob : List ByteArray)
-    (blocks : ProcessedBlocks) (w : Bool) :
-    (Ethereum.EVM.Θ fork σ σ₀ A s o r c g p v v' d e H blob blocks w).2.1.toNat ≤ g.toNat := by
+    (σ : AccountMap) (A : Substate)
+    (s r : AccountAddress) (c : ToExecute) (g v v' : UInt256) (d : ByteArray)
+    (e : Fin 1025) (H : BlockEnv) (tx : TransactionEnv) (w : Bool) :
+    (Ethereum.EVM.Θ fork σ A s r c g v v' d e H tx w).2.1.toNat ≤ g.toNat := by
   exact Ethereum.EVM.Theta_gas_le
 
 /-- `Θ` return data is word-size-bounded when the calldata supplied to `Θ` is word-size-bounded.
     EVMLean proves both interpreted-bytecode and checked-precompile cases in
     `Ethereum.Theory.ReturnDataBound`. -/
 theorem Theta_returnData_size_lt {fork : Ethereum.Fork}
-    (σ σ₀ : AccountMap) (A : Substate)
-    (s o r : AccountAddress) (c : ToExecute) (g p v v' : UInt256) (d : ByteArray)
-    (e : Fin 1025) (H : BlockHeader) (blob : List ByteArray)
-    (blocks : ProcessedBlocks) (w : Bool) (hd : d.size < UInt256.size) :
-    (Ethereum.EVM.Θ fork σ σ₀ A s o r c g p v v' d e H blob blocks w).2.2.2.2.size <
+    (σ : AccountMap) (A : Substate)
+    (s r : AccountAddress) (c : ToExecute) (g v v' : UInt256) (d : ByteArray)
+    (e : Fin 1025) (H : BlockEnv) (tx : TransactionEnv) (w : Bool) (hd : d.size < UInt256.size) :
+    (Ethereum.EVM.Θ fork σ A s r c g v v' d e H tx w).2.2.2.2.size <
       UInt256.size :=
-  Ethereum.EVM.theta_projection_output_size_lt_uint256 σ σ₀ A s o r c d
-    g p v v' e H blob blocks w hd
+  Ethereum.EVM.theta_projection_output_size_lt_uint256 σ A s r c d
+    g v v' e H tx w hd
 
 /-- The gas-derived return-data bound in evmlean is strictly below `2^138`. -/
 theorem maxReturnDataSizeByGas_lt_2pow138 :
@@ -2140,31 +2138,29 @@ theorem maxReturnDataSizeByGas_lt_2pow138 :
 
 /-- Tight `Θ` return-data bound from evmlean's generic gas-derived EVM proof. -/
 theorem Theta_returnData_size_lt_2pow138 {fork : Ethereum.Fork}
-    (σ σ₀ : AccountMap) (A : Substate)
-    (s o r : AccountAddress) (c : ToExecute) (g p v v' : UInt256) (d : ByteArray)
-    (e : Fin 1025) (H : BlockHeader) (blob : List ByteArray)
-    (blocks : ProcessedBlocks) (w : Bool)
+    (σ : AccountMap) (A : Substate)
+    (s r : AccountAddress) (c : ToExecute) (g v v' : UInt256) (d : ByteArray)
+    (e : Fin 1025) (H : BlockEnv) (tx : TransactionEnv) (w : Bool)
     (hd : d.size ≤ Ethereum.EVM.maxReturnDataSizeByGas) :
-    (Ethereum.EVM.Θ fork σ σ₀ A s o r c g p v v' d e H blob blocks w).2.2.2.2.size <
+    (Ethereum.EVM.Θ fork σ A s r c g v v' d e H tx w).2.2.2.2.size <
       2 ^ 138 := by
   exact Nat.lt_of_le_of_lt
     (Ethereum.EVM.theta_projection_output_size_le_maxReturnDataSizeByGas
-      σ σ₀ A s o r c d g p v v' e H blob blocks w hd)
+      σ A s r c d g v v' e H tx w hd)
     maxReturnDataSizeByGas_lt_2pow138
 
 theorem Theta_returnData_size_lt_2pow138_of_eq {fork : Ethereum.Fork}
-    (σ σ₀ : AccountMap) (A : Substate)
-    (s o r : AccountAddress) (c : ToExecute) (g p v v' : UInt256) (d : ByteArray)
-    (e : Fin 1025) (H : BlockHeader) (blob : List ByteArray)
-    (blocks : ProcessedBlocks) (w : Bool)
+    (σ : AccountMap) (A : Substate)
+    (s r : AccountAddress) (c : ToExecute) (g v v' : UInt256) (d : ByteArray)
+    (e : Fin 1025) (H : BlockEnv) (tx : TransactionEnv) (w : Bool)
     {σ' : AccountMap}
     {g' : UInt256} {A' : Substate} {z : Bool} {out : ByteArray}
     (hΘ : (σ', g', A', z, out) =
-      Ethereum.EVM.Θ fork σ σ₀ A s o r c g p v v' d e H blob blocks w)
+      Ethereum.EVM.Θ fork σ A s r c g v v' d e H tx w)
     (hd : d.size ≤ Ethereum.EVM.maxReturnDataSizeByGas) :
     out.size < 2 ^ 138 := by
   have htheta :=
-    Theta_returnData_size_lt_2pow138 (fork := fork) σ σ₀ A s o r c g p v v' d e H blob blocks w hd
+    Theta_returnData_size_lt_2pow138 (fork := fork) σ A s r c g v v' d e H tx w hd
   rw [← hΘ] at htheta
   simpa using htheta
 
@@ -3378,11 +3374,11 @@ theorem RD.call {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     ∃ (σ' : AccountMap)
       (z : Bool) (o : ByteArray) (A_in : Substate) (callGas : UInt256) (k' C' : ℕ),
       (∃ (g'' : UInt256) (A' : Substate),
-        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork σ s0.σ₀ A_in
-          (AccountAddress.ofUInt256 (UInt256.ofNat ee.codeOwner)) ee.sender
+        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork σ A_in
+          (AccountAddress.ofUInt256 (UInt256.ofNat ee.codeOwner))
           (AccountAddress.ofUInt256 target) (toExecute fork σ (AccountAddress.ofUInt256 target))
-          callGas (UInt256.ofNat ee.gasPrice) ⟨0⟩ ⟨0⟩
-          (mem.readWithPadding inOffset.toNat inSize.toNat) (ee.depth + 1) ee.header ee.blobVersionedHashes ee.blocks ee.perm)
+          callGas ⟨0⟩ ⟨0⟩
+          (mem.readWithPadding inOffset.toNat inSize.toNat) (ee.depth + 1) ee.block ee.tx ee.perm)
       ∧ RD fork code ee g s0 (pc + ⟨1⟩) ((if z then ⟨1⟩ else ⟨0⟩) :: t)
           (o.write 0 mem outOffset.toNat (min outSize (UInt256.ofNat o.size)).toNat)
           (UInt256.ofNat (MachineState.M (MachineState.M aw.toNat inOffset.toNat inSize.toNat)
@@ -3395,7 +3391,7 @@ theorem RD.call {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     exact ⟨_, _, _, default, ⟨0⟩, k, C, ⟨_, _, rfl⟩,
       (by unfold RD; exact Or.inl hoog),
       (by
-        exact Theta_returnData_size_lt _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+        exact Theta_returnData_size_lt _ _ _ _ _ _ _ _ _ _ _ _ _
           (Reasoning.Reach.readWithPadding_size_lt_uint256_of_word _ inOffset inSize))⟩
   · -- reach the CALL cursor `s`; reduce `step_call` (value 0, depth < 1024)
     have hd : decode s.executionEnv.code s.machineState.pc = some (.CALL, .none) := by
@@ -3424,7 +3420,7 @@ theorem RD.call {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       exact ⟨_, _, _, default, ⟨0⟩, k, C, ⟨_, _, rfl⟩,
         (by unfold RD; exact Or.inl hXP),
         (by
-          exact Theta_returnData_size_lt _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+          exact Theta_returnData_size_lt _ _ _ _ _ _ _ _ _ _ _ _ _
             (Reasoning.Reach.readWithPadding_size_lt_uint256_of_word _ inOffset inSize))⟩
     · -- success: SUCC is concrete in hXP.  Emit `Or.inr ⟨SUCC, …⟩` with field projections,
       -- the gas-refund arithmetic (`C' = g - SUCC.gas`), and the Θ-link by tuple-eta.
@@ -3445,28 +3441,28 @@ theorem RD.call {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       set cg := UInt256.ofNat G with hcg
       set ce := Cextra fork (AccountAddress.ofUInt256 target) (AccountAddress.ofUInt256 target) { val := 0 }
         s.accountMap s.substate with hce
-      set θs := Θ fork s.accountMap s.σ₀ (Ethereum.EVM.callSubstate fork s.accountMap (AccountAddress.ofUInt256 target) s.substate)
-        (AccountAddress.ofUInt256 (UInt256.ofNat ↑s.executionEnv.codeOwner)) s.executionEnv.sender
+      set θs := Θ fork s.accountMap (Ethereum.EVM.callSubstate fork s.accountMap (AccountAddress.ofUInt256 target) s.substate)
+        (AccountAddress.ofUInt256 (UInt256.ofNat ↑s.executionEnv.codeOwner))
         (AccountAddress.ofUInt256 target) (toExecute fork s.accountMap (AccountAddress.ofUInt256 target))
-        cg (UInt256.ofNat s.executionEnv.gasPrice) { val := 0 } { val := 0 }
+        cg { val := 0 } { val := 0 }
         (s.machineState.memory.readWithPadding inOffset.toNat inSize.toNat) (s.executionEnv.depth + 1)
-        s.executionEnv.header s.executionEnv.blobVersionedHashes s.executionEnv.blocks
+        s.executionEnv.block s.executionEnv.tx
         s.executionEnv.perm with hθs
       set gv := (s.machineState.gasAvailable.subNat mc).subNat (gc - θs.2.1.toNat) with hgv
       have hσ : s.accountMap = σ := hacc
-      have hw1 : s.σ₀ = s0.σ₀ := hσ₀
+      have hw1 : s.executionEnv.tx.σ₀ = s0.executionEnv.tx.σ₀ := hσ₀
       -- gas arithmetic
       have haN : s.machineState.gasAvailable.toNat < UInt256.size := s.machineState.gasAvailable.isLt
       have hPle : mc + gc ≤ s.machineState.gasAvailable.toNat := Nat.le_of_not_lt hP
       have hmcle : mc ≤ s.machineState.gasAvailable.toNat := by omega
       have hretle : θs.2.1.toNat ≤ cg.toNat := by
         rw [hθs]
-        exact Theta_returnedGas_le s.accountMap s.σ₀ (Ethereum.EVM.callSubstate fork s.accountMap (AccountAddress.ofUInt256 target) s.substate)
-          (AccountAddress.ofUInt256 (UInt256.ofNat ↑s.executionEnv.codeOwner)) s.executionEnv.sender
+        exact Theta_returnedGas_le s.accountMap (Ethereum.EVM.callSubstate fork s.accountMap (AccountAddress.ofUInt256 target) s.substate)
+          (AccountAddress.ofUInt256 (UInt256.ofNat ↑s.executionEnv.codeOwner))
           (AccountAddress.ofUInt256 target) (toExecute fork s.accountMap (AccountAddress.ofUInt256 target))
-          cg (UInt256.ofNat s.executionEnv.gasPrice) { val := 0 } { val := 0 }
+          cg { val := 0 } { val := 0 }
           (s.machineState.memory.readWithPadding inOffset.toNat inSize.toNat) (s.executionEnv.depth + 1)
-          s.executionEnv.header s.executionEnv.blobVersionedHashes s.executionEnv.blocks s.executionEnv.perm
+          s.executionEnv.block s.executionEnv.tx s.executionEnv.perm
       have hcgle : cg.toNat ≤ G := by
         have h : cg.toNat = G % UInt256.size := by rw [hcg]; rfl
         rw [h]; exact Nat.mod_le _ _
@@ -3507,7 +3503,7 @@ theorem RD.call {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
         (Ethereum.EVM.callSubstate fork s.accountMap (AccountAddress.ofUInt256 target) s.substate), cg, k + 1,
         C + callCharge, ⟨θs.2.1, θs.2.2.1, ?_⟩, ?_, ?_⟩
       · -- Θ-link: rewrite cursor fields to the world/ee/acc form, then tuple-eta
-        rw [← hee, ← hσ, ← hmem, ← hw1, ← hθs]
+        rw [← hee, ← hσ, ← hmem, ← hθs]
       · -- RD on the successor `SUCC` (inferred from `hXP`'s `X` equation)
         unfold RD
         refine Or.inr ⟨_, hXP, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -3528,13 +3524,12 @@ theorem RD.call {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
         · exact hσ₀
       · rw [hθs]
         exact Ethereum.EVM.theta_projection_output_size_lt_uint256
-          s.accountMap s.σ₀ (Ethereum.EVM.callSubstate fork s.accountMap (AccountAddress.ofUInt256 target) s.substate)
-          (AccountAddress.ofUInt256 (UInt256.ofNat ↑s.executionEnv.codeOwner))
-          s.executionEnv.sender (AccountAddress.ofUInt256 target)
+          s.accountMap (Ethereum.EVM.callSubstate fork s.accountMap (AccountAddress.ofUInt256 target) s.substate)
+          (AccountAddress.ofUInt256 (UInt256.ofNat ↑s.executionEnv.codeOwner)) (AccountAddress.ofUInt256 target)
           (toExecute fork s.accountMap (AccountAddress.ofUInt256 target))
           (s.machineState.memory.readWithPadding inOffset.toNat inSize.toNat)
-          cg (UInt256.ofNat s.executionEnv.gasPrice) { val := 0 } { val := 0 }
-          (s.executionEnv.depth + 1) s.executionEnv.header s.executionEnv.blobVersionedHashes s.executionEnv.blocks s.executionEnv.perm
+          cg { val := 0 } { val := 0 }
+          (s.executionEnv.depth + 1) s.executionEnv.block s.executionEnv.tx s.executionEnv.perm
           (Reasoning.Reach.readWithPadding_size_lt_uint256_of_word _ inOffset inSize)
 
 /-- `RD.call` specialized to Solidity's empty-call-data / no-return-copy pattern.
@@ -3555,11 +3550,11 @@ theorem RD.callEmptyInOut {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s
     ∃ (σ' : AccountMap)
       (z : Bool) (o : ByteArray) (A_in : Substate) (callGas : UInt256) (k' C' : ℕ),
       (∃ (g'' : UInt256) (A' : Substate),
-        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork σ s0.σ₀ A_in
-          (AccountAddress.ofUInt256 (UInt256.ofNat ee.codeOwner)) ee.sender
+        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork σ A_in
+          (AccountAddress.ofUInt256 (UInt256.ofNat ee.codeOwner))
           (AccountAddress.ofUInt256 target) (toExecute fork σ (AccountAddress.ofUInt256 target))
-          callGas (UInt256.ofNat ee.gasPrice) ⟨0⟩ ⟨0⟩
-          ByteArray.empty (ee.depth + 1) ee.header ee.blobVersionedHashes ee.blocks ee.perm)
+          callGas ⟨0⟩ ⟨0⟩
+          ByteArray.empty (ee.depth + 1) ee.block ee.tx ee.perm)
       ∧ RD fork code ee g s0 (pc + ⟨1⟩) ((if z then ⟨1⟩ else ⟨0⟩) :: t)
           mem
           (UInt256.ofNat (MachineState.M (MachineState.M aw.toNat inOffset.toNat
@@ -3576,11 +3571,11 @@ theorem RD.callEmptyInOut {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s
   have hcd : mem.readWithPadding inOffset.toNat (⟨0⟩ : UInt256).toNat = ByteArray.empty := by
     exact byteArray_readWithPadding_zero _ _
   have hΘ' : ∃ (g'' : UInt256) (A' : Substate),
-      (σ', g'', A', z, o) = Ethereum.EVM.Θ fork σ s0.σ₀ A_in
-        (AccountAddress.ofUInt256 (UInt256.ofNat ee.codeOwner)) ee.sender
+      (σ', g'', A', z, o) = Ethereum.EVM.Θ fork σ A_in
+        (AccountAddress.ofUInt256 (UInt256.ofNat ee.codeOwner))
         (AccountAddress.ofUInt256 target) (toExecute fork σ (AccountAddress.ofUInt256 target))
-        callGas (UInt256.ofNat ee.gasPrice) ⟨0⟩ ⟨0⟩
-        ByteArray.empty (ee.depth + 1) ee.header ee.blobVersionedHashes ee.blocks ee.perm := by
+        callGas ⟨0⟩ ⟨0⟩
+        ByteArray.empty (ee.depth + 1) ee.block ee.tx ee.perm := by
     rcases hΘ with ⟨g'', A', hΘeq⟩
     refine ⟨g'', A', ?_⟩
     rw [hcd] at hΘeq
@@ -3610,11 +3605,11 @@ theorem RD.callValueMadeOr {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {
     ∃ (σ' : AccountMap)
       (z : Bool) (o : ByteArray) (A_in : Substate) (callGas : UInt256) (k' C' : ℕ),
       (∃ (g'' : UInt256) (A' : Substate),
-        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork σ s0.σ₀ A_in
-          (AccountAddress.ofUInt256 (UInt256.ofNat ee.codeOwner)) ee.sender
+        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork σ A_in
+          (AccountAddress.ofUInt256 (UInt256.ofNat ee.codeOwner))
           (AccountAddress.ofUInt256 target) (toExecute fork σ (AccountAddress.ofUInt256 target))
-          callGas (UInt256.ofNat ee.gasPrice) valueWord valueWord
-          (mem.readWithPadding inOffset.toNat inSize.toNat) (ee.depth + 1) ee.header ee.blobVersionedHashes ee.blocks ee.perm)
+          callGas valueWord valueWord
+          (mem.readWithPadding inOffset.toNat inSize.toNat) (ee.depth + 1) ee.block ee.tx ee.perm)
       ∧ RD fork code ee g s0 (pc + ⟨1⟩) ((if z then ⟨1⟩ else ⟨0⟩) :: t)
           (o.write 0 mem outOffset.toNat (min outSize (UInt256.ofNat o.size)).toNat)
           (UInt256.ofNat (MachineState.M (MachineState.M aw.toNat inOffset.toNat inSize.toNat)
@@ -3626,7 +3621,7 @@ theorem RD.callValueMadeOr {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {
   · exact ⟨_, _, _, default, ⟨0⟩, k, C, ⟨_, _, rfl⟩,
       (by unfold RD; exact Or.inl hoog),
       (by
-        exact Theta_returnData_size_lt _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+        exact Theta_returnData_size_lt _ _ _ _ _ _ _ _ _ _ _ _ _
           (Reasoning.Reach.readWithPadding_size_lt_uint256_of_word _ inOffset inSize))⟩
   · have hd : decode s.executionEnv.code s.machineState.pc = some (.CALL, .none) := by
       rw [hcode, hpc]; exact hdec
@@ -3679,7 +3674,7 @@ theorem RD.callValueMadeOr {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {
     · exact ⟨_, _, _, default, ⟨0⟩, k, C, ⟨_, _, rfl⟩,
         (by unfold RD; exact Or.inl hXP),
         (by
-          exact Theta_returnData_size_lt _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+          exact Theta_returnData_size_lt _ _ _ _ _ _ _ _ _ _ _ _ _
             (Reasoning.Reach.readWithPadding_size_lt_uint256_of_word _ inOffset inSize))⟩
     · rename_i hP
       set mc := memoryExpansionCost s Operation.CALL with hmc
@@ -3696,25 +3691,25 @@ theorem RD.callValueMadeOr {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {
           activeWords := s.machineState.activeWords, memory := s.machineState.memory,
           returnData := s.machineState.returnData, H_return := s.machineState.H_return } s.substate with hG
       set cg := UInt256.ofNat G with hcg
-      set θs := Θ fork s.accountMap s.σ₀ (Ethereum.EVM.callSubstate fork s.accountMap (AccountAddress.ofUInt256 target) s.substate)
-        (AccountAddress.ofUInt256 (UInt256.ofNat ↑s.executionEnv.codeOwner)) s.executionEnv.sender
+      set θs := Θ fork s.accountMap (Ethereum.EVM.callSubstate fork s.accountMap (AccountAddress.ofUInt256 target) s.substate)
+        (AccountAddress.ofUInt256 (UInt256.ofNat ↑s.executionEnv.codeOwner))
         (AccountAddress.ofUInt256 target) (toExecute fork s.accountMap (AccountAddress.ofUInt256 target))
-        cg (UInt256.ofNat s.executionEnv.gasPrice) valueWord valueWord
+        cg valueWord valueWord
         (s.machineState.memory.readWithPadding inOffset.toNat inSize.toNat) (s.executionEnv.depth + 1)
-        s.executionEnv.header s.executionEnv.blobVersionedHashes s.executionEnv.blocks
+        s.executionEnv.block s.executionEnv.tx
         s.executionEnv.perm with hθs
       set gv := (s.machineState.gasAvailable.subNat mc).subNat (gc - θs.2.1.toNat) with hgv
-      have hw1 : s.σ₀ = s0.σ₀ := hσ₀
+      have hw1 : s.executionEnv.tx.σ₀ = s0.executionEnv.tx.σ₀ := hσ₀
       have hPle : mc + gc ≤ s.machineState.gasAvailable.toNat := Nat.le_of_not_lt hP
       have hmcle : mc ≤ s.machineState.gasAvailable.toNat := by omega
       have hretle : θs.2.1.toNat ≤ cg.toNat := by
         rw [hθs]
-        exact Theta_returnedGas_le s.accountMap s.σ₀ (Ethereum.EVM.callSubstate fork s.accountMap (AccountAddress.ofUInt256 target) s.substate)
-          (AccountAddress.ofUInt256 (UInt256.ofNat ↑s.executionEnv.codeOwner)) s.executionEnv.sender
+        exact Theta_returnedGas_le s.accountMap (Ethereum.EVM.callSubstate fork s.accountMap (AccountAddress.ofUInt256 target) s.substate)
+          (AccountAddress.ofUInt256 (UInt256.ofNat ↑s.executionEnv.codeOwner))
           (AccountAddress.ofUInt256 target) (toExecute fork s.accountMap (AccountAddress.ofUInt256 target))
-          cg (UInt256.ofNat s.executionEnv.gasPrice) valueWord valueWord
+          cg valueWord valueWord
           (s.machineState.memory.readWithPadding inOffset.toNat inSize.toNat) (s.executionEnv.depth + 1)
-          s.executionEnv.header s.executionEnv.blobVersionedHashes s.executionEnv.blocks s.executionEnv.perm
+          s.executionEnv.block s.executionEnv.tx s.executionEnv.perm
       have hcgle : cg.toNat ≤ G := by
         have h : cg.toNat = G % UInt256.size := by rw [hcg]; rfl
         rw [h]; exact Nat.mod_le _ _
@@ -3748,7 +3743,7 @@ theorem RD.callValueMadeOr {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {
       refine ⟨θs.1, θs.2.2.2.1, θs.2.2.2.2,
         (Ethereum.EVM.callSubstate fork s.accountMap (AccountAddress.ofUInt256 target) s.substate), cg, k + 1,
         C + callCharge, ⟨θs.2.1, θs.2.2.1, ?_⟩, ?_, ?_⟩
-      · rw [← hee, ← hσ, ← hmem, ← hw1, ← hθs]
+      · rw [← hee, ← hσ, ← hmem, ← hθs]
       · unfold RD
         refine Or.inr ⟨_, hXP, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
         · exact hcode
@@ -3767,13 +3762,12 @@ theorem RD.callValueMadeOr {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {
         · exact hσ₀
       · rw [hθs]
         exact Ethereum.EVM.theta_projection_output_size_lt_uint256
-          s.accountMap s.σ₀ (Ethereum.EVM.callSubstate fork s.accountMap (AccountAddress.ofUInt256 target) s.substate)
-          (AccountAddress.ofUInt256 (UInt256.ofNat ↑s.executionEnv.codeOwner))
-          s.executionEnv.sender (AccountAddress.ofUInt256 target)
+          s.accountMap (Ethereum.EVM.callSubstate fork s.accountMap (AccountAddress.ofUInt256 target) s.substate)
+          (AccountAddress.ofUInt256 (UInt256.ofNat ↑s.executionEnv.codeOwner)) (AccountAddress.ofUInt256 target)
           (toExecute fork s.accountMap (AccountAddress.ofUInt256 target))
           (s.machineState.memory.readWithPadding inOffset.toNat inSize.toNat)
-          cg (UInt256.ofNat s.executionEnv.gasPrice) valueWord valueWord
-          (s.executionEnv.depth + 1) s.executionEnv.header s.executionEnv.blobVersionedHashes s.executionEnv.blocks s.executionEnv.perm
+          cg valueWord valueWord
+          (s.executionEnv.depth + 1) s.executionEnv.block s.executionEnv.tx s.executionEnv.perm
           (Reasoning.Reach.readWithPadding_size_lt_uint256_of_word _ inOffset inSize)
 
 /-- `RD.callValueMade` specialized to Solidity's empty-call-data / no-return-copy pattern. -/
@@ -3793,11 +3787,11 @@ theorem RD.callValueMade {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0
     ∃ (σ' : AccountMap)
       (z : Bool) (o : ByteArray) (A_in : Substate) (callGas : UInt256) (k' C' : ℕ),
       (∃ (g'' : UInt256) (A' : Substate),
-        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork σ s0.σ₀ A_in
-          (AccountAddress.ofUInt256 (UInt256.ofNat ee.codeOwner)) ee.sender
+        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork σ A_in
+          (AccountAddress.ofUInt256 (UInt256.ofNat ee.codeOwner))
           (AccountAddress.ofUInt256 target) (toExecute fork σ (AccountAddress.ofUInt256 target))
-          callGas (UInt256.ofNat ee.gasPrice) valueWord valueWord
-          (mem.readWithPadding inOffset.toNat inSize.toNat) (ee.depth + 1) ee.header ee.blobVersionedHashes ee.blocks ee.perm)
+          callGas valueWord valueWord
+          (mem.readWithPadding inOffset.toNat inSize.toNat) (ee.depth + 1) ee.block ee.tx ee.perm)
       ∧ RD fork code ee g s0 (pc + ⟨1⟩) ((if z then ⟨1⟩ else ⟨0⟩) :: t)
           (o.write 0 mem outOffset.toNat (min outSize (UInt256.ofNat o.size)).toNat)
           (UInt256.ofNat (MachineState.M (MachineState.M aw.toNat inOffset.toNat inSize.toNat)
@@ -3821,11 +3815,11 @@ theorem RD.callValueMadeEmptyInOutOr {code : ByteArray} {ee : ExecutionEnv} {g :
     ∃ (σ' : AccountMap)
       (z : Bool) (o : ByteArray) (A_in : Substate) (callGas : UInt256) (k' C' : ℕ),
       (∃ (g'' : UInt256) (A' : Substate),
-        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork σ s0.σ₀ A_in
-          (AccountAddress.ofUInt256 (UInt256.ofNat ee.codeOwner)) ee.sender
+        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork σ A_in
+          (AccountAddress.ofUInt256 (UInt256.ofNat ee.codeOwner))
           (AccountAddress.ofUInt256 target) (toExecute fork σ (AccountAddress.ofUInt256 target))
-          callGas (UInt256.ofNat ee.gasPrice) valueWord valueWord
-          ByteArray.empty (ee.depth + 1) ee.header ee.blobVersionedHashes ee.blocks ee.perm)
+          callGas valueWord valueWord
+          ByteArray.empty (ee.depth + 1) ee.block ee.tx ee.perm)
       ∧ RD fork code ee g s0 (pc + ⟨1⟩) ((if z then ⟨1⟩ else ⟨0⟩) :: t)
           mem
           (UInt256.ofNat (MachineState.M (MachineState.M aw.toNat inOffset.toNat
@@ -3842,11 +3836,11 @@ theorem RD.callValueMadeEmptyInOutOr {code : ByteArray} {ee : ExecutionEnv} {g :
   have hcd : mem.readWithPadding inOffset.toNat (⟨0⟩ : UInt256).toNat = ByteArray.empty := by
     exact byteArray_readWithPadding_zero _ _
   have hΘ' : ∃ (g'' : UInt256) (A' : Substate),
-      (σ', g'', A', z, o) = Ethereum.EVM.Θ fork σ s0.σ₀ A_in
-        (AccountAddress.ofUInt256 (UInt256.ofNat ee.codeOwner)) ee.sender
+      (σ', g'', A', z, o) = Ethereum.EVM.Θ fork σ A_in
+        (AccountAddress.ofUInt256 (UInt256.ofNat ee.codeOwner))
         (AccountAddress.ofUInt256 target) (toExecute fork σ (AccountAddress.ofUInt256 target))
-        callGas (UInt256.ofNat ee.gasPrice) valueWord valueWord
-        ByteArray.empty (ee.depth + 1) ee.header ee.blobVersionedHashes ee.blocks ee.perm := by
+        callGas valueWord valueWord
+        ByteArray.empty (ee.depth + 1) ee.block ee.tx ee.perm := by
     rcases hΘ with ⟨g'', A', hΘeq⟩
     refine ⟨g'', A', ?_⟩
     rw [hcd] at hΘeq
@@ -3873,11 +3867,11 @@ theorem RD.callValueMadeEmptyInOut {code : ByteArray} {ee : ExecutionEnv} {g : S
     ∃ (σ' : AccountMap)
       (z : Bool) (o : ByteArray) (A_in : Substate) (callGas : UInt256) (k' C' : ℕ),
       (∃ (g'' : UInt256) (A' : Substate),
-        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork σ s0.σ₀ A_in
-          (AccountAddress.ofUInt256 (UInt256.ofNat ee.codeOwner)) ee.sender
+        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork σ A_in
+          (AccountAddress.ofUInt256 (UInt256.ofNat ee.codeOwner))
           (AccountAddress.ofUInt256 target) (toExecute fork σ (AccountAddress.ofUInt256 target))
-          callGas (UInt256.ofNat ee.gasPrice) valueWord valueWord
-          ByteArray.empty (ee.depth + 1) ee.header ee.blobVersionedHashes ee.blocks ee.perm)
+          callGas valueWord valueWord
+          ByteArray.empty (ee.depth + 1) ee.block ee.tx ee.perm)
       ∧ RD fork code ee g s0 (pc + ⟨1⟩) ((if z then ⟨1⟩ else ⟨0⟩) :: t)
           mem
           (UInt256.ofNat (MachineState.M (MachineState.M aw.toNat inOffset.toNat
@@ -3909,7 +3903,7 @@ private theorem RD.callNoCallMade {code : ByteArray} {ee : ExecutionEnv} {g : Sa
     (hrdata' : s'.machineState.returnData = ByteArray.empty)
     (hacc' : s'.accountMap = σ)
     (hee' : s'.executionEnv = ee)
-    (hσ₀' : s'.σ₀ = s0.σ₀) :
+    (hσ₀' : s'.executionEnv.tx.σ₀ = s0.executionEnv.tx.σ₀) :
     ∃ k' C', RD fork code ee g s0 (pc + ⟨1⟩) (⟨0⟩ :: t)
         (ByteArray.empty.write 0 mem outOffset.toNat
           (min outSize (UInt256.ofNat ByteArray.empty.size)).toNat)
@@ -4900,28 +4894,28 @@ theorem RD.returndatacopyOOG {code : ByteArray} {ee : ExecutionEnv} {g : Sat256}
   Or.inl (RD.returndatacopyOOG_error mcost h hdec hguard hmc hOOG hov)
 
 private theorem Xi_error_of_X_sat
-    {σ σ₀ A I} {e} {g : Sat256}
+    {σ A I} {e} {g : Sat256}
     (h : X fork (g.toNat + 1) (D_J I.code 0)
-            (initState σ σ₀ g A I) = .error e) :
-    Ξ fork σ σ₀ g.toUInt256 A I = .error e :=
+            (initState σ g A I) = .error e) :
+    Ξ fork σ g.toUInt256 A I = .error e :=
   Xi_error_of_X (g := g.toUInt256) (by
     simpa [initState, Sat256.ofUInt256, Sat256.toUInt256] using! h)
 
 private theorem Xi_revert_of_X_sat
-    {σ σ₀ A I} {g' o} {g : Sat256}
+    {σ A I} {g' o} {g : Sat256}
     (h : X fork (g.toNat + 1) (D_J I.code 0)
-            (initState σ σ₀ g A I)
+            (initState σ g A I)
           = .ok (.revert g' o)) :
-    Ξ fork σ σ₀ g.toUInt256 A I = .ok (.revert g' o) :=
+    Ξ fork σ g.toUInt256 A I = .ok (.revert g' o) :=
   Xi_revert_of_X (g := g.toUInt256) (by
     simpa [initState, Sat256.ofUInt256, Sat256.toUInt256] using! h)
 
 private theorem Xi_success_of_X_sat
-    {σ σ₀ A I} {s' o} {g : Sat256}
+    {σ A I} {s' o} {g : Sat256}
     (h : X fork (g.toNat + 1) (D_J I.code 0)
-            (initState σ σ₀ g A I)
+            (initState σ g A I)
           = .ok (.success s' o)) :
-    Ξ fork σ σ₀ g.toUInt256 A I
+    Ξ fork σ g.toUInt256 A I
       = .ok (.success (s'.accountMap, s'.machineState.gasAvailable.toUInt256,
                        s'.substate) o) :=
   Xi_success_of_X (g := g.toUInt256) (by
@@ -5021,9 +5015,9 @@ namespace Reasoning.Theory
 /-! ## Coverage helpers — build a `runtimeRefinementFor` case from a `Ξ` outcome -/
 
 /-- `Ξ` runs out of gas ⇒ the `outOfGas` case. -/
-theorem reEquiv_outOfGas {immutables : Store} {cfg contract σ σ₀ g A I}
-    (h : Ξ fork σ σ₀ g A I = .error .OutOfGass) :
-    runtimeRefinementFor fork cfg contract σ σ₀ g A I immutables :=
+theorem reEquiv_outOfGas {immutables : Store} {cfg contract σ g A I}
+    (h : Ξ fork σ g A I = .error .OutOfGass) :
+    runtimeRefinementFor fork cfg contract σ g A I immutables :=
   .outOfGas h
 
 /-- When a contract has no `receive`/`fallback`, a successful `dispatchMsg` is a successful
@@ -5047,23 +5041,23 @@ theorem selectorDispatchMsg_eq_some_of_dispatchMsg_eq_some
       simpa using h
 
 /-- Stele fails to dispatch and `Ξ` reverts ⇒ an execution producing `.noMatch`. -/
-theorem reEquiv_noDispatch {immutables : Store} {cfg contract σ σ₀ g A I} {g' o}
+theorem reEquiv_noDispatch {immutables : Store} {cfg contract σ g A I} {g' o}
     (hd : dispatchMsg contract I.calldata = none)
-    (h : Ξ fork σ σ₀ g A I = .ok (.revert g' o)) :
-    runtimeRefinementFor fork cfg contract σ σ₀ g A I immutables :=
+    (h : Ξ fork σ g A I = .ok (.revert g' o)) :
+    runtimeRefinementFor fork cfg contract σ g A I immutables :=
   .execution h (.noMatch hd) (.noMatch rfl rfl)
 
 /-- Stele dispatches but decoding fails and `Ξ` reverts ⇒ `decodingFailed`. The Stele body does
     not execute. -/
 theorem reEquiv_decodingFailed {immutables : Store}
-    {cfg contract σ σ₀ g A I} {t g' o}
+    {cfg contract σ g A I} {t g' o}
     (hd : dispatchMsg contract I.calldata = some t)
     (hdec : cfg.externalABI.decodeCalldata? (t.params.map Param.name)
               (transitionSignature t).paramTypes I.calldata = none)
-    (h : Ξ fork σ σ₀ g A I = .ok (.revert g' o))
+    (h : Ξ fork σ g A I = .ok (.revert g' o))
     (hfallback : contract.fallback = none := by rfl)
     (hreceive : contract.receive = none := by rfl) :
-    runtimeRefinementFor fork cfg contract σ σ₀ g A I immutables :=
+    runtimeRefinementFor fork cfg contract σ g A I immutables :=
   .execution h
     (.decodingFailed
       (selectorDispatchMsg_eq_some_of_dispatchMsg_eq_some hreceive hfallback hd) hdec)
@@ -5073,17 +5067,17 @@ theorem reEquiv_decodingFailed {immutables : Store}
     Both executions start from `σ`; `hequiv` carries their result coupling, including account-map
     equality on success. -/
 theorem reEquiv_execution {immutables : Store}
-    {cfg contract σ σ₀ A I} {t callargs actRes}
+    {cfg contract σ A I} {t callargs actRes}
     {g : UInt256}
     (hd : dispatchMsg contract I.calldata = some t)
     (hdec : cfg.externalABI.decodeCalldata? (t.params.map Param.name)
               (transitionSignature t).paramTypes I.calldata = some callargs)
     (hbody : ExecTransitionBody fork cfg contract
-              (initState σ σ₀ (.ofUInt256 g) A I) callargs t.body actRes immutables)
-    (hequiv : execResultsEquiv (Ξ fork σ σ₀ g A I) actRes (.abi t.returnType))
+              (initState σ (.ofUInt256 g) A I) callargs t.body actRes immutables)
+    (hequiv : execResultsEquiv (Ξ fork σ g A I) actRes (.abi t.returnType))
     (hfallback : contract.fallback = none := by rfl)
     (hreceive : contract.receive = none := by rfl) :
-    runtimeRefinementFor fork cfg contract σ σ₀ g A I immutables :=
+    runtimeRefinementFor fork cfg contract σ g A I immutables :=
   .execution rfl
     (.intro (selectorDispatchMsg_eq_some_of_dispatchMsg_eq_some hreceive hfallback hd)
       rfl hdec rfl hbody)
@@ -5091,15 +5085,15 @@ theorem reEquiv_execution {immutables : Store}
 
 /-- The receive transition executes without selector ABI decoding and `Ξ`'s result matches. -/
 theorem reEquiv_receiveExecution {immutables : Store}
-    {cfg contract σ σ₀ A I} {t actRes}
+    {cfg contract σ A I} {t actRes}
     {g : UInt256}
     (hreceive : receiveDispatchMsg contract I.calldata = some t)
     (hparams : t.params = [])
     (hreturn : t.returnType = [])
     (hbody : ExecTransitionBody fork cfg contract
-              (initState σ σ₀ (.ofUInt256 g) A I) ∅ t.body actRes immutables)
-    (hequiv : execResultsEquiv (Ξ fork σ σ₀ g A I) actRes (.abi [])) :
-    runtimeRefinementFor fork cfg contract σ σ₀ g A I immutables :=
+              (initState σ (.ofUInt256 g) A I) ∅ t.body actRes immutables)
+    (hequiv : execResultsEquiv (Ξ fork σ g A I) actRes (.abi [])) :
+    runtimeRefinementFor fork cfg contract σ g A I immutables :=
   .execution rfl (.receive hreceive hparams hreturn rfl hbody) hequiv
 
 end Reasoning.Theory
@@ -5121,15 +5115,15 @@ eliminators carry that halting fact across the `X → Ξ` bridge (`Xi_*_of_X`) a
 /-- Eliminate an `RDrev` into a `runtimeRefinementFor`: the OOG alternative becomes the
     `outOfGas` case automatically, and the continuation `k` receives the `Ξ`-level revert. -/
 theorem RDrev.reEquivElim {immutables : Store}
-    {cfg contract σ σ₀ A I} {g : Sat256}
+    {cfg contract σ A I} {g : Sat256}
     {code : ByteArray}
     (hcode : I.code = code)
-    (h : RDrev fork code g (initState σ σ₀ g A I))
+    (h : RDrev fork code g (initState σ g A I))
     (k : ∀ g' o,
-          Ξ fork σ σ₀ g.toUInt256 A I = .ok (.revert g' o) →
-          runtimeRefinementFor fork cfg contract σ σ₀
+          Ξ fork σ g.toUInt256 A I = .ok (.revert g' o) →
+          runtimeRefinementFor fork cfg contract σ
             g.toUInt256 A I immutables) :
-    runtimeRefinementFor fork cfg contract σ σ₀
+    runtimeRefinementFor fork cfg contract σ
       g.toUInt256 A I immutables := by
   rcases h with hoog | ⟨g', o, hX⟩
   · exact reEquiv_outOfGas (Xi_error_of_X_sat (by rw [← hcode] at hoog; exact hoog))
@@ -5137,26 +5131,26 @@ theorem RDrev.reEquivElim {immutables : Store}
 
 /-- `RDrev fork ⇒ noMatch`: revert with Stele failing to dispatch; the Stele body does not run. -/
 theorem RDrev.reEquivNoDispatch {immutables : Store}
-    {cfg contract σ σ₀ A I} {g : Sat256}
+    {cfg contract σ A I} {g : Sat256}
     {code : ByteArray}
-    (hcode : I.code = code) (h : RDrev fork code g (initState σ σ₀ g A I))
+    (hcode : I.code = code) (h : RDrev fork code g (initState σ g A I))
     (hd : dispatchMsg contract I.calldata = none) :
-    runtimeRefinementFor fork cfg contract σ σ₀
+    runtimeRefinementFor fork cfg contract σ
       g.toUInt256 A I immutables :=
   h.reEquivElim hcode fun _ _ hrev => reEquiv_noDispatch hd hrev
 
 /-- `RDrev fork ⇒ decodingFailed`: Stele dispatches to `t` but calldata-decoding fails; the Stele body
     does not run. -/
 theorem RDrev.reEquivDecodingFailed {immutables : Store}
-    {cfg contract σ σ₀ A I} {g : Sat256}
+    {cfg contract σ A I} {g : Sat256}
     {code : ByteArray} {t}
-    (hcode : I.code = code) (h : RDrev fork code g (initState σ σ₀ g A I))
+    (hcode : I.code = code) (h : RDrev fork code g (initState σ g A I))
     (hd : dispatchMsg contract I.calldata = some t)
     (hdec : cfg.externalABI.decodeCalldata? (t.params.map Param.name)
               (transitionSignature t).paramTypes I.calldata = none)
     (hfallback : contract.fallback = none := by rfl)
     (hreceive : contract.receive = none := by rfl) :
-    runtimeRefinementFor fork cfg contract σ σ₀
+    runtimeRefinementFor fork cfg contract σ
       g.toUInt256 A I immutables :=
   h.reEquivElim hcode fun _ _ hrev => reEquiv_decodingFailed hd hdec hrev hfallback hreceive
 
@@ -5164,15 +5158,15 @@ theorem RDrev.reEquivDecodingFailed {immutables : Store}
     `outOfGas` case automatically; the continuation `k` receives the `Ξ`-level success, with
     the account map projected back to the carried `σ`. -/
 theorem RDret.reEquivElim {immutables : Store}
-    {cfg contract σ σ₀ A I} {g : Sat256}
+    {cfg contract σ A I} {g : Sat256}
     {code o : ByteArray}
     (hcode : I.code = code)
-    (h : RDret fork code g (initState σ σ₀ g A I) σ o)
+    (h : RDret fork code g (initState σ g A I) σ o)
     (k : ∀ (g' : UInt256) (A' : Substate),
-          Ξ fork σ σ₀ g.toUInt256 A I = .ok (.success (σ, g', A') o) →
-          runtimeRefinementFor fork cfg contract σ σ₀
+          Ξ fork σ g.toUInt256 A I = .ok (.success (σ, g', A') o) →
+          runtimeRefinementFor fork cfg contract σ
             g.toUInt256 A I immutables) :
-    runtimeRefinementFor fork cfg contract σ σ₀
+    runtimeRefinementFor fork cfg contract σ
       g.toUInt256 A I immutables := by
   rcases h with hoog | ⟨s, hX, hacc⟩
   · exact reEquiv_outOfGas (Xi_error_of_X_sat (by rw [← hcode] at hoog; exact hoog))
@@ -5188,12 +5182,12 @@ the concrete halt). -/
 
 /-- A success segment's **raw `Ξ` result**: either the run OOGs, or `Ξ` halts with success returning
     `o`, with the account map projected back to the carried `σ`. -/
-theorem RDret.xiResult {σ σ₀ A I} {g : Sat256} {code o : ByteArray}
+theorem RDret.xiResult {σ A I} {g : Sat256} {code o : ByteArray}
     (hcode : I.code = code)
-    (h : RDret fork code g (initState σ σ₀ g A I) σ o) :
-    Ξ fork σ σ₀ g.toUInt256 A I = .error .OutOfGass
+    (h : RDret fork code g (initState σ g A I) σ o) :
+    Ξ fork σ g.toUInt256 A I = .error .OutOfGass
     ∨ ∃ (g' : UInt256) (A' : Substate),
-        Ξ fork σ σ₀ g.toUInt256 A I = .ok (.success (σ, g', A') o) := by
+        Ξ fork σ g.toUInt256 A I = .ok (.success (σ, g', A') o) := by
   rcases h with hoog | ⟨s, hX, hacc⟩
   · exact Or.inl (Xi_error_of_X_sat (by rw [← hcode] at hoog; exact hoog))
   · have hσ : s.accountMap = σ := hacc
@@ -5202,11 +5196,11 @@ theorem RDret.xiResult {σ σ₀ A I} {g : Sat256} {code o : ByteArray}
     exact Or.inr ⟨_, _, hxi⟩
 
 /-- A revert segment's **raw `Ξ` result**: either the run OOGs, or `Ξ` halts with a revert. -/
-theorem RDrev.xiResult {σ σ₀ A I} {g : Sat256} {code : ByteArray}
+theorem RDrev.xiResult {σ A I} {g : Sat256} {code : ByteArray}
     (hcode : I.code = code)
-    (h : RDrev fork code g (initState σ σ₀ g A I)) :
-    Ξ fork σ σ₀ g.toUInt256 A I = .error .OutOfGass
-    ∨ ∃ (g' : UInt256) (o : ByteArray), Ξ fork σ σ₀ g.toUInt256 A I = .ok (.revert g' o) := by
+    (h : RDrev fork code g (initState σ g A I)) :
+    Ξ fork σ g.toUInt256 A I = .error .OutOfGass
+    ∨ ∃ (g' : UInt256) (o : ByteArray), Ξ fork σ g.toUInt256 A I = .ok (.revert g' o) := by
   rcases h with hoog | ⟨g', o, hX⟩
   · exact Or.inl (Xi_error_of_X_sat (by rw [← hcode] at hoog; exact hoog))
   · exact Or.inr ⟨g', o, Xi_revert_of_X_sat (by rw [← hcode] at hX; exact hX)⟩
@@ -5214,49 +5208,49 @@ theorem RDrev.xiResult {σ σ₀ A I} {g : Sat256} {code : ByteArray}
 /-! ## Static-halt terminals to Stele runtime-equivalence -/
 
 /-- A static-mode segment's **raw `Ξ` result**: out of gas, or a `StaticModeViolation` halt. -/
-theorem RDstatic.xiResult {σ σ₀ A I} {g : Sat256} {code : ByteArray}
-    (hcode : I.code = code) (h : RDstatic fork code g (initState σ σ₀ g A I)) :
-    Ξ fork σ σ₀ g.toUInt256 A I = .error .OutOfGass
-    ∨ Ξ fork σ σ₀ g.toUInt256 A I = .error .StaticModeViolation := by
+theorem RDstatic.xiResult {σ A I} {g : Sat256} {code : ByteArray}
+    (hcode : I.code = code) (h : RDstatic fork code g (initState σ g A I)) :
+    Ξ fork σ g.toUInt256 A I = .error .OutOfGass
+    ∨ Ξ fork σ g.toUInt256 A I = .error .StaticModeViolation := by
   rcases h with hoog | hst
   · exact Or.inl (Xi_error_of_X_sat (by rw [← hcode] at hoog; exact hoog))
   · exact Or.inr (Xi_error_of_X_sat (by rw [← hcode] at hst; exact hst))
 
 /-- Eliminate an `RDstatic` into a `runtimeRefinementFor`: the OOG alternative becomes the
     `outOfGas` case; the continuation `k` receives the `Ξ`-level static halt. -/
-theorem RDstatic.reEquivElim {immutables : Store} {cfg contract σ σ₀ A I} {g : Sat256} {code : ByteArray}
-    (hcode : I.code = code) (h : RDstatic fork code g (initState σ σ₀ g A I))
-    (k : Ξ fork σ σ₀ g.toUInt256 A I = .error .StaticModeViolation →
-          runtimeRefinementFor fork cfg contract σ σ₀ g.toUInt256 A I immutables) :
-    runtimeRefinementFor fork cfg contract σ σ₀ g.toUInt256 A I immutables := by
+theorem RDstatic.reEquivElim {immutables : Store} {cfg contract σ A I} {g : Sat256} {code : ByteArray}
+    (hcode : I.code = code) (h : RDstatic fork code g (initState σ g A I))
+    (k : Ξ fork σ g.toUInt256 A I = .error .StaticModeViolation →
+          runtimeRefinementFor fork cfg contract σ g.toUInt256 A I immutables) :
+    runtimeRefinementFor fork cfg contract σ g.toUInt256 A I immutables := by
   rcases h.xiResult hcode with hoog | hst
   · exact reEquiv_outOfGas hoog
   · exact k hst
 
 /-- `RDstatic fork ⇒ execution` with `staticHalt`: the dispatched Stele body also halts in static mode. -/
-theorem RDstatic.reEquivStaticHalt {immutables : Store} {cfg contract σ σ₀ A I} {g : Sat256} {code : ByteArray}
+theorem RDstatic.reEquivStaticHalt {immutables : Store} {cfg contract σ A I} {g : Sat256} {code : ByteArray}
     {t callargs}
-    (hcode : I.code = code) (h : RDstatic fork code g (initState σ σ₀ g A I))
+    (hcode : I.code = code) (h : RDstatic fork code g (initState σ g A I))
     (hd : dispatchMsg contract I.calldata = some t)
     (hdec : cfg.externalABI.decodeCalldata? (t.params.map Param.name)
               (transitionSignature t).paramTypes I.calldata = some callargs)
     (hbody : ExecTransitionBody fork cfg contract
-              (initState σ σ₀ g A I) callargs t.body .staticViolation immutables)
+              (initState σ g A I) callargs t.body .staticViolation immutables)
     (hfallback : contract.fallback = none := by rfl)
     (hreceive : contract.receive = none := by rfl) :
-    runtimeRefinementFor fork cfg contract σ σ₀ g.toUInt256 A I immutables :=
+    runtimeRefinementFor fork cfg contract σ g.toUInt256 A I immutables :=
   h.reEquivElim hcode fun hst =>
     reEquiv_execution hd hdec hbody (by rw [hst]; exact execResultsEquiv.staticHalt rfl rfl)
       hfallback hreceive
 
 /-- The `receive` twin of `RDstatic.reEquivStaticHalt`. -/
-theorem RDstatic.reEquivReceiveStaticHalt {immutables : Store} {cfg contract σ σ₀ A I} {g : Sat256}
+theorem RDstatic.reEquivReceiveStaticHalt {immutables : Store} {cfg contract σ A I} {g : Sat256}
     {code : ByteArray} {t}
-    (hcode : I.code = code) (h : RDstatic fork code g (initState σ σ₀ g A I))
+    (hcode : I.code = code) (h : RDstatic fork code g (initState σ g A I))
     (hreceive : receiveDispatchMsg contract I.calldata = some t)
     (hparams : t.params = []) (hreturn : t.returnType = [])
-    (hbody : ExecTransitionBody fork cfg contract (initState σ σ₀ g A I) ∅ t.body .staticViolation immutables) :
-    runtimeRefinementFor fork cfg contract σ σ₀ g.toUInt256 A I immutables :=
+    (hbody : ExecTransitionBody fork cfg contract (initState σ g A I) ∅ t.body .staticViolation immutables) :
+    runtimeRefinementFor fork cfg contract σ g.toUInt256 A I immutables :=
   h.reEquivElim hcode fun hst =>
     reEquiv_receiveExecution hreceive hparams hreturn hbody
       (by rw [hst]; exact execResultsEquiv.staticHalt rfl rfl)
@@ -5590,13 +5584,13 @@ theorem RD.returndatacopySymbolic {code I g s0 pc dest src size R mem aw rdata a
     `.error .InvalidInstruction`. The right disjunct is exactly the EVM-side argument
     `execResultsEquiv.invalidHalt` / `ctorResultEquiv.invalidHalt` consumes; the left feeds the
     `outOfGas` case. -/
-theorem RD.reachInvalidHaltXi {σ σ₀ A I} {g : Sat256}
+theorem RD.reachInvalidHaltXi {σ A I} {g : Sat256}
     {ee : ExecutionEnv} {pc : UInt256} {stk : List UInt256} {mem : ByteArray} {aw : UInt256}
     {rdata : ByteArray} {acc : AccountMap} {k C : ℕ}
-    (h : RD fork I.code ee g (Reasoning.Theory.initState σ σ₀ g A I) pc stk mem aw rdata acc k C)
+    (h : RD fork I.code ee g (Reasoning.Theory.initState σ g A I) pc stk mem aw rdata acc k C)
     (hdec : decode I.code pc = some (.INVALID, .none)) :
-    Ξ fork σ σ₀ g.toUInt256 A I = .error .OutOfGass
-    ∨ Ξ fork σ σ₀ g.toUInt256 A I = .error .InvalidInstruction := by
+    Ξ fork σ g.toUInt256 A I = .error .OutOfGass
+    ∨ Ξ fork σ g.toUInt256 A I = .error .InvalidInstruction := by
   rcases RD.invalidError h hdec with hoog | hinv
   · exact Or.inl (Xi_error_of_X (g := g.toUInt256)
       (by simpa [Reasoning.Theory.initState, Sat256.ofUInt256, Sat256.toUInt256] using! hoog))
@@ -5761,12 +5755,12 @@ theorem mloadCostZero {aw off : UInt256}
   memoryExpansionCost_zero_of_aw_stable hawOff
 
 /-- Lift a return trace whose final account map may differ from the initial map to `Ξ`. -/
-theorem RDretXiResultAccountMap {σ σ₀ A I} {g : Sat256} {code o : ByteArray}
+theorem RDretXiResultAccountMap {σ A I} {g : Sat256} {code o : ByteArray}
     {acc : AccountMap} (hcode : I.code = code)
-    (h : RDret fork code g (initState σ σ₀ g A I) acc o) :
-    Ξ fork σ σ₀ g.toUInt256 A I = .error .OutOfGass ∨
+    (h : RDret fork code g (initState σ g A I) acc o) :
+    Ξ fork σ g.toUInt256 A I = .error .OutOfGass ∨
       ∃ (g' : UInt256) (A' : Substate),
-        Ξ fork σ σ₀ g.toUInt256 A I = .ok (.success (acc, g', A') o) := by
+        Ξ fork σ g.toUInt256 A I = .ok (.success (acc, g', A') o) := by
   rcases h with hOOG | ⟨s, hX, hacc⟩
   · exact Or.inl (Xi_error_of_X (g := g.toUInt256) (by
       rw [← hcode] at hOOG
@@ -5777,13 +5771,13 @@ theorem RDretXiResultAccountMap {σ σ₀ A I} {g : Sat256} {code o : ByteArray}
     rw [hacc] at hxi
     exact Or.inr ⟨_, _, hxi⟩
 
-theorem RDretXiResultAccountMapReordered {σ σ' σ₀ : AccountMap} {A : Substate} {I : ExecutionEnv}
+theorem RDretXiResultAccountMapReordered {σ σ' : AccountMap} {A : Substate} {I : ExecutionEnv}
     {g : Sat256} {code o : ByteArray}
     (hcode : I.code = code)
-    (h : RDret fork code g (initState σ σ₀ g A I) σ' o) :
-    Ξ fork σ σ₀ g.toUInt256 A I = .error .OutOfGass
+    (h : RDret fork code g (initState σ g A I) σ' o) :
+    Ξ fork σ g.toUInt256 A I = .error .OutOfGass
     ∨ ∃ (g' : UInt256) (A' : Substate),
-        Ξ fork σ σ₀ g.toUInt256 A I =
+        Ξ fork σ g.toUInt256 A I =
           .ok (.success (σ', g', A') o) := by
   rcases h with hoog | ⟨s, hX, hacc⟩
   · exact Or.inl (Xi_error_of_X (g := g.toUInt256) (by

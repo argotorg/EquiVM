@@ -40,14 +40,14 @@ theorem selIs_exclusive {cd a b : ByteArray} (hne : (a == b) = false)
     store (the `callvalue ≠ 0` case of a non-payable function, where decoding may or may not
     succeed). -/
 theorem RDrev.reEquivOfDispatch {cfg : Config} {contract : ContractDecl} {t : TransitionDecl}
-    {immutables : Store} {σ σ₀ A I} {g : Sat256} {code : ByteArray}
+    {immutables : Store} {σ A I} {g : Sat256} {code : ByteArray}
     (hcode : I.code = code) (hd : dispatchMsg contract I.calldata = some t)
-    (hbody : ∀ callargs, ExecTransitionBody fork cfg contract (initState σ σ₀ g A I) callargs t.body
+    (hbody : ∀ callargs, ExecTransitionBody fork cfg contract (initState σ g A I) callargs t.body
       .reverted immutables)
-    (hrev : RDrev fork code g (initState σ σ₀ g A I))
+    (hrev : RDrev fork code g (initState σ g A I))
     (hfallback : contract.fallback = none := by rfl)
     (hreceive : contract.receive = none := by rfl) :
-    runtimeRefinementFor fork cfg contract σ σ₀ g.toUInt256 A I immutables := by
+    runtimeRefinementFor fork cfg contract σ g.toUInt256 A I immutables := by
   by_cases hdec : cfg.externalABI.decodeCalldata? (t.params.map Param.name)
       (transitionSignature t).paramTypes I.calldata = none
   · exact hrev.reEquivDecodingFailed hcode hd hdec hfallback hreceive
