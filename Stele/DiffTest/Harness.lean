@@ -72,10 +72,10 @@ def Target.world (t : Target) (code : ByteArray := t.runtime) : AccountMap :=
 /-- The environment of a message to the contract. -/
 def Target.env (t : Target) (code : ByteArray) (caller : EVM.Address) (value : Nat) (calldata : ByteArray)
     (perm : Bool) (timestamp : Nat := 0) (number : Nat := 0) : ExecutionEnv :=
-  let header := { (default : ExecutionEnv).header with timestamp := timestamp, number := number }
+  let block : BlockEnv := { (default : BlockEnv) with chainId := 1, time := timestamp, number := number }
   { (default : ExecutionEnv) with
-      codeOwner := t.selfAddress, source := caller, sender := caller, weiValue := UInt256.ofNat value,
-      calldata := calldata, code := code, gasPrice := 1, perm := perm, header := header }
+      codeOwner := t.selfAddress, source := caller, weiValue := UInt256.ofNat value,
+      calldata := calldata, code := code, perm := perm, block := block }
 
 /-- The value transfer of the message: the caller pays, the contract receives (as `Θ` does before
     running the code). -/

@@ -19,7 +19,6 @@ private def accounts : AccountMap :=
 private def state : EVM.State :=
   { (default : EVM.State) with
     accountMap := accounts
-    σ₀ := accounts
     executionEnv :=
       { (default : ExecutionEnv) with
         codeOwner := caller

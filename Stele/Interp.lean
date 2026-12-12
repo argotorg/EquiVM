@@ -90,15 +90,15 @@ def thetaCall (gas : UInt256) (substate : Substate) (req : CallRequest) (evm : E
   let env := evm.executionEnv
   match req.kind with
   | .delegatecall =>
-      let (σ', _, A', z, o) := Θ fork evm.accountMap evm.σ₀ substate env.source env.sender env.codeOwner
-        (toExecute fork evm.accountMap req.target) gas (.ofNat env.gasPrice) ⟨0⟩ env.weiValue
-        req.calldata (env.depth + 1) env.header env.blobVersionedHashes env.blocks env.perm
+      let (σ', _, A', z, o) := Θ fork evm.accountMap substate env.source env.codeOwner
+        (toExecute fork evm.accountMap req.target) gas ⟨0⟩ env.weiValue
+        req.calldata (env.depth + 1) env.block env.tx env.perm
       ⟨z, σ', A', o⟩
   | _ =>
       let valueWord := EVM.wordOfInt req.value
-      let (σ', _, A', z, o) := Θ fork evm.accountMap evm.σ₀ substate env.codeOwner env.sender req.target
-        (toExecute fork evm.accountMap req.target) gas (.ofNat env.gasPrice) valueWord valueWord
-        req.calldata (env.depth + 1) env.header env.blobVersionedHashes env.blocks req.calleePerm
+      let (σ', _, A', z, o) := Θ fork evm.accountMap substate env.codeOwner req.target
+        (toExecute fork evm.accountMap req.target) gas valueWord valueWord
+        req.calldata (env.depth + 1) env.block env.tx req.calleePerm
       ⟨z, σ', A', o⟩
 
 /-- The `Lambda` invocation of `newViaEVM.created` at a chosen gas and input substate (the
@@ -108,9 +108,8 @@ def lambdaCreate (gas : UInt256) (substate : Substate) (req : CreateRequest) (ev
   let env := evm.executionEnv
   let creator := evm.accountMap.get? env.codeOwner |>.getD default
   let σStar := evm.accountMap.insert env.codeOwner { creator with nonce := creator.nonce + ⟨1⟩ }
-  let (addr, σ', _, A', z, _) := Lambda fork σStar evm.σ₀ substate env.codeOwner env.sender gas
-    (.ofNat env.gasPrice) (EVM.wordOfInt req.value) req.initCode (env.depth + 1) req.salt
-    env.header env.blobVersionedHashes env.blocks env.perm
+  let (addr, σ', _, A', z, _) := Lambda fork σStar substate env.codeOwner gas (EVM.wordOfInt req.value) req.initCode (env.depth + 1) req.salt
+    env.block env.tx env.perm
   ⟨addr, σ', A', z⟩
 
 /-- The stateless oracle: every call runs `Θ` with the fixed `gas` and the caller's current
@@ -600,9 +599,9 @@ end
 /-! ## Message-level judgments -/
 
 /-- The EVM state `steleExec`/`steleCtorExec` start from. -/
-def initialState (σ σ₀ : AccountMap) (g : UInt256) (A : Substate) (I : ExecutionEnv) : EVM.State :=
+def initialState (σ : AccountMap) (g : UInt256) (A : Substate) (I : ExecutionEnv) : EVM.State :=
   { (default : EVM.State) with
-      accountMap := σ, σ₀ := σ₀, executionEnv := I, substate := A,
+      accountMap := σ, executionEnv := I, substate := A,
       machineState.gasAvailable := .ofUInt256 g }
 
 /-- The outcome of message execution, mirroring `steleExec`. Dispatch and calldata-decoding
@@ -619,9 +618,9 @@ def execTransitionBody (fuel : Nat) (o : Oracle Ω) (ω : Ω) (cfg : Config) (co
 
 /-- `steleExec`, executable: dispatch, decode, run. -/
 def steleExecRun (fuel : Nat) (o : Oracle Ω) (ω : Ω) (cfg : Config) (contract : ContractDecl)
-    (immutables : Store) (σ σ₀ : AccountMap) (g : UInt256) (A : Substate) (I : ExecutionEnv) :
+    (immutables : Store) (σ : AccountMap) (g : UInt256) (A : Substate) (I : ExecutionEnv) :
     DispatchOutcome × Ω :=
-  let evm := initialState σ σ₀ g A I
+  let evm := initialState σ g A I
   match selectorDispatchMsg contract I.calldata with
   | some transition =>                                                                               -- steleExec.intro
       match cfg.externalABI.decodeCalldata? (transition.params.map Param.name)
@@ -650,10 +649,10 @@ def steleExecRun (fuel : Nat) (o : Oracle Ω) (ω : Ω) (cfg : Config) (contract
 
 /-- `steleCtorExec`, executable.  `none` when the argument count does not match. -/
 def steleCtorExecRun (fuel : Nat) (o : Oracle Ω) (ω : Ω) (cfg : Config) (contract : ContractDecl)
-    (args : List Value) (σ σ₀ : AccountMap) (g : UInt256) (A : Substate) (I : ExecutionEnv) :
+    (args : List Value) (σ : AccountMap) (g : UInt256) (A : Substate) (I : ExecutionEnv) :
     Option (Outcome × Ω) :=
   if args.length = contract.ctor.params.length then
-    let evm := initialState σ σ₀ g A I
+    let evm := initialState σ g A I
     let argsStore : Store := Std.HashMap.ofList (List.zip (contract.ctor.params.map Param.name) args)
     some (execTransitionBody fork fuel o ω cfg contract evm argsStore contract.ctor.body (initialImmutables contract))
   else none

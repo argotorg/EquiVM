@@ -10,21 +10,21 @@ open ABI
 
 def envValue (evm : EVM.State) : EnvVar -> Value
   | .caller => .address evm.executionEnv.source
-  | .origin => .address evm.executionEnv.sender
+  | .origin => .address evm.executionEnv.tx.origin
   | .callvalue => .int (Int.ofNat evm.executionEnv.weiValue.val)
   | .this => .address evm.executionEnv.codeOwner
-  | .timestamp => .int (Int.ofNat (Ethereum.UInt256.ofNat evm.executionEnv.header.timestamp).toNat)
-  | .chainid => .int (Int.ofNat Ethereum.chainId)
+  | .timestamp => .int (Int.ofNat (Ethereum.UInt256.ofNat evm.executionEnv.block.time).toNat)
+  | .chainid => .int (Int.ofNat (EVM.Word.ofNat evm.executionEnv.block.chainId).toNat)     -- CHAINID
   | .selfbalance =>
       .int (Int.ofNat ((evm.lookupAccount evm.executionEnv.codeOwner).option
         (EVM.Word.ofNat 0) (·.balance)).toNat)
-  | .gasprice => .int (Int.ofNat (EVM.Word.ofNat evm.executionEnv.gasPrice).toNat)
+  | .gasprice => .int (Int.ofNat (EVM.Word.ofNat evm.executionEnv.tx.gasPrice).toNat)
   -- Each mirrors the evmlean opcode handler (Semantics.lean:485-531) / StateOps.lean.
-  | .number => .int (Int.ofNat (EVM.Word.ofNat evm.executionEnv.header.number).toNat)      -- NUMBER
-  | .coinbase => .address evm.executionEnv.header.beneficiary                               -- COINBASE
-  | .gaslimit => .int (Int.ofNat (EVM.Word.ofNat evm.executionEnv.header.gasLimit).toNat)   -- GASLIMIT
-  | .prevrandao => .int (Int.ofNat evm.executionEnv.header.prevRandao.toNat)                -- PREVRANDAO
-  | .basefee => .int (Int.ofNat (EVM.Word.ofNat evm.executionEnv.header.baseFeePerGas).toNat) -- BASEFEE
+  | .number => .int (Int.ofNat (EVM.Word.ofNat evm.executionEnv.block.number).toNat)      -- NUMBER
+  | .coinbase => .address evm.executionEnv.block.coinbase                               -- COINBASE
+  | .gaslimit => .int (Int.ofNat (EVM.Word.ofNat evm.executionEnv.block.blockGasLimit).toNat)   -- GASLIMIT
+  | .prevrandao => .int (Int.ofNat evm.executionEnv.block.prevRandao.toNat)                -- PREVRANDAO
+  | .basefee => .int (Int.ofNat (EVM.Word.ofNat evm.executionEnv.block.baseFeePerGas).toNat) -- BASEFEE
   | .msgSig =>
       let b := evm.executionEnv.calldata.toList.take 4
       .fixedBytes ⟨3, by decide⟩ (b ++ List.replicate (4 - b.length) 0)
