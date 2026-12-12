@@ -59,8 +59,28 @@ def abi_fields(abi: list[dict], struct_name: str) -> list[dict]:
     return json.loads(shapes.pop())
 
 
+def zero_value(lean_type: str) -> str:
+    """The Solidity zero value of a supported field, independent of Lean's Inhabited instance."""
+    if lean_type == "UInt256":
+        return "UInt256.ofNat 0"
+    if lean_type in ("UInt8", "UInt16", "UInt32", "UInt64"):
+        return "0"
+    if lean_type == "AccountAddress":
+        return "AccountAddress.ofNat 0"
+    if lean_type == "Bool":
+        return "false"
+    if lean_type == "ByteArray":
+        return "ByteArray.empty"
+    if lean_type == "List UInt256":
+        return "[]"
+    if lean_type.startswith("Vector UInt256 "):
+        return f"Vector.replicate {lean_type.split()[-1]} (UInt256.ofNat 0)"
+    raise ValueError(f"no Solidity zero value for {lean_type}")
+
+
 def generate_struct(
     name: str, fields: list[dict], *, packed: bool = False, argument_list: bool = False, with_hash: bool = True,
+    with_zero: bool = False,
 ) -> str:
     """Encode a struct, an ABI argument list, or a fixed-width packed preimage."""
     if not re.fullmatch(r"[A-Za-z_][A-Za-z_0-9]*", name):
@@ -78,6 +98,11 @@ def generate_struct(
 
     lines = [f"structure {name} where"]
     lines.extend(f"  «{field}» : {ty}" for field, ty, _, _ in rows)
+    if with_zero:
+        if "zero" in used:
+            raise ValueError(f"{name}.zero conflicts with a field")
+        lines.extend(["", f"def {name}.zero : {name} where"])
+        lines.extend(f"  «{field}» := {zero_value(ty)}" for field, ty, _, _ in rows)
     lines.extend(["", f"def {name}.encoding (value : {name}) : ByteArray :="])
     head_size = sum(size if size is not None else 32 for _, _, size, _ in rows)
     head, tails = [], []

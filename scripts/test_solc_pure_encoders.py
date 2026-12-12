@@ -134,6 +134,29 @@ class StructCodecTests(unittest.TestCase):
         self.assertIn("(UInt256.ofNat (32)).toByteArray", generate_struct("Call", fields))
         self.assertNotIn("replicate", generate_struct("Tag", fields[:1], packed=True))
 
+    def test_zero_value_is_optional_and_keeps_array_lengths(self):
+        fields = [{"name": name, "type": ty} for name, ty in [
+            ("number", "uint256"), ("owner", "address"), ("enabled", "bool"), ("tag", "bytes4"),
+            ("slots", "uint256[3]"), ("payload", "bytes"), ("values", "bytes32[]")]]
+        original = generate_struct("Packet", fields)
+        output = generate_struct("Packet", fields, with_zero=True)
+        self.assertNotIn("Packet.zero", original)
+        self.assertEqual(output.split("def Packet.encoding")[1], original.split("def Packet.encoding")[1])
+        self.assertIn("""def Packet.zero : Packet where
+  «number» := UInt256.ofNat 0
+  «owner» := AccountAddress.ofNat 0
+  «enabled» := false
+  «tag» := 0
+  «slots» := Vector.replicate 3 (UInt256.ofNat 0)
+  «payload» := ByteArray.empty
+  «values» := []""", output)
+
+    def test_zero_projection_conflict_only_when_requested(self):
+        fields = [{"name": "zero", "type": "uint8"}]
+        self.assertIn("«zero» : UInt8", generate_struct("Example", fields))
+        with self.assertRaisesRegex(ValueError, "conflicts with a field"):
+            generate_struct("Example", fields, with_zero=True)
+
     def test_dynamic_offsets_include_inline_arrays(self):
         output = generate_struct("Example", [
             {"name": "words", "type": "uint256[4]"},
