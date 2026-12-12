@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 
-from evm_tools import walk
+from evm_tools import keccak256, walk
 
 
 def one(items):
@@ -69,12 +69,15 @@ def project_getters(trees: dict, unit: str, contract: str, names: list[str]) -> 
                 if ref in env:
                     return env[ref]
                 decl = nodes.get(ref, {})
-                if decl.get("constant") and width(t):
+                if decl.get("constant") and (width(t) or t == "bytes32"):
                     owner = nodes[decl["scope"]]
                     sources.add(units[owner["id"] if owner["nodeType"] == "SourceUnit" else owner["scope"]])
                     value = expr(decl["value"])
-                    if "num" not in value or not 0 <= value["num"] < 2 ** width(t):
+                    bits = 256 if t == "bytes32" else width(t)
+                    if "num" not in value or not 0 <= value["num"] < 2 ** bits:
                         raise ValueError("expected a constant unsigned value")
+                    if t == "bytes32" and value["type"] != t and value["num"] != 0:
+                        raise ValueError("unsupported conversion to bytes32")
                     return {**value, "type": t}
                 if (decl.get("stateVariable") and decl.get("mutability") == "mutable"
                         and decl["scope"] in base_ids):
@@ -106,6 +109,9 @@ def project_getters(trees: dict, unit: str, contract: str, names: list[str]) -> 
                 identifier = callee["typeDescriptions"]["typeIdentifier"]
                 if identifier.startswith("t_function_keccak256_"):
                     data = one(n["arguments"])
+                    if data["nodeType"] == "Literal" and data["kind"] in ("string", "unicodeString", "hexString"):
+                        digest = keccak256(bytes.fromhex(data["hexValue"]))
+                        return {"num": int.from_bytes(digest, "big"), "type": "bytes32"}
                     encoder = data.get("expression", {}).get("typeDescriptions", {}).get("typeIdentifier", "")
                     if (data["nodeType"] != "FunctionCall" or not data["arguments"]
                             or not encoder.startswith(("t_function_abiencodepacked_", "t_function_abiencode_"))
@@ -137,6 +143,10 @@ def project_getters(trees: dict, unit: str, contract: str, names: list[str]) -> 
             if kind == "BinaryOperation" and not n.get("function"):
                 a, b = expr(n["leftExpression"]), expr(n["rightExpression"])
                 op = n["operator"]
+                if (op in ("==", "!=") and a["type"] == b["type"] == "bytes32"
+                        and "num" in a and "num" in b):
+                    equal = a["num"] == b["num"]
+                    return {"bool": equal if op == "==" else not equal, "type": "bool"}
                 if not width(a["type"]) or not width(b["type"]):
                     raise ValueError("expected unsigned operands")
                 if op == "<<" and "num" in a and "num" in b and width(t):
@@ -179,6 +189,11 @@ def project_getters(trees: dict, unit: str, contract: str, names: list[str]) -> 
         def block(statements):
             *locals_, last = statements
             for stmt in locals_:
+                # A call with fixed arguments can make a leading guard unreachable.
+                # Only discard it when the condition is statically false and has no else.
+                if (stmt["nodeType"] == "IfStatement" and not stmt.get("falseBody")
+                        and expr(stmt["condition"]).get("bool") is False):
+                    continue
                 if stmt["nodeType"] != "VariableDeclarationStatement" or not stmt.get("initialValue"):
                     raise ValueError("expected initialized local before result")
                 env[one(stmt["declarations"])["id"]] = expr(stmt["initialValue"])
@@ -207,8 +222,11 @@ def generate_getters(getters: list[dict], readers: dict[str, str]) -> str:
     def render(node, *, raw=False):
         if "arg" in node:
             return f"arg{int(node['arg'])}"
+        if "bool" in node:
+            return "true" if node["bool"] else "false"
         if "num" in node:
-            return str(int(node["num"]))
+            n = int(node["num"])
+            return f"(UInt256.ofNat {n})" if node["type"] == "bytes32" else str(n)
         if "field" in node:
             path = node["field"]
             if path not in readers:
@@ -243,7 +261,7 @@ def generate_getters(getters: list[dict], readers: dict[str, str]) -> str:
         declarations, values, words = {}, [], []
         for arg in args:
             if "num" in arg:
-                words.append(f"(UInt256.ofNat {render(arg)}).toByteArray")
+                words.append(f"(UInt256.ofNat {int(arg['num'])}).toByteArray")
                 continue
             # A flag expanded to a full word still has a Boolean input.
             if arg.get("op") == "if" and [a.get("num") for a in arg["args"][1:]] == [1, 0]:

@@ -48,6 +48,22 @@ class SnapshotGetterTests(unittest.TestCase):
                     function contains(address account) external view returns (bool) {
                         return indexes[bytes32(uint256(uint160(account)))] != 0;
                     }
+                    bytes32 constant KEY = keccak256("abc");
+                    bytes32 constant DEFAULT = 0x00;
+                    function member(bytes32 key) public view returns (bool) {
+                        if (key == DEFAULT) return this.limit(msg.sender) > 0;
+                        return indexes[key] != 0;
+                    }
+                    function fixedKey() external view returns (bool) { return member(KEY); }
+                    function defaultKey() external view returns (bool) { return member(DEFAULT); }
+                    function sameKey() external view returns (bool) {
+                        return KEY == keccak256(hex"616263");
+                    }
+                    function withElse() external view returns (bool) {
+                        if (KEY != keccak256(hex"616263")) return true;
+                        else return false;
+                        return indexes[KEY] != 0;
+                    }
                     function lowBits() external view returns (uint256) {
                         return uint256(uint8(fallbackLimit));
                     }
@@ -105,6 +121,16 @@ class SnapshotGetterTests(unittest.TestCase):
         text = generate_getters(getters, {"indexes": "indexes", "fallbackLimit": "fallbackLimit"})
         self.assertIn("(view.«indexes» (UInt256.ofNat arg0.val)).toNat != 0", text)
         self.assertIn("(view.«fallbackLimit») % 2 ^ 8", text)
+
+    def test_specialize_fixed_key_without_skipping_unknown_or_live_guards(self):
+        getters, _ = self.project("fixedKey", "sameKey")
+        text = generate_getters(getters, {"indexes": "indexes"})
+        key = int("4e03657aea45a94fc7d47ba826c8d667c0d1e6e33a64a036ec44f58fa12d6c45", 16)
+        self.assertIn(f"(view.«indexes» (UInt256.ofNat {key})).toNat != 0", text)
+        self.assertIn(" : Bool :=\n  true", text)
+        for name in ("member", "defaultKey", "withElse"):
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                self.project(name)
 
     def test_hash_preserves_effective_inputs_and_fixed_words(self):
         getters, sources = self.project("configHash")
