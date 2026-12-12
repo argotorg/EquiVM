@@ -216,6 +216,14 @@ encoding and hash. Use `packed=True` for a fixed-width packed preimage. Set
 of a single dynamic struct. Set `with_hash=False` to emit just the encoder. A source
 consumer can also supply fields from the typed AST if the struct has no ABI entry.
 
+Use `solc_events.generate_event(event)` on one non-anonymous solc ABI entry to
+generate its signature topic and ordered list of topics. For a namespace with
+`fromLog : ByteArray → View`, import `ABI.Event`, open `Ethereum` and set
+`with_view=True` to generate `emissions emitter logs`. This keeps only logs with the
+specified emitter, signature and exact topic count, in order and with duplicates.
+Indexed fields remain raw 256-bit words, including hashes of dynamic arguments.
+The view decides how to interpret the data, including truncated inputs.
+
 ## Conventions the generators follow
 
 - Transition order is the `SpecSyntax.lean` function order; the translator writes them in selector
