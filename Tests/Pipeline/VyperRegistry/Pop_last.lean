@@ -259,7 +259,7 @@ theorem registryPop_lastBody {σ A I} {g : UInt256} (hwf : storageWF σ I)
   -- Stele after the pop
   set evm1 := Stele.EVM.storageStore (initState σ (Sat256.ofUInt256 g) A I) I.codeOwner (UInt256.ofNat 2) (pw σ I)
     with hevm1
-  have hs1 : SourceState (initState σ (Sat256.ofUInt256 g) A I) I (pσ1 σ I) evm1 := SourceState.init.storageWrite _ _
+  have hs1 : SourceState I (pσ1 σ I) evm1 := SourceState.init.storageWrite _ _
   have hactE : evalExpr? config (frame L2) evm1 (.storage pActiveRef) =
       .ok (wordToElem .bool (solcSlotWordAt (entrySlot (pId σ I) + UInt256.ofNat 2) (pσ1 σ I) I)) := by
     rw [evalExpr_storage_vyper_scalar (hbackend := rfl) (hcheck := by rfl) (t := .bool)
@@ -386,7 +386,7 @@ theorem registryPop_lastBody {σ A I} {g : UInt256} (hwf : storageWF σ I)
     pH_load256 _ _ hM2, pH_load256 _ _ (pM1_size σ I), pM1_load256, pH_kec _ _ hM3, pH_read256 _ _ hM3,
     pH_read256 _ _ hM2, pH_read256 _ _ (pM1_size σ I), pM1_read256] at rd10
   set evm2 := Stele.EVM.storageStore evm1 I.codeOwner (UInt256.ofNat 20) (UInt256.sub (pTw σ I) (pWt σ I)) with hevm2
-  have hs2 : SourceState (initState σ (Sat256.ofUInt256 g) A I) I
+  have hs2 : SourceState I
       (sstoreAccountMap I.codeOwner (pσ1 σ I) (UInt256.ofNat 20) (UInt256.sub (pTw σ I) (pWt σ I))) evm2 :=
     hs1.storageWrite _ _
   have hsub := evalExpr_uint256_sub htw hwt hund

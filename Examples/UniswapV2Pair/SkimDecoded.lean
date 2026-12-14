@@ -104,7 +104,7 @@ theorem uniswapSkimBodyDecoded
               (A_in := A_in_made) (callGas := callGas_made)
               hΘMade rd5273 hoSizeMade
               (by simp only [List.length_cons, List.length_nil]; omega)
-        obtain ⟨evm0S, hcallAll, hPostAccounts0, hσ0, henv0⟩ :=
+        obtain ⟨evm0S, hcallAll, hPostAccounts0, henv0⟩ :=
           uniswapSkimFirstBalanceTypedCall_source
             (σ := σ)
              (A := A) (I := I) (g := g)
@@ -331,7 +331,6 @@ theorem uniswapSkimBodyDecoded
                 callViaEVM_sameInputs
                   (evm_evm := evm0E) (evm_stele := evm0S) hcallE
                   (by simpa [evm0E] using hPostAccounts0)
-                  (by simp [evm0E, hσ0])
                   (by simp [evm0E, henv0, uniswapLockEnteredState,
                     uniswapUnlockedState, initState, storageStore_executionEnv])
               let evm1S : EVM.State :=
@@ -560,15 +559,14 @@ theorem uniswapSkimBodyDecoded
                     have henv1 : evm1S.executionEnv = I := by
                       simpa [evm1S, evmS, uniswapLockEnteredState, uniswapUnlockedState,
                         initState, storageStore_executionEnv] using henv0
-                    obtain ⟨evm2S, hcall1Raw, hPost2, hσ2, henv2⟩ :=
+                    obtain ⟨evm2S, hcall1Raw, hPost2, henv2⟩ :=
                       uniswapSkimSecondBalanceTypedCall_source
                         (σ1 := σ1) (I := I) (evm1S := evm1S)
                         (σ2 := σ2) (z2 := z2) (out2 := out2)
                         (A_in2 := A_in2) (callGas2 := callGas2)
                         (o := o) (toWord := skimToMaskedWord I) (value := safeValue0)
                         (token1 := token1CleanE)
-                        hPostTransferAccounts1
-                        (by simp [evm1S, hσ0]) henv1 hdepth ho32 hoSize hΘ2
+                        hPostTransferAccounts1 henv1 hdepth ho32 hoSize hΘ2
                     have htarget1E :
                         AccountAddress.ofUInt256 (UInt256.land token1CleanE solcAddrMask) =
                           EVM.address
@@ -810,7 +808,6 @@ theorem uniswapSkimBodyDecoded
                               (evm_evm := evm2E) (evm_stele := evm2S)
                               hcallE1
                               (by simpa [evm2E] using hPost2)
-                              (by simp [evm2E, hσ2])
                               (by simp [evm2E, henv2, henv1])
                           let evm3S : EVM.State :=
                             { evm2S with
@@ -1282,15 +1279,14 @@ theorem uniswapSkimBodyDecoded
                             simpa [evm1S, evmS, uniswapLockEnteredState,
                               uniswapUnlockedState, initState, storageStore_executionEnv]
                               using henv0
-                          obtain ⟨evm2S, hcall1Raw, hPost2, hσ2, henv2⟩ :=
+                          obtain ⟨evm2S, hcall1Raw, hPost2, henv2⟩ :=
                             uniswapSkimSecondBalanceTypedCall_source_dynamic
                               (σ1 := σ1) (I := I) (evm1S := evm1S)
                               (σ2 := σ2) (z2 := z2) (out2 := out2)
                               (A_in2 := A_in2) (callGas2 := callGas2)
                               (o := o) (out1 := out1) (toWord := skimToMaskedWord I)
                               (value := safeValue0) (token1 := token1CleanE)
-                              hPostTransferAccounts1
-                              (by simp [evm1S, hσ0]) henv1 hdepth ho32 hoSize
+                              hPostTransferAccounts1 henv1 hdepth ho32 hoSize
                               hout1Empty hout1Sign hΘ2
                           have htarget1E :
                               AccountAddress.ofUInt256
@@ -1548,7 +1544,6 @@ theorem uniswapSkimBodyDecoded
                                     (evm_evm := evm2E) (evm_stele := evm2S)
                                     hcallE1
                                     (by simpa [evm2E] using hPost2)
-                                    (by simp [evm2E, hσ2])
                                     (by simp [evm2E, henv2, henv1])
                                 let evm3S : EVM.State :=
                                   { evm2S with

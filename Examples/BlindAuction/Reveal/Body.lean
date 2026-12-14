@@ -48,7 +48,7 @@ theorem scratch_revealLoopBody_fromLoopStart {I : ExecutionEnv} {g : Sat256}
       RevealLoopInv loopLen values fakes secrets I  A (v + 1) a L evm := hInv
   rcases hInv with
     ⟨hiL, hlenL, hrefundL, hbidsL, hvaluesL, hfakesL, hsecretsL,
-      hvariant, hidxLe, henv, hσ0, hsub, haccounts⟩
+      hvariant, hidxLe, henv, hsub, haccounts⟩
   let curLen : UInt256 :=
     (a.acc.get? I.codeOwner).option ⟨0⟩
       (fun ac => ac.storage.getD (revealScratchBidsLengthSlot I) ⟨0⟩)

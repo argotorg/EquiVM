@@ -21,7 +21,6 @@ theorem uniswapSwapCallbackCases
       (token1 :: token0 :: scratch1 :: scratch0 :: reserve1 :: reserve0 :: dataLen :: dataPtr ::
         toWord :: amount1Out :: amount0Out :: R) mem aw rdata σ k C)
     (hAccounts : σ = evm.accountMap) (henv : evm.executionEnv = I)
-    (hσ0 : evm.executionEnv.tx.σ₀ = s0.executionEnv.tx.σ₀)
     (hto : caller.locals.get? "to" = some (.address recipient))
     (ha0 : caller.locals.get? "amount0Out" = some (uniswapUint256Value amount0Out))
     (ha1 : caller.locals.get? "amount1Out" = some (uniswapUint256Value amount1Out))
@@ -34,7 +33,7 @@ theorem uniswapSwapCallbackCases
     (ExecStmt fork config caller evm swapCallbackStmt .reverted ∧ RDrev fork uniswapV2PairBytecode g s0) ∨
     (∃ evm' σ' mem' aw' out k' C',
       ExecStmt fork config caller evm swapCallbackStmt (.ok (swapAfterCallbackFrame caller dataLen) evm') ∧
-      σ' = evm'.accountMap ∧ evm'.executionEnv.tx.σ₀ = s0.executionEnv.tx.σ₀ ∧ evm'.executionEnv = I ∧
+      σ' = evm'.accountMap ∧ evm'.executionEnv = I ∧
       96 ≤ mem'.size ∧ ptr.toNat - mem'.size < USize.size ∧
       aw'.toNat * 32 < UInt256.size ∧ 96 ≤ aw'.toNat * 32 ∧ mem'.readWithPadding 64 32 = ptr.toByteArray ∧
       RD fork uniswapV2PairBytecode I g s0 ⟨2091⟩
@@ -48,7 +47,7 @@ theorem uniswapSwapCallbackCases
   · have hc : evalExpr? config caller evm swapCallbackCondition = .ok (.bool false) := by simpa only [hz] using! hcond
     exact Or.inr ⟨evm, σ, mem, aw, rdata, k', C', by
       simpa only [swapAfterCallbackFrame, if_pos hz] using uniswapSwapCallbackSkip hc,
-      hAccounts, hσ0, henv, hready.sizeLo, hready.gap,
+      hAccounts, henv, hready.sizeLo, hready.gap,
       hready.wordsHi, hready.wordsLo, hready.read64, rd2091⟩
   · have hlen : dataLen.toNat ≠ 0 := fun h ↦ hnz (uint256_toNat_eq_zero h)
     have hpos := Nat.pos_of_ne_zero hlen
@@ -77,8 +76,8 @@ theorem uniswapSwapCallbackCases
           rw [swapCallbackCallLen_toNat ptr dataLen (by omega)]; omega
         obtain ⟨σ', z, out, A_in, callGas, _, _, hΘ, rd2070, hout⟩ :=
           uniswapSwapCallbackCallMade rd2054 hcode hdepth hcover (by simp only [List.length_cons]; omega)
-        obtain ⟨evm', hraw, hpost, hs, he⟩ := rawZeroCall_source_of_theta
-          hAccounts henv hσ0 hdepth hperm hΘ
+        obtain ⟨evm', hraw, hpost, he⟩ := rawZeroCall_source_of_theta
+          hAccounts henv hdepth hperm hΘ
         have hcall : typedCallViaEVM fork config evm (EVM.address recipient) "uniswapV2Call" 0
             (swapCallbackArgs I.source amount0Out amount1Out (I.calldata.extract dataPtr.toNat (dataPtr.toNat + dataLen.toNat)))
             (z, evm', out) true := by
@@ -97,7 +96,7 @@ theorem uniswapSwapCallbackCases
           have hu : 0 < USize.size := lt_usize 0 (by omega)
           exact Or.inr ⟨evm', σ', _, _, out, k', C', by
             simpa only [swapAfterCallbackFrame, if_neg hnz] using hstmt,
-            hpost, hs, he, by rw [hmemSize]; omega, by rw [hmemSize]; omega,
+            hpost, he, by rw [hmemSize]; omega, by rw [hmemSize]; omega,
             hbMem, by omega, hread, rd2091⟩
       · have hd : I.depth = 1024 := Fin.ext (by have := I.depth.isLt; omega)
         have hcall : typedCallViaEVM fork config evm (EVM.address recipient) "uniswapV2Call" 0

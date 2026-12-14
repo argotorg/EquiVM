@@ -113,7 +113,7 @@ theorem scratch_revealLoopBody_fakeFalse_fromLoopStart {I} {g : Sat256}
   have hInvOrig := hInv
   rcases hInv with
     ⟨hiL, hlenL, hrefundL, hbidsL, hvaluesL, hfakesL, hsecretsL,
-      hvariant, hidxLe, henv, hσ0, hsub, haccounts⟩
+      hvariant, hidxLe, henv, hsub, haccounts⟩
   have hpermEvm : evm.executionEnv.perm = I.perm := by rw [henv]
   · have hfakeNorm :
         normalizeRawBoolWord? (rawBoolWordValue word) =

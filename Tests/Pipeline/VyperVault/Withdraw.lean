@@ -342,7 +342,7 @@ theorem vyperVaultWithdrawBody {σ A I} {g : UInt256} (imms : Store) (hfit : imm
     erw [storageLocStore_uint256, storageStore_executionEnv, storageStore_executionEnv]
     rfl
   -- the `CALL` (pc 916): bridged to Stele's `callViaEVM`
-  have hs : SourceState (initState σ (Sat256.ofUInt256 g) A I) I (σT σ I) (evmT σ (Sat256.ofUInt256 g) A I) :=
+  have hs : SourceState I (σT σ I) (evmT σ (Sat256.ofUInt256 g) A I) :=
     ((SourceState.init.storageWrite ⟨0⟩ (UInt256.ofNat 2)).storageWrite (balSlot I)
       (UInt256.sub (balL σ I) (argWord I))).storageWrite (UInt256.ofNat 2) (UInt256.sub (tdB σ I) (argWord I))
   obtain ⟨evm', σ', z, out, _, _, hcall, hs', rd7, _⟩ := callBridge rd6 hs hperm

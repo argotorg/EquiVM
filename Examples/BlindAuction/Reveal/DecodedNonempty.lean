@@ -112,7 +112,7 @@ theorem scratch_blindAuctionReveal_decoded_nonempty_bids
       Inv loopLen.toNat initCursor
         (scratch_revealLoopStore callargs loopLen ⟨0⟩ ⟨0⟩) evmStele := by
     refine
-      ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+      ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · exact scratch_revealLoopStore_i_get callargs loopLen ⟨0⟩ ⟨0⟩
     · exact scratch_revealLoopStore_length_get callargs loopLen ⟨0⟩ ⟨0⟩
     · exact scratch_revealLoopStore_refund_get callargs loopLen ⟨0⟩ ⟨0⟩
@@ -130,7 +130,6 @@ theorem scratch_blindAuctionReveal_decoded_nonempty_bids
         (i := ⟨0⟩) hsecretsGet
     · simp [loopLen, initCursor]
     · simp [loopLen, initCursor]
-    · simp [evmStele, initState]
     · simp [evmStele, initState]
     · simp [evmStele, initState]
     · simp [evmStele, initState, initCursor]

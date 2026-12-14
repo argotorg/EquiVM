@@ -1426,7 +1426,7 @@ theorem solcGuardPrologueRD {σ A I} {g : Sat256} {code : ByteArray}
   have hX0 : X fork (g.toNat + 1) (D_J code 0) s0 = X fork (g.toNat + 1 - 0) (D_J code 0) s0 := rfl
   -- PUSH1 0x80 · PUSH1 0x40 · MSTORE (install free pointer) · CALLVALUE · DUP1 · ISZERO ⇒ pc 8
   exact RD.startWith (rdata := ByteArray.empty) hcode0 hpc0 hstk0 hgas0 (by omega) (by omega) hX0
-        hmem0 haw0 hrdata0 hacc0 hee0 rfl
+        hmem0 haw0 hrdata0 hacc0 hee0
       |>.push1 ⟨128⟩ hd0 (by decide)
       |>.push1 ⟨64⟩ hd2 (by decide)
       |>.mstore 9 solcFreePtrMem (UInt256.ofNat 3) hd4
@@ -6986,7 +6986,7 @@ theorem RD.solcStaticcall {code : ByteArray} {ee : ExecutionEnv} {g : Sat256}
           o σ' k' C'
       ∧ o.size < UInt256.size := by
   unfold RD at h
-  rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hworld⟩
+  rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee⟩
   · exact ⟨_, _, _, default, ⟨0⟩, k, C, ⟨_, _, rfl⟩,
       (by unfold RD; exact Or.inl hoog),
       (by
@@ -7047,7 +7047,6 @@ theorem RD.solcStaticcall {code : ByteArray} {ee : ExecutionEnv} {g : Sat256}
       set gv := (s.machineState.gasAvailable.subNat mc).subNat (gc - θs.2.1.toNat)
         with hgv
       have hσ : s.accountMap = σ := hacc
-      have hw1 : s.executionEnv.tx.σ₀ = s0.executionEnv.tx.σ₀ := hworld
       have hPle : mc + gc ≤ s.machineState.gasAvailable.toNat := Nat.le_of_not_lt hP
       have hmcle : mc ≤ s.machineState.gasAvailable.toNat := by omega
       have hretle : θs.2.1.toNat ≤ cg.toNat := by
@@ -7091,7 +7090,7 @@ theorem RD.solcStaticcall {code : ByteArray} {ee : ExecutionEnv} {g : Sat256}
         C + callCharge, ⟨θs.2.1, θs.2.2.1, ?_⟩, ?_, ?_⟩
       · rw [← hee, ← hσ, ← hmem, ← hθs]
       · unfold RD
-        refine Or.inr ⟨_, hXP, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+        refine Or.inr ⟨_, hXP, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
         · exact hcode
         · rw [hpc]
         · cases θs.2.2.2.1 <;> rfl
@@ -7106,7 +7105,6 @@ theorem RD.solcStaticcall {code : ByteArray} {ee : ExecutionEnv} {g : Sat256}
         · rfl
         · rfl
         · exact hee
-        · exact hworld
       · rw [hθs]
         exact Ethereum.EVM.theta_projection_output_size_lt_uint256
           s.accountMap
@@ -7137,8 +7135,7 @@ theorem RD.solcStaticcallDepthLimit {code : ByteArray} {ee : ExecutionEnv} {g : 
           outOffset.toNat outSize.toNat))
         ByteArray.empty σ k' C' := by
   unfold RD at h
-  rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee,
-    hworld⟩
+  rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee⟩
   · exact ⟨k, C, by unfold RD; exact Or.inl hoog⟩
   · have hd : decode s.executionEnv.code s.machineState.pc = some (.STATICCALL, .none) := by
       rw [hcode, hpc]; exact hdec
@@ -7218,7 +7215,7 @@ theorem RD.solcStaticcallDepthLimit {code : ByteArray} {ee : ExecutionEnv} {g : 
       rw [show g.toNat - k = g.toNat + 1 - (k + 1) from by omega] at hXP
       refine ⟨k + 1, C + callCharge, ?_⟩
       unfold RD
-      refine Or.inr ⟨_, hXP, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+      refine Or.inr ⟨_, hXP, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
       · exact hcode
       · rw [hpc]
       · rfl
@@ -7233,7 +7230,6 @@ theorem RD.solcStaticcallDepthLimit {code : ByteArray} {ee : ExecutionEnv} {g : 
       · rfl
       · simp [hσ]
       · exact hee
-      · exact hworld
 
 /-! ## Inlined solc address decoder
 

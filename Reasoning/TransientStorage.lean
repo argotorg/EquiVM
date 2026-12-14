@@ -633,11 +633,6 @@ theorem tstoreAccountMap_tstorage_getD_self_zero_present
     simp [hfalse]
 
 
-theorem transientStore_σ₀ (evm : EVM.State) (addr : AccountAddress) (slot val : UInt256) :
-    (Stele.EVM.transientStore evm addr slot val).executionEnv.tx.σ₀ = evm.executionEnv.tx.σ₀ := by
-  simp only [Stele.EVM.transientStore, State.lookupAccount]
-  cases evm.accountMap.get? addr <;> simp [Option.option, State.setAccount]
-
 theorem transientStore_substate (evm : EVM.State) (addr : AccountAddress) (slot val : UInt256) :
     (Stele.EVM.transientStore evm addr slot val).substate = evm.substate := by
   simp only [Stele.EVM.transientStore, State.lookupAccount]

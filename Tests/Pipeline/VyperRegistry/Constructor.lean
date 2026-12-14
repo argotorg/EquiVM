@@ -76,7 +76,7 @@ theorem registryConstructorCorrect :
       rfl
     set evm1 := Stele.EVM.storageStore (initState σ (Sat256.ofUInt256 g) A I) I.codeOwner ⟨0⟩ (UInt256.ofNat I.source.val)
       with hevm1
-    have hs1 : SourceState (initState σ (Sat256.ofUInt256 g) A I) I
+    have hs1 : SourceState I
         (sstoreAccountMap I.codeOwner σ ⟨0⟩ (UInt256.ofNat I.source.val)) evm1 := SourceState.init.storageWrite _ _
     have hassignNext : ∀ (F : Frame), F.contract = contract → F.locals.get? "nextId" = none →
         assignStorageRef? config F evm1 .storage { base := "nextId", steps := [] } (uint256Value (UInt256.ofNat 1)) =

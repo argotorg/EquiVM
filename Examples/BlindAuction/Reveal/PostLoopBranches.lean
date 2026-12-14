@@ -153,7 +153,6 @@ theorem scratch_blindAuctionReveal_postLoop_callDepth_fromCall
 
 set_option maxHeartbeats 10000000 in
 theorem scratch_blindAuctionReveal_postLoop_callInsufficient_fromCall
-    (hσ0Done : evmDone.executionEnv.tx.σ₀ = I.tx.σ₀)
     (hsubDone : evmDone.substate = A)
     (haccountsDone : aDone.acc = evmDone.accountMap)
     (hdepthLt : I.depth.val < 1024)
@@ -576,7 +575,6 @@ theorem scratch_blindAuctionReveal_postLoop_callMade_success
 
 set_option maxHeartbeats 10000000 in
 theorem scratch_blindAuctionReveal_postLoop_callMade_fromCall
-    (hσ0Done : evmDone.executionEnv.tx.σ₀ = I.tx.σ₀)
     (hsubDone : evmDone.substate = A)
     (haccountsDone : aDone.acc = evmDone.accountMap)
     (hdepthLt : I.depth.val < 1024)
@@ -627,7 +625,7 @@ theorem scratch_blindAuctionReveal_postLoop_callMade_fromCall
       ?_ ?_ ?_ ?_ ?_
     · exact (wordOfInt_ofNat_toNat aDone.refund).symm
     · refine ⟨callGas, A_in, ?_⟩
-      simpa [evmEDone, evmECall, haccountsDone, hσ0Done, henvDone,
+      simpa [evmEDone, evmECall, haccountsDone, henvDone,
         revealScratchSenderWord, accountAddress_roundtrip] using hThetaEq
     · simp [evmECall]
     · simpa [evmEDone, haccountsDone, henvDone] using hbalance

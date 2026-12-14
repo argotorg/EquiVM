@@ -774,7 +774,7 @@ theorem uniswapPermitBody_depthOk
         simpa [evmS] using
           (evalExpr_permit_digest_afterNonce_at
             (σ := σ)             (A := A) (I := I) (g := Sat256.ofUInt256 g))
-      obtain ⟨evmCallS, hcall, hAccountsCall, _hσ0, henv⟩ :=
+      obtain ⟨evmCallS, hcall, hAccountsCall, henv⟩ :=
         uniswapPermitEcrecoverTypedCall_source (g := g) hdepth hsz228 hΘ
       obtain ⟨hfailure, hshortDecoded, hlongDecoded⟩ :=
         uniswapPermitX_ecrecoverStatusAndReturnDecodedAllAt rd5814 hoSize

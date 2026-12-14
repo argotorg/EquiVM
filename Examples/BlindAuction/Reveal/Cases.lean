@@ -52,7 +52,6 @@ def RevealLoopInv (loopLen : UInt256) (values fakes secrets : List Value)
     a.idx.toNat + v = loopLen.toNat ∧
     a.idx.toNat ≤ loopLen.toNat ∧
     evm.executionEnv = I ∧
-    evm.executionEnv.tx.σ₀ = I.tx.σ₀ ∧
     evm.substate = A ∧
     a.acc = evm.accountMap
 
@@ -68,7 +67,7 @@ theorem RevealLoopInv_shape (loopLen : UInt256) (values fakes secrets : List Val
   intro v a L evm hInv
   rcases hInv with
     ⟨hi, hlen, hrefund, _hbids, _hvalues, _hfakes, _hsecrets, hvariant, hidxLe,
-      _henv, _hσ0, _hsub, _haccountMap⟩
+      _henv, _hsub, _haccountMap⟩
   exact ⟨hi, hlen, hrefund, hvariant, hidxLe⟩
 
 
@@ -982,7 +981,7 @@ theorem scratch_revealLoopAdvance_refundAdded_zeroBlinded {I} {g : Sat256}
         a'.mem a'.aw ByteArray.empty a'.acc k' C' := by
   rcases hInv with
     ⟨hiL, hlenL, _hrefundL, hbidsL, hvaluesL, hfakesL, hsecretsL,
-      hvariant, hidxLe, henv, hσ0, hsub, haccounts⟩
+      hvariant, hidxLe, henv, hsub, haccounts⟩
   have hidxFit : a.idx.toNat + 1 < UInt256.size := by
     have hloopLt : loopLen.toNat < UInt256.size := loopLen.val.isLt
     omega
@@ -1089,7 +1088,7 @@ theorem scratch_revealLoopAdvance_refundAdded_zeroBlinded {I} {g : Sat256}
       RevealLoopInv loopLen values fakes secrets I  A v nextCursor L2
         (scratch_revealZeroBlindedState evm a.idx) := by
     refine
-      ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+      ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · simp [L2, nextIdx, nextCursor, store_get_self]
     · change (L1.insert "i" (.int (Int.ofNat nextIdx.toNat))).get? "length" =
         some (.int (Int.ofNat loopLen.toNat))
@@ -1129,9 +1128,6 @@ theorem scratch_revealLoopAdvance_refundAdded_zeroBlinded {I} {g : Sat256}
     · simpa [scratch_revealZeroBlindedState, storageStore_executionEnv, henv] using henv
     · unfold scratch_revealZeroBlindedState Stele.EVM.storageStore State.lookupAccount
       cases h : evm.accountMap.get? evm.executionEnv.codeOwner <;>
-        simp [Option.option, State.setAccount, Account.updateStorage, h, hσ0]
-    · unfold scratch_revealZeroBlindedState Stele.EVM.storageStore State.lookupAccount
-      cases h : evm.accountMap.get? evm.executionEnv.codeOwner <;>
         simp [Option.option, State.setAccount, Account.updateStorage, h, hsub]
     · simpa [nextCursor] using haccountsNext
   exact
@@ -1163,7 +1159,6 @@ theorem scratch_revealLoopAdvance_of_get {I} {g : Sat256}
     (hfakesL1 : L1.get? "fakes" = some (.array fakes))
     (hsecretsL1 : L1.get? "secrets" = some (.array secrets))
     (henv1 : evm1.executionEnv = I)
-    (hσ01 : evm1.executionEnv.tx.σ₀ = I.tx.σ₀)
     (hsub1 : evm1.substate = A)
     (haccounts1 : accNext = evm1.accountMap)
     (hawNext : 3 ≤ awNext.toNat)
@@ -1196,7 +1191,7 @@ theorem scratch_revealLoopAdvance_of_get {I} {g : Sat256}
         a'.mem a'.aw ByteArray.empty a'.acc k' C' := by
   rcases hInv with
     ⟨_hiL, _hlenL, _hrefundL, _hbidsL, _hvaluesL, _hfakesL, _hsecretsL,
-      hvariant, hidxLe, _henv, _hσ0, _hsub, _haccounts⟩
+      hvariant, hidxLe, _henv, _hsub, _haccounts⟩
   have hidxFit : a.idx.toNat + 1 < UInt256.size := by
     have hloopLt : loopLen.toNat < UInt256.size := loopLen.val.isLt
     omega
@@ -1228,7 +1223,7 @@ theorem scratch_revealLoopAdvance_of_get {I} {g : Sat256}
         omega }
   have hInvNext :
       RevealLoopInv loopLen values fakes secrets I  A v nextCursor L2 evm1 := by
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · simp [L2, nextIdx, nextCursor, store_get_self]
     · change (L1.insert "i" (.int (Int.ofNat nextIdx.toNat))).get? "length" =
         some (.int (Int.ofNat loopLen.toNat))
@@ -1266,7 +1261,6 @@ theorem scratch_revealLoopAdvance_of_get {I} {g : Sat256}
       simp [nextCursor, nextIdx, hadd]
       omega
     · exact henv1
-    · exact hσ01
     · exact hsub1
     · simpa [nextCursor] using haccounts1
   exact
@@ -1329,7 +1323,7 @@ theorem scratch_revealLoopAdvance_refundAddedOk_zeroBlinded {I} {g : Sat256}
   have hInvOrig := hInv
   rcases hInv with
     ⟨hiL, hlenL, _hrefundL, hbidsL, hvaluesL, hfakesL, hsecretsL,
-      _hvariant, _hidxLe, henv, hσ0, hsub, haccounts⟩
+      _hvariant, _hidxLe, henv, hsub, haccounts⟩
   let L1 : Store :=
     (scratch_revealRefundAddedStoreOf L evm a.idx a.refund value secret deposit false)
       |>.insert "ok" (.bool false)
@@ -1413,10 +1407,6 @@ theorem scratch_revealLoopAdvance_refundAddedOk_zeroBlinded {I} {g : Sat256}
       (by
         unfold scratch_revealZeroBlindedState Stele.EVM.storageStore State.lookupAccount
         cases h : evm.accountMap.get? evm.executionEnv.codeOwner <;>
-          simp [Option.option, State.setAccount, Account.updateStorage, h, hσ0])
-      (by
-        unfold scratch_revealZeroBlindedState Stele.EVM.storageStore State.lookupAccount
-        cases h : evm.accountMap.get? evm.executionEnv.codeOwner <;>
           simp [Option.option, State.setAccount, Account.updateStorage, h, hsub])
       haccountsNext hawNext hawNextSmall hfpNext hreadNext hmemNext96 hmemNextLe
       hgapNext hnextFpNat
@@ -1445,7 +1435,6 @@ theorem scratch_revealLoopAdvance_refundPlaced_of_get {I} {g : Sat256}
     (hfit : a.refund.toNat + deposit.toNat < UInt256.size)
     (hdepositGe : value.toNat ≤ deposit.toNat)
     (henv1 : evm1.executionEnv = I)
-    (hσ01 : evm1.executionEnv.tx.σ₀ = I.tx.σ₀)
     (hsub1 : evm1.substate = A)
     (haccounts1 : accNext = evm1.accountMap)
     (hawNext : 3 ≤ awNext.toNat)
@@ -1479,7 +1468,7 @@ theorem scratch_revealLoopAdvance_refundPlaced_of_get {I} {g : Sat256}
   have hInvOrig := hInv
   rcases hInv with
     ⟨hiL, hlenL, _hrefundL, hbidsL, hvaluesL, hfakesL, hsecretsL,
-      _hvariant, _hidxLe, _henv, _hσ0, _hsub, _haccounts⟩
+      _hvariant, _hidxLe, _henv, _hsub, _haccounts⟩
   let L1 : Store := scratch_revealRefundPlacedStoreOf L evm a.idx a.refund value secret deposit
   have hiL1 : L1.get? "i" = some (.int (Int.ofNat a.idx.toNat)) := by
     simpa [L1] using scratch_revealRefundPlacedStoreOf_i_get L evm a.idx a.refund value secret
@@ -1529,7 +1518,7 @@ theorem scratch_revealLoopAdvance_refundPlaced_of_get {I} {g : Sat256}
       (memNext := memNext) (awNext := awNext) (values := values) (fakes := fakes)
       (secrets := secrets) (a := a) (L := L) (L1 := L1) (evm := evm) (evm1 := evm1)
       (accNext := accNext) hInvOrig (by simpa [L1] using hbodyOk) rdNext hiL1 hlenL1
-      hrefundL1 hbidsL1 hvaluesL1 hfakesL1 hsecretsL1 henv1 hσ01 hsub1 haccounts1 hawNext hawNextSmall hfpNext hreadNext hmemNext96 hmemNextLe
+      hrefundL1 hbidsL1 hvaluesL1 hfakesL1 hsecretsL1 henv1 hsub1 haccounts1 hawNext hawNextSmall hfpNext hreadNext hmemNext96 hmemNextLe
       hgapNext hnextFpNat
 
 theorem scratch_revealLoopAdvance_refundPlaced_zeroBlinded_placeBidZero {I} {g : Sat256}
@@ -1591,7 +1580,7 @@ theorem scratch_revealLoopAdvance_refundPlaced_zeroBlinded_placeBidZero {I} {g :
         a'.mem a'.aw ByteArray.empty a'.acc k' C' := by
   rcases hInv with
     ⟨_hiL, _hlenL, _hrefundL, _hbidsL, _hvaluesL, _hfakesL, _hsecretsL,
-      _hvariant, _hidxLe, henv, hσ0, hsub, haccounts⟩
+      _hvariant, _hidxLe, henv, hsub, haccounts⟩
   let evmPB : EVM.State :=
     scratch_placeBidAfterBidder (scratch_placeBidAfterHigh evm value) evm.executionEnv.source
   have hhighAccounts :
@@ -1640,12 +1629,10 @@ theorem scratch_revealLoopAdvance_refundPlaced_zeroBlinded_placeBidZero {I} {g :
       (by
         refine
           ⟨_hiL, _hlenL, _hrefundL, _hbidsL, _hvaluesL, _hfakesL, _hsecretsL,
-            _hvariant, _hidxLe, henv, hσ0, hsub, haccounts⟩)
+            _hvariant, _hidxLe, henv, hsub, haccounts⟩)
       (by simpa [evmPB] using hbodyOk) rdNext hfit hdepositGe
       (by simpa [evmPB, scratch_revealZeroBlindedState, scratch_placeBidAfterBidder,
           scratch_placeBidAfterHigh, storageStore_executionEnv, henv] using henv)
-      (by simpa [evmPB, scratch_revealZeroBlindedState, scratch_placeBidAfterBidder,
-          scratch_placeBidAfterHigh, storageStore_σ0] using hσ0)
       (by simpa [evmPB, scratch_revealZeroBlindedState, scratch_placeBidAfterBidder,
           scratch_placeBidAfterHigh, storageStore_substate'] using hsub)
       haccountsNext hawNext hawNextSmall hfpNext hreadNext hmemNext96 hmemNextLe
@@ -1722,7 +1709,7 @@ theorem scratch_revealLoopAdvance_refundPlaced_zeroBlinded_placeBidNonzero {I} {
         a'.mem a'.aw ByteArray.empty a'.acc k' C' := by
   rcases hInv with
     ⟨_hiL, _hlenL, _hrefundL, _hbidsL, _hvaluesL, _hfakesL, _hsecretsL,
-      _hvariant, _hidxLe, henv, hσ0, hsub, haccounts⟩
+      _hvariant, _hidxLe, henv, hsub, haccounts⟩
   let evmPending : EVM.State :=
     scratch_placeBidAfterPending evm oldAddr (UInt256.ofNat (pending.toNat + high.toNat))
   let evmPB : EVM.State :=
@@ -1815,14 +1802,11 @@ theorem scratch_revealLoopAdvance_refundPlaced_zeroBlinded_placeBidNonzero {I} {
       (by
         refine
           ⟨_hiL, _hlenL, _hrefundL, _hbidsL, _hvaluesL, _hfakesL, _hsecretsL,
-            _hvariant, _hidxLe, henv, hσ0, hsub, haccounts⟩)
+            _hvariant, _hidxLe, henv, hsub, haccounts⟩)
       (by simpa [evmPB, evmPending] using hbodyOk) rdNext hfit hdepositGe
       (by simpa [evmPB, evmPending, scratch_revealZeroBlindedState,
           scratch_placeBidAfterBidder, scratch_placeBidAfterHigh, scratch_placeBidAfterPending,
           storageStore_executionEnv, henv] using henv)
-      (by simpa [evmPB, evmPending, scratch_revealZeroBlindedState,
-          scratch_placeBidAfterBidder, scratch_placeBidAfterHigh, scratch_placeBidAfterPending,
-          storageStore_σ0] using hσ0)
       (by simpa [evmPB, evmPending, scratch_revealZeroBlindedState,
           scratch_placeBidAfterBidder, scratch_placeBidAfterHigh, scratch_placeBidAfterPending,
           storageStore_substate'] using hsub)

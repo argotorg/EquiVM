@@ -256,7 +256,7 @@ theorem registerTail {σ A I} {g : UInt256} (hwf : storageWF σ I) (hcode : I.co
         (ExecBlock.consStatic (ExecStmt.assignStatic hadd1 hassign1 (by show I.perm = false; exact hpf)))))
   set evm1 := Stele.EVM.storageStore (initState σ (Sat256.ofUInt256 g) A I) I.codeOwner (UInt256.ofNat 19) (nid + UInt256.ofNat 1)
     with hevm1
-  have hs1 : SourceState (initState σ (Sat256.ofUInt256 g) A I) I (rσ1 σ I) evm1 := SourceState.init.storageWrite _ _
+  have hs1 : SourceState I (rσ1 σ I) evm1 := SourceState.init.storageWrite _ _
   have hlit := evalEntryLit L2 evm1 (AccountAddress.ofNat (argWord I).toNat) wgt
     (by rw [hL2def, store_get_ne _ _ (by decide), hL1def, store_get_ne _ _ (by decide), hLacc])
     (by rw [hL2def, store_get_ne _ _ (by decide), hL1def, store_get_ne _ _ (by decide), hLw])
@@ -268,7 +268,7 @@ theorem registerTail {σ A I} {g : UInt256} (hwf : storageWF σ I) (hcode : I.co
     have h2 := assignEntry L2 evm1 nid (AccountAddress.ofNat (argWord I).toNat) wgt (by rw [hL2def, store_get_self]) hnone2.2.1
     simp only [hs1.env, word_roundtrip hcanon] at h2
     exact h2
-  have hs4 : SourceState (initState σ (Sat256.ofUInt256 g) A I) I (rσ4 σ I wgt) evm4 :=
+  have hs4 : SourceState I (rσ4 σ I wgt) evm4 :=
     ((hs1.storageWrite _ _).storageWrite _ _).storageWrite _ _
   -- pc 967: the capacity check on the length word as it is after the entry stores (both sides
   -- read it raw, so the entry slots may even alias it)
@@ -320,7 +320,7 @@ theorem registerTail {σ A I} {g : UInt256} (hwf : storageWF σ I) (hcode : I.co
       (UInt256.ofNat 2 + UInt256.ofNat 1 + UInt256.ofNat ((keyValueToWord (.int (Int.ofNat (rLen σ I wgt).toNat))).toNat * 1)) nid)
       I.codeOwner (UInt256.ofNat 2) (UInt256.ofNat ((rLen σ I wgt).toNat + 1))) = _
     rw [idsSlot_eq, hofnat]
-  have hs6 : SourceState (initState σ (Sat256.ofUInt256 g) A I) I (rσ6 σ I wgt) evm6 :=
+  have hs6 : SourceState I (rσ6 σ I wgt) evm6 :=
     (hs4.storageWrite _ _).storageWrite _ _
   have htw : evalExpr? config (frame L2) evm6 (.storage twRef') = .ok (uint256Value (rTw σ I wgt)) := by
     rw [evalExpr_storage_vyper_uint256_backend (hbackend := rfl) (hcheck := by rfl)

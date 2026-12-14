@@ -44,7 +44,6 @@ theorem uniswapSkimBalanceTypedCallFromState_source
     {σ2 : AccountMap} {z2 : Bool} {out2 calldataMem : ByteArray} {A_in2 : Substate}
     {callGas2 targetWord inOff : UInt256}
     (hPost : σ1 = evm1S.accountMap)
-    (hσ0 : evm1S.executionEnv.tx.σ₀ = I.tx.σ₀)
     (henv : evm1S.executionEnv = I)
     (hdepth : I.depth.val < 1024)
     (hcd : config.externalABI.encode? "balanceOf" [.address I.codeOwner] =
@@ -61,7 +60,7 @@ theorem uniswapSkimBalanceTypedCallFromState_source
     ∃ evm2S : EVM.State,
       typedCallViaEVM fork config evm1S (AccountAddress.ofUInt256 targetWord)
         "balanceOf" 0 [.address evm1S.executionEnv.codeOwner] (z2, evm2S, out2) false ∧
-      σ2 = evm2S.accountMap ∧ evm2S.executionEnv.tx.σ₀ = I.tx.σ₀ ∧ evm2S.executionEnv = I := by
+      σ2 = evm2S.accountMap ∧ evm2S.executionEnv = I := by
   obtain ⟨g'', A'_evm, hΘeq⟩ := hΘ
   let evmE : EVM.State := { evm1S with accountMap := σ1, executionEnv := I }
   let target : EVM.Address := AccountAddress.ofUInt256 targetWord
@@ -90,13 +89,11 @@ theorem uniswapSkimBalanceTypedCallFromState_source
       (σ' := σ2) (A' := A'_evm) (A_in := A_in2) (z := z2) (out := out2)
       (g'' := g'') (callGas := callGas2) (mem := calldataMem) (inOff := inOff)
       (inSize := ⟨36⟩) (callPerm := false)
-      hdepthNe rfl hcdE hΘE (by simpa [evmE] using hPost)
-      (by simp [evmE, hσ0]) (by simp [evmE, henv])
+      hdepthNe rfl hcdE hΘE (by simpa [evmE] using hPost) (by simp [evmE, henv])
   let evm2S : EVM.State := { evm1S with accountMap := σ2S, substate := A2S }
-  refine ⟨evm2S, ?_, ?_, ?_, ?_⟩
+  refine ⟨evm2S, ?_, ?_, ?_⟩
   · simpa [evm2S, target, evmE, henv] using hcallStele
   · simpa [evm2S] using hPost2
-  · simp [evm2S, hσ0]
   · simp [evm2S, henv]
 
 theorem uniswapSkimFirstBalanceTypedCall_source
@@ -124,8 +121,7 @@ theorem uniswapSkimFirstBalanceTypedCall_source
         [.address (uniswapLockEnteredState
           (initState σ (Sat256.ofUInt256 g) A I)).executionEnv.codeOwner]
         (z, evm0S, o) false ∧
-      σ' = evm0S.accountMap ∧ evm0S.executionEnv.tx.σ₀ = I.tx.σ₀ ∧
-      evm0S.executionEnv =
+      σ' = evm0S.accountMap ∧ evm0S.executionEnv =
         (uniswapLockEnteredState (initState σ (Sat256.ofUInt256 g) A I)).executionEnv := by
   let evmS := initState σ (Sat256.ofUInt256 g) A I
   let evmSL := uniswapLockEnteredState evmS
@@ -150,20 +146,17 @@ theorem uniswapSkimFirstBalanceTypedCall_source
   have hcd : config.externalABI.encode? "balanceOf" [.address I.codeOwner] =
       some ((balanceOfThisCalldataMem (UInt256.ofNat I.codeOwner.val)).readWithPadding 128 36) :=
     balanceOfThisCalldataMem_encode I.codeOwner
-  obtain ⟨evm0S, hcall, hMap, hσ0, henv⟩ :=
+  obtain ⟨evm0S, hcall, hMap, henv⟩ :=
     uniswapSkimBalanceTypedCallFromState_source
       (σ1 := σLock) (I := I) (evm1S := evmSL) (σ2 := σ')
       (z2 := z) (out2 := o) (A_in2 := A_in) (callGas2 := callGas)
       (targetWord := token0Clean)
       (calldataMem := balanceOfThisCalldataMem (UInt256.ofNat I.codeOwner.val))
       (inOff := ⟨128⟩) (hPost := hLockState)
-      (hσ0 := by simpa [evmSL, evmS, uniswapLockEnteredState,
-        uniswapUnlockedState, initState] using
-        (storageStore_σ0 evmS I.codeOwner ⟨12⟩ ⟨0⟩))
       (henv := by simp [evmSL, evmS, uniswapLockEnteredState,
         uniswapUnlockedState, initState, storageStore_executionEnv])
       (hdepth := hdepth) (hcd := hcd) (hΘ := hΘ)
-  refine ⟨evm0S, ?_, hMap, hσ0, ?_⟩
+  refine ⟨evm0S, ?_, hMap, ?_⟩
   · rw [← htargetSource]
     exact hcall
   · simpa [evmSL, evmS, uniswapLockEnteredState, uniswapUnlockedState, initState,
@@ -195,12 +188,11 @@ theorem uniswapSkimFirstBalanceReturn_source
           (initState σ (Sat256.ofUInt256 g) A I)).executionEnv.codeOwner]
         (true, evm0S, o) false ∧
       config.externalABI.decode? "balanceOf" o = some [skimBalanceValue balance0] ∧
-      σ' = evm0S.accountMap ∧ evm0S.executionEnv.tx.σ₀ = I.tx.σ₀ ∧
-      evm0S.executionEnv =
+      σ' = evm0S.accountMap ∧ evm0S.executionEnv =
         (uniswapLockEnteredState (initState σ (Sat256.ofUInt256 g) A I)).executionEnv ∧
       uniswapReserve0Word evm0S = UInt256.land (solcSlotWordAt ⟨8⟩ σ' I) reserve112Mask ∧
       balance0 = UInt256.ofNat (fromByteArrayBigEndian (o.extract 0 32)) := by
-  obtain ⟨evm0S, hcallAll, hMap, hσ0, henv⟩ :=
+  obtain ⟨evm0S, hcallAll, hMap, henv⟩ :=
     uniswapSkimFirstBalanceTypedCall_source hdepth hΘ
   let evmS := initState σ (Sat256.ofUInt256 g) A I
   let balance0 := UInt256.ofNat (fromByteArrayBigEndian (o.extract 0 32))
@@ -223,7 +215,7 @@ theorem uniswapSkimFirstBalanceReturn_source
     simp [uniswapReserve0Word, Stele.EVM.storageLoad, State.lookupAccount,
       Account.lookupStorage, solcSlotWordAt, solcSlotWord, howner, uniswapLockEnteredState,
       uniswapUnlockedState, initState, storageStore_executionEnv]
-  exact ⟨evm0S, balance0, hcall0, hdecode, hMap, hσ0, by simpa [evmS] using henv,
+  exact ⟨evm0S, balance0, hcall0, hdecode, hMap, by simpa [evmS] using henv,
     hreserve, rfl⟩
 
 theorem uniswapSkimFirstBalanceStaticReserve0
@@ -257,7 +249,7 @@ theorem uniswapSkimSecondBalanceTypedCall_source
     {σ1 I} {evm1S : EVM.State} {σ2 : AccountMap}
     {z2 : Bool} {out2 : ByteArray} {A_in2 : Substate} {callGas2 : UInt256}
     {o : ByteArray} {toWord value token1 : UInt256}
-    (hPost : σ1 = evm1S.accountMap) (hσ0 : evm1S.executionEnv.tx.σ₀ = I.tx.σ₀)
+    (hPost : σ1 = evm1S.accountMap)
     (henv : evm1S.executionEnv = I) (hdepth : I.depth.val < 1024)
     (ho32 : 32 ≤ o.size) (hoSize : o.size < UInt256.size)
     (hΘ : ∃ (g'' : UInt256) (A'_evm : Substate),
@@ -273,7 +265,7 @@ theorem uniswapSkimSecondBalanceTypedCall_source
       typedCallViaEVM fork config evm1S
         (AccountAddress.ofUInt256 (UInt256.land token1 solcAddrMask))
         "balanceOf" 0 [.address evm1S.executionEnv.codeOwner] (z2, evm2S, out2) false ∧
-      σ2 = evm2S.accountMap ∧ evm2S.executionEnv.tx.σ₀ = I.tx.σ₀ ∧ evm2S.executionEnv = I := by
+      σ2 = evm2S.accountMap ∧ evm2S.executionEnv = I := by
   have hcd : config.externalABI.encode? "balanceOf" [.address I.codeOwner] =
       some ((skimSecondBalanceCalldataMem (UInt256.ofNat I.codeOwner.val) o toWord value)
         |>.readWithPadding 292 36) :=
@@ -281,13 +273,13 @@ theorem uniswapSkimSecondBalanceTypedCall_source
   exact uniswapSkimBalanceTypedCallFromState_source
     (targetWord := UInt256.land token1 solcAddrMask)
     (calldataMem := skimSecondBalanceCalldataMem (UInt256.ofNat I.codeOwner.val) o toWord value)
-    (inOff := ⟨292⟩) hPost hσ0 henv hdepth hcd hΘ
+    (inOff := ⟨292⟩) hPost henv hdepth hcd hΘ
 
 theorem uniswapSkimSecondBalanceTypedCall_source_dynamic
     {σ1 I} {evm1S : EVM.State} {σ2 : AccountMap}
     {z2 : Bool} {out2 : ByteArray} {A_in2 : Substate} {callGas2 : UInt256}
     {o out1 : ByteArray} {toWord value token1 : UInt256}
-    (hPost : σ1 = evm1S.accountMap) (hσ0 : evm1S.executionEnv.tx.σ₀ = I.tx.σ₀)
+    (hPost : σ1 = evm1S.accountMap)
     (henv : evm1S.executionEnv = I) (hdepth : I.depth.val < 1024)
     (ho32 : 32 ≤ o.size) (hoSize : o.size < UInt256.size)
     (hout1Ne : out1.size ≠ 0) (hout1Size : out1.size < 2 ^ 255)
@@ -305,7 +297,7 @@ theorem uniswapSkimSecondBalanceTypedCall_source_dynamic
       typedCallViaEVM fork config evm1S
         (AccountAddress.ofUInt256 (UInt256.land token1 solcAddrMask))
         "balanceOf" 0 [.address evm1S.executionEnv.codeOwner] (z2, evm2S, out2) false ∧
-      σ2 = evm2S.accountMap ∧ evm2S.executionEnv.tx.σ₀ = I.tx.σ₀ ∧ evm2S.executionEnv = I := by
+      σ2 = evm2S.accountMap ∧ evm2S.executionEnv = I := by
   have hcd : config.externalABI.encode? "balanceOf" [.address I.codeOwner] =
       some ((skimSecondBalanceDynamicCalldataMem (UInt256.ofNat I.codeOwner.val) o
         toWord value out1)
@@ -316,7 +308,7 @@ theorem uniswapSkimSecondBalanceTypedCall_source_dynamic
     (targetWord := UInt256.land token1 solcAddrMask)
     (calldataMem := skimSecondBalanceDynamicCalldataMem (UInt256.ofNat I.codeOwner.val)
       o toWord value out1)
-    (inOff := skimSafeTransferReturnDataPtr out1) hPost hσ0 henv hdepth hcd hΘ
+    (inOff := skimSafeTransferReturnDataPtr out1) hPost henv hdepth hcd hΘ
 
 theorem uniswapSkimSecondBalanceStaticReserve1 {σ1 : AccountMap}
     {evm1S evm2S : EVM.State} {I : ExecutionEnv}

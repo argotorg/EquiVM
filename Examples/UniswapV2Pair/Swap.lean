@@ -146,14 +146,12 @@ theorem uniswapSwapBody
                     rcases uniswapSwapTransfersAnyDepthCases evmL (uniswapAddressAtSlot evmL ⟨6⟩)
                         (uniswapAddressAtSlot evmL ⟨7⟩) (AccountAddress.ofNat (swapToWord I).toNat)
                         rd1870 hpost heL
-                        (by simp only [evmL, uniswapLockEnteredState, uniswapUnlockedState,
-                          storageStore_σ0, evmS, initState])
                         (caller := { contract := contract, locals := swapTokenStore evmL I })
                         rfl ht0 ht1 hto ha0 ha1 htarget0 htarget1 hrecipient hperm
                         safeTransferMemoryReady_initial (by native_decide)
                         (by simp only [List.length_cons, List.length_nil]; omega) with
                       ⟨htransfers, rdRev⟩ | ⟨evmT, σT, memT, awT, ptrT, dataT, kT, CT,
-                        htransfers, haT, hsT, heT, hreadyT, hcapT, rd1904⟩
+                        htransfers, haT, heT, hreadyT, hcapT, rd1904⟩
                     · exact rdRev.reEquivExecutionRevert hcode hdispatch
                         (uniswapDecode_swap_ok hsz132 hoff hlenWord hlenHuge hpayload)
                         (uniswapSwapBodyReverts_transfers evmS evmL I _ hrecipientSource htransfers)
@@ -177,11 +175,11 @@ theorem uniswapSwapBody
                         change swapDataSize I + 196 < 2 ^ 64
                         omega
                       rcases uniswapSwapCallbackCases evmT (AccountAddress.ofNat (swapToWord I).toNat)
-                          rd1904 haT heT hsT htoT ha0T ha1T hbytesT htargetCb
+                          rd1904 haT heT htoT ha0T ha1T hbytesT htargetCb
                           hreadyT hcallbackData hcallbackFit hcallbackSmall hperm
                           (by simp only [List.length_cons, List.length_nil]; omega) with
                         ⟨hcallback, rdRev⟩ | ⟨evmCb, σCb, memCb, awCb, dataCb, kCb, CCb,
-                          hcallback, haCb, hsCb, heCb, hmCb, hgapCb, hawCb, hloCb, hreadCb, rd2091⟩
+                          hcallback, haCb, heCb, hmCb, hgapCb, hawCb, hloCb, hreadCb, rd2091⟩
                       · exact rdRev.reEquivExecutionRevert hcode hdispatch
                           (uniswapDecode_swap_ok hsz132 hoff hlenWord hlenHuge hpayload)
                           (uniswapSwapBodyReverts_callback evmS evmT I _ htransferPrefix hcallback)
@@ -206,13 +204,13 @@ theorem uniswapSwapBody
                                 optionalSafeTransferFrame]
                               split_ifs <;> rfl)
                             evmCb (uniswapAddressAtSlot evmL ⟨6⟩)
-                            (uniswapAddressAtSlot evmL ⟨7⟩) rd2091 haCb heCb hsCb
+                            (uniswapAddressAtSlot evmL ⟨7⟩) rd2091 haCb heCb
                             (by rw [swapAfterCallbackFrame_contract, swapAfterTransfersFrame_contract])
                             ht0Cb ht1Cb htarget0 htarget1 hmCb hgapCb
                             (by have := hreadyT.ptrLo; omega) hawCb hloCb (by omega) hreadCb
                             (by simp only [List.length_cons, List.length_nil]; omega) with
                           ⟨hbalances, rdRev⟩ | ⟨evmB, σB, memB, awB, dataB, balance0, balance1, kB, CB,
-                            hbalances, haB, hsB, heB, hmB, hgapB, hawB, hloB, hreadB, rd2331⟩
+                            hbalances, haB, heB, hmB, hgapB, hawB, hloB, hreadB, rd2331⟩
                         · exact rdRev.reEquivExecutionRevert hcode hdispatch
                             (uniswapDecode_swap_ok hsz132 hoff hlenWord hlenHuge hpayload)
                             (uniswapSwapBodyReverts_balances evmS evmCb I _ hcallbackPrefix hbalances)

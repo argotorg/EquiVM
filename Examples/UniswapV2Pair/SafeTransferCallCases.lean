@@ -16,7 +16,6 @@ theorem uniswapSafeTransferCallRuntimeCases
     (rd6370 : RD fork uniswapV2PairBytecode I g s0 ⟨6370⟩
       (value :: toWord :: tokenWord :: ret :: R) mem balanceOfThisStaticcallActiveWords rdata σ k C)
     (hAccounts : σ = evm.accountMap) (henv : evm.executionEnv = I)
-    (hσ0 : evm.executionEnv.tx.σ₀ = s0.executionEnv.tx.σ₀)
     (hcaller : caller.contract = contract)
     (hargs : evalExprs? config caller evm [tokenExpr, toExpr, valueExpr] =
       .ok (safeTransferArgs token recipient value))
@@ -34,7 +33,7 @@ theorem uniswapSafeTransferCallRuntimeCases
     (∃ evm' σ' out k' C',
       ExecStmt fork config caller evm (.internalCall "_safeTransfer" [tokenExpr, toExpr, valueExpr] retVar)
         (.ok (resumeAfterInternalCall caller retVar none) evm') ∧
-      σ' = evm'.accountMap ∧ evm'.executionEnv.tx.σ₀ = s0.executionEnv.tx.σ₀ ∧ evm'.executionEnv = I ∧ out.size < 2 ^ 255 ∧
+      σ' = evm'.accountMap ∧ evm'.executionEnv = I ∧ out.size < 2 ^ 255 ∧
       RD fork uniswapV2PairBytecode I g s0 ret R
         (safeTransferRuntimeFinalMem mem toWord value out) (safeTransferRuntimeFinalActiveWords out)
         out σ' k' C') := by
@@ -42,8 +41,8 @@ theorem uniswapSafeTransferCallRuntimeCases
     (by rw [hmem]; decide) h64
   obtain ⟨σ', z, out, A_in, callGas, _, _, _, hΘ, rd6595, houtSize⟩ :=
     RD.uniswapSafeTransferEntryToCallMade rd6370 hmem hmload hdepth hov
-  obtain ⟨evm', hcallRaw, hpost, hs, he⟩ := rawZeroCall_source_of_theta
-    hAccounts henv hσ0 hdepth hperm hΘ
+  obtain ⟨evm', hcallRaw, hpost, he⟩ := rawZeroCall_source_of_theta
+    hAccounts henv hdepth hperm hΘ
   have hcall : callViaEVM fork evm (EVM.address token) 0
       ((safeTransferRuntimeCallMem2 mem toWord value).readWithPadding 292 68) (z, evm', out) := by
     simpa only [htoken] using hcallRaw
@@ -55,6 +54,6 @@ theorem uniswapSafeTransferCallRuntimeCases
       hcaller hargs hdata hcall hmem h96 houtSize hret (by omega) with
     hrev | ⟨hstmt, houtSmall, k', C', rdRet⟩
   · exact Or.inl hrev
-  · exact Or.inr ⟨evm', σ', out, k', C', hstmt, hpost, hs, he, houtSmall, rdRet⟩
+  · exact Or.inr ⟨evm', σ', out, k', C', hstmt, hpost, he, houtSmall, rdRet⟩
 
 end UniswapV2Pair

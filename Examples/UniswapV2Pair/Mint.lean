@@ -64,7 +64,7 @@ theorem uniswapMintBody
         · obtain ⟨σ', z, o, A_in, callGas, hΘ, hrev, hrevShort, hcont, hoSize⟩ :=
             uniswapMintRuntimeFirstBalanceOfResultBranches
               (g := g) hdepth hlockEntered htoken0NoCode
-          obtain ⟨evm0S, hcallAll, hMap0, henv0, hσ0⟩ :=
+          obtain ⟨evm0S, hcallAll, hMap0, henv0⟩ :=
             uniswapFirstBalanceTypedCall_source
               (σ := σ) (A := A) (I := I) (g := g)
               (σ' := σ') (z := z) (o := o)
@@ -156,15 +156,14 @@ theorem uniswapMintBody
                     hcont1, ho1Size⟩ :=
                   uniswapMintRuntimeSecondBalanceOfResultBranchesFromExtcodesize
                     rd3573 hdepth ho32 hoSize htoken1NoCode
-                obtain ⟨evm1S, hcall1All, hMap1, henv1, hσ01⟩ :=
+                obtain ⟨evm1S, hcall1All, hMap1, henv1⟩ :=
                   uniswapSyncSecondBalanceTypedCall_source
                     (σ1 := σ')                     (I := I) (evm0S := evm0S) (σ2 := σ'')
                     (z2 := z1) (out2 := o1) (A_in2 := A_in1)
                     (callGas2 := callGas1) (o := o)
-                    hPostAccounts0 hσ0 henv0I hdepth
+                    hPostAccounts0 henv0I hdepth
                     ho32 hoSize hΘ1
                 have hPostAccounts1 : σ'' = evm1S.accountMap := hMap1.symm
-                have hσ01I : evm1S.executionEnv.tx.σ₀ = I.tx.σ₀ := hσ01.trans hσ0
                 by_cases hz1 : z1 = false
                 · have hcall1 : typedCallViaEVM fork config evm0S
                       (EVM.address (uniswapAddressAtSlot evm0S ⟨7⟩)) "balanceOf" 0
@@ -321,14 +320,14 @@ theorem uniswapMintBody
                               _, hΘFee, rd7781, houtFeeSize⟩ :=
                             uniswapMintFeeRuntimeFactoryStaticcallMade rd7765 hdepth
                               hfactoryNoCode
-                          obtain ⟨evmFeeS, hfeeCallAll, hPostAccountsFee, hσ0Fee, henvFee⟩ :=
+                          obtain ⟨evmFeeS, hfeeCallAll, hPostAccountsFee, henvFee⟩ :=
                             uniswapMintFeeToTypedCall_source
                               (σ1 := σ'')
                               (I := I) (evm1S := evm1S)
                               (σ2 := σFee) (z2 := zFee)
                               (out2 := outFee) (A_in2 := A_inFee)
                               (callGas2 := callGasFee) (oPrev := o) (o := o1)
-                              hPostAccounts1 hσ01I henv1I
+                              hPostAccounts1 henv1I
                               hdepth ho32 hoSize ho132 ho1Size hΘFee
                           have hfeeGuard :
                               evalExpr? config
@@ -421,7 +420,7 @@ theorem uniswapMintBody
                                     (by simpa [mintAmount0Word, amount0, evmS] using hamount0Eq)
                                     (by simpa [mintAmount1Word, amount1, evmS] using hamount1Eq)
                                     hfeeToNonzero hkLastNonzero
-                                    hPostAccountsFee henvFeeI hσ0Fee rfl hperm
+                                    hPostAccountsFee henvFeeI rfl hperm
                                 · exact uniswapMintFeeOnKLastZeroCompleteFromFactoryCases feeTo
                                     hcode hdispatch hsz36 hwv hunlockedStele hguard0 hguard1
                                     hcall0 hdec0 hcall1 hdec1 hle0Source hle1Source

@@ -25,7 +25,6 @@ theorem uniswapMintFeeFunctionBodyRuntimeAfterFactoryCasesWithMemory
     (hrecipient : feeTo = AccountAddress.ofNat feeToWord.toNat)
     (hAccounts : Eq σFee evmFee.accountMap)
     (henv : evmFee.executionEnv = I)
-    (hσ0 : evmFee.executionEnv.tx.σ₀ = s0.executionEnv.tx.σ₀)
     (hclean0 : UInt256.land reserve0 reserve112Mask = reserve0)
     (hclean1 : UInt256.land reserve1 reserve112Mask = reserve1)
     (hperm : I.perm = true) (hmem : mem.size = 164)
@@ -41,7 +40,6 @@ theorem uniswapMintFeeFunctionBodyRuntimeAfterFactoryCasesWithMemory
       RD fork uniswapV2PairBytecode I g s0 ret ((if feeOn then ⟨1⟩ else ⟨0⟩) :: R)
         mem' feeToStaticcallActiveWords rdata σ' k' C' ∧
       mem'.size = 164 ∧ mem'.readWithPadding 64 32 = UInt256.toByteArray ⟨128⟩ ∧
-      evm'.executionEnv.tx.σ₀ = evmFee.executionEnv.tx.σ₀ ∧
       mem'.readWithPadding 96 32 = mem.readWithPadding 96 32) := by
   by_cases hfeeZero : UInt256.land feeToWord solcAddrMask = ⟨0⟩
   · have hfeeTo : feeTo = AccountAddress.ofNat 0 := by
@@ -56,7 +54,7 @@ theorem uniswapMintFeeFunctionBodyRuntimeAfterFactoryCasesWithMemory
       exact Or.inr ⟨false, _, evmFee, σFee, mem, _, _,
         uniswapMintFeeFunctionBody_feeOff_kLastZero evm evmFee reserve0 reserve1 feeTo
           hguard hcall hdec hfeeTo (by rw [hkLast]; rfl),
-        hAccounts, henv, rdRet, hmem, hmem64, rfl, rfl⟩
+        hAccounts, henv, rdRet, hmem, hmem64, rfl⟩
     · have hkLastNat : (mintFeeKLastWord evmFee).toNat ≠ 0 := by
         intro hz
         exact hkLast (uint256_toNat_eq_zero hz)
@@ -66,11 +64,10 @@ theorem uniswapMintFeeFunctionBodyRuntimeAfterFactoryCasesWithMemory
         uniswapMintFeeFunctionBody_feeOff_kLastNonzero (hperm := by
           rw [← typedCallViaEVM_executionEnv_eq hcall, henv]
           exact hperm) evm evmFee reserve0 reserve1 feeTo
-          hguard hcall hdec hfeeTo hkLastNat, ?_, ?_, rdRet, hmem, hmem64, ?_, rfl⟩
+          hguard hcall hdec hfeeTo hkLastNat, ?_, ?_, rdRet, hmem, hmem64, rfl⟩
       · simpa only [mintFeeKLastClearedState, storageStore_accountMap, henv] using
           congrArg (fun m => sstoreAccountMap I.codeOwner m ⟨11⟩ ⟨0⟩) hAccounts
       · simpa only [mintFeeKLastClearedState, storageStore_executionEnv] using henv
-      · simp only [mintFeeKLastClearedState, storageStore_σ0]
   · have hfeeTo : feeTo ≠ AccountAddress.ofNat 0 := by
       rw [hrecipient]
       exact accountAddress_ofNat_ne_zero_of_land_solcAddrMask_ne_zero
@@ -83,7 +80,7 @@ theorem uniswapMintFeeFunctionBodyRuntimeAfterFactoryCasesWithMemory
       exact Or.inr ⟨true, _, evmFee, σFee, mem, _, _,
         uniswapMintFeeFunctionBody_feeOn_kLastZero evm evmFee reserve0 reserve1 feeTo
           hguard hcall hdec hfeeTo (by rw [hkLast]; rfl),
-        hAccounts, henv, rdRet, hmem, hmem64, rfl, rfl⟩
+        hAccounts, henv, rdRet, hmem, hmem64, rfl⟩
     · have hkLastNat : (mintFeeKLastWord evmFee).toNat ≠ 0 := by
         intro hz
         exact hkLast (uint256_toNat_eq_zero hz)
@@ -95,10 +92,10 @@ theorem uniswapMintFeeFunctionBodyRuntimeAfterFactoryCasesWithMemory
         hrootKLastNonneg, hrootKLastSize, rd7899⟩ :=
         mintFeeSqrtPrefixRuntimeBoundedInputOfTail evmFee feeTo rd8046
           (mintFeeReserveProductNat_lt_of_clean reserve0 reserve1 hclean0 hclean1) hov
-      rcases uniswapMintFeeActualRootRuntimeCasesWithMemoryOfTail evmFee rd7899 hAccounts henv hσ0 hrecipient
+      rcases uniswapMintFeeActualRootRuntimeCasesWithMemoryOfTail evmFee rd7899 hAccounts henv hrecipient
           hrootKNonneg hrootKSize hrootKLastNonneg hrootKLastSize hperm hmem hmem64 hret hov with
         ⟨htail, rdRev⟩ | ⟨frame', evm', σ', mem', k', C', htail, hfeeOn, hpost, henv',
-          rdRet, hmem', hmem64', h96, hs0⟩
+          rdRet, hmem', hmem64', h96⟩
       · exact Or.inl ⟨uniswapMintFeeFunctionBody_feeOn_kLastNonzero_fromRootBlockRevert
           evm evmFee reserve0 reserve1 feeTo hguard hcall hdec hfeeTo hkLastNat
           (execBlock_append hprefix htail), rdRev⟩
@@ -106,7 +103,7 @@ theorem uniswapMintFeeFunctionBodyRuntimeAfterFactoryCasesWithMemory
           uniswapMintFeeFunctionBody_feeOn_kLastNonzero_fromRootBlock evm evmFee evm'
             reserve0 reserve1 feeTo frame' hguard hcall hdec hfeeTo hkLastNat
             (execBlock_append hprefix htail) hfeeOn,
-          hpost, henv', rdRet, hmem', hmem64', hs0.trans hσ0.symm, h96⟩
+          hpost, henv', rdRet, hmem', hmem64', h96⟩
 
 
 set_option maxRecDepth 2000000 in
@@ -129,7 +126,6 @@ theorem uniswapMintFeeFunctionBodyRuntimeAfterFactoryCasesWithWorld
     (hrecipient : feeTo = AccountAddress.ofNat feeToWord.toNat)
     (hAccounts : Eq σFee evmFee.accountMap)
     (henv : evmFee.executionEnv = I)
-    (hσ0 : evmFee.executionEnv.tx.σ₀ = s0.executionEnv.tx.σ₀)
     (hclean0 : UInt256.land reserve0 reserve112Mask = reserve0)
     (hclean1 : UInt256.land reserve1 reserve112Mask = reserve1)
     (hperm : I.perm = true) (hmem : mem.size = 164)
@@ -144,13 +140,12 @@ theorem uniswapMintFeeFunctionBodyRuntimeAfterFactoryCasesWithWorld
       Eq σ' evm'.accountMap ∧ evm'.executionEnv = I ∧
       RD fork uniswapV2PairBytecode I g s0 ret ((if feeOn then ⟨1⟩ else ⟨0⟩) :: R)
         mem' feeToStaticcallActiveWords rdata σ' k' C' ∧
-      mem'.size = 164 ∧ mem'.readWithPadding 64 32 = UInt256.toByteArray ⟨128⟩ ∧
-      evm'.executionEnv.tx.σ₀ = evmFee.executionEnv.tx.σ₀) := by
+      mem'.size = 164 ∧ mem'.readWithPadding 64 32 = UInt256.toByteArray ⟨128⟩) := by
   rcases uniswapMintFeeFunctionBodyRuntimeAfterFactoryCasesWithMemory evm evmFee feeTo
-      rd7825 hguard hcall hdec hrecipient hAccounts henv hσ0 hclean0 hclean1 hperm hmem hmem64 hret hov with
-    hrev | ⟨b, f, e, σ', m, k', C', hb, ha, he, rd, hm, h64, hs, _⟩
+      rd7825 hguard hcall hdec hrecipient hAccounts henv hclean0 hclean1 hperm hmem hmem64 hret hov with
+    hrev | ⟨b, f, e, σ', m, k', C', hb, ha, he, rd, hm, h64, _⟩
   · exact Or.inl hrev
-  · exact Or.inr ⟨b, f, e, σ', m, k', C', hb, ha, he, rd, hm, h64, hs⟩
+  · exact Or.inr ⟨b, f, e, σ', m, k', C', hb, ha, he, rd, hm, h64⟩
 
 
 set_option maxRecDepth 2000000 in
@@ -173,7 +168,6 @@ theorem uniswapMintFeeFunctionBodyRuntimeAfterFactoryCases
     (hrecipient : feeTo = AccountAddress.ofNat feeToWord.toNat)
     (hAccounts : Eq σFee evmFee.accountMap)
     (henv : evmFee.executionEnv = I)
-    (hσ0 : evmFee.executionEnv.tx.σ₀ = s0.executionEnv.tx.σ₀)
     (hclean0 : UInt256.land reserve0 reserve112Mask = reserve0)
     (hclean1 : UInt256.land reserve1 reserve112Mask = reserve1)
     (hperm : I.perm = true) (hmem : mem.size = 164)
@@ -190,8 +184,8 @@ theorem uniswapMintFeeFunctionBodyRuntimeAfterFactoryCases
         mem' feeToStaticcallActiveWords rdata σ' k' C' ∧
       mem'.size = 164 ∧ mem'.readWithPadding 64 32 = UInt256.toByteArray ⟨128⟩) := by
   rcases uniswapMintFeeFunctionBodyRuntimeAfterFactoryCasesWithWorld evm evmFee feeTo
-      rd7825 hguard hcall hdec hrecipient hAccounts henv hσ0 hclean0 hclean1 hperm hmem
-      hmem64 hret hov with hrev | ⟨b, f, e, σ', m, k', C', hb, ha, he, rd, hm, h64, _⟩
+      rd7825 hguard hcall hdec hrecipient hAccounts henv hclean0 hclean1 hperm hmem
+      hmem64 hret hov with hrev | ⟨b, f, e, σ', m, k', C', hb, ha, he, rd, hm, h64⟩
   · exact Or.inl hrev
   · exact Or.inr ⟨b, f, e, σ', m, k', C', hb, ha, he, rd, hm, h64⟩
 

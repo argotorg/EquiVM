@@ -15,7 +15,6 @@ theorem uniswapSafeTransferDynamicCallRuntimeCases
     (rd6370 : RD fork uniswapV2PairBytecode I g s0 ⟨6370⟩
       (value :: toWord :: tokenWord :: ret :: R) mem aw rdata σ k C)
     (hAccounts : σ = evm.accountMap) (henv : evm.executionEnv = I)
-    (hσ0 : evm.executionEnv.tx.σ₀ = s0.executionEnv.tx.σ₀)
     (hcaller : caller.contract = contract)
     (hargs : evalExprs? config caller evm [tokenExpr, toExpr, valueExpr] = .ok (safeTransferArgs token recipient value))
     (htoken : EVM.address token = AccountAddress.ofUInt256 (UInt256.land tokenWord solcAddrMask))
@@ -32,12 +31,12 @@ theorem uniswapSafeTransferDynamicCallRuntimeCases
     (∃ evm' σ' out k' C',
       ExecStmt fork config caller evm (.internalCall "_safeTransfer" [tokenExpr, toExpr, valueExpr] retVar)
         (.ok (resumeAfterInternalCall caller retVar none) evm') ∧
-      σ' = evm'.accountMap ∧ evm'.executionEnv.tx.σ₀ = s0.executionEnv.tx.σ₀ ∧ evm'.executionEnv = I ∧
+      σ' = evm'.accountMap ∧ evm'.executionEnv = I ∧
       out.size < 2 ^ 138 ∧ RD fork uniswapV2PairBytecode I g s0 ret R
         (safeTransferDynamicFinalMem mem ptr toWord value out) (safeTransferDynamicFinalWords aw ptr out) out σ' k' C') := by
   have hnum : 2 ^ 255 + 1024 + 228 < UInt256.size := by native_decide
   exact uniswapSafeTransferDynamicCallRuntimeCases_of_zeroSlot evm token recipient rd6370
-    hAccounts henv hσ0 hcaller hargs htoken hrecipient hdepth hperm
+    hAccounts henv hcaller hargs htoken hrecipient hdepth hperm
     (by omega) hgap hptrLo hbase hptrCap haw (by omega) h64
     ((safeTransferDynamicCallMem2_read96 ptr toWord value hin hgap hptrLo (by omega)).trans h96)
     hret hov

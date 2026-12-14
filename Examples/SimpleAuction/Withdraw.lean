@@ -113,11 +113,6 @@ def withdrawZeroState (evm : EVM.State) : EVM.State :=
 def withdrawRestoreState (evm : EVM.State) (amount : UInt256) : EVM.State :=
   Stele.EVM.storageStore evm evm.executionEnv.codeOwner (withdrawPendingSlot evm.executionEnv) amount
 
-theorem withdrawZeroState_originalMap (evm : EVM.State) :
-    (withdrawZeroState evm).executionEnv.tx.σ₀ = evm.executionEnv.tx.σ₀ := by
-  unfold withdrawZeroState Stele.EVM.storageStore State.lookupAccount
-  cases evm.accountMap.get? evm.executionEnv.codeOwner <;> simp [Option.option, State.setAccount]
-
 theorem withdrawZeroState_substate (evm : EVM.State) :
     (withdrawZeroState evm).substate = evm.substate := by
   unfold withdrawZeroState Stele.EVM.storageStore State.lookupAccount

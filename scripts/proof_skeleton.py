@@ -857,7 +857,7 @@ class ProofGen:
 
     def reach_statement(self, pc: int, state: RDState) -> str:
         stack, mem, aw = self.state_terms(state)
-        return (f"∃ k C, RD fork ({self.c.code_term}) I g (initState σ σ₀ g A I) (UInt256.ofNat {pc})\n"
+        return (f"∃ k C, RD fork ({self.c.code_term}) I g (initState σ g A I) (UInt256.ofNat {pc})\n"
                 f"      {stack}\n      {mem}\n      {aw} ByteArray.empty σ k C")
 
     def finish(self, defs: list[str], last: str, indent: str = "  ") -> str:
@@ -880,7 +880,7 @@ class ProofGen:
     def binders(self, with_hwv: bool, size_hyps: str) -> str:
         v = self.c.v_binder
         hwv = " (hwv : I.weiValue = ⟨0⟩)" if with_hwv else ""
-        return (f"{{σ σ₀ A I}} {{g : Sat256}}{v}\n    (hcode : I.code = {self.c.code_term}){hwv}"
+        return (f"{{σ A I}} {{g : Sat256}}{v}\n    (hcode : I.code = {self.c.code_term}){hwv}"
                 f"{size_hyps}")
 
     def arm_lemma(self, t: Transition, arm_pc: int) -> str:
@@ -896,13 +896,13 @@ class ProofGen:
             if terminal:
                 raise PathError(f"arm path of {t.signature} ends in {terminal}")
             body = self.hword_lines(t) + [
-                "  have rd0 := RD.initState (g := g) (σ := σ) (σ₀ := σ₀) (A := A) hcode", *lines, self.finish(defs, last)]
+                "  have rd0 := RD.initState (g := g) (σ := σ) (A := A) hcode", *lines, self.finish(defs, last)]
             return "\n".join([f"/-- Dispatcher path to `{t.signature}` (arm entry pc {arm_pc}). -/", head,
                               f"    {self.reach_statement(arm_pc, state)} := by", *body, ""])
         except PathError as error:
             return "\n".join([f"/-- Dispatcher path to `{t.signature}` (arm entry pc {arm_pc}); "
                               f"path analysis failed: {error}. -/", head,
-                              f"    ∃ k C, RD fork ({self.c.code_term}) I g (initState σ σ₀ g A I) (UInt256.ofNat {arm_pc})\n"
+                              f"    ∃ k C, RD fork ({self.c.code_term}) I g (initState σ g A I) (UInt256.ofNat {arm_pc})\n"
                               f"      [solcSelectorWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by",
                               "  sorry", ""])
 
@@ -919,31 +919,31 @@ class ProofGen:
                     raise PathError(f"path to the fallback entry ends in {terminal}")
                 return "\n".join([head.replace(" -/", f" (runs the fallback at pc {self.fallback_pc}). -/"),
                                   f"    {self.reach_statement(self.fallback_pc, state)} := by",
-                                  "  have rd0 := RD.initState (g := g) (σ := σ) (σ₀ := σ₀) (A := A) hcode",
+                                  "  have rd0 := RD.initState (g := g) (σ := σ) (A := A) hcode",
                                   *lines, self.finish(defs, last), ""]), False
             steps = self.d.run(env, None)
             if any(isinstance(s, Fork) for s in steps):
                 return self.fork_lemma(name, doc, binders, env, kind)
             lines, last, state, terminal, defs = self.chain(steps, kind, "rd0")
             if terminal and "RDrev" in terminal:
-                return "\n".join([head, f"    RDrev fork ({self.c.code_term}) g (initState σ σ₀ g A I) := by",
-                                  "  have rd0 := RD.initState (g := g) (σ := σ) (σ₀ := σ₀) (A := A) hcode",
+                return "\n".join([head, f"    RDrev fork ({self.c.code_term}) g (initState σ g A I) := by",
+                                  "  have rd0 := RD.initState (g := g) (σ := σ) (A := A) hcode",
                                   *lines, self.finish_rev(defs, last), ""]), True
             raise PathError(f"path ends in {terminal or 'a non-revert block'}")
         except PathError as error:
             return "\n".join([head.replace(" -/", f"; path analysis failed: {error}. -/"),
-                              f"    RDrev fork ({self.c.code_term}) g (initState σ σ₀ g A I) := by", "  sorry", ""]), True
+                              f"    RDrev fork ({self.c.code_term}) g (initState σ g A I) := by", "  sorry", ""]), True
 
     def fork_lemma(self, name: str, doc: str, binders: str, env: Env, kind: str) -> tuple[str, bool]:
         """The no-match path of a binary-search dispatcher: nested case splits on the pivots."""
         head = f"/-- {doc} (binary-search dispatcher: case split on each pivot). -/\ntheorem {name} {binders} :"
-        body: list[str] = ["  have rd0 := RD.initState (g := g) (σ := σ) (σ₀ := σ₀) (A := A) hcode"]
+        body: list[str] = ["  have rd0 := RD.initState (g := g) (σ := σ) (A := A) hcode"]
         try:
             self.fork_tree(env, kind, body, "  ", 0, [], {})
         except PathError as error:
             return "\n".join([head.replace(" -/", f"; path analysis failed: {error}. -/"),
-                              f"    RDrev fork ({self.c.code_term}) g (initState σ σ₀ g A I) := by", "  sorry", ""]), True
-        return "\n".join([head, f"    RDrev fork ({self.c.code_term}) g (initState σ σ₀ g A I) := by", *body, ""]), True
+                              f"    RDrev fork ({self.c.code_term}) g (initState σ g A I) := by", "  sorry", ""]), True
+        return "\n".join([head, f"    RDrev fork ({self.c.code_term}) g (initState σ g A I) := by", *body, ""]), True
 
     def fork_tree(self, env: Env, kind: str, body: list[str], indent: str, depth: int,
                   decisions: list[tuple[int, bool]], pivots: dict[str, str]) -> None:
@@ -1042,24 +1042,24 @@ def render_dispatch(c: Contract, immutable_sites: dict | None, sorry_dispatch: b
         if sorry_dispatch:
             out += [f"theorem {p}Reach{t.cap}Body {gen.binders(gen.global_guard, size_hyps)}",
                     f"    (hsel : selIs I ({p}SelBytes {t.index})) :",
-                    f"    ∃ k C, RD fork ({c.code_term}) I g (initState σ σ₀ g A I) (UInt256.ofNat {arm_pc})",
+                    f"    ∃ k C, RD fork ({c.code_term}) I g (initState σ g A I) (UInt256.ofNat {arm_pc})",
                     "      [solcSelectorWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by",
                     "  sorry", ""]
         else:
             out.append(gen.arm_lemma(t, arm_pc))
     if gen.global_guard:
         text, _ = gen.rev_lemma(f"{p}X_callvalue_ne", "`callvalue ≠ 0` reverts in the global non-payable guard",
-                                f"{{σ σ₀ A I}} {{g : Sat256}}{c.v_binder}\n    (hcode : I.code = {c.code_term}) (hwv : I.weiValue ≠ ⟨0⟩)",
+                                f"{{σ A I}} {{g : Sat256}}{c.v_binder}\n    (hcode : I.code = {c.code_term}) (hwv : I.weiValue ≠ ⟨0⟩)",
                                 Env("cvnz", "big", "nomatch"), "nomatch")
         out.append(text if not sorry_dispatch else text.split(":= by")[0] + ":= by\n  sorry\n")
     hwv_b = " (hwv : I.weiValue = ⟨0⟩)" if gen.global_guard else ""
     if simple:
         text, _ = gen.rev_lemma(f"{p}X_short", "Calldata shorter than a selector",
-                                f"{{σ σ₀ A I}} {{g : Sat256}}{c.v_binder}\n    (hcode : I.code = {c.code_term}){hwv_b}\n"
+                                f"{{σ A I}} {{g : Sat256}}{c.v_binder}\n    (hcode : I.code = {c.code_term}){hwv_b}\n"
                                 f"    (hshort : I.calldata.size < 4)", Env(0, "small", "nomatch"), "nomatch")
         out.append(text if not sorry_dispatch else text.split(":= by")[0] + ":= by\n  sorry\n")
         text, _ = gen.rev_lemma(f"{p}X_noMatch", "No selector matches",
-                                f"{{σ σ₀ A I}} {{g : Sat256}}{c.v_binder}\n    (hcode : I.code = {c.code_term}){hwv_b}\n"
+                                f"{{σ A I}} {{g : Sat256}}{c.v_binder}\n    (hcode : I.code = {c.code_term}){hwv_b}\n"
                                 f"    (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)\n"
                                 f"    (hnm : ∀ i, i < {len(c.transitions)} → ({p}SelBytes i == I.calldata.extract 0 4) = false)",
                                 Env(0, "big", "nomatch"), "nomatch")
@@ -1131,10 +1131,10 @@ def stele_dispatch_facts(c: Contract, sorry_dispatch: bool, simple: bool) -> lis
 def body_signature(c: Contract, t: Transition, global_guard: bool) -> str:
     p = c.prefix
     hwv = "\n    (hwv : I.weiValue = ⟨0⟩)" if global_guard else ""
-    return (f"theorem {p}{t.cap}Body {{σ σ₀ A I}} {{g : UInt256}}{c.v_binder}\n"
+    return (f"theorem {p}{t.cap}Body {{σ A I}} {{g : UInt256}}{c.v_binder}\n"
             f"    (hcode : I.code = {c.code_term}) (hsize : I.calldata.size < UInt256.size){hwv}\n"
             f"    (hsel : selIs I ({p}SelBytes {t.index})) :\n"
-            f"    runtimeRefinementFor fork config contract σ σ₀ g A I{c.imm_store_arg}")
+            f"    runtimeRefinementFor fork config contract σ g A I{c.imm_store_arg}")
 
 
 def render_function(c: Contract, t: Transition, global_guard: bool, arm_pc: int | None) -> str:
@@ -1204,9 +1204,9 @@ def render_correct(c: Contract, global_guard: bool) -> str:
                 "  rcases ht with " + " | ".join(["rfl"] * n) + " <;>",
                 "    exact ExecFuncBody.execBlockRevert (blockReverts_nonPayable hwv)", "",
                 f"/-- `callvalue ≠ 0` makes the global non-payable guard revert before dispatch. -/",
-                f"theorem {p}NonPayable {{σ σ₀ A I}} {{g : UInt256}}{v}",
+                f"theorem {p}NonPayable {{σ A I}} {{g : UInt256}}{v}",
                 f"    (hcode : I.code = {code}) (hwv : I.weiValue ≠ ⟨0⟩) :",
-                f"    runtimeRefinementFor fork config contract σ σ₀ g A I{imm} := by",
+                f"    runtimeRefinementFor fork config contract σ g A I{imm} := by",
                 f"  exact ({p}X_callvalue_ne (g := Sat256.ofUInt256 g){vv} hcode hwv).reEquivElim hcode",
                 "    fun _ _ hrev => by",
                 "      by_cases hdisp : dispatchMsg contract I.calldata = none",
@@ -1221,15 +1221,15 @@ def render_correct(c: Contract, global_guard: bool) -> str:
                 "        · obtain ⟨callargs, hca⟩ := Option.ne_none_iff_exists'.mp hdec",
                 "          exact reEquiv_execution ht hca",
                 f"            ({p}BodyReverts_nonPayable{vv} t htmem",
-                "              (initState σ σ₀ (Sat256.ofUInt256 g) A I)",
+                "              (initState σ (Sat256.ofUInt256 g) A I)",
                 "              callargs (by simp only [initState]; exact hwv))",
                 "            (by rw [hrev]; exact execResultsEquiv.revert rfl rfl)", ""]
     hwv_b = " (hwv : I.weiValue = ⟨0⟩)" if global_guard else ""
     hwv_a = " hwv" if global_guard else ""
-    out += [f"theorem {p}NoDispatch {{σ σ₀ A I}} {{g : UInt256}}{v}",
+    out += [f"theorem {p}NoDispatch {{σ A I}} {{g : UInt256}}{v}",
             f"    (hcode : I.code = {code}) (hsize : I.calldata.size < UInt256.size){hwv_b}",
             f"    (hnm : ∀ i, i < {n} → ({p}SelBytes i == I.calldata.extract 0 4) = false) :",
-            f"    runtimeRefinementFor fork config contract σ σ₀ g A I{imm} := by"]
+            f"    runtimeRefinementFor fork config contract σ g A I{imm} := by"]
     if c.has_fallback or c.has_receive:
         out += ["  sorry  -- TODO: refine the fallback/receive execution for unmatched calldata", ""]
     else:
@@ -1248,7 +1248,7 @@ def render_correct(c: Contract, global_guard: bool) -> str:
     runtime_name = f"{p}Correct"
     out += [f"theorem {runtime_name}{v} :",
             f"    runtimeRefinement config ({code}) contract{imm} := by",
-            "  refine ⟨fun fork _hfork σ σ₀ g A I hcode hsize ↦ ?_⟩"]
+            "  refine ⟨fun fork _hfork σ g A I hcode hsize ↦ ?_⟩"]
     indent = "  "
     if global_guard:
         out += ["  by_cases hwv : I.weiValue = ⟨0⟩"]
@@ -1441,11 +1441,11 @@ class VyperProofGen(ProofGen):
 
     def reach_statement(self, pc: int, state: RDState) -> str:
         stack, mem, aw = self.state_terms(state)
-        return (f"∃ k C, RD fork {self.code} I g (initState σ σ₀ g A I) (UInt256.ofNat {pc})\n"
+        return (f"∃ k C, RD fork {self.code} I g (initState σ g A I) (UInt256.ofNat {pc})\n"
                 f"      {stack} {mem} {aw} ByteArray.empty σ k C")
 
     def binders(self, with_hwv: bool, size_hyps: str) -> str:
-        return f"{{σ σ₀ A I}} {{g : Sat256}}{self.binder_suffix}\n    (hcode : I.code = {self.code}){size_hyps}"
+        return f"{{σ A I}} {{g : Sat256}}{self.binder_suffix}\n    (hcode : I.code = {self.code}){size_hyps}"
 
     # --- lemmas --------------------------------------------------------------------------------
 
@@ -1463,14 +1463,14 @@ class VyperProofGen(ProofGen):
                f"/-- Memory after the table lookup of bucket `m`: the entry's two bytes at offset 30. -/",
                f"def {p}DispatchMem (m : Nat) : ByteArray := {p}Bytecode.write ({t.table} + 2 * m) ByteArray.empty 30 2", "",
                "/-- The lookup lands bucket `m` at the entry it names. -/",
-               f"theorem {p}Bucket {{σ σ₀ A I}} {{g : Sat256}}{self.binder_suffix} (m : Nat) (entry : UInt256)",
+               f"theorem {p}Bucket {{σ A I}} {{g : Sat256}}{self.binder_suffix} (m : Nat) (entry : UInt256)",
                f"    (hcode : I.code = {code}) (hm : (solcSelectorWord I).toNat % {n} = m)",
                f"    (hload : memLoad ⟨0⟩ ({p}DispatchMem m) = entry)",
                f"    (hvalid : (D_J {p}Bytecode 0).contains entry = true) :",
-               f"    ∃ k C, RD fork {code} I g (initState σ σ₀ g A I) entry",
+               f"    ∃ k C, RD fork {code} I g (initState σ g A I) entry",
                f"      [solcSelectorWord I] ({p}DispatchMem m) (UInt256.ofNat 1) ByteArray.empty σ k C := by",
                f"  have hmlt : m < {n} := by rw [← hm]; exact Nat.mod_lt _ (by decide)",
-               "  have rd0 := RD.initState (g := g) (σ := σ) (σ₀ := σ₀) (A := A) hcode",
+               "  have rd0 := RD.initState (g := g) (σ := σ) (A := A) hcode",
                f"  have hoff : ((UInt256.ofNat {t.table}) + (UInt256.shiftLeft {idx} (UInt256.ofNat 1))).toNat = {t.table} + 2 * m :=",
                f"    offset_toNat ({t.index_lemma}) (lt_of_lt_of_le (by omega : {t.table} + 2 * m < {t.table + 2 * n + 1}) (by decide))",
                f"  have hmem : {write.format(idx=idx)} = {p}DispatchMem m := by",
@@ -1494,9 +1494,9 @@ class VyperProofGen(ProofGen):
                 "  exact ⟨_, _, rd1⟩", ""]
         for m, entry in enumerate(t.entries):
             out += [f"/-- Bucket {m} enters at pc {entry}. -/",
-                    f"theorem {p}Bucket{m} {{σ σ₀ A I}} {{g : Sat256}}{self.binder_suffix}",
+                    f"theorem {p}Bucket{m} {{σ A I}} {{g : Sat256}}{self.binder_suffix}",
                     f"    (hcode : I.code = {code}) (hm : (solcSelectorWord I).toNat % {n} = {m}) :",
-                    f"    ∃ k C, RD fork {code} I g (initState σ σ₀ g A I) (UInt256.ofNat {entry})",
+                    f"    ∃ k C, RD fork {code} I g (initState σ g A I) (UInt256.ofNat {entry})",
                     f"      [solcSelectorWord I] ({p}DispatchMem {m}) (UInt256.ofNat 1) ByteArray.empty σ k C :=",
                     f"  {p}Bucket {m} (UInt256.ofNat {entry}) hcode hm (by native_decide)",
                     f"    (by exact {p}Jumpdest rfl rfl)", ""]
@@ -1520,7 +1520,7 @@ class VyperProofGen(ProofGen):
                               f"    {self.reach_statement(pc, state)} := by", *body, ""])
         except PathError as error:
             return "\n".join([f"/-- Dispatcher path to `{t.signature}`; path analysis failed: {error}. -/", head,
-                              f"    ∃ k C, RD fork {self.code} I g (initState σ σ₀ g A I) (UInt256.ofNat {arm_pc})\n"
+                              f"    ∃ k C, RD fork {self.code} I g (initState σ g A I) (UInt256.ofNat {arm_pc})\n"
                               f"      [solcSelectorWord I] ({p}DispatchMem 0) (UInt256.ofNat 1) ByteArray.empty σ k C := by",
                               "  sorry", ""])
 
@@ -1528,9 +1528,9 @@ class VyperProofGen(ProofGen):
         """`X_noMatch` / `X_short`: every bucket's compare chain is taken down to the revert block."""
         p = self.c.prefix
         n = self.table.buckets
-        head = (f"/-- {doc} -/\ntheorem {name} {{σ σ₀ A I}} {{g : Sat256}}{self.binder_suffix}\n"
+        head = (f"/-- {doc} -/\ntheorem {name} {{σ A I}} {{g : Sat256}}{self.binder_suffix}\n"
                 f"    (hcode : I.code = {self.code}){hyps} :\n"
-                f"    RDrev fork {self.code} g (initState σ σ₀ g A I) := by")
+                f"    RDrev fork {self.code} g (initState σ g A I) := by")
         body = [f"  have hmlt : (solcSelectorWord I).toNat % {n} < {n} := Nat.mod_lt _ (by decide)",
                 f"  generalize hm : (solcSelectorWord I).toNat % {n} = m at hmlt",
                 "  interval_cases m"]
@@ -1654,9 +1654,9 @@ def render_dispatch_vyper(c: Contract, sorry_dispatch: bool) -> tuple[str, dict[
         for name, hyps in ((f"{p}X_short", "\n    (hshort : I.calldata.size < 4)"),
                            (f"{p}X_noMatch", "\n    (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)\n"
                             f"    (hnm : ∀ i, i < {len(c.transitions)} → ({p}SelBytes i == I.calldata.extract 0 4) = false)")):
-            out += [f"theorem {name} {{σ σ₀ A I}} {{g : Sat256}}{gen.binder_suffix}",
+            out += [f"theorem {name} {{σ A I}} {{g : Sat256}}{gen.binder_suffix}",
                     f"    (hcode : I.code = {gen.code}){hyps} :",
-                    f"    RDrev fork {gen.code} g (initState σ σ₀ g A I) := by", "  sorry", ""]
+                    f"    RDrev fork {gen.code} g (initState σ g A I) := by", "  sorry", ""]
     out += [f"end {c.namespace}", ""]
     return "\n".join(out), arms
 
@@ -1678,10 +1678,10 @@ def render_function_vyper(c: Contract, t: Transition, arm: tuple[int, int] | Non
         out += ["open Reasoning.VyperImmutables"]
     out += ["", f"namespace {c.namespace}", "", "set_option maxRecDepth 2000000", "",
             f"/-- `{t.signature}`: the theorem `Correct.lean` routes selector {t.index} to. -/",
-            f"theorem {p}{t.cap}Body {{σ σ₀ A I}} {{g : UInt256}}{binders}{wf_binder}",
+            f"theorem {p}{t.cap}Body {{σ A I}} {{g : UInt256}}{binders}{wf_binder}",
             f"    (hcode : I.code = {code}) (hsize : I.calldata.size < UInt256.size)",
             f"    (hsel : selIs I ({p}SelBytes {t.index})) :",
-            f"    runtimeRefinementFor fork config contract σ σ₀ g A I{imm} := by",
+            f"    runtimeRefinementFor fork config contract σ g A I{imm} := by",
             f"  have hsz : 4 ≤ I.calldata.size := calldata_size_ge_of_selIs I ({p}SelBytes {t.index}) rfl hsel"]
     if c.immutables:
         out += [f"  have hcode' : I.code = {p}Bytecode ++ immutableLayout.suffixWords (wordsOf imms) := by",
@@ -1706,10 +1706,10 @@ def render_correct_vyper(c: Contract) -> str:
     if c.immutables:
         out += ["open Reasoning.VyperImmutables"]
     out += ["", f"namespace {c.namespace}", "", "set_option maxRecDepth 2000000", ""]
-    out += [f"theorem {p}NoDispatch {{σ σ₀ A I}} {{g : UInt256}}{binders}",
+    out += [f"theorem {p}NoDispatch {{σ A I}} {{g : UInt256}}{binders}",
             f"    (hcode : I.code = {code}) (hsize : I.calldata.size < UInt256.size)",
             f"    (hnm : ∀ i, i < {n} → ({p}SelBytes i == I.calldata.extract 0 4) = false) :",
-            f"    runtimeRefinementFor fork config contract σ σ₀ g A I{imm} := by"]
+            f"    runtimeRefinementFor fork config contract σ g A I{imm} := by"]
     if c.has_fallback or c.has_receive:
         out += ["  sorry  -- TODO: refine the `__default__` execution for unmatched calldata", ""]
     else:
@@ -1736,11 +1736,11 @@ def render_correct_vyper(c: Contract) -> str:
                 "storage; every writer stores validated words.  No gas bound. -/",
                 f"theorem {p}Correct{binders} :",
                 f"    runtimeRefinementWithWF {wf} noGasBound config ({code}) contract{imm} := by",
-                "  refine ⟨fun fork _hfork σ σ₀ g A I hcode hsize hwf _ ↦ ?_⟩"]
+                "  refine ⟨fun fork _hfork σ g A I hcode hsize hwf _ ↦ ?_⟩"]
     else:
         out += [f"theorem {p}Correct{binders} :",
                 f"    runtimeRefinement config ({code}) contract{imm} := by",
-                "  refine ⟨fun fork _hfork σ σ₀ g A I hcode hsize ↦ ?_⟩"]
+                "  refine ⟨fun fork _hfork σ g A I hcode hsize ↦ ?_⟩"]
     hwf_a = " hwf" if wf else ""
     line_indent = "  "
     for t in c.transitions:

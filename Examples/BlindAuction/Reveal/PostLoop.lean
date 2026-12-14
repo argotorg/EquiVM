@@ -72,7 +72,7 @@ theorem scratch_blindAuctionReveal_postLoop_fromDone
   rcases hInvDone with
     ⟨_hiDone, _hlenDone, hrefundDone, _hbidsDone, _hvaluesDone,
       _hfakesDone, _hsecretsDone, _hvariantDone, _hidxLeDone,
-      henvDone, hσ0Done, hsubDone, haccountsDone⟩
+      henvDone, hsubDone, haccountsDone⟩
   have hlenBodyLoop :
       Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner
         (bidsBase (.address evmStele.executionEnv.source)) = loopLen := by
@@ -158,7 +158,7 @@ theorem scratch_blindAuctionReveal_postLoop_fromDone
         hcode hd hdec hstore hpv hevmStele hwvStele hafterBody hbeforeBody
         hbiddingAbsent hrevealAbsent hvaluesGet hfakesGet hsecretsGet hlenBodyLoop
         hvaluesLenLoop hfakesLenLoop hsecretsLenLoop hrefundDone henvDone hloop rd1349
-        hawCall hσ0Done hsubDone haccountsDone hdepthLt
+        hawCall hsubDone haccountsDone hdepthLt
         hdepthEq hbalance
     · exact scratch_blindAuctionReveal_postLoop_callInsufficient_fromCall
 
@@ -172,7 +172,7 @@ theorem scratch_blindAuctionReveal_postLoop_fromDone
         hcode hd hdec hstore hpv hevmStele hwvStele hafterBody hbeforeBody
         hbiddingAbsent hrevealAbsent hvaluesGet hfakesGet hsecretsGet hlenBodyLoop
         hvaluesLenLoop hfakesLenLoop hsecretsLenLoop hrefundDone henvDone hloop rd1349
-        hawCall hσ0Done hsubDone haccountsDone hdepthLt
+        hawCall hsubDone haccountsDone hdepthLt
         hbalance
 
 end BlindAuction

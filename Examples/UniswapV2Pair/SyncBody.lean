@@ -772,7 +772,7 @@ theorem uniswapSyncBody
             (by native_decide) (by native_decide) (by native_decide) (by native_decide)
             (by native_decide) (by native_decide) (by native_decide)
             (by simp only [List.length_cons, List.length_nil]; omega)
-        obtain ⟨evm0S, hcallAll, hPostAccounts0Eq, henv0, hσ0⟩ :=
+        obtain ⟨evm0S, hcallAll, hPostAccounts0Eq, henv0⟩ :=
           uniswapFirstBalanceTypedCall_source
             (σ := σ) (A := A) (I := I) (g := g)
             (σ' := σ') (z := z) (o := o)
@@ -876,12 +876,12 @@ theorem uniswapSyncBody
                   ho1Size⟩ :=
                 RD.solcStaticcall rd6294 (by native_decide) hdepth
                   (by simp only [List.length_cons, List.length_nil]; omega)
-              obtain ⟨evm1S, hcall1All, hPostAccounts1Eq, henv1, hσ01⟩ :=
+              obtain ⟨evm1S, hcall1All, hPostAccounts1Eq, henv1⟩ :=
                 uniswapSyncSecondBalanceTypedCall_source
                   (σ1 := σ')                   (I := I) (evm0S := evm0S) (σ2 := σ'')
                   (z2 := z1) (out2 := o1) (A_in2 := A_in1)
                   (callGas2 := callGas1) (o := o)
-                  hPostAccounts0 hσ0 henv0I hdepth
+                  hPostAccounts0 henv0I hdepth
                   ho32 hoSize
                   (by simpa [balanceOfThisRebuiltStaticcallMem, initState] using! hΘ1)
               have hPostAccounts1 : σ'' = evm1S.accountMap := hPostAccounts1Eq.symm

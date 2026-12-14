@@ -77,7 +77,7 @@ theorem wrapTail {σ A I} {g : UInt256} (imms : Store) (hwf : storageWF σ I)
     (hd : dispatchMsg contract I.calldata = some wrapTransition)
     (hdec : config.externalABI.decodeCalldata? (wrapTransition.params.map Param.name)
       (transitionSignature wrapTransition).paramTypes I.calldata = some (wStore I))
-    (σ2 : AccountMap) (evm2 : EVM.State) (hs2 : SourceState (initState σ (Sat256.ofUInt256 g) A I) I σ2 evm2)
+    (σ2 : AccountMap) (evm2 : EVM.State) (hs2 : SourceState I σ2 evm2)
     (hcanon2 : (solcSlotWordAt ⟨0⟩ σ2 I).toNat < EVM.addressModulus)
     (minted : UInt256) (M : ByteArray) (hM : M.size = 256) (hMr : M.readWithPadding 96 32 = minted.toByteArray)
     {aw : UInt256} {rdata : ByteArray} {k C : ℕ}
@@ -143,7 +143,7 @@ theorem wrapTail {σ A I} {g : UInt256} (imms : Store) (hwf : storageWF σ I)
     exact RDstatic.reEquivStaticHalt hcode' rs hd hdec (ExecFuncBody.execBlockStatic (hprefix _
       (ExecBlock.consStatic (ExecStmt.assignStatic hadd1 hassign1 (by rw [hs2.env]; exact hpf)))))
   set evm3 := Stele.EVM.storageStore evm2 I.codeOwner (sharesSlot I.source) (sh2 + minted) with hevm3
-  have hs3 : SourceState (initState σ (Sat256.ofUInt256 g) A I) I
+  have hs3 : SourceState I
       (sstoreAccountMap I.codeOwner σ2 (sharesSlot I.source) (sh2 + minted)) evm3 := hs2.storageWrite _ _
   have hts3 : evalExpr? config (frame imms L) evm3 (.storage tsRef) =
       .ok (uint256Value (solcSlotWordAt (UInt256.ofNat 2) (sstoreAccountMap I.codeOwner σ2 (sharesSlot I.source) (sh2 + minted)) I)) := by
@@ -171,7 +171,7 @@ theorem wrapTail {σ A I} {g : UInt256} (imms : Store) (hwf : storageWF σ I)
       .ok (frame imms L, Stele.EVM.storageStore evm3 I.codeOwner (UInt256.ofNat 2) (ts3 + minted)) := by
     rw [assignTs imms _ _ _ hLts, hs3.env]
   set evm4 := Stele.EVM.storageStore evm3 I.codeOwner (UInt256.ofNat 2) (ts3 + minted) with hevm4
-  have hs4 : SourceState (initState σ (Sat256.ofUInt256 g) A I) I
+  have hs4 : SourceState I
       (sstoreAccountMap I.codeOwner (sstoreAccountMap I.codeOwner σ2 (sharesSlot I.source) (sh2 + minted))
         (UInt256.ofNat 2) (ts3 + minted)) evm4 := hs3.storageWrite _ _
   -- pc 781: the `totalShares` store, then `hook != empty(address)`

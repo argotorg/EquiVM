@@ -22,7 +22,6 @@ theorem uniswapMintFeeActualRootRuntimeCases
       mem feeToStaticcallActiveWords rdata σFee k C)
     (hAccounts : Eq σFee evmFeeS.accountMap)
     (henv : evmFeeS.executionEnv = I)
-    (hσ0 : evmFeeS.executionEnv.tx.σ₀ = I.tx.σ₀)
     (hrecipient : feeTo = AccountAddress.ofNat feeToWord.toNat)
     (hrootKNonneg : 0 ≤ rootK) (hrootKSize : rootK.toNat < UInt256.size)
     (hrootKLastNonneg : 0 ≤ rootKLast) (hrootKLastSize : rootKLast.toNat < UInt256.size)
@@ -43,15 +42,13 @@ theorem uniswapMintFeeActualRootRuntimeCases
         (initState σ (Sat256.ofUInt256 g) A I) ⟨3701⟩
         [⟨1⟩, ⟨0⟩, amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩,
           toWord, ⟨861⟩, sel] mem' feeToStaticcallActiveWords rdata σ' k' C' ∧
-      mem'.size = 164 ∧ mem'.readWithPadding 64 32 = UInt256.toByteArray ⟨128⟩ ∧
-      evm'.executionEnv.tx.σ₀ = (initState σ (Sat256.ofUInt256 g) A I).executionEnv.tx.σ₀) := by
-  rcases uniswapMintFeeActualRootRuntimeCasesOfTail evmFeeS rd7899 hAccounts henv
-      (by simpa [initState] using hσ0) hrecipient
+      mem'.size = 164 ∧ mem'.readWithPadding 64 32 = UInt256.toByteArray ⟨128⟩) := by
+  rcases uniswapMintFeeActualRootRuntimeCasesOfTail evmFeeS rd7899 hAccounts henv hrecipient
     hrootKNonneg hrootKSize hrootKLastNonneg hrootKLastSize hperm hmem hmem64
     (by jump_dest) (by simp only [List.length_cons, List.length_nil]; omega) with
-    hrev | ⟨frame', evm', σ', mem', k', C', hblock, hfeeOn, hmap, henv', rd, hmem', hmem64', hσ0'⟩
+    hrev | ⟨frame', evm', σ', mem', k', C', hblock, hfeeOn, hmap, henv', rd, hmem', hmem64'⟩
   · exact Or.inl hrev
   · exact Or.inr ⟨frame', evm', σ', mem', k', C', hblock, hfeeOn, hmap, henv', rd,
-      hmem', hmem64', hσ0'⟩
+      hmem', hmem64'⟩
 
 end UniswapV2Pair

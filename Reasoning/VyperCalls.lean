@@ -28,14 +28,14 @@ theorem typedCallBridge {code : ByteArray} {I : ExecutionEnv} {g : Sat256} {s0 :
     {evm : EVM.State} {cfg : Config} {name : Ident} {args : List Value}
     {gasArg target inOffset inSize outOffset outSize : UInt256}
     (h : RD fork code I g s0 pc (gasArg :: target :: ⟨0⟩ :: inOffset :: inSize :: outOffset :: outSize :: R) mem aw rdata σ k C)
-    (hs : SourceState s0 I σ evm)
+    (hs : SourceState I σ evm)
     (hdec : decode code pc = some (.CALL, .none))
     (hcd : cfg.externalABI.encode? name args = some (mem.readWithPadding inOffset.toNat inSize.toNat))
     (hsmall : inSize.toNat ≤ 2 ^ 64)
     (hov : R.length + 1 ≤ 1024) :
     ∃ (evm' : EVM.State) (σ' : AccountMap) (z : Bool) (out : ByteArray) (k' C' : ℕ),
       typedCallViaEVM fork cfg evm (AccountAddress.ofUInt256 target) name 0 args (z, evm', out) ∧
-      SourceState s0 I σ' evm' ∧
+      SourceState I σ' evm' ∧
       RD fork code I g s0 (pc + ⟨1⟩) ((if z then ⟨1⟩ else ⟨0⟩) :: R)
         (out.write 0 mem outOffset.toNat (min outSize (UInt256.ofNat out.size)).toNat)
         (UInt256.ofNat (MachineState.M (MachineState.M aw.toNat inOffset.toNat inSize.toNat) outOffset.toNat outSize.toNat))
@@ -50,7 +50,7 @@ theorem typedCallBridge {code : ByteArray} {I : ExecutionEnv} {g : Sat256} {s0 :
   by_cases hd : I.depth = 1024
   · obtain ⟨k', C', rd⟩ := h.callDepthLimit hdec hd hov
     refine ⟨{ evm with substate := (Ethereum.EVM.callSubstate fork evm.accountMap (AccountAddress.ofUInt256 target) evm.substate) }, σ, false,
-      ByteArray.empty, k', C', ?_, ⟨hs.world, hs.env, hs.accounts⟩, rd, by decide, Or.inl rfl⟩
+      ByteArray.empty, k', C', ?_, ⟨hs.env, hs.accounts⟩, rd, by decide, Or.inl rfl⟩
     refine ⟨_, hcd, callViaEVM.callNotMade rfl rfl ?_⟩
     intro hn
     exact hn.2 (by rw [hs.env]; exact hd)
@@ -76,7 +76,7 @@ theorem typedCallBridge {code : ByteArray} {I : ExecutionEnv} {g : Sat256} {s0 :
       rw [Bool.true_and]; exact hΘ
     have hcall := callCoincides (cfg := cfg) (name := name) (args := args) (callPerm := true)
       (by rw [hs.env]; exact hd) rfl hcd hΘ'
-    exact ⟨_, σ', z, out, k', C', hcall, ⟨hs.world, hs.env, rfl⟩, rd, hsize, Or.inr ⟨A_in, callGas, g'', A', hΘ0⟩⟩
+    exact ⟨_, σ', z, out, k', C', hcall, ⟨hs.env, rfl⟩, rd, hsize, Or.inr ⟨A_in, callGas, g'', A', hΘ0⟩⟩
 
 /-- A `STATICCALL` at `pc`, bridged to Stele's typed view call (`perm := false`). -/
 theorem typedStaticCallBridge {code : ByteArray} {I : ExecutionEnv} {g : Sat256} {s0 : State} {pc : UInt256}
@@ -84,14 +84,14 @@ theorem typedStaticCallBridge {code : ByteArray} {I : ExecutionEnv} {g : Sat256}
     {evm : EVM.State} {cfg : Config} {name : Ident} {args : List Value}
     {gasArg target inOffset inSize outOffset outSize : UInt256}
     (h : RD fork code I g s0 pc (gasArg :: target :: inOffset :: inSize :: outOffset :: outSize :: R) mem aw rdata σ k C)
-    (hs : SourceState s0 I σ evm)
+    (hs : SourceState I σ evm)
     (hdec : decode code pc = some (.STATICCALL, .none))
     (hcd : cfg.externalABI.encode? name args = some (mem.readWithPadding inOffset.toNat inSize.toNat))
     (hsmall : inSize.toNat ≤ 2 ^ 64)
     (hov : R.length + 1 ≤ 1024) :
     ∃ (evm' : EVM.State) (σ' : AccountMap) (z : Bool) (out : ByteArray) (k' C' : ℕ),
       typedCallViaEVM fork cfg evm (AccountAddress.ofUInt256 target) name 0 args (z, evm', out) false ∧
-      SourceState s0 I σ' evm' ∧
+      SourceState I σ' evm' ∧
       RD fork code I g s0 (pc + ⟨1⟩) ((if z then ⟨1⟩ else ⟨0⟩) :: R)
         (out.write 0 mem outOffset.toNat (min outSize (UInt256.ofNat out.size)).toNat)
         (UInt256.ofNat (MachineState.M (MachineState.M aw.toNat inOffset.toNat inSize.toNat) outOffset.toNat outSize.toNat))
@@ -100,7 +100,7 @@ theorem typedStaticCallBridge {code : ByteArray} {I : ExecutionEnv} {g : Sat256}
   by_cases hd : I.depth = 1024
   · obtain ⟨k', C', rd⟩ := RD.solcStaticcallDepthLimit h hdec hd hov
     refine ⟨{ evm with substate := (Ethereum.EVM.callSubstate fork evm.accountMap (AccountAddress.ofUInt256 target) evm.substate) }, σ, false,
-      ByteArray.empty, k', C', ?_, ⟨hs.world, hs.env, hs.accounts⟩, rd, by decide⟩
+      ByteArray.empty, k', C', ?_, ⟨hs.env, hs.accounts⟩, rd, by decide⟩
     refine ⟨_, hcd, callViaEVM.callNotMade rfl rfl ?_⟩
     intro hn
     exact hn.2 (by rw [hs.env]; exact hd)
@@ -125,7 +125,7 @@ theorem typedStaticCallBridge {code : ByteArray} {I : ExecutionEnv} {g : Sat256}
       rw [Bool.false_and]; exact hΘ
     have hcall := callCoincides (cfg := cfg) (name := name) (args := args) (callPerm := false)
       (by rw [hs.env]; exact hd) rfl hcd hΘ'
-    exact ⟨_, σ', z, out, k', C', hcall, ⟨hs.world, hs.env, rfl⟩, rd, hsize⟩
+    exact ⟨_, σ', z, out, k', C', hcall, ⟨hs.env, rfl⟩, rd, hsize⟩
 
 /-! ## Return decoding (modern mode) -/
 

@@ -389,11 +389,6 @@ theorem withdrawPendingReturns_clear (evm : EVM.State) (locals : Store)
       erw [storageLocStore_uint256]
       rfl)]
 
-theorem withdrawZeroState_originalMap (evm : EVM.State) :
-    (withdrawZeroState evm).executionEnv.tx.σ₀ = evm.executionEnv.tx.σ₀ := by
-  unfold withdrawZeroState withdrawClearedState Stele.EVM.storageStore State.lookupAccount
-  cases evm.accountMap.get? evm.executionEnv.codeOwner <;> simp [Option.option, State.setAccount]
-
 theorem withdrawZeroState_substate (evm : EVM.State) :
     (withdrawZeroState evm).substate = evm.substate := by
   unfold withdrawZeroState withdrawClearedState Stele.EVM.storageStore State.lookupAccount

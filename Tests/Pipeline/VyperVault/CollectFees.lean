@@ -220,7 +220,7 @@ theorem vyperVaultCollectFeesBody {σ A I} {g : UInt256} (imms : Store) (hfit : 
   have ha0 : evalExpr? config (frame imms ((∅ : Store).insert "amount" (uint256Value (fcL σ I))))
       (evmF σ (Sat256.ofUInt256 g) A I) (.immutable "OWNER") = .ok (.address a) := evalImmutable_OWNER hget _ _
   -- the `CALL` (pc 656)
-  have hs : SourceState (initState σ (Sat256.ofUInt256 g) A I) I (σF σ I) (evmF σ (Sat256.ofUInt256 g) A I) :=
+  have hs : SourceState I (σF σ I) (evmF σ (Sat256.ofUInt256 g) A I) :=
     (SourceState.init.storageWrite ⟨0⟩ (UInt256.ofNat 2)).storageWrite (UInt256.ofNat 3) ⟨0⟩
   obtain ⟨evm', σ', z, out, _, _, hcall, hs', rd5, _⟩ := callBridge rd4 hs hperm
     (by append_decode(vyperVaultBytecode, (immutableLayout.suffixWords (wordsOf imms)), (⟨656⟩ : UInt256), .CALL, none))

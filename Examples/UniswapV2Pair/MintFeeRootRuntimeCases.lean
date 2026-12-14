@@ -23,7 +23,6 @@ theorem uniswapMintFeeActualRootRuntimeCasesWithMemoryOfTail
       mem feeToStaticcallActiveWords rdata σFee k C)
     (hAccounts : σFee = evmFeeS.accountMap)
     (henv : evmFeeS.executionEnv = I)
-    (hσ0 : evmFeeS.executionEnv.tx.σ₀ = s0.executionEnv.tx.σ₀)
     (hrecipient : feeTo = AccountAddress.ofNat feeToWord.toNat)
     (hrootKNonneg : 0 ≤ rootK) (hrootKSize : rootK.toNat < UInt256.size)
     (hrootKLastNonneg : 0 ≤ rootKLast) (hrootKLastSize : rootKLast.toNat < UInt256.size)
@@ -46,8 +45,7 @@ theorem uniswapMintFeeActualRootRuntimeCasesWithMemoryOfTail
         s0 ret
         (⟨1⟩ :: R) mem' feeToStaticcallActiveWords rdata σ' k' C' ∧
       mem'.size = 164 ∧ mem'.readWithPadding 64 32 = UInt256.toByteArray ⟨128⟩ ∧
-      mem'.readWithPadding 96 32 = mem.readWithPadding 96 32 ∧
-      evm'.executionEnv.tx.σ₀ = s0.executionEnv.tx.σ₀) := by
+      mem'.readWithPadding 96 32 = mem.readWithPadding 96 32) := by
   have htotalEq := mintFunctionTotalSupplyWord_eq_slot hAccounts henv
   by_cases hroot : rootK > rootKLast
   · rcases uniswapMintFeeActualRootArithmeticCasesOfTail (hov := hov) rd7899 htotalEq hroot hrootKNonneg
@@ -103,7 +101,7 @@ theorem uniswapMintFeeActualRootRuntimeCasesWithMemoryOfTail
                 kLast rootK rootKLast,
               mintFunctionPostState_accountMap_eq_of_runtimeMintRecipient hAccounts henv
                 hrecipient (by rw [hmem]; omega) hfitSupply hfitBalance,
-              ?_, rdRet, ?_, ?_, ?_, ?_⟩
+              ?_, rdRet, ?_, ?_, ?_⟩
             · simp only [mintFunctionPostState, mintFunctionAfterTotalSupplyState,
                 storageStore_executionEnv, henv]
             · exact (uniswapInternalMintSuccessMem_size_of_ge160 feeToWord
@@ -112,8 +110,6 @@ theorem uniswapMintFeeActualRootRuntimeCasesWithMemoryOfTail
                 (mintFeeLiquidityWord evmFeeS rootK rootKLast) (by rw [hmem]; omega) hmem64
             · exact uniswapInternalMintSuccessMem_read96 feeToWord
                 (mintFeeLiquidityWord evmFeeS rootK rootKLast) (by rw [hmem]; omega)
-            · simpa only [mintFunctionPostState, mintFunctionAfterTotalSupplyState,
-                storageStore_σ0] using hσ0
           · exact Or.inl ⟨uniswapMintFeeAfterRoots_mintCallReverts evmFeeS reserve0 reserve1
               feeTo kLast rootK rootKLast hroot hrootKNonneg hrootKSize hrootKLastNonneg
               hnumFit hrootFiveFit hdenFit hdenom hliq
@@ -138,7 +134,7 @@ theorem uniswapMintFeeActualRootRuntimeCasesWithMemoryOfTail
             rootK rootKLast hroot hrootKNonneg hrootKSize hrootKLastNonneg
             hnumFit hrootFiveFit hdenFit hdenom hliq,
           evalExpr_mintFee_afterLiquidity_feeOn evmFeeS reserve0 reserve1 feeTo true kLast
-            rootK rootKLast, hAccounts, henv, rdRet, hmem, hmem64, rfl, hσ0⟩
+            rootK rootKLast, hAccounts, henv, rdRet, hmem, hmem64, rfl⟩
     · exact Or.inl hrev
   · obtain ⟨_, _, rdRet⟩ := uniswapMintFeeRuntimeAfterRootsNoMintReturnOfTail rd7899
       (wordOfInt_toNat_le_of_int_not_gt rootK rootKLast hroot hrootKSize hrootKLastSize)
@@ -146,7 +142,7 @@ theorem uniswapMintFeeActualRootRuntimeCasesWithMemoryOfTail
     exact Or.inr ⟨_, evmFeeS, σFee, mem, _, _,
       uniswapMintFeeAfterRoots_noMint evmFeeS reserve0 reserve1 feeTo kLast rootK rootKLast hroot,
       evalExpr_mintFee_afterRootKLast_feeOn evmFeeS reserve0 reserve1 feeTo true kLast
-        rootK rootKLast, hAccounts, henv, rdRet, hmem, hmem64, rfl, hσ0⟩
+        rootK rootKLast, hAccounts, henv, rdRet, hmem, hmem64, rfl⟩
 
 
 set_option maxRecDepth 2000000 in
@@ -164,7 +160,6 @@ theorem uniswapMintFeeActualRootRuntimeCasesWithWorldOfTail
       mem feeToStaticcallActiveWords rdata σFee k C)
     (hAccounts : σFee = evmFeeS.accountMap)
     (henv : evmFeeS.executionEnv = I)
-    (hσ0 : evmFeeS.executionEnv.tx.σ₀ = s0.executionEnv.tx.σ₀)
     (hrecipient : feeTo = AccountAddress.ofNat feeToWord.toNat)
     (hrootKNonneg : 0 ≤ rootK) (hrootKSize : rootK.toNat < UInt256.size)
     (hrootKLastNonneg : 0 ≤ rootKLast) (hrootKLastSize : rootKLast.toNat < UInt256.size)
@@ -186,13 +181,12 @@ theorem uniswapMintFeeActualRootRuntimeCasesWithWorldOfTail
       RD fork uniswapV2PairBytecode I g
         s0 ret
         (⟨1⟩ :: R) mem' feeToStaticcallActiveWords rdata σ' k' C' ∧
-      mem'.size = 164 ∧ mem'.readWithPadding 64 32 = UInt256.toByteArray ⟨128⟩ ∧
-      evm'.executionEnv.tx.σ₀ = s0.executionEnv.tx.σ₀) := by
-  rcases uniswapMintFeeActualRootRuntimeCasesWithMemoryOfTail evmFeeS rd7899 hAccounts henv hσ0
+      mem'.size = 164 ∧ mem'.readWithPadding 64 32 = UInt256.toByteArray ⟨128⟩) := by
+  rcases uniswapMintFeeActualRootRuntimeCasesWithMemoryOfTail evmFeeS rd7899 hAccounts henv
       hrecipient hrootKNonneg hrootKSize hrootKLastNonneg hrootKLastSize hperm hmem hmem64 hret hov with
-    hrev | ⟨f, e, σ', m, k', C', hb, hf, ha, he, rd, hm, h64, _, hσ0⟩
+    hrev | ⟨f, e, σ', m, k', C', hb, hf, ha, he, rd, hm, h64, _⟩
   · exact Or.inl hrev
-  · exact Or.inr ⟨f, e, σ', m, k', C', hb, hf, ha, he, rd, hm, h64, hσ0⟩
+  · exact Or.inr ⟨f, e, σ', m, k', C', hb, hf, ha, he, rd, hm, h64⟩
 
 
 set_option maxRecDepth 2000000 in
@@ -210,7 +204,6 @@ theorem uniswapMintFeeActualRootRuntimeCasesOfTail
       mem feeToStaticcallActiveWords rdata σFee k C)
     (hAccounts : σFee = evmFeeS.accountMap)
     (henv : evmFeeS.executionEnv = I)
-    (hσ0 : evmFeeS.executionEnv.tx.σ₀ = s0.executionEnv.tx.σ₀)
     (hrecipient : feeTo = AccountAddress.ofNat feeToWord.toNat)
     (hrootKNonneg : 0 ≤ rootK) (hrootKSize : rootK.toNat < UInt256.size)
     (hrootKLastNonneg : 0 ≤ rootKLast) (hrootKLastSize : rootKLast.toNat < UInt256.size)
@@ -232,12 +225,11 @@ theorem uniswapMintFeeActualRootRuntimeCasesOfTail
       RD fork uniswapV2PairBytecode I g
         s0 ret
         (⟨1⟩ :: R) mem' feeToStaticcallActiveWords rdata σ' k' C' ∧
-      mem'.size = 164 ∧ mem'.readWithPadding 64 32 = UInt256.toByteArray ⟨128⟩ ∧
-      evm'.executionEnv.tx.σ₀ = s0.executionEnv.tx.σ₀) := by
-  rcases uniswapMintFeeActualRootRuntimeCasesWithWorldOfTail evmFeeS rd7899 hAccounts henv hσ0
+      mem'.size = 164 ∧ mem'.readWithPadding 64 32 = UInt256.toByteArray ⟨128⟩) := by
+  rcases uniswapMintFeeActualRootRuntimeCasesWithWorldOfTail evmFeeS rd7899 hAccounts henv
       hrecipient hrootKNonneg hrootKSize hrootKLastNonneg hrootKLastSize hperm hmem
-      hmem64 hret hov with hrev | ⟨f, e, σ', m, k', C', hb, hf, ha, he, rd, hm, h64, hσ0⟩
+      hmem64 hret hov with hrev | ⟨f, e, σ', m, k', C', hb, hf, ha, he, rd, hm, h64⟩
   · exact Or.inl hrev
-  · exact Or.inr ⟨f, e, σ', m, k', C', hb, hf, ha, he, rd, hm, h64, hσ0⟩
+  · exact Or.inr ⟨f, e, σ', m, k', C', hb, hf, ha, he, rd, hm, h64⟩
 
 end UniswapV2Pair

@@ -201,7 +201,6 @@ theorem uniswapMintFeeToTypedCall_source_of_mem
     {z2 : Bool} {out2 : ByteArray} {A_in2 : Substate} {callGas2 : UInt256}
     {mem : ByteArray}
     (hPost : Eq σ1 evm1S.accountMap)
-    (hσ0 : evm1S.executionEnv.tx.σ₀ = I.tx.σ₀)
     (henv : evm1S.executionEnv = I)
     (hdepth : I.depth.val < 1024)
     (hmem : 160 ≤ mem.size)
@@ -222,7 +221,6 @@ theorem uniswapMintFeeToTypedCall_source_of_mem
         (EVM.address (uniswapAddressAtSlot evm1S ⟨5⟩))
         "feeTo" 0 [] (z2, evm2S, out2) false ∧
       Eq σ2 evm2S.accountMap ∧
-      evm2S.executionEnv.tx.σ₀ = I.tx.σ₀ ∧
       evm2S.executionEnv = evm1S.executionEnv := by
   obtain ⟨g'', A'_evm, hΘeq⟩ := hΘ
   let factoryWord := solcSlotWordAt ⟨5⟩ σ1 I
@@ -272,7 +270,7 @@ theorem uniswapMintFeeToTypedCall_source_of_mem
             |>.readWithPadding 128 4)
           (evm1S.executionEnv.depth + 1) evm1S.executionEnv.block
           evm1S.executionEnv.tx false := by
-    simpa [← hPost, hσ0, henv] using hΘeq
+    simpa [← hPost, henv] using hΘeq
   have hcallStele :=
     callCoincides (cfg := config) (evm := evm1S)
       (tgt := target) (targetWord := mintFeeFactoryWord σ1 I)
@@ -286,10 +284,9 @@ theorem uniswapMintFeeToTypedCall_source_of_mem
     { evm1S with
       accountMap := σ2
       substate := A'_evm }
-  refine ⟨evm2S, ?_, ?_, ?_, ?_⟩
+  refine ⟨evm2S, ?_, ?_, ?_⟩
   · simpa [evm2S, target] using hcallStele
   · rfl
-  · simp [evm2S, hσ0]
   · simp [evm2S]
 
 theorem uniswapMintFeeToTypedCall_source
@@ -297,7 +294,6 @@ theorem uniswapMintFeeToTypedCall_source
     {z2 : Bool} {out2 : ByteArray} {A_in2 : Substate} {callGas2 : UInt256}
     {oPrev o : ByteArray}
     (hPost : Eq σ1 evm1S.accountMap)
-    (hσ0 : evm1S.executionEnv.tx.σ₀ = I.tx.σ₀)
     (henv : evm1S.executionEnv = I)
     (hdepth : I.depth.val < 1024)
     (hprevlo : 32 ≤ oPrev.size) (hprevhi : oPrev.size < UInt256.size)
@@ -319,9 +315,8 @@ theorem uniswapMintFeeToTypedCall_source
         (EVM.address (uniswapAddressAtSlot evm1S ⟨5⟩))
         "feeTo" 0 [] (z2, evm2S, out2) false ∧
       Eq σ2 evm2S.accountMap ∧
-      evm2S.executionEnv.tx.σ₀ = I.tx.σ₀ ∧
       evm2S.executionEnv = evm1S.executionEnv := by
-  exact uniswapMintFeeToTypedCall_source_of_mem hPost hσ0 henv
+  exact uniswapMintFeeToTypedCall_source_of_mem hPost henv
     hdepth (by
       rw [balanceOfThisRebuiltStaticcallMem_size_of_size_ge
         (UInt256.ofNat I.codeOwner.val) oPrev o hprevlo hprevhi hlo hhi]

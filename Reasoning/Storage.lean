@@ -1893,11 +1893,6 @@ theorem storageLocStore_uint256_int (evm : EVM.State) (slot : UInt256) (n : Int)
     List.take_zero, List.nil_append, List.drop_eq_nil_of_le (by rw [hslen]),
     List.append_nil, List.take_of_length_le (by rw [hvlen]), fromBytes'_toBytesLEWithSizeProof]
 
-theorem storageStore_σ₀ (evm : EVM.State) (addr : AccountAddress) (slot val : UInt256) :
-    (Stele.EVM.storageStore evm addr slot val).executionEnv.tx.σ₀ = evm.executionEnv.tx.σ₀ := by
-  simp only [Stele.EVM.storageStore, State.lookupAccount]
-  cases evm.accountMap.get? addr <;> simp [Option.option, State.setAccount]
-
 theorem storageStore_substate (evm : EVM.State) (addr : AccountAddress) (slot val : UInt256) :
     (Stele.EVM.storageStore evm addr slot val).substate = evm.substate := by
   simp only [Stele.EVM.storageStore, State.lookupAccount]
@@ -2086,13 +2081,6 @@ theorem storageLocStore_uint256_ofNat (evm : EVM.State) (slot : UInt256) (n : Na
       List.take_zero, List.nil_append, List.drop_eq_nil_of_le (by rw [hslen]),
       List.append_nil, List.take_of_length_le (by rw [hvlen]), fromBytes'_toBytesLEWithSizeProof]
   · simp
-
-theorem storageStore_σ0 (evm : EVM.State) (a : AccountAddress)
-    (slot val : UInt256) :
-    (Stele.EVM.storageStore evm a slot val).executionEnv.tx.σ₀ = evm.executionEnv.tx.σ₀ := by
-  unfold Stele.EVM.storageStore State.lookupAccount
-  cases evm.accountMap.get? a <;>
-    simp [Option.option, State.setAccount, Account.updateStorage]
 
 theorem storageStore_substate' (evm : EVM.State) (a : AccountAddress)
     (slot val : UInt256) :

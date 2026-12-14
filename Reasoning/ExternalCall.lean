@@ -145,7 +145,8 @@ theorem typedCallViaEVM_static_storage_getD_of_accounts_eq {cfg : Config}
   rfl
 
 /-- A raw call can be replayed from a state with the same inputs to the EVM call relation.
-Only the account map, original account map, and execution environment affect the call.
+Only the account map and execution environment affect the call (the original account map is
+part of the latter).
 The resulting state keeps the other fields of the new starting state. -/
 theorem callViaEVM_sameInputs
     {evm_evm evm_stele evm'_evm : EVM.State}
@@ -153,7 +154,6 @@ theorem callViaEVM_sameInputs
     {z : Bool} {out : ByteArray} {callPerm : Bool}
     (hcall : callViaEVM fork evm_evm tgt value calldata (z, evm'_evm, out) callPerm)
     (hAccounts : evm_evm.accountMap = evm_stele.accountMap)
-    (hOriginalAccounts : evm_evm.executionEnv.tx.σ₀ = evm_stele.executionEnv.tx.σ₀)
     (hEnv : evm_evm.executionEnv = evm_stele.executionEnv) :
     ∃ (σ'_stele : AccountMap) (A'_stele : Substate),
       callViaEVM fork evm_stele tgt value calldata
@@ -167,7 +167,7 @@ theorem callViaEVM_sameInputs
       refine ⟨σ', A', ?_, ?_⟩
       · refine callViaEVM.callMade (perm := callPerm) (g' := g') hvalue
           ⟨callGas, A_in, ?_⟩ rfl ?_ ?_
-        · simpa [← hAccounts, ← hOriginalAccounts, ← hEnv] using hTheta
+        · simpa [← hAccounts, ← hEnv] using hTheta
         · simpa [← hAccounts, ← hEnv] using hbalance
         · simpa [← hEnv] using hdepth
       · simp [hevm']
@@ -185,7 +185,6 @@ theorem typedCallViaEVM_sameInputs
     {z : Bool} {out : ByteArray} {callPerm : Bool}
     (hcall : typedCallViaEVM fork cfg evm_evm tgt name value args (z, evm'_evm, out) callPerm)
     (hAccounts : evm_evm.accountMap = evm_stele.accountMap)
-    (hOriginalAccounts : evm_evm.executionEnv.tx.σ₀ = evm_stele.executionEnv.tx.σ₀)
     (hEnv : evm_evm.executionEnv = evm_stele.executionEnv) :
     ∃ (σ'_stele : AccountMap) (A'_stele : Substate),
       typedCallViaEVM fork cfg evm_stele tgt name value args
@@ -194,7 +193,7 @@ theorem typedCallViaEVM_sameInputs
       evm'_evm.accountMap = σ'_stele := by
   obtain ⟨calldata, hencode, hraw⟩ := hcall
   obtain ⟨σ', A', hraw', hσ'⟩ :=
-    callViaEVM_sameInputs hraw hAccounts hOriginalAccounts hEnv
+    callViaEVM_sameInputs hraw hAccounts hEnv
   exact ⟨σ', A', ⟨calldata, hencode, hraw'⟩, hσ'⟩
 
 /-- Replay a typed call from equal call inputs and relate the resulting EVM states. -/
@@ -204,7 +203,6 @@ theorem typedCallViaEVM_sameInputs_stateEquiv
     {z : Bool} {out : ByteArray} {callPerm : Bool}
     (hcall : typedCallViaEVM fork cfg evm_evm tgt name value args (z, evm'_evm, out) callPerm)
     (hAccounts : evm_evm.accountMap = evm_stele.accountMap)
-    (hOriginalAccounts : evm_evm.executionEnv.tx.σ₀ = evm_stele.executionEnv.tx.σ₀)
     (hEnv : evm_evm.executionEnv = evm_stele.executionEnv) :
     ∃ (σ'_stele : AccountMap) (A'_stele : Substate),
       typedCallViaEVM fork cfg evm_stele tgt name value args
@@ -213,7 +211,7 @@ theorem typedCallViaEVM_sameInputs_stateEquiv
       EVMStateEquiv evm'_evm
         { evm_stele with accountMap := σ'_stele, substate := A'_stele } := by
   obtain ⟨σ', A', hcall', hσ'⟩ :=
-    typedCallViaEVM_sameInputs hcall hAccounts hOriginalAccounts hEnv
+    typedCallViaEVM_sameInputs hcall hAccounts hEnv
   exact ⟨σ', A', hcall', ⟨(typedCallViaEVM_executionEnv_eq hcall).trans hEnv, hσ'⟩⟩
 
 /-- Couple the EVM call trace to a typed call, then replay it from equal call inputs. -/
@@ -237,7 +235,6 @@ theorem typedCallViaEVM_callMade_sameInputs {cfg : Config}
           evm_evm.executionEnv.tx
           (callPerm && evm_evm.executionEnv.perm))
     (hAccounts : evm_evm.accountMap = evm_stele.accountMap)
-    (hOriginalAccounts : evm_evm.executionEnv.tx.σ₀ = evm_stele.executionEnv.tx.σ₀)
     (hEnv : evm_evm.executionEnv = evm_stele.executionEnv) :
     ∃ (σ'_stele : AccountMap) (A'_stele : Substate),
       typedCallViaEVM fork cfg evm_stele tgt name 0 args
@@ -248,7 +245,7 @@ theorem typedCallViaEVM_callMade_sameInputs {cfg : Config}
       (z, { evm_evm with accountMap := σ', substate := A' }, out) callPerm :=
     callCoincides hdepth htgt hcd hΘ
   simpa using
-    typedCallViaEVM_sameInputs hcall hAccounts hOriginalAccounts hEnv
+    typedCallViaEVM_sameInputs hcall hAccounts hEnv
 
 /-- **Coincidence (call not made).**  At the call-depth limit (`evm.depth = 1024`) the EVM `CALL`
     returns `0` *without* invoking `Θ`; the Stele `typedCallViaEVM` takes the matching
@@ -267,11 +264,10 @@ theorem callNotMade_depthLimit {cfg : Config} {evm : EVM.State} {tgt : EVM.Addre
   exact hne hdepth
 
 theorem rawZeroCall_source_of_theta
-    {evm : EVM.State} {s0 : State} {I : ExecutionEnv}
+    {evm : EVM.State} {I : ExecutionEnv}
     {σ σ' : AccountMap}
     {targetWord callGas : UInt256} {A_in : Substate} {z : Bool} {data out : ByteArray}
     (hAccounts : σ = evm.accountMap) (henv : evm.executionEnv = I)
-    (hσ0 : evm.executionEnv.tx.σ₀ = s0.executionEnv.tx.σ₀)
     (hdepth : I.depth.val < 1024) (hperm : I.perm = true)
     (hΘ : ∃ (g'' : UInt256) (A' : Substate),
       (σ', g'', A', z, out) =
@@ -281,7 +277,7 @@ theorem rawZeroCall_source_of_theta
           callGas ⟨0⟩ ⟨0⟩ data (I.depth + 1)
           I.block I.tx I.perm) :
     ∃ evm', callViaEVM fork evm (AccountAddress.ofUInt256 targetWord) 0 data (z, evm', out) ∧
-      σ' = evm'.accountMap ∧ evm'.executionEnv.tx.σ₀ = s0.executionEnv.tx.σ₀ ∧ evm'.executionEnv = I := by
+      σ' = evm'.accountMap ∧ evm'.executionEnv = I := by
   let evmE : EVM.State :=
     { evm with
       accountMap := σ
@@ -301,22 +297,20 @@ theorem rawZeroCall_source_of_theta
   have hevmE : evmE = evm := by
     cases evm
     simp_all [evmE]
-  refine ⟨{ evm with accountMap := σ', substate := A' }, ?_, rfl, ?_, ?_⟩
+  refine ⟨{ evm with accountMap := σ', substate := A' }, ?_, rfl, ?_⟩
   · simpa [hevmE] using hcallE
-  · exact hσ0
   · exact henv
 
-structure SourceState (s0 : EVM.State) (I : ExecutionEnv)
+structure SourceState (I : ExecutionEnv)
     (σ : AccountMap) (evm : EVM.State) : Prop where
-  world : evm.executionEnv.tx.σ₀ = s0.executionEnv.tx.σ₀
   env : evm.executionEnv = I
   accounts : σ = evm.accountMap
 
 theorem SourceState.init {σ A I g} :
-    SourceState (initState σ g A I) I σ (initState σ g A I) :=
-  ⟨rfl, rfl, rfl⟩
+    SourceState I σ (initState σ g A I) :=
+  ⟨rfl, rfl⟩
 
-theorem SourceState.storageRead {s0 I σ evm} (hs : SourceState s0 I σ evm)
+theorem SourceState.storageRead {I σ evm} (hs : SourceState I σ evm)
     (slot : UInt256) :
     Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot = solcSlotWord σ I slot := by
   simp [solcSlotWord, Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
@@ -325,23 +319,23 @@ theorem SourceState.storageRead {s0 I σ evm} (hs : SourceState s0 I σ evm)
 def callState (evm : EVM.State) (σ : AccountMap) : EVM.State :=
   { evm with accountMap := σ }
 
-theorem SourceState.callTransport {s0 I σ evm} (hs : SourceState s0 I σ evm)
+theorem SourceState.callTransport {I σ evm} (hs : SourceState I σ evm)
     {target : EVM.Address} {value : Int} {calldata : ByteArray}
     {z : Bool} {evm' : EVM.State} {out : ByteArray}
     (hcall : callViaEVM fork (callState evm σ) target value calldata (z, evm', out)) :
     ∃ evmS', callViaEVM fork evm target value calldata (z, evmS', out) ∧
-      SourceState s0 I evm'.accountMap evmS' := by
+      SourceState I evm'.accountMap evmS' := by
   have hstate : callState evm σ = evm := by
     cases evm
     simpa [callState] using hs.accounts
   rw [hstate] at hcall
-  have hpost : evm'.executionEnv.tx.σ₀ = evm.executionEnv.tx.σ₀ ∧ evm'.executionEnv = evm.executionEnv := by
+  have hpost : evm'.executionEnv = evm.executionEnv := by
     cases hcall with
     | callMade _ _ hevm' _ _ => simp [hevm']
     | callNotMade _ hevm' _ => simp [hevm']
-  exact ⟨evm', hcall, ⟨hpost.1.trans hs.world, hpost.2.trans hs.env, rfl⟩⟩
+  exact ⟨evm', hcall, ⟨hpost.trans hs.env, rfl⟩⟩
 
-theorem callStateMade {s0 I σ evm} (hs : SourceState s0 I σ evm)
+theorem callStateMade {I σ evm} (hs : SourceState I σ evm)
     {target value : UInt256} {calldata : ByteArray}
     {σ' : AccountMap} {gasLeft callGas : UInt256} {AS' AIn : Substate} {z : Bool} {out : ByteArray}
     (hperm : I.perm = true)
@@ -369,7 +363,7 @@ theorem callStateMade {s0 I σ evm} (hs : SourceState s0 I σ evm)
     change I.depth.val = 1024 at hval
     omega
 
-theorem callStateNotMade {s0 I σ evm} (hs : SourceState s0 I σ evm)
+theorem callStateNotMade {I σ evm} (hs : SourceState I σ evm)
     {target value : UInt256} {calldata : ByteArray}
     (hn : ¬ (value ≤ (σ.get? I.codeOwner |>.elim ⟨0⟩ (·.balance)) ∧ I.depth ≠ 1024)) :
     callViaEVM fork (callState evm σ) (AccountAddress.ofUInt256 target) (Int.ofNat value.toNat)
@@ -385,7 +379,7 @@ theorem callBridge {code I g s0 pc R mem aw rdata σ k C evm}
     (h : RD fork code I g s0 pc
       (gasArg :: target :: value :: inOffset :: inSize :: outOffset :: outSize :: R)
       mem aw rdata σ k C)
-    (hs : SourceState s0 I σ evm) (hperm : I.perm = true)
+    (hs : SourceState I σ evm) (hperm : I.perm = true)
     (hdec : decode code pc = some (.CALL, .none))
     (hcd : mem.readWithPadding inOffset.toNat inSize.toNat = calldata)
     (hsmall : calldata.size ≤ Ethereum.EVM.maxReturnDataSizeByGas)
@@ -394,7 +388,7 @@ theorem callBridge {code I g s0 pc R mem aw rdata σ k C evm}
       (z : Bool) (out : ByteArray) (k' C' : Nat),
       callViaEVM fork evm (AccountAddress.ofUInt256 target) (Int.ofNat value.toNat)
         calldata (z, evm', out) ∧
-      SourceState s0 I σ' evm' ∧
+      SourceState I σ' evm' ∧
       RD fork code I g s0 (pc + ⟨1⟩) ((if z then ⟨1⟩ else ⟨0⟩) :: R)
         (callOutputMem mem out outOffset outSize)
         (callActiveWords aw inOffset inSize outOffset outSize) out σ' k' C' ∧
@@ -426,19 +420,17 @@ theorem callBridge {code I g s0 pc R mem aw rdata σ k C evm}
       obtain ⟨evm', hcall, hs'⟩ := hs.callTransport hraw
       exact ⟨evm', σ, false, ByteArray.empty, _, _, hcall, hs', rd, by decide⟩
 
-theorem SourceState.storageWrite {s0 I σ evm} (hs : SourceState s0 I σ evm)
+theorem SourceState.storageWrite {I σ evm} (hs : SourceState I σ evm)
     (slot value : UInt256) :
-    SourceState s0 I (sstoreAccountMap I.codeOwner σ slot value)
+    SourceState I (sstoreAccountMap I.codeOwner σ slot value)
       (Stele.EVM.storageStore evm I.codeOwner slot value) := by
-  refine ⟨?_, (storageStore_executionEnv _ _ _ _).trans hs.env, ?_⟩
-  · unfold Stele.EVM.storageStore
-    cases evm.lookupAccount I.codeOwner <;> exact hs.world
+  refine ⟨(storageStore_executionEnv _ _ _ _).trans hs.env, ?_⟩
   · rw [storageStore_accountMap]
     rw [hs.accounts]
 
-theorem SourceState.readModifyWrite {s0 I σ evm} (hs : SourceState s0 I σ evm)
+theorem SourceState.readModifyWrite {I σ evm} (hs : SourceState I σ evm)
     (slot : UInt256) (f : UInt256 → UInt256) :
-    SourceState s0 I (sstoreAccountMap I.codeOwner σ slot (f (solcSlotWord σ I slot)))
+    SourceState I (sstoreAccountMap I.codeOwner σ slot (f (solcSlotWord σ I slot)))
       (Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot
         (f (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot))) := by
   rw [hs.storageRead, hs.env]
@@ -620,22 +612,21 @@ theorem typedCallViaEVM_preservesBase {cfg : Config}
     {callPerm : Bool}
     (hcall : typedCallViaEVM fork cfg evm tgt name value args
       (z, evm', out) callPerm) :
-    evm'.executionEnv.tx.σ₀ = evm.executionEnv.tx.σ₀ ∧ evm'.executionEnv = evm.executionEnv := by
+    evm'.executionEnv = evm.executionEnv := by
   obtain ⟨_calldata, _hencode, hraw⟩ := hcall
   cases hraw with
   | callMade _hvalue _hTheta hevm' _hvalue' _hdepth =>
       subst hevm'
-      exact ⟨rfl, rfl⟩
+      rfl
   | callNotMade _hsubstate hevm' _hvalue =>
       subst hevm'
-      exact ⟨rfl, rfl⟩
+      rfl
 
 theorem typedCallViaEVM_syncFromState {cfg : Config}
     {evmEvm evmStele evmEvm' : EVM.State}
     {tgt : EVM.Address} {name : Ident} {value : ℤ} {args : List Value}
     {z : Bool} {out : ByteArray} {callPerm : Bool}
     (hAccounts : evmEvm.accountMap = evmStele.accountMap)
-    (hSigma0 : evmStele.executionEnv.tx.σ₀ = evmEvm.executionEnv.tx.σ₀)
     (hEnv : evmStele.executionEnv = evmEvm.executionEnv)
     (hcall : typedCallViaEVM fork cfg evmEvm tgt name value args
       (z, evmEvm', out) callPerm) :
@@ -643,19 +634,17 @@ theorem typedCallViaEVM_syncFromState {cfg : Config}
       typedCallViaEVM fork cfg evmStele tgt name value args
         (z, evmStele', out) callPerm ∧
       evmEvm'.accountMap = evmStele'.accountMap ∧
-      evmStele'.executionEnv.tx.σ₀ = evmEvm'.executionEnv.tx.σ₀ ∧
       evmStele'.executionEnv = evmEvm'.executionEnv := by
   have hbase := typedCallViaEVM_preservesBase hcall
   obtain ⟨σStele', AStele', hcallStele, hAccounts'⟩ :=
-    Reasoning.Theory.typedCallViaEVM_sameInputs hcall hAccounts hSigma0.symm hEnv.symm
+    Reasoning.Theory.typedCallViaEVM_sameInputs hcall hAccounts hEnv.symm
   let evmStele' : EVM.State :=
     { evmStele with accountMap := σStele', substate := AStele' }
   refine ⟨evmStele', ?_, ?_⟩
   · simpa [evmStele'] using hcallStele
-  · refine ⟨?_, ?_, ?_⟩
+  · refine ⟨?_, ?_⟩
     · simpa [evmStele'] using hAccounts'
-    · simpa [evmStele'] using hSigma0.trans hbase.1.symm
-    · simpa [evmStele'] using (hbase.2.trans hEnv.symm).symm
+    · simpa [evmStele'] using (hbase.trans hEnv.symm).symm
 
 theorem callMade_accountMapEq_with_substate {cfg : Config}
     {evm_evm evm_stele : EVM.State}
@@ -677,7 +666,6 @@ theorem callMade_accountMapEq_with_substate {cfg : Config}
           evm_evm.executionEnv.tx
           (callPerm && evm_evm.executionEnv.perm))
     (hAccounts : evm_evm.accountMap = evm_stele.accountMap)
-    (hOriginalAccounts : evm_evm.executionEnv.tx.σ₀ = evm_stele.executionEnv.tx.σ₀)
     (hEnv : evm_stele.executionEnv = evm_evm.executionEnv) :
     ∃ (σ'_stele : AccountMap) (A'_stele : Substate),
       typedCallViaEVM fork cfg evm_stele tgt name 0 args

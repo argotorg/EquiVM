@@ -193,7 +193,6 @@ theorem uniswapMintFeeOnKLastNonzeroCompleteFromFactoryCases
     (hkLastNonzero : mintFeeKLastSlotWord σFee I ≠ ⟨0⟩)
     (hAccounts : Eq σFee evmFeeS.accountMap)
     (henv : evmFeeS.executionEnv = I)
-    (hσ0 : evmFeeS.executionEnv.tx.σ₀ = I.tx.σ₀)
     (htoWord : toWord = mintToMaskedWord I)
     (hperm : I.perm = true) :
     runtimeRefinementFor fork config contract σ g A I := by
@@ -262,10 +261,10 @@ theorem uniswapMintFeeOnKLastNonzeroCompleteFromFactoryCases
   have hfeeRecipient : feeTo = AccountAddress.ofNat
       (UInt256.ofNat (fromByteArrayBigEndian (outFee.extract 0 32))).toNat := by
     rw [hfeeToEq, ulit_toNat' _ (fromByteArrayBigEndian_extract0_32_lt houtFee32)]
-  rcases uniswapMintFeeActualRootRuntimeCases evmFeeS rd7899 hAccounts henv hσ0 hfeeRecipient
+  rcases uniswapMintFeeActualRootRuntimeCases evmFeeS rd7899 hAccounts henv hfeeRecipient
       hrootKNonneg hrootKSize hrootKLastNonneg hrootKLastSize hperm hmem hmem64 with
       ⟨htail, rdRev⟩ | ⟨frameAfter, evmAfter, σAfter, memAfter, _, _, htail,
-        hreturn, hAfterAccounts, henvAfter, rd3701, hmemAfter, hmemAfter64, _⟩
+        hreturn, hAfterAccounts, henvAfter, rd3701, hmemAfter, hmemAfter64⟩
   · have hfeeRevert := uniswapMintFeeCallFromMint_feeOn_kLastNonzero_fromRootBlockRevert
       evmL evm1S evmFeeS I balance0 balance1 feeTo hfeeGuard hfeeCall hfeeDec
       hfeeToAddr hkLastSource (by

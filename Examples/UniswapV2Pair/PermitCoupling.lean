@@ -1026,7 +1026,6 @@ theorem uniswapPermitEcrecoverTypedCall_source
         [permitDigestValue σ I, permitVValue I, permitRValue I, permitSValue I]
       (z, evmCallS, o) false ∧
       Eq σ' evmCallS.accountMap ∧
-      evmCallS.executionEnv.tx.σ₀ = I.tx.σ₀ ∧
       evmCallS.executionEnv = I := by
   obtain ⟨g'', A'_evm, hΘeq⟩ := hΘ
   let evmS := initState σ (Sat256.ofUInt256 g) A I
@@ -1080,13 +1079,11 @@ theorem uniswapPermitEcrecoverTypedCall_source
       hdepthNe rfl hcdE hΘE
   let evmCallS : EVM.State :=
     { evmNonceS with accountMap := σ', substate := A'_evm }
-  refine ⟨evmCallS, ?_, ?_, ?_, ?_⟩
+  refine ⟨evmCallS, ?_, ?_, ?_⟩
   · have hcallS := hcallE
     rw [hStateEq] at hcallS
     simpa [evmCallS] using hcallS
   · simp [evmCallS]
-  · simp [evmCallS, evmNonceS, evmS, permitAfterNonceState,
-      storageStore_σ0, initState]
   · simp [evmCallS, evmNonceS, evmS, permitAfterNonceState, storageStore_executionEnv,
       initState]
 
@@ -1131,14 +1128,13 @@ theorem uniswapPermitEcrecoverStaticcallTyped_source
           [permitDigestValue σ I, permitVValue I, permitRValue I, permitSValue I]
           (z, evmCallS, o) false
       ∧ Eq σ' evmCallS.accountMap
-      ∧ evmCallS.executionEnv.tx.σ₀ = I.tx.σ₀
       ∧ evmCallS.executionEnv = I
       ∧ o.size < UInt256.size := by
   obtain ⟨σ', z, o, A_in, callGas, k, C, hΘ, rd5814, hoSize⟩ := hstatic
-  obtain ⟨evmCallS, hcall, hPost, hσ0, henv⟩ :=
+  obtain ⟨evmCallS, hcall, hPost, henv⟩ :=
     uniswapPermitEcrecoverTypedCall_source (g := g) hdepth hsz228 hΘ
   exact ⟨σ', z, o, k, C, evmCallS, rd5814, hcall, hPost,
-    hσ0, henv, hoSize⟩
+    henv, hoSize⟩
 
 theorem uniswapPermitX_ecrecoverSignatureGuardOk
     {σ A I} {g : Sat256} {sel recovered : UInt256}

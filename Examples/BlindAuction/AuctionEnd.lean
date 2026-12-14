@@ -391,11 +391,6 @@ theorem auctionEndAfterEndedState_executionEnv (evm : EVM.State) :
     (auctionEndAfterEndedState evm).executionEnv = evm.executionEnv := by
   simp [auctionEndAfterEndedState, storageStore_executionEnv]
 
-theorem auctionEndAfterEndedState_originalMap (evm : EVM.State) :
-    (auctionEndAfterEndedState evm).executionEnv.tx.σ₀ = evm.executionEnv.tx.σ₀ := by
-  unfold auctionEndAfterEndedState Stele.EVM.storageStore State.lookupAccount
-  cases evm.accountMap.get? evm.executionEnv.codeOwner <;> simp [Option.option, State.setAccount]
-
 theorem auctionEndAfterEndedState_substate (evm : EVM.State) :
     (auctionEndAfterEndedState evm).substate = evm.substate := by
   unfold auctionEndAfterEndedState Stele.EVM.storageStore State.lookupAccount

@@ -346,7 +346,7 @@ theorem wrapperUnwrapBody {σ A I} {g : UInt256} (imms : Store) (hfit : immutabl
       .ok (frame imms L3, Stele.EVM.storageStore evm' I.codeOwner (sharesSlot I.source) sh1) := by
     rw [assignSharesCaller imms _ _ _ (by simp [hL3, hL2, hL1]), hs'.env]
   set evm1 := Stele.EVM.storageStore evm' I.codeOwner (sharesSlot I.source) sh1 with hevm1
-  have hs1 : SourceState (initState σ (Sat256.ofUInt256 g) A I) I (sstoreAccountMap I.codeOwner σ' (sharesSlot I.source) sh1) evm1 :=
+  have hs1 : SourceState I (sstoreAccountMap I.codeOwner σ' (sharesSlot I.source) sh1) evm1 :=
     hs'.storageWrite _ _
   by_cases hperm : I.perm = true
   swap
@@ -414,7 +414,7 @@ theorem wrapperUnwrapBody {σ A I} {g : UInt256} (imms : Store) (hfit : immutabl
       .ok (frame imms L3, Stele.EVM.storageStore evm1 I.codeOwner (UInt256.ofNat 2) ts2) := by
     rw [assignTs imms _ _ _ (by simp [hL3, hL2, hL1]), hs1.env]
   set evm2 := Stele.EVM.storageStore evm1 I.codeOwner (UInt256.ofNat 2) ts2 with hevm2
-  have hs2 : SourceState (initState σ (Sat256.ofUInt256 g) A I) I
+  have hs2 : SourceState I
       (sstoreAccountMap I.codeOwner (sstoreAccountMap I.codeOwner σ' (sharesSlot I.source) sh1) (UInt256.ofNat 2) ts2) evm2 :=
     hs1.storageWrite _ _
   -- pc 1209: the `totalShares` store and the `CALL` at 1254

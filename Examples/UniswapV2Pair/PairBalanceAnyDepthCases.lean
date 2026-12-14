@@ -19,7 +19,6 @@ theorem uniswapPairBalanceCallRuntimeAnyDepthCases
       (balanceDynamicCalldataMem base ptr (UInt256.ofNat I.codeOwner.val))
       (balanceDynamicCalldataWords aw ptr) rdata σ k C)
     (ha : σ = evm.accountMap) (he : evm.executionEnv = I)
-    (hs : evm.executionEnv.tx.σ₀ = s0.executionEnv.tx.σ₀)
     (hreceiver : evalExpr? config { contract := contract, locals := locals } evm (.var var) = .ok (.address token))
     (htoken : token = AccountAddress.ofUInt256 target)
     (hin : 96 ≤ base.size) (hgap : ptr.toNat - base.size < USize.size) (hlo : 96 ≤ ptr.toNat)
@@ -31,14 +30,14 @@ theorem uniswapPairBalanceCallRuntimeAnyDepthCases
       ExecBlock fork config { contract := contract, locals := locals } evm (balanceOfThisStmts (.var var) retVar)
         (.ok { contract := contract, locals := locals.insert retVar (uniswapUint256Value
           (UInt256.ofNat (fromByteArrayBigEndian (out.extract 0 32)))) } evm') ∧
-      σ' = evm'.accountMap ∧ evm'.executionEnv.tx.σ₀ = s0.executionEnv.tx.σ₀ ∧ evm'.executionEnv = I ∧
+      σ' = evm'.accountMap ∧ evm'.executionEnv = I ∧
       32 ≤ out.size ∧ out.size < UInt256.size ∧
       RD fork uniswapV2PairBytecode I g s0 (site.pc + ⟨57⟩)
         (UInt256.ofNat (fromByteArrayBigEndian (out.extract 0 32)) :: R)
         (balanceDynamicReturnMem base ptr (UInt256.ofNat I.codeOwner.val) out)
         (balanceDynamicCalldataWords aw ptr) out σ' k' C' := by
   by_cases hdepth : I.depth.val < 1024
-  · exact uniswapPairBalanceCallRuntimeCases evm token locals var retVar rd ha he hs
+  · exact uniswapPairBalanceCallRuntimeCases evm token locals var retVar rd ha he
       hreceiver htoken hdepth hin hgap hlo haw hfit hread hov
   · have hd : I.depth = 1024 := Fin.ext (by have := I.depth.isLt; omega)
     have hguard := evalExpr_uniswap_codeGuard ha htoken hreceiver

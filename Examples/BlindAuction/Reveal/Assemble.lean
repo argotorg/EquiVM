@@ -59,7 +59,7 @@ theorem scratch_revealLoopAdvance_secretStore_continue {I} {g : Sat256}
         a'.mem a'.aw ByteArray.empty a'.acc k' C' := by
   rcases hInv with
     ⟨hiL, hlenL, hrefundL, hbidsL, hvaluesL, hfakesL, hsecretsL,
-      hvariant, hidxLe, henv, hσ0, hsub, haccounts⟩
+      hvariant, hidxLe, henv, hsub, haccounts⟩
   have hidxFit : a.idx.toNat + 1 < UInt256.size := by
     have hloopLt : loopLen.toNat < UInt256.size := loopLen.val.isLt
     omega
@@ -94,7 +94,7 @@ theorem scratch_revealLoopAdvance_secretStore_continue {I} {g : Sat256}
         omega }
   have hInvNext :
       RevealLoopInv loopLen values fakes secrets I  A v nextCursor L2 evm := by
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · simp [L2, nextIdx, nextCursor, store_get_self]
     · change (L1.insert "i" (.int (Int.ofNat nextIdx.toNat))).get? "length" =
         some (.int (Int.ofNat loopLen.toNat))
@@ -132,7 +132,6 @@ theorem scratch_revealLoopAdvance_secretStore_continue {I} {g : Sat256}
       simp [nextCursor, nextIdx, hadd]
       omega
     · exact henv
-    · exact hσ0
     · exact hsub
     · simpa [nextCursor] using haccounts
   exact ⟨nextCursor, L1, evm, L2, evm, k, C, Or.inr hbodyCont, hpost, hInvNext,
@@ -233,7 +232,7 @@ theorem scratch_revealLoopBody_fakeTrue_fromLoopStart {I} {g : Sat256}
   have hInvOrig := hInv
   rcases hInv with
     ⟨_hiL, _hlenL, _hrefundL, _hbidsL, _hvaluesL, _hfakesL, _hsecretsL,
-      _hvariant, _hidxLe, henv, _hσ0, _hsub, haccounts⟩
+      _hvariant, _hidxLe, henv, _hsub, haccounts⟩
   have hpermEvm : evm.executionEnv.perm = I.perm := by rw [henv]
   have hfakeNorm :
       normalizeRawBoolWord? (rawBoolWordValue word) = .ok (.bool true) := by
