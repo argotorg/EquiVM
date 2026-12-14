@@ -1,4 +1,4 @@
-import Benchmarks.Xxx.Common
+import <Module>.Common
 
 /-!
 # Xxx dispatcher walk (TEMPLATE)
@@ -8,8 +8,7 @@ binary-search/comparison tree.  This file is bytecode-driven: read the tree shap
 disassembly (root `GT` split, per-group `EQ` chains), define per-group "reach arm j" lemmas, and
 close each with symbolic stepping.
 
-See `Benchmarks/Dss/Pot/Dispatch.lean` (`potReachG54Body` etc.) and
-`Benchmarks/Dss/Jug/Dispatch.lean` for the full pattern, including:
+See `Examples/UniswapV2Pair/Dispatch.lean` for the full pattern, including:
 
 - `xxxSelWord_eq_of_beq` — from `selIs I (xxxSelBytes k)` to the concrete selector word;
 - `armSelNat`/`nthArmPc` bookkeeping over the arm list;
@@ -20,7 +19,7 @@ See `Benchmarks/Dss/Pot/Dispatch.lean` (`potReachG54Body` etc.) and
 
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 
-namespace Benchmarks.Xxx
+namespace <Namespace>
 
 -- TODO: reach lemmas per dispatcher group, e.g.
 -- theorem xxxReachArm (j : ℕ) (hj : j < nArms) (pc : UInt256) (hcode : I.code = xxxBytecode)
@@ -32,4 +31,4 @@ namespace Benchmarks.Xxx
 --     (hnm : ∀ i, i < nArms → (xxxSelBytes i == I.calldata.extract 0 4) = false) :
 --     dispatchMsg contract I.calldata = none := …
 
-end Benchmarks.Xxx
+end <Namespace>

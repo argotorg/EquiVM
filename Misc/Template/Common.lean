@@ -1,5 +1,5 @@
-import Benchmarks.Xxx.Bytecode
-import Benchmarks.Xxx.Selectors
+import <Module>.Bytecode
+import <Module>.Selectors
 import Reasoning.ABI
 import Reasoning.Constructor
 import Reasoning.Solc

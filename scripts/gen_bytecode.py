@@ -126,7 +126,7 @@ def render(namespace: str, name: str, qual: str, hex_file: str, code: bytes, cre
         out.append(f"import {layout_import}")
     out += ["import Reasoning.Disassembly.Facts", "", *doc, ""]
     parts = ns.split(".")
-    if len(set(parts)) < len(parts):  # e.g. `Benchmarks.EAS.EAS`
+    if len(set(parts)) < len(parts):  # e.g. `A.Foo.Foo`
         out += ["set_option linter.dupNamespace false", ""]
     const_doc = (f"/-- The {what} bytecode." + (" Immutable sites are zero." if layout else "")
                  + " -/")

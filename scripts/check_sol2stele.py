@@ -7,7 +7,7 @@ selects ``vy2stele.py``.  Drafts are written with holes as comments so the rest 
 checked; the summary lists the hole count and the first Lean error of each draft.
 
 Example:
-  scripts/check_sol2stele.py Benchmarks/Scaffolds/CometRewards Benchmarks/Scaffolds/Seaport/Conduit
+  scripts/check_sol2stele.py <Dir> [<Dir> ...]
 """
 
 from __future__ import annotations

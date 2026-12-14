@@ -1,5 +1,5 @@
-import Benchmarks.Xxx.Constructor
-import Benchmarks.Xxx.Function   -- one import per transition's proof file
+import <Module>.Constructor
+import <Module>.Function   -- one import per transition's proof file
 import Stele.Refine
 
 /-!
@@ -8,7 +8,7 @@ import Stele.Refine
 Thin top-level: the dispatcher driver routes each selector to its per-function `…Body` lemma,
 adds the shared revert paths (non-payable guard, no-dispatch), and packages the constructor with
 the runtime target into the whole-contract equivalence.  Mirrors
-`Benchmarks/Dss/Pot/Correct.lean` — copy that file's `NonPayable`/`NoDispatch`/
+`Examples/ERC20/Correct.lean` — copy that file's `NonPayable`/`NoDispatch`/
 `NoSelectorMatches` scaffolding and rename.
 
 After it compiles, verify axiom hygiene on the capstone. The expected footprint consists of standard
@@ -19,7 +19,7 @@ open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 
 set_option maxRecDepth 2000000
 
-namespace Benchmarks.Xxx
+namespace <Namespace>
 
 -- theorem xxxNonPayable … (hwv : I.weiValue ≠ ⟨0⟩) :
 --     runtimeRefinementFor config contract … := …   (Pot: potNonPayable)
@@ -44,4 +44,4 @@ namespace Benchmarks.Xxx
 --     contractRefinement config xxxCreationBytecode contract :=
 --   contractRefinement.of_constant xxxConstructorCorrect xxxCorrect
 
-end Benchmarks.Xxx
+end <Namespace>

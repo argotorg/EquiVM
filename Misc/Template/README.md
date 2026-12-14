@@ -8,13 +8,13 @@ The division of labor is deliberate: **the user provides the compiled artifacts
 and the surface specification (`SpecSyntax.lean`) — the boilerplate and the
 proof are the job of the LLM agent**, driven by the prompt in `Misc/prompt.md`.
 
-Proven end-to-end examples: `Benchmarks/Dss/Pot` (this template's source),
-`Benchmarks/Dss/Jug`, `Benchmarks/Dss/Cat`, `Benchmarks/WETH9`, `Examples/Ballot`.
+Proven end-to-end examples: `Examples/ERC20`, `Examples/Ballot`, `Examples/SimpleAuction`.
 
 ## Directory layout
 
-Every contract directory follows this structure (`Examples/<C>/` or
-`Benchmarks/[<Family>/]<C>/`):
+Every contract directory `<Dir>` follows this structure. In the templates, `<Module>` is its Lean
+module path and `<Namespace>` the contract's namespace (usually the module path); `Xxx`/`xxx`
+stand for the contract name and its declaration prefix.
 
 | file | role | author |
 |---|---|---|

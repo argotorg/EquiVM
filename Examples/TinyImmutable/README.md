@@ -1,6 +1,6 @@
 # TinyImmutable
 
-Small immutable-aware example modeled after the UniswapV3 benchmark pattern.
+Small immutable-aware example.
 
 `TinyImmutable.sol` has two constructor-set immutables:
 

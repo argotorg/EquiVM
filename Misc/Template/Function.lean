@@ -1,4 +1,4 @@
-import Benchmarks.Xxx.Dispatch
+import <Module>.Dispatch
 
 /-!
 # Xxx `setValue(uint256)` (TEMPLATE — one file per transition, named after it)
@@ -6,7 +6,7 @@ import Benchmarks.Xxx.Dispatch
 Per-function pipeline: calldata-decode facts, the reach lemma into this selector's arm, the EVM
 trace through the body, the Stele-side body evaluation, and the `…Body` theorem consumed by
 `Correct.lean`.  Big functions split the middle parts across `<Fn>Trace*`/`<Fn>Source*`/
-`<Fn>EVM*` files (see `Benchmarks/Dss/Pot/Drip*` or `Benchmarks/Dss/Cat/Bite*`).
+`<Fn>EVM*` files (see `Examples/Ballot/Delegate*`).
 
 Name every helper with the function prefix (`xxxSetValueKey`, not `key`): generic names collide
 at the `Correct.lean` import join when several functions are proved in parallel sessions.
@@ -14,7 +14,7 @@ at the `Correct.lean` import join when several functions are proved in parallel 
 
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 
-namespace Benchmarks.Xxx
+namespace <Namespace>
 
 /-! ## Calldata decoding -/
 
@@ -46,4 +46,4 @@ namespace Benchmarks.Xxx
 -- the success derivation cut at that statement with its `*Static` rule (e.g.
 -- `ExecBlock.consStatic (ExecStmt.assignStatic …)`), closed by `RDstatic.reEquivStaticHalt`.
 
-end Benchmarks.Xxx
+end <Namespace>

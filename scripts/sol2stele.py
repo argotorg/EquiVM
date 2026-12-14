@@ -31,8 +31,8 @@ file can be checked.  The agent's audit against the bytecode report still decide
 order, compiler guards, and everything the compiler optimised.
 
 Example:
-  scripts/sol2stele.py Benchmarks/Scaffolds/CometRewards --namespace Benchmarks.CompoundIII.CometRewards \
-      --output Benchmarks/Scaffolds/CometRewards/SpecSyntax.draft.lean
+  scripts/sol2stele.py <Dir> --namespace <Namespace> \
+      --output <Dir>/SpecSyntax.draft.lean
 """
 
 from __future__ import annotations

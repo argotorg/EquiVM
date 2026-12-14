@@ -12,8 +12,8 @@ used, so any solc ≥ 0.5 works. Vyper compilation uses a Vyper 0.4.3 executable
 ## Pipeline for a new contract
 
 ```bash
-D=Benchmarks/Scaffolds/Foo        # contract directory; sources under $D/contracts/
-M=Benchmarks.Scaffolds.Foo        # its Lean module path
+D=<Dir>                           # contract directory; sources under $D/contracts/
+M=<Module>                        # its Lean module path
 
 # 1. compile and pin the artifacts (runtime/creation hex, ABI, storage layout, AST, build json)
 scripts/scaffold.py compile --dir $D --solc /path/to/solc-0.8.20 --main contracts/Foo.sol \
@@ -128,7 +128,6 @@ for a complete Vyper proof and `Examples/VyperImmutable` for the immutable suffi
 | `proof_skeleton.py` | `Spec.lean`, `Common.lean`, `Dispatch.lean`, `<Fn>.lean`, `Constructor.lean`, `Correct.lean` | solc: the compare-chain or binary-search dispatcher; Vyper: the jump-table dispatcher (`Reasoning/VyperDispatch.lean`), Vyper storage and ABI defaults in `Spec.lean` that need capacity review, the `deployed_of_fit` stub for immutables, and with `--wf <name>` the storage-precondition form of the runtime theorems. Jump validity goes through `<prefix>Jumpdest` in `Common.lean`. |
 | `check_sol2stele.py` | report | Translates every given directory (solc or Vyper, by the build JSON) and elaborates the drafts (holes as comments). |
 | `finish_check.py` | report | Build, differential suite on the contract (`--difftest-count`, `--skip-difftest`), `sorry`/`admit`/`axiom` grep, `#print axioms` against the accepted trusted base. |
-| `check_all_benchmark_blocks.py` | report | Check that benchmark block summaries compile, excluding temporary contracts under `Benchmarks/Scaffolds/`. A contract is a directory with a generated `Bytecode.lean`. CI selects `UniswapV3/Pool`. |
 
 ## Conventions the generators follow
 
