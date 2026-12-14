@@ -688,7 +688,7 @@ re-check it against the disassembly first.
 
 - Do not make changes outside of your working directory.
 
-- Do not build examples and benchmarks that are not your own. 
+- Do not build examples that are not your own.
   **This is extremely important**. Builds are extremely expensive and time-consuming.
   Only build your own working directory. 
 
@@ -723,8 +723,7 @@ printf '%s\n' 'import <Module>.Correct' '#print axioms <Namespace>.<name>Correct
 
 where `<WorkDir>` is your working directory, `<Module>` its Lean module
 path, and `<Namespace>` the contract's namespace — e.g. for
-`Examples/ERC20/`: `Examples.ERC20`; for `Benchmarks/Dss/Dai/`:
-`Benchmarks.Dss.Dai`.
+`Examples/ERC20/`: `Examples.ERC20`.
 
 The build must succeed with no `sorry`.
 

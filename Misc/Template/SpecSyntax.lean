@@ -19,8 +19,8 @@ contractSyntax (v : XxxImmutables) : ContractDecl := solidity% contract Xxx { â€
 }`.
 
 Alternative: hand-write the AST in `Spec.lean` instead, make this file `import
-Benchmarks.Xxx.Spec`, and end it with `theorem contractSyntax_eq :
-contractSyntax = Benchmarks.Xxx.contract := by rfl`. Either way exactly *one* of
+<Module>.Spec`, and end it with `theorem contractSyntax_eq :
+contractSyntax = <Namespace>.contract := by rfl`. Either way exactly *one* of
 the two files carries the spec content. The existing contracts provide both the
 surface syntax in`SpecSyntax.lean`and the AST in `Spec.lean` (with a proof of
 correspondence), but there is no reason for the user to provide both.
@@ -29,7 +29,7 @@ correspondence), but there is no reason for the user to provide both.
 
 open Stele Stele.Notation
 
-namespace Benchmarks.Xxx.Syntax
+namespace <Namespace>.Syntax
 
 def contractSyntax : ContractDecl := solidity% contract Xxx {
   mapping(address => uint256) wards;
@@ -49,4 +49,4 @@ def contractSyntax : ContractDecl := solidity% contract Xxx {
   }
 }
 
-end Benchmarks.Xxx.Syntax
+end <Namespace>.Syntax

@@ -1,9 +1,4 @@
 import Stele.DiffTest.Harness
-import Benchmarks.CompoundIII.Comet.DiffTarget
-import Benchmarks.Morpho.MorphoBlue.DiffTarget
-import Benchmarks.EAS.EAS.DiffTarget
-import Benchmarks.UniswapV3.Pool.DiffTarget
-import Benchmarks.UniswapV4PoolManager.DiffTarget
 import Tests.DiffTest.Fixtures.Factory.DiffTarget
 import Tests.Pipeline.Vault.DiffTarget
 import Tests.Pipeline.VyperRegistry.DiffTarget
@@ -18,12 +13,7 @@ repository.  Do not edit; rerun the script after adding or removing a target.
 namespace Tests.DiffTest
 
 def generatedTargets : List Stele.DiffTest.Target :=
-  [ Benchmarks.CompoundIII.Comet.diffTarget,
-    Benchmarks.Morpho.MorphoBlue.diffTarget,
-    Benchmarks.EAS.EAS.diffTarget,
-    Benchmarks.UniswapV3.Pool.diffTarget,
-    Benchmarks.UniswapV4PoolManager.diffTarget,
-    Tests.DiffTest.Fixtures.Factory.diffTarget,
+  [ Tests.DiffTest.Fixtures.Factory.diffTarget,
     Tests.Pipeline.Vault.diffTarget,
     Tests.Pipeline.VyperRegistry.diffTarget,
     Tests.Pipeline.VyperVault.diffTarget,

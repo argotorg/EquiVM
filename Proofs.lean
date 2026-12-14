@@ -6,16 +6,3 @@ import Proofs.CallDepth.Invariant
 import Proofs.CallDepth.Stele
 import Proofs.CallDepth.Balance
 import Proofs.CallDepth.BalanceStele
-import Proofs.Pot.Invariant
-import Proofs.Pot.Spec
-import Proofs.Pot.Bytecode
-import Proofs.Pot.Deployment
-import Proofs.Auction.Storage
-import Proofs.Auction.Spec
-import Proofs.Auction.Bytecode
-import Proofs.Auction.Escrow
-import Proofs.Auction.EscrowBytecode
-import Proofs.Auction.Initialize
-import Proofs.Auction.Start
-import Proofs.Auction.EscrowStart
-import Proofs.Auction.Deployment

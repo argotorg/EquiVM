@@ -1,4 +1,4 @@
-import Benchmarks.Xxx.SpecSyntax
+import <Module>.SpecSyntax
 import Stele.Semantics
 import Stele.SolidityLayout
 
@@ -10,12 +10,12 @@ and assembles what the surface syntax cannot carry — named handles for the pro
 storage layout, the external-call ABI, and the `Config`.  Nothing here restates the contract.
 
 (Audited two-file flow instead: this file holds the hand-written AST — see
-`Benchmarks/Dss/Pot/Spec.lean` — and `SpecSyntax.lean` proves `rfl`-equality against it.)
+`Examples/Ballot/Spec.lean` — and `SpecSyntax.lean` proves `rfl`-equality against it.)
 -/
 
 open Stele ABI
 
-namespace Benchmarks.Xxx
+namespace <Namespace>
 
 /-! ## The contract AST in Stele -/
 
@@ -35,7 +35,7 @@ def uint256Int : IntType := .uint ⟨256, by decide⟩
 
 Derivable only when the contract uses Solidity's standard layout; packing, nested
 mapping→array→struct shapes, and compact strings need the per-contract cases below
-(cf. `Examples/Ballot/Spec.lean`, `Benchmarks/WETH9/Spec.lean`). -/
+(cf. `Examples/Ballot/Spec.lean`). -/
 
 def mapSlot (key baseSlot : Ethereum.UInt256) : Ethereum.UInt256 :=
   Ethereum.uInt256OfByteArray (Ethereum.KEC (key.toByteArray ++ baseSlot.toByteArray))
@@ -54,11 +54,11 @@ def storageLayout : StorageLayout := solidityStorageLayout storageLayoutRaw
 /-! ## Config -/
 
 -- TODO for contracts with external calls: a real `ExternalCallABI` with the callee selectors
--- (cf. `Benchmarks/EAS/Attester/Spec.lean`); use `externalABI.withMode` for the
+-- (cf. `Examples/Caller/Spec.lean`); use `externalABI.withMode` for the
 -- compiler's standard calldata and explicit-value decoders.
 def config : Config :=
   { storage := storageLayout
     externalABI := defaultExternalCallABI
     selfDeployment := genSolidityConstructorDeployment contract.ctor.params }
 
-end Benchmarks.Xxx
+end <Namespace>

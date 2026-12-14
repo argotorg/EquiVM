@@ -58,55 +58,15 @@ jobs:
             Examples.Reuse.Correct \
             Examples.VyperERC20.Correct
 
-      - name: Compile generated large benchmark blocks
-        run: |
-          python3 -m unittest scripts/test_generate_rd_blocks.py
-          python3 scripts/check_all_benchmark_blocks.py \
-            --contract UniswapV3/Pool \
-            --jobs 4
+      - name: Test the block generator
+        run: python3 -m unittest scripts/test_generate_rd_blocks.py
 
-      # These End dispatch consumers previously overflowed Lean's default stack.
-      # Keep this focused regression check even while the full benchmarks are disabled.
-      - name: Check End dispatch proof stack
+      # End to end: generate the runtime block summaries of two examples (into their directories,
+      # untracked) and compile them against the current Reasoning library. UniswapV2Pair is a large
+      # runtime without immutables; TinyImmutable covers the immutable-layout path. 
+      - name: Generate and build example blocks
         run: |
-          lake build \
-            Benchmarks.Dss.End.Rely \
-            Benchmarks.Dss.End.Out \
-            Benchmarks.Dss.End.Bag \
-            Benchmarks.Dss.End.Fix \
-            Benchmarks.Dss.End.Art
-
-      # Immutable PUSH32 decoding must not reduce the full Clipper bytecode template.
-      - name: Check Clipper decoder proof stack
-        run: |
-          lake build \
-            Benchmarks.Dss.Clipper.Upchost \
-            Benchmarks.Dss.Clipper.YankEVM
-
-      # Benchmarks are too large for regular GitHub-hosted CI right now, commenting out. TODO add separate workflow
-      # Mirrors the imports of Benchmarks.lean. Remove lines to prune.
-      # - name: Build benchmarks
-      #   run: |
-      #     lake build \
-      #       Benchmarks.Auction.Correct \
-      #       Benchmarks.WETH9.Correct \
-      #       Benchmarks.Safe.Main.Correct \
-      #       Benchmarks.Dss.Dai.Correct \
-      #       Benchmarks.Dss.Jug.Correct \
-      #       Benchmarks.Dss.Vat.Correct \
-      #       Benchmarks.Dss.Pot.Correct \
-      #       Benchmarks.Dss.Spot.Correct \
-      #       Benchmarks.Dss.Vow.Correct \
-      #       Benchmarks.Dss.LinearDecrease.Correct \
-      #       Benchmarks.Dss.StairstepExponentialDecrease.Correct \
-      #       Benchmarks.Dss.ExponentialDecrease.Correct \
-      #       Benchmarks.Dss.Cat.Correct \
-      #       Benchmarks.Dss.Clipper.Correct \
-      #       Benchmarks.Dss.Cure.Correct \
-      #       Benchmarks.Dss.Dog.Correct \
-      #       Benchmarks.Dss.End.Correct \
-      #       Benchmarks.Dss.Flapper.Correct \
-      #       Benchmarks.Dss.Flipper.Correct \
-      #       Benchmarks.Dss.Flopper.Correct \
-      #       Benchmarks.Dss.GemJoin.Correct \
-      #       Benchmarks.Dss.DaiJoin.Correct
+          for c in UniswapV2Pair TinyImmutable; do
+            python3 scripts/scaffold.py blocks --dir Examples/$c --namespace $c --no-creation
+          done
+          lake build $(ls Examples/{UniswapV2Pair,TinyImmutable}/RuntimeBlocks_*.lean | sed 's#/#.#g; s#\.lean$##')

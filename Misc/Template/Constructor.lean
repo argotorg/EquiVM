@@ -1,5 +1,5 @@
-import Benchmarks.Xxx.Common
-import Benchmarks.Xxx.CreationBytecode
+import <Module>.Common
+import <Module>.CreationBytecode
 import Stele.Refine
 
 /-!
@@ -9,7 +9,7 @@ Creation-code equivalence: the constructor's EVM trace (arg decode, stores, runt
 return) against the Stele constructor body.  For non-trivial constructors split the trace into
 `ConstructorTrace*` files (args / stores / return) and the Stele side into `ConstructorSource`,
 then assemble here through direct account-map equality — see
-`Benchmarks/Dss/Pot/Constructor.lean` and `Examples/Ballot`'s creation proof.
+`Examples/Ballot/Constructor.lean`.
 
 Shape of the capstone piece:
 
@@ -28,9 +28,9 @@ theorem xxxConstructorCorrect :
 
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 
-namespace Benchmarks.Xxx
+namespace <Namespace>
 
 -- TODO: xxxCtorDeployment_shape, xxxInitcodeSuccess, per-store account maps,
 --       theorem xxxConstructorCorrect (see docstring).
 
-end Benchmarks.Xxx
+end <Namespace>

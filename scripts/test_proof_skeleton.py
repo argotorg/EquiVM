@@ -53,11 +53,13 @@ class PathTests(unittest.TestCase):
         explore([])
         self.assertGreaterEqual(leaves, 1)
 
-    def test_pot_binary_search_with_guard(self) -> None:
-        self.check_contract("Benchmarks/Dss/Pot", "Pot", "pot", True)
+    def test_binary_search_with_guard(self) -> None:
+        # UniswapV2Pair: non-payable throughout, binary-search dispatch over 27 selectors
+        self.check_contract("Examples/UniswapV2Pair", "UniswapV2Pair", "uniswapV2Pair", True)
 
-    def test_morpho_via_ir_without_guard(self) -> None:
-        self.check_contract("Benchmarks/Morpho/MorphoBlue", "Morpho", "morpho", False)
+    def test_binary_search_without_guard(self) -> None:
+        # SimpleAuction has a payable function, so there is no contract-wide callvalue guard
+        self.check_contract("Examples/SimpleAuction", "SimpleAuction", "simpleAuction", False)
 
     def test_tiny_immutable_linear(self) -> None:
         self.check_contract("Examples/TinyImmutable", "TinyImmutable", "tinyImmutable", True)
@@ -87,17 +89,16 @@ class ImmutableTests(unittest.TestCase):
 
     def test_blocks_without_hvalid_get_no_argument(self) -> None:
         # a literal jump target needs no `hvalid`, so the dispatcher passes none
-        directory = ROOT / "Benchmarks/Morpho/MorphoBlue"
+        directory = ROOT / "Examples/VyperImmutable"
         hyps = ps.block_hypotheses(directory)
         self.assertIsNotNone(hyps)
-        self.assertEqual(hyps["morpho_block_0_taken"], ["hstack", "hcond", "h"])
-        c = fake_contract(directory, "Morpho", "morpho")
+        self.assertEqual(hyps["immutable_block_24_taken"], ["hstack", "hcond", "h"])
+        c = fake_contract(directory, "Immutable", "immutable")
         c.block_hyps = hyps
         gen = ps.ProofGen(c, ps.Dispatcher(c, None))
-        self.assertFalse(gen.takes("morpho_block_0_taken", "hvalid"))
+        self.assertFalse(gen.takes("immutable_block_24_taken", "hvalid"))
         c.block_hyps = None
-        self.assertTrue(gen.takes("morpho_block_0_taken", "hvalid"))
-
+        self.assertTrue(gen.takes("immutable_block_24_taken", "hvalid"))
 
 class VyperSpecTests(unittest.TestCase):
     def test_generated_config_uses_vyper_storage_and_abi(self) -> None:

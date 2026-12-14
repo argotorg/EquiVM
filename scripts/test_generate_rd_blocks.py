@@ -7,10 +7,8 @@ import tempfile
 import unittest
 from pathlib import Path
 import sys
-from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import check_all_benchmark_blocks as benchmarks
 import generate_rd_blocks as rd
 
 
@@ -247,18 +245,18 @@ class GeneratorTests(unittest.TestCase):
 
     def test_directory_disassembly_by_content(self) -> None:
         root = Path(__file__).resolve().parent.parent
-        morpho = root / "Benchmarks/Morpho/MorphoBlue"
-        module = "Benchmarks.Morpho.MorphoBlue"
-        runtime = bytes.fromhex((morpho / "runtime.hex").read_text().strip())
-        disassembly = rd.directory_disassembly(morpho, module, runtime)
+        tiny = root / "Examples/TinyImmutable"
+        module = "Examples.TinyImmutable"
+        runtime = bytes.fromhex((tiny / "runtime.hex").read_text().strip())
+        disassembly = rd.directory_disassembly(tiny, module, runtime)
         self.assertEqual((disassembly.module, disassembly.lean_import, disassembly.tail),
                          (f"{module}.Bytecode", f"{module}.Bytecode", None))
-        creation = bytes.fromhex((morpho / "creation.hex").read_text().strip())
-        ctor = rd.directory_disassembly(morpho, module, creation, creation=True)
+        creation = bytes.fromhex((tiny / "creation.hex").read_text().strip())
+        ctor = rd.directory_disassembly(tiny, module, creation, creation=True)
         self.assertEqual((ctor.module, ctor.lean_import, ctor.tail),
                          (f"{module}.CreationBytecode", f"{module}.CreationBytecode", "tail"))
-        self.assertEqual(rd.bytecode_imports(morpho, module), [f"{module}.Bytecode"])
-        self.assertEqual(rd.bytecode_imports(morpho, module, creation=True),
+        self.assertEqual(rd.bytecode_imports(tiny, module), [f"{module}.Bytecode"])
+        self.assertEqual(rd.bytecode_imports(tiny, module, creation=True),
                          [f"{module}.CreationBytecode"])
         # a directory without the file has no disassembly and nothing to import
         empty = root / "Examples/CtorStore"
@@ -419,55 +417,6 @@ class GeneratorTests(unittest.TestCase):
                         self.assertIn("theorem sample_block_", rendered)
                         self.assertNotIn("namespace sampleBlocks\n", rendered)
 
-
-def minimal_bytecode_file(module: str, constant: str, layout: str | None = None,
-                          layout_import: str | None = None) -> str:
-    """Just enough of a bytecode file (`gen_bytecode.py`) for the benchmark discovery."""
-    imports = f"import {layout_import}\n" if layout_import else ""
-    sites = f"(siteNumbers {layout}.sites names)" if layout else "[]"
-    facts = (f"theorem _root_.sampleBlocks.immutableTemplate_size : {constant}.size = 1 := by\n"
-             "  decide +kernel\n\n" if layout else "")
-    return (f"{imports}import Reasoning.Disassembly.Facts\n\n"
-            f"def {constant} : ByteArray := ⟨#[0x00]⟩\n\nnamespace {module}.Bytecode\n\n"
-            "noncomputable def tree : EVM.Disassembly.Tree :=\n"
-            f"  eval% EVM.Disassembly.Tree.ofSections (sectionsOf {constant} {sites})\n\n"
-            f"{facts}end {module}.Bytecode\n")
-
-
-class BenchmarkInputTests(unittest.TestCase):
-    def test_discovery_is_independent_of_temporary_scaffolds(self) -> None:
-        for with_scaffolds in (False, True):
-            with self.subTest(with_scaffolds=with_scaffolds), tempfile.TemporaryDirectory() as tmp:
-                root = Path(tmp) / "Benchmarks"
-                expected = [root / "Dss/End/Bytecode.lean",
-                            root / "UniswapV3/Pool/Bytecode.lean"]
-                paths = expected + ([root / "Scaffolds/Temporary/Bytecode.lean"]
-                                    if with_scaffolds else [])
-                for path in reversed(paths):
-                    path.parent.mkdir(parents=True)
-                    path.write_text(minimal_bytecode_file("M", "M.mBytecode"), encoding="utf-8")
-                # a Bytecode.lean that is not a bytecode file is not a benchmark
-                (root / "Other").mkdir()
-                (root / "Other/Bytecode.lean").write_text("-- not a bytecode file\n")
-                self.assertEqual(benchmarks.benchmark_paths(root), expected)
-
-    def test_inputs_come_from_the_bytecode_file(self) -> None:
-        # the constant, blocks namespace and layout come from the bytecode file
-        for layout, layout_import in ((None, None),
-                                      ("Sample.Immutables.immutableLayout", "Benchmarks.Sample.Immutables"),
-                                      ("Sample.immutableLayout", "Benchmarks.Sample.ImmutableCode")):
-            with self.subTest(layout=layout), tempfile.TemporaryDirectory() as tmp:
-                root = Path(tmp)
-                path = root / "Benchmarks/Sample/Bytecode.lean"
-                path.parent.mkdir(parents=True)
-                path.write_text(minimal_bytecode_file("Benchmarks.Sample", "Sample.sampleBytecode",
-                                                      layout, layout_import), encoding="utf-8")
-                with patch.object(benchmarks, "ROOT", root):
-                    file, module, layout_module = benchmarks.benchmark_inputs(path)
-                self.assertEqual((file.bytecode, module, layout_module, file.layout,
-                                  file.blocks),
-                                 ("Sample.sampleBytecode", "Benchmarks.Sample.Bytecode",
-                                  layout_import, layout, "sampleBlocks" if layout else None))
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Audit benchmark-local EVM steppers and branch-specific CALL proof overhead.
+"""Audit example-local EVM steppers and branch-specific CALL proof overhead.
 
 The report separates three notions that are easy to conflate:
 
@@ -77,7 +77,7 @@ def canonical_by_opcode() -> dict[str, set[str]]:
 
 def local_workarounds():
     sites: dict[str, list[tuple[str, int, str]]] = defaultdict(list)
-    for path in tracked_lean_files("Examples", "Benchmarks"):
+    for path in tracked_lean_files("Examples"):
         rel = path.relative_to(ROOT).as_posix()
         for name, line, chunk in declaration_chunks(path):
             if "Xstep" not in chunk or not re.search(r"\bstep_[A-Za-z0-9_]+", chunk):
@@ -102,7 +102,7 @@ def source_count(pattern: str, sources: list[str]) -> tuple[int, int]:
 def generator_gaps() -> dict[str, tuple[int, int]]:
     counts: Counter[str] = Counter()
     artifacts: dict[str, set[str]] = defaultdict(set)
-    cases = corpus.discover([ROOT / "Examples", ROOT / "Benchmarks"])
+    cases = corpus.discover([ROOT / "Examples"])
     for case in cases:
         code = generator.strip_solidity_metadata(case.code)
         for ins in generator.disassemble(code):
@@ -118,7 +118,7 @@ def render() -> str:
     local = local_workarounds()
     gaps = generator_gaps()
     sources = [seq.strip_comments(path.read_text(encoding="utf-8"))
-               for path in tracked_lean_files("Examples", "Benchmarks")]
+               for path in tracked_lean_files("Examples")]
 
     missing = [op for op in sorted(local) if op not in canonical]
     obsolete = [op for op in sorted(local) if op in canonical]
@@ -135,12 +135,12 @@ def render() -> str:
     out = [
         "# RD stepper and call-overhead audit",
         "",
-        "Generated from tracked `Examples/**/*.lean` and `Benchmarks/**/*.lean` sources by "
+        "Generated from tracked `Examples/**/*.lean` sources by "
         "`scripts/audit_rd_steppers.py`. Comments are stripped before counting.",
         "",
         "## Missing canonical RD steppers evidenced by local proofs",
         "",
-        "These opcodes have a benchmark/example-local theorem that unfolds `Xstep` and invokes an "
+        "These opcodes have an example-local theorem that unfolds `Xstep` and invokes an "
         "EVM `step_*` lemma, but no opcode-matched `RD.*` theorem in `Reasoning/Reach.lean` or "
         "`Reasoning/Solc.lean`.",
         "",

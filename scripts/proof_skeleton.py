@@ -24,7 +24,7 @@ Outputs (existing files are kept unless ``--force``):
   Correct.lean      the capstone: revert paths, the selector case split, the contract theorem.
 
 Example:
-  scripts/proof_skeleton.py --dir Benchmarks/Scaffolds/Foo --module Benchmarks.Scaffolds.Foo
+  scripts/proof_skeleton.py --dir <Dir> --module <Module>
 
 Vyper artifacts get the same files: ``SpecSyntax.lean`` comes from ``vy2stele.py`` (holes closed
 by hand), the Config uses Vyper storage/ABI defaults that must be reviewed for bounded types, and

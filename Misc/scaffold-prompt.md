@@ -10,8 +10,7 @@ differential suite cannot tell apart from it, and the proof skeleton the proving
 - The contract: its sources (the main unit and its import closure), the compiler version and
   settings (solc optimizer/runs/via-IR or Vyper optimization pragma, EVM version), or the deployed bytecode with its verified
   sources. The proof targets the bytecode as deployed, so the settings must reproduce it.
-- Its place: a directory `<Dir>` and module path `<Module>`, for example
-  `Benchmarks/Scaffolds/<Name>` and `Benchmarks.Scaffolds.<Name>`.
+- Its place: a directory `<Dir>` and module path `<Module>`.
 
 ## Rules
 

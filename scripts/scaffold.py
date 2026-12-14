@@ -21,9 +21,9 @@ Subcommands (``all`` runs them in order):
             the registry of every DiffTarget.lean in the repository.
 
 Example:
-  scripts/scaffold.py all --dir Benchmarks/Scaffolds/Foo --solc /tmp/solc-0.8.20 \
+  scripts/scaffold.py all --dir <Dir> --solc /tmp/solc-0.8.20 \
       --main contracts/Foo.sol --contract Foo --runs 200 --evm-version shanghai \
-      --module Benchmarks.Scaffolds.Foo
+      --module <Module>
 
   scripts/scaffold.py compile --dir Examples/VyperImmutable --vyper vyper \
       --main Immutable.vy --evm-version cancun

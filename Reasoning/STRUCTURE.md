@@ -1,7 +1,7 @@
 # Reasoning/ — structure
 
 Shared, contract-agnostic infrastructure for proving that compiled EVM bytecode refines its Stele
-specification. Every per-contract proof in `Examples/` and `Benchmarks/` is assembled from these
+specification. Every per-contract proof in `Examples/` is assembled from these
 files plus contract-specific facts (bytecode literals, selectors, storage layout).
 
 Most declarations are in `Reasoning.Theory`. The EVM trace layer (`RD`, `evm_run`,
@@ -114,7 +114,7 @@ live in `Storage`, code-size/precompile facts in `ExternalCall`, and elementary 
 in `SteleBody`. This keeps those facts beside their definitions instead of collecting them in
 separate files by the contract from which they were extracted.
 
-These modules do not import `Examples` or `Benchmarks`. Contract-specific bytecode, selectors,
+These modules do not import `Examples`. Contract-specific bytecode, selectors,
 and storage layouts stay with their proofs. Where a proof is extracted from a concrete source
 configuration, the original theorem remains as a specialization of the shared result.
 
@@ -134,9 +134,6 @@ Accepting arbitrary words or byte arrays is not sufficient by itself. A lemma ca
 one contract's concrete memory layout, return buffer, fee constants, or local-variable program.
 Keep those specializations in the owning contract directory. In particular:
 
-- `gemJoinCtorDecimalsReturnWrite_size` and `gemJoinCtorDecimalsReturnWrite_read224_32` live in
-  `Benchmarks/Dss/GemJoin/ConstructorTraceCall.lean`: the 256-byte buffer and offset 224 describe
-  that constructor's decimals call.
 - Revert-memory lemmas for particular buffer sizes and free-pointer values stay beside the
   corresponding contract traces. The parameterized memory and revert rules remain shared.
 - Fixed decimal values, fee calculations, and the Pow example's concrete loop stay with their
@@ -178,4 +175,4 @@ source of the constraint and the rule's reuse, rather than the absence of numeri
 (the default target) — use explicit targets.
 
 After changing shared lemmas, check their callers with
-`lake build Reasoning Benchmarks Examples EquiVM`.
+`lake build Reasoning Examples EquiVM`.

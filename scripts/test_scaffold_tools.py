@@ -15,7 +15,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import evm_tools as et  # noqa: E402
 import scaffold  # noqa: E402
 import bytecode_report  # noqa: E402
-import check_all_benchmark_blocks as benchmark_blocks  # noqa: E402
 import generate_rd_blocks as rd  # noqa: E402
 from generate_rd_blocks import disassemble  # noqa: E402
 
@@ -34,15 +33,15 @@ class JumpDestTests(unittest.TestCase):
     def test_matches_checked_in_bytecode_file(self) -> None:
         # the Python scan and the bytecode file cut the same sections
         from bytecode_io import bytecode_file_bytes, read_bytecode, read_bytecode_file
-        pot = ROOT / "Benchmarks/Dss/Pot"
-        file = read_bytecode_file(pot / "Bytecode.lean")
-        code = read_bytecode(pot / "runtime.hex")
+        pair = ROOT / "Examples/UniswapV2Pair"
+        file = read_bytecode_file(pair / "Bytecode.lean")
+        code = read_bytecode(pair / "runtime.hex")
         self.assertEqual(bytecode_file_bytes(file), code)
         starts = sorted({sec for sec, index in rd.section_positions(code).values()
                          if index == 0 and code[sec] == 0x5B})
         self.assertEqual(starts, et.jump_dests(code))
-        self.assertEqual(file.valid_jumps, "Benchmarks.Dss.Pot.validJumps")
-        self.assertNotIn("native_decide", (pot / "Bytecode.lean").read_text(encoding="utf-8"))
+        self.assertEqual(file.valid_jumps, "UniswapV2Pair.validJumps")
+        self.assertNotIn("native_decide", (pair / "Bytecode.lean").read_text(encoding="utf-8"))
 
 
 class BytecodeFileTests(unittest.TestCase):
@@ -155,41 +154,24 @@ class BytecodeFileTests(unittest.TestCase):
     def test_parse_bytecode_file(self) -> None:
         from bytecode_io import (bytecode_file_constants, bytecode_file_namespace,
                                  parse_bytecode_file)
-        text = (ROOT / "Benchmarks/Morpho/MorphoBlue/Bytecode.lean").read_text(encoding="utf-8")
-        self.assertEqual(bytecode_file_namespace(text), "Benchmarks.Morpho.MorphoBlue.Bytecode")
+        text = (ROOT / "Examples/TinyImmutable/Bytecode.lean").read_text(encoding="utf-8")
+        self.assertEqual(bytecode_file_namespace(text), "Examples.TinyImmutable.Bytecode")
         self.assertEqual(bytecode_file_constants(text),
-                         ["Benchmarks.Morpho.MorphoBlue.morphoBytecode"])
+                         ["TinyImmutable.tinyImmutableBytecode"])
         file = parse_bytecode_file(text)
         self.assertEqual((file.layout, file.blocks, file.imports[0]),
-                         ("Benchmarks.Morpho.MorphoBlue.immutableLayout", "morphoBlocks",
-                          "Benchmarks.Morpho.MorphoBlue.ImmutableCode"))
+                         ("TinyImmutable.immutableLayout", "Examples.TinyImmutable.Bytecode",
+                          "Examples.TinyImmutable.ImmutableCode"))
         from bytecode_io import read_bytecode
         self.assertEqual(file.code,
-                         read_bytecode(ROOT / "Benchmarks/Morpho/MorphoBlue/runtime.template.hex"))
+                         read_bytecode(ROOT / "Examples/TinyImmutable/runtime.hex"))
         self.assertIsNone(parse_bytecode_file("namespace A.Bytecode\nend A.Bytecode\n"))
         named = text.replace(
-            "def names : List String := eval% keyOrder Benchmarks.Morpho.MorphoBlue.immutableLayout.sites",
+            "def names : List String := eval% keyOrder TinyImmutable.immutableLayout.sites",
             'def names : List String := ["X", "Y"]')
         self.assertEqual(parse_bytecode_file(named).names, ("X", "Y"))
         with self.assertRaises(ValueError):
             parse_bytecode_file(text.replace("0x60, 0x80", "0x60, 0xzz", 1))
-
-    def test_read_bytecode_of_a_bytecode_file(self) -> None:
-        from bytecode_io import is_bytecode_file, read_bytecode
-        self.assertTrue(is_bytecode_file(self.DIR / "Bytecode.lean"))
-        self.assertFalse(is_bytecode_file(ROOT / "Examples/TinyImmutable/runtime.hex"))
-        self.assertEqual(read_bytecode(self.DIR / "Bytecode.lean", "registryBytecode"),
-                         read_bytecode(self.DIR / "runtime.hex"))
-        self.assertEqual(read_bytecode(self.DIR / "CreationBytecode.lean", "registryCreationBytecode"),
-                         read_bytecode(self.DIR / "creation.hex"))
-        with self.assertRaises(ValueError):
-            read_bytecode(self.DIR / "Bytecode.lean", "registryCreationBytecode")
-        # the sites are zeroed whatever the hex file has there (Morpho's runtime.hex is mainnet code)
-        morpho = ROOT / "Benchmarks/Morpho/MorphoBlue"
-        self.assertEqual(read_bytecode(morpho / "Bytecode.lean", "morphoBytecode"),
-                         read_bytecode(morpho / "runtime.template.hex"))
-        self.assertNotEqual(read_bytecode(morpho / "runtime.hex"),
-                            read_bytecode(morpho / "runtime.template.hex"))
 
     def test_hex_file_is_compared(self) -> None:
         # `check_bytecode_hex` compares the bytes with the hex file
@@ -211,21 +193,20 @@ class BytecodeFileTests(unittest.TestCase):
             self.assertEqual(read_bytecode(d / "Bytecode.lean", "registryBytecode"), code)
 
     def test_check_bytecode_file(self) -> None:
-        morpho = ROOT / "Benchmarks/Morpho/MorphoBlue"
-        build = json.loads((morpho / "Morpho.build.json").read_text())
+        tiny = ROOT / "Examples/TinyImmutable"
+        build = json.loads((tiny / "TinyImmutable.build.json").read_text())
         ok: list[str] = []
         failures: list[str] = []
-        scaffold.check_bytecode_file(morpho / "Bytecode.lean",
-                                     "Benchmarks.Morpho.MorphoBlue.morphoBytecode",
-                                     "Benchmarks.Morpho.MorphoBlue.Bytecode", "runtime.hex", build,
+        scaffold.check_bytecode_file(tiny / "Bytecode.lean",
+                                     "TinyImmutable.tinyImmutableBytecode",
+                                     "Examples.TinyImmutable.Bytecode", "runtime.hex", build,
                                      ok, failures)
         self.assertEqual(failures, [])
-        self.assertTrue(any("layout sites match the build JSON" in line
-                            or "layout sites not compared" in line for line in ok))
+        self.assertTrue(any("layout sites match the build JSON" in line for line in ok))
         failures = []
-        scaffold.check_bytecode_file(morpho / "CreationBytecode.lean",
-                                     "Benchmarks.Morpho.MorphoBlue.morphoCreationBytecode",
-                                     "Benchmarks.Morpho.MorphoBlue.CreationBytecode", "creation.hex",
+        scaffold.check_bytecode_file(tiny / "CreationBytecode.lean",
+                                     "TinyImmutable.tinyImmutableCreationBytecode",
+                                     "Examples.TinyImmutable.CreationBytecode", "creation.hex",
                                      build, [], failures)
         self.assertEqual(failures, [])
         # a wrong constant, a missing tail, a hex file whose bytes are not the bytecode file's
@@ -389,12 +370,6 @@ class VyperImmutableTests(unittest.TestCase):
     def test_contract_interface_is_an_address_word(self) -> None:
         self.assertTrue(scaffold.vyper_scalar_immutable_type("curve_std/interfaces/IERC20.vyi"))
         self.assertFalse(scaffold.vyper_scalar_immutable_type("DynArray[uint256, 3]"))
-
-    def test_block_check_uses_suffix_mode(self) -> None:
-        self.assertTrue(benchmark_blocks.benchmark_uses_vyper_suffix(
-            ROOT / "Examples/VyperImmutable/Bytecode.lean"))
-        self.assertFalse(benchmark_blocks.benchmark_uses_vyper_suffix(
-            ROOT / "Examples/TinyImmutable/Bytecode.lean"))
 
     def test_full_suffix_return_gets_byte_valued_summary(self) -> None:
         from bytecode_io import read_bytecode

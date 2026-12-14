@@ -1,8 +1,7 @@
 import ABI.Decode
 import ABI.Encode
 
-/-! Boundary regressions for solc's direct calldata tails versus eager memory decoding.
-    The independent compiler/EVM checks live in `Benchmarks/EAS/EAS/AbiCheck.lean`. -/
+/-! Boundary regressions for solc's direct calldata tails versus eager memory decoding. -/
 
 namespace ABI.CalldataTests
 

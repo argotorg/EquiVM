@@ -1,4 +1,4 @@
-import Benchmarks.Xxx.Spec
+import <Module>.Spec
 
 /-!
 # Xxx selectors (TEMPLATE)
@@ -10,7 +10,7 @@ normalization private or local and expose one selector theorem per transition.
 
 open Stele ABI Ethereum Ethereum.EVM
 
-namespace Benchmarks.Xxx
+namespace <Namespace>
 
 /-- The 4-byte selector word computed by `CALLDATALOAD(0); SHR 224`. -/
 abbrev xxxSelWord (I : ExecutionEnv) : UInt256 :=
@@ -49,4 +49,4 @@ theorem valueSelectorBytes :
   rw [show transitionSigStr valueTransition = "value()" by rfl]
   decide +kernel
 
-end Benchmarks.Xxx
+end <Namespace>

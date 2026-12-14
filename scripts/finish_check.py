@@ -6,8 +6,8 @@ directory for `sorry`/`admit` and project `axiom`s, prints the axiom footprint o
 theorem, and flags anything outside the accepted trusted base.
 
 Example:
-  scripts/finish_check.py --dir Benchmarks/Dss/Pot --module Benchmarks.Dss.Pot \
-      --theorem Benchmarks.Dss.Pot.potContractCorrect
+  scripts/finish_check.py --dir <Dir> --module <Module> \
+      --theorem <Namespace>.fooContractCorrect
 """
 
 from __future__ import annotations
