@@ -143,8 +143,8 @@ explicit range assertion: their preceding guards bound the operands and there is
 write that can change them. No changes to the frontend's arithmetic semantics are needed.
 
 The constructor event is present in the spec to match `ERC20.sol`. The hand-assembled creation
-wrapper in `Initcode.lean` does not emit it; the refinement relation compares storage and deployed
-code but excludes logs and revert payloads.
+wrapper in `Initcode.lean` emits it with `LOG3`: the refinement relation compares storage, logs and
+deployed code, but not revert payloads.
 
 ### Avoiding New Axioms
 
