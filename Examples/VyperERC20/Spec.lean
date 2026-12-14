@@ -51,7 +51,8 @@ def constructorDecl : ConstructorDecl :=
     body :=
       [ .require (.binary .eq (.env .callvalue) (.intLit 0)),
         .assign .storage (balanceOfRef sender) (.var "initialSupply"),
-        .assign .storage totalSupplyRef (.var "initialSupply") ] }
+        .assign .storage totalSupplyRef (.var "initialSupply"),
+        .emit "Transfer" [.cast (.intLit 0) (.elem .address), sender, .var "initialSupply"] ] }
 
 def transferTransition : TransitionDecl :=
   { name := "transfer"

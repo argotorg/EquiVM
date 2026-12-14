@@ -27,6 +27,7 @@ def contractSyntax : ContractDecl := solidity% contract ERC20 {
   constructor(uint256 initialSupply) {
     balanceOf[msg.sender] = initialSupply;
     totalSupply = initialSupply;
+    emit Transfer(address(0), msg.sender, initialSupply);
   }
 
   function approve(address spender, uint256 value) external returns (bool) {

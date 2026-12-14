@@ -32,6 +32,8 @@ def contractSyntax : ContractDecl := solidity% contract BlindAuction {
   uint256 highestBid;
   mapping(address => uint256) pendingReturns;
 
+  event AuctionEnded(address winner, uint256 highestBid);
+
   constructor(uint256 biddingTime, uint256 revealTime, address beneficiaryAddress) {
     beneficiary = beneficiaryAddress;
     biddingEnd = (block.timestamp + biddingTime) as uint256;
@@ -96,6 +98,7 @@ def contractSyntax : ContractDecl := solidity% contract BlindAuction {
   function auctionEnd() external {
     require(block.timestamp > revealEnd);
     require(!ended);
+    emit AuctionEnded(highestBidder, highestBid);
     ended = true;
     (bool success, bytes memory _data) = beneficiary.call{value: highestBid}(new bytes(0));
     require(success);

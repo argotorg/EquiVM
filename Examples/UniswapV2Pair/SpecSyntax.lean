@@ -43,6 +43,14 @@ def contractSyntax : ContractDecl := solidity% contract UniswapV2Pair {
   uint256 kLast;
   uint256 unlocked;
 
+  event Approval(address indexed owner, address indexed spender, uint256 value);
+  event Transfer(address indexed «from», address indexed «to», uint256 value);
+  event Mint(address indexed sender, uint256 amount0, uint256 amount1);
+  event Burn(address indexed sender, uint256 amount0, uint256 amount1, address indexed «to»);
+  event Swap(address indexed sender, uint256 amount0In, uint256 amount1In, uint256 amount0Out,
+    uint256 amount1Out, address indexed «to»);
+  event Sync(uint112 reserve0, uint112 reserve1);
+
   constructor() payable {
     unlocked = 1;
     require(msg.value == 0);
@@ -57,6 +65,7 @@ def contractSyntax : ContractDecl := solidity% contract UniswapV2Pair {
 
   function _approve(address owner, address spender, uint256 value) internal {
     allowance[owner][spender] = value;
+    emit Approval(owner, spender, value);
   }
 
   function _transfer(address «from», address «to», uint256 value) internal {
@@ -65,11 +74,13 @@ def contractSyntax : ContractDecl := solidity% contract UniswapV2Pair {
     balanceOf[«from»] = fromBalance - value;
     uint256 toBalance = balanceOf[«to»];
     balanceOf[«to»] = (toBalance + value) as uint256;
+    emit Transfer(«from», «to», value);
   }
 
   function _mint(address «to», uint256 value) internal {
     totalSupply = (totalSupply + value) as uint256;
     balanceOf[«to»] = (balanceOf[«to»] + value) as uint256;
+    emit Transfer(address(0), «to», value);
   }
 
   function _burn(address «from», uint256 value) internal {
@@ -79,6 +90,7 @@ def contractSyntax : ContractDecl := solidity% contract UniswapV2Pair {
     uint256 _totalSupply = totalSupply;
     require(_totalSupply >= value);
     totalSupply = _totalSupply - value;
+    emit Transfer(«from», address(0), value);
   }
 
   function _safeTransfer(address token, address «to», uint256 value) internal {
@@ -99,6 +111,7 @@ def contractSyntax : ContractDecl := solidity% contract UniswapV2Pair {
     reserve0 = balance0 as uint112;
     reserve1 = balance1 as uint112;
     blockTimestampLast = blockTimestamp;
+    emit Sync(reserve0, reserve1);
   }
 
   function sqrt(uint256 y) internal returns (uint256) {
@@ -181,6 +194,7 @@ def contractSyntax : ContractDecl := solidity% contract UniswapV2Pair {
     require(((balance0Adjusted * balance1Adjusted) as uint256) >=
       ((((_reserve0 * _reserve1) as uint256) * 1000000) as uint256));
     var _updateResult = _update(balance0, balance1, _reserve0, _reserve1);
+    emit Swap(msg.sender, amount0In, amount1In, amount0Out, amount1Out, «to»);
     unlocked = 1;
   }
 
@@ -194,6 +208,7 @@ def contractSyntax : ContractDecl := solidity% contract UniswapV2Pair {
 
   function approve(address spender, uint256 value) external returns (bool) {
     allowance[msg.sender][spender] = value;
+    emit Approval(msg.sender, spender, value);
     return true;
   }
 
@@ -216,6 +231,7 @@ def contractSyntax : ContractDecl := solidity% contract UniswapV2Pair {
     balanceOf[«from»] = fromBalance - value;
     uint256 toBalance = balanceOf[«to»];
     balanceOf[«to»] = (toBalance + value) as uint256;
+    emit Transfer(«from», «to», value);
     return true;
   }
 
@@ -273,6 +289,7 @@ def contractSyntax : ContractDecl := solidity% contract UniswapV2Pair {
     if (feeOn) {
       kLast = (reserve0 * reserve1) as uint256;
     }
+    emit Mint(msg.sender, amount0, amount1);
     unlocked = 1;
     return ${Expr.var "liquidity"};
   }
@@ -317,6 +334,7 @@ def contractSyntax : ContractDecl := solidity% contract UniswapV2Pair {
     if (feeOn) {
       kLast = (reserve0 * reserve1) as uint256;
     }
+    emit Burn(msg.sender, amount0, amount1, «to»);
     unlocked = 1;
     return (amount0, amount1);
   }
@@ -331,6 +349,7 @@ def contractSyntax : ContractDecl := solidity% contract UniswapV2Pair {
     balanceOf[msg.sender] = fromBalance - value;
     uint256 toBalance = balanceOf[«to»];
     balanceOf[«to»] = (toBalance + value) as uint256;
+    emit Transfer(msg.sender, «to», value);
     return true;
   }
 

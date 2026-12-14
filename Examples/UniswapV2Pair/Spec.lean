@@ -9,8 +9,8 @@ Stele benchmark spec for the unmodified upstream `UniswapV2Pair` contract from
 `Uniswap/v2-core` tag `v1.0.1`.
 
 The benchmark intentionally targets the full production Pair runtime, including the inherited
-`UniswapV2ERC20` LP-token surface.  The storage layout and ABI surface are explicit and complete;
-events are omitted, as in the other examples.
+`UniswapV2ERC20` LP-token surface.  The storage layout, ABI surface and events are explicit and
+complete.
 -/
 
 open Stele ABI Ethereum
@@ -255,7 +255,9 @@ def approveFunction : FunctionDecl :=
       [ { name := "owner", ty := addr }, { name := "spender", ty := addr },
         { name := "value", ty := uint256 } ]
     returnType := []
-    body := [ .assign .storage (allowanceRef (.var "owner") (.var "spender")) (.var "value") ] }
+    body :=
+      [ .assign .storage (allowanceRef (.var "owner") (.var "spender")) (.var "value"),
+        .emit "Approval" [.var "owner", .var "spender", .var "value"] ] }
 
 def transferFunction : FunctionDecl :=
   { name := "_transfer"
@@ -270,7 +272,8 @@ def transferFunction : FunctionDecl :=
           (.binary .sub (.var "fromBalance") (.var "value")),
         .letDecl "toBalance" (some uint256) (.storage (balanceOfRef (.var "to"))),
         .assign .storage (balanceOfRef (.var "to"))
-          (u256 (.binary .add (.var "toBalance") (.var "value"))) ] }
+          (u256 (.binary .add (.var "toBalance") (.var "value"))),
+        .emit "Transfer" [.var "from", .var "to", .var "value"] ] }
 
 def mintFunction : FunctionDecl :=
   { name := "_mint"
@@ -280,7 +283,8 @@ def mintFunction : FunctionDecl :=
       [ .assign .storage totalSupplyRef
           (u256 (.binary .add (.storage totalSupplyRef) (.var "value"))),
         .assign .storage (balanceOfRef (.var "to"))
-          (u256 (.binary .add (.storage (balanceOfRef (.var "to"))) (.var "value"))) ] }
+          (u256 (.binary .add (.storage (balanceOfRef (.var "to"))) (.var "value"))),
+        .emit "Transfer" [zeroAddr, .var "to", .var "value"] ] }
 
 def burnFunction : FunctionDecl :=
   { name := "_burn"
@@ -293,7 +297,8 @@ def burnFunction : FunctionDecl :=
           (.binary .sub (.var "fromBalance") (.var "value")),
         .letDecl "_totalSupply" (some uint256) (.storage totalSupplyRef),
         .require (.binary .ge (.var "_totalSupply") (.var "value")),
-        .assign .storage totalSupplyRef (.binary .sub (.var "_totalSupply") (.var "value")) ] }
+        .assign .storage totalSupplyRef (.binary .sub (.var "_totalSupply") (.var "value")),
+        .emit "Transfer" [.var "from", zeroAddr, .var "value"] ] }
 
 def safeTransferFunction : FunctionDecl :=
   { name := "_safeTransfer"
@@ -340,7 +345,8 @@ def updateFunction : FunctionDecl :=
           [],
         .assign .storage reserve0Ref (u112 (.var "balance0")),
         .assign .storage reserve1Ref (u112 (.var "balance1")),
-        .assign .storage blockTimestampLastRef (.var "blockTimestamp") ] }
+        .assign .storage blockTimestampLastRef (.var "blockTimestamp"),
+        .emit "Sync" [.storage reserve0Ref, .storage reserve1Ref] ] }
 
 def sqrtFunction : FunctionDecl :=
   { name := "sqrt"
@@ -449,6 +455,7 @@ def approveTransition : TransitionDecl :=
     body :=
       nonpayable ++
         [ .assign .storage (allowanceRef sender (.var "spender")) (.var "value"),
+          .emit "Approval" [sender, .var "spender", .var "value"],
           .return [(.boolLit true)] ] }
 
 def transferTransition : TransitionDecl :=
@@ -464,6 +471,7 @@ def transferTransition : TransitionDecl :=
           .letDecl "toBalance" (some uint256) (.storage (balanceOfRef (.var "to"))),
           .assign .storage (balanceOfRef (.var "to"))
             (u256 (.binary .add (.var "toBalance") (.var "value"))),
+          .emit "Transfer" [sender, .var "to", .var "value"],
           .return [(.boolLit true)] ] }
 
 def transferFromTransition : TransitionDecl :=
@@ -486,6 +494,7 @@ def transferFromTransition : TransitionDecl :=
           .letDecl "toBalance" (some uint256) (.storage (balanceOfRef (.var "to"))),
           .assign .storage (balanceOfRef (.var "to"))
             (u256 (.binary .add (.var "toBalance") (.var "value"))),
+          .emit "Transfer" [.var "from", .var "to", .var "value"],
           .return [(.boolLit true)] ] }
 
 def domainSeparatorTransition : TransitionDecl :=
@@ -611,7 +620,8 @@ def mintTransition : TransitionDecl :=
       [ .ite (.var "feeOn")
           [ .assign .storage kLastRef
               (u256 (.binary .mul (.storage reserve0Ref) (.storage reserve1Ref))) ]
-          [] ] ++
+          [],
+        .emit "Mint" [sender, .var "amount0", .var "amount1"] ] ++
       lockExit ++
         [ .return [(.var "liquidity")] ] }
 
@@ -649,7 +659,8 @@ def burnTransition : TransitionDecl :=
       [ .ite (.var "feeOn")
           [ .assign .storage kLastRef
               (u256 (.binary .mul (.storage reserve0Ref) (.storage reserve1Ref))) ]
-          [] ] ++
+          [],
+        .emit "Burn" [sender, .var "amount0", .var "amount1", .var "to"] ] ++
       lockExit ++
         [ .return  [.var "amount0", .var "amount1"] ] }
 
@@ -716,6 +727,9 @@ def swapTransition : TransitionDecl :=
               (.intLit 1000000)))) ] ++
       updateReservesStmtsWith (.var "balance0") (.var "balance1")
         (.var "_reserve0") (.var "_reserve1") ++
+      [ .emit "Swap"
+          [sender, .var "amount0In", .var "amount1In", .var "amount0Out", .var "amount1Out",
+            .var "to"] ] ++
       lockExit }
 
 def skimTransition : TransitionDecl :=
@@ -796,6 +810,35 @@ def uniswapExternalABI : ExternalCallABI where
     else
       none
 
+/-- The events of `UniswapV2ERC20` and `UniswapV2Pair`. -/
+def events : List EventDecl :=
+  [ { name := "Approval"
+      params := [ { name := "owner", ty := addr, indexed := true },
+                  { name := "spender", ty := addr, indexed := true },
+                  { name := "value", ty := uint256 } ] },
+    { name := "Transfer"
+      params := [ { name := "from", ty := addr, indexed := true },
+                  { name := "to", ty := addr, indexed := true },
+                  { name := "value", ty := uint256 } ] },
+    { name := "Mint"
+      params := [ { name := "sender", ty := addr, indexed := true },
+                  { name := "amount0", ty := uint256 },
+                  { name := "amount1", ty := uint256 } ] },
+    { name := "Burn"
+      params := [ { name := "sender", ty := addr, indexed := true },
+                  { name := "amount0", ty := uint256 },
+                  { name := "amount1", ty := uint256 },
+                  { name := "to", ty := addr, indexed := true } ] },
+    { name := "Swap"
+      params := [ { name := "sender", ty := addr, indexed := true },
+                  { name := "amount0In", ty := uint256 },
+                  { name := "amount1In", ty := uint256 },
+                  { name := "amount0Out", ty := uint256 },
+                  { name := "amount1Out", ty := uint256 },
+                  { name := "to", ty := addr, indexed := true } ] },
+    { name := "Sync"
+      params := [ { name := "reserve0", ty := uint112 }, { name := "reserve1", ty := uint112 } ] } ]
+
 def contract : ContractDecl :=
   { name := "UniswapV2Pair"
     storage := storageDecls
@@ -830,7 +873,8 @@ def contract : ContractDecl :=
         token1Transition,                -- d21220a7
         permitTransition,                -- d505accf
         allowanceTransition,             -- dd62ed3e
-        syncTransition ] }               -- fff6cae9
+        syncTransition ]                 -- fff6cae9
+    events := events }
 
 def config : Config :=
   { storageBackend := solidityStorageBackend storageLayout

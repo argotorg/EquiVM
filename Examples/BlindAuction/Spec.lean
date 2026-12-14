@@ -5,7 +5,7 @@ import Stele.MetaSolidityLayout
 /-!
 # BlindAuction — Stele specification for `BlindAuction.sol`
 
-A faithful (events-aside) Stele spec of the Solidity `BlindAuction` example.
+A faithful Stele spec of the Solidity `BlindAuction` example.
 
 Notable Stele features exercised:
 
@@ -16,8 +16,9 @@ Notable Stele features exercised:
 * the low-level value send `payable(addr).call{value: v}("")` (`lowLevelCall`) in `withdraw`,
   `reveal`, and the pay-or-revert `auctionEnd`;
 * the modifiers `onlyBefore`/`onlyAfter` inlined as `require`, and `if (cond) revert E();` as
-  `require (¬cond)` (the custom-error payloads are dropped — the spec tracks storage and return
-  values only);
+  `require (¬cond)` (the custom-error payloads are dropped, since revert payloads are not
+  compared);
+* the event `AuctionEnded`;
 * an **internal** helper `placeBid` (`FunctionDecl`, returns `bool`);
 * the solc-generated public getters, including the two-key `bids(address,uint256)` array getter;
 * the `reveal` hash check `bidToCheck.blindedBid != keccak256(abi.encodePacked(value, fake, secret))`,
@@ -222,6 +223,7 @@ def auctionEndTransition : TransitionDecl :=
         .require (.binary .gt now (.storage revealEndRef)),
         -- `if (ended) revert AuctionEndAlreadyCalled();`
         .require (.unary .not (.storage endedRef)),
+        .emit "AuctionEnded" [.storage highestBidderRef, .storage highestBidRef],
         .assign .storage endedRef (.boolLit true),
         .lowLevelCall (.storage beneficiaryRef) (.storage highestBidRef)
           (.newBytes (.intLit 0)) "success" "_data",
@@ -273,6 +275,12 @@ def bidsGetter : TransitionDecl :=
 
 /-! ## Contract + config -/
 
+/-! ## Events -/
+
+def blindAuctionEvents : List EventDecl :=
+  [ { name := "AuctionEnded"
+      params := [ { name := "winner", ty := addr }, { name := "highestBid", ty := uint256 } ] } ]
+
 def blindAuctionContract : ContractDecl :=
   { name := "BlindAuction"
     storage := storageDecls
@@ -282,7 +290,8 @@ def blindAuctionContract : ContractDecl :=
     transitions :=
       [ bidTransition, revealTransition, withdrawTransition, auctionEndTransition,
         beneficiaryGetter, biddingEndGetter, revealEndGetter, endedGetter,
-        highestBidderGetter, highestBidGetter, bidsGetter ] }
+        highestBidderGetter, highestBidGetter, bidsGetter ]
+    events := blindAuctionEvents }
 
 /-! ## Generated storage layout
 
