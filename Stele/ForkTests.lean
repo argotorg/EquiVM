@@ -23,7 +23,6 @@ private def state : EVM.State :=
       { (default : ExecutionEnv) with
         codeOwner := caller
         source := caller
-        sender := caller
         perm := true } }
 
 private def delegatedCall (fork : Fork) : CallResult :=
