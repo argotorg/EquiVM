@@ -60,6 +60,9 @@ def contractGen : ContractDecl := solidity% contract WETH9 {
   annotation; it is `abi.encodePacked` with every argument under the `bytes` tag.
   `abi.encodePacked` itself names the type of each argument, `T(e)`. `bytes(x)` turns a
   fixed-size value into a dynamic one.
+* **Events.** `event E(T indexed x, …) [anonymous];` declarations become
+  `ContractDecl.events`. An `emit` must name a declared event and pass one argument per
+  parameter. Overloaded events are not supported.
 * Integer bit operations specify their width and signed interpretation at the operator:
   `x &[uint8] y`, `x >>[int256] n`, and `~[uint32] x`. Unqualified bit operators act on
   fixed bytes, whose values already carry their width. Arithmetic remains mathematical.
@@ -96,6 +99,8 @@ private structure Env where
   /-- declared `immutable` and `constant` names -/
   immutables : List String := []
   constants : List String := []
+  /-- declared events, with their number of parameters -/
+  events : List (String × Nat) := []
   /-- params, lets, call binders, and storage aliases in scope -/
   locals : List String := []
   /-- storage pointers (aliases and storage parameters); assigning one rebinds it -/
@@ -1050,6 +1055,11 @@ private partial def elabStmt (env : Env) (stx : TSyntax `solStmt) : MacroM (Term
   | `(solStmt| $kw:ident $ev:ident ($args:solExpr,*) ;) => do
       unless kw.getId.toString == "emit" do
         Macro.throwErrorAt kw.raw "stele: unrecognized statement"
+      match env.events.lookup ev.getId.toString with
+      | none => Macro.throwErrorAt ev.raw s!"stele: undeclared event '{ev.getId.toString}'"
+      | some n =>
+          unless n == args.getElems.size do
+            Macro.throwErrorAt stx s!"stele: event '{ev.getId.toString}' has {n} parameters"
       let ts ← args.getElems.mapM (elabExpr env)
       return (← `(Stele.Stmt.emit $(quote ev.getId.toString) [$ts,*]), env)
   | _ => Macro.throwErrorAt stx "stele: unrecognized statement"
@@ -1188,6 +1198,19 @@ private def parseParam (env : Env) (stx : TSyntax `solParam) : MacroM (String ×
         Macro.throwErrorAt l.raw s!"stele: unknown data location '{l.getId.toString}'"
       pure (x.getId.toString, ← abiTypeTerm env t (← parseTy t))
   | _ => Macro.throwErrorAt stx "stele: malformed parameter"
+
+/-- `T x` or `T indexed x` in an event declaration. -/
+private def parseEventParam (env : Env) (stx : TSyntax `solParam) : MacroM Term := do
+  match stx with
+  | `(solParam| $t:solTy $x:ident) =>
+      `(({ name := $(quote x.getId.toString), ty := $(← abiTypeTerm env t (← parseTy t)) }
+          : Stele.EventParam))
+  | `(solParam| $t:solTy $m:ident $x:ident) => do
+      unless m.getId.toString == "indexed" do
+        Macro.throwErrorAt m.raw s!"stele: expected 'indexed', found '{m.getId.toString}'"
+      `(({ name := $(quote x.getId.toString), ty := $(← abiTypeTerm env t (← parseTy t)),
+           indexed := true } : Stele.EventParam))
+  | _ => Macro.throwErrorAt stx "stele: malformed event parameter"
 
 private def paramTerm (p : String × Term) : MacroM Term := do
   `(({ name := $(quote p.1), ty := $(p.2) } : Stele.Param))
@@ -1351,6 +1374,7 @@ macro_rules
     let mut fnNames : List String := []
     let mut immutables : List String := []
     let mut constants : List String := []
+    let mut events : List (String × Nat) := []
     for item in items do
       match item with
       | `(solItem| $t:solTy $x:ident ;) =>
@@ -1380,6 +1404,12 @@ macro_rules
       | `(solItem| $fkw:ident $f:ident ($_:solParam,*) $_:ident* { $_:solStmt* }) => do
           if fkw.getId.toString == "function" then
             fnNames := fnNames ++ [f.getId.toString]
+      | `(solItem| $kw:ident $e:ident ($params:solParam,*) $_:ident* ;) => do
+          if kw.getId.toString == "event" then
+            -- `emit` names an event, so overloaded events are not supported.
+            if (events.lookup e.getId.toString).isSome then
+              Macro.throwErrorAt e.raw s!"stele: duplicate event '{e.getId.toString}'"
+            events := events ++ [(e.getId.toString, params.getElems.size)]
       | _ =>
           if let some (fkw, f, _, _, _, _) := destructFnRets item then
             if fkw.getId.toString == "function" then
@@ -1388,7 +1418,7 @@ macro_rules
     unless stateNames.eraseDups.length == stateNames.length do
       Macro.throwErrorAt name.raw "stele: duplicate state variable name"
     let mut env : Env := { storage := storage, transient := transient, structs := structs, fns := fnNames,
-                           immutables := immutables, constants := constants }
+                           immutables := immutables, constants := constants, events := events }
     -- Collect storage annotations before any body, so forward and recursive calls work.
     for item in items do
       let info : Option FnInfo ← match item with
@@ -1411,6 +1441,7 @@ macro_rules
     let mut structTerms : Array Term := #[]
     let mut fnTerms : Array Term := #[]
     let mut transitionTerms : Array Term := #[]
+    let mut eventTerms : Array Term := #[]
     let mut ctor? : Option Term := none
     let mut receive? : Option Term := none
     let mut fallback? : Option Term := none
@@ -1479,11 +1510,17 @@ macro_rules
             fnTerms := fnTerms.push (← functionTerm env fn)
       | `(solItem| ${ $t }) =>
           transitionTerms := transitionTerms.push (← `(($t : Stele.TransitionDecl)))
-      -- `event E(…);` declarations are accepted and dropped: `emit` carries the name and
-      -- arguments, and logs are not modelled.
-      | `(solItem| $kw:ident $_:ident ($_:solParam,*) $_:ident* ;) =>
+      | `(solItem| $kw:ident $e:ident ($params:solParam,*) $mods:ident* ;) => do
           unless kw.getId.toString == "event" do
             Macro.throwErrorAt kw.raw "stele: unrecognized contract item"
+          let anonymous ← match mods.toList.map (·.getId.toString) with
+            | [] => pure false
+            | ["anonymous"] => pure true
+            | _ => Macro.throwErrorAt e.raw "stele: an event's only modifier is 'anonymous'"
+          let ps ← params.getElems.mapM (parseEventParam env)
+          eventTerms := eventTerms.push
+            (← `(({ name := $(quote e.getId.toString), params := [$ps,*],
+                    anonymous := $(quote anonymous) } : Stele.EventDecl)))
       | _ =>
           if let some (kw, params, mods, rets, body) := destructCtorRets item then
             let ps ← params.mapM (parseParam env)
@@ -1535,6 +1572,7 @@ macro_rules
          functions := [$fnTerms,*],
          transitions := [$transitionTerms,*],
          receive := $recvT,
-         fallback := $fbT } : Stele.ContractDecl))
+         fallback := $fbT,
+         events := [$eventTerms,*] } : Stele.ContractDecl))
 
 end Stele.Notation

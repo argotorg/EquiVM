@@ -521,6 +521,8 @@ deriving instance DecidableEq for ConstructorDecl
 deriving instance DecidableEq for StructDecl
 deriving instance DecidableEq for FunctionDecl
 deriving instance DecidableEq for TransitionDecl
+deriving instance DecidableEq for EventParam
+deriving instance DecidableEq for EventDecl
 deriving instance DecidableEq for ContractDecl
 
 end Stele

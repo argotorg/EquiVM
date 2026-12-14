@@ -336,6 +336,21 @@ structure FunctionParam where
 def Param.toFunctionParam (p : Param) : FunctionParam :=
   ⟨p.name, StorageType.ofABI p.ty⟩
 
+/-- A parameter of an event. The log of an `emit` carries an `indexed` argument in a topic and
+    the other arguments in its data. -/
+structure EventParam where
+  name : Ident
+  ty : ABI.ABIType
+  indexed : Bool := false
+  deriving Repr, Inhabited
+
+/-- `event E(T₁ [indexed] x₁, …) [anonymous];`. An anonymous event has no signature topic. -/
+structure EventDecl where
+  name : Ident
+  params : List EventParam
+  anonymous : Bool := false
+  deriving Repr, Inhabited
+
 structure StorageDecl where
   name : Ident
   ty : StorageType
@@ -400,6 +415,8 @@ structure ContractDecl where
   fallback : Option TransitionDecl := none
   /-- EIP-1153 transient state, with a slot space independent of persistent storage. -/
   transient : List StorageDecl := []
+  /-- The events `emit` names. Their declarations determine the logs. -/
+  events : List EventDecl := []
   deriving Repr, Inhabited
 
 abbrev Program := List ContractDecl
