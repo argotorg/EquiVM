@@ -1,4 +1,4 @@
-import Stele.Interp
+import Stele.DiffTest.Compare
 
 /-!
 # EVM traces and the replay oracle
@@ -9,8 +9,9 @@ existentially; the EVM run fixes them.  `runTrace` executes the bytecode step by
 the loop of `Ethereum.EVM.X`) and records every call boundary (`CALL`, `CALLCODE`,
 `DELEGATECALL`, `STATICCALL`, `CREATE`, `CREATE2`) and every `GAS` result.  `replayOracle` then
 answers the interpreter's call requests from those records: it checks that the specification
-issues the same call (kind, target, value, calldata) and hands back the EVM's own result for it,
-which is by construction a `Θ`/`Lambda` result for the gas and substate the EVM used.
+issues the same call (kind, target, value, calldata) from the same account map and logs, and hands
+back the EVM's own result for it, which is by construction a `Θ`/`Lambda` result for the gas and
+substate the EVM used.
 -/
 
 namespace Stele.DiffTest
@@ -141,6 +142,8 @@ def replayOracle : Oracle Replay where
         matchCall b req
         if evm.accountMap != b.before.accountMap then
           throw s!"account map at the call differs from the EVM's (pc {b.before.machineState.pc.toNat})"
+        if evm.substate.logSeries != b.before.substate.logSeries then
+          throw s!"logs at the call differ from the EVM's (pc {b.before.machineState.pc.toNat}): {describeLogDiff b.before.substate.logSeries evm.substate.logSeries}"
         let success := b.after.machineState.stack.getD 0 ⟨0⟩ != ⟨0⟩
         pure (⟨success, b.after.accountMap, b.after.substate, b.after.machineState.returnData⟩,
           { ω with boundaries := rest })
@@ -163,6 +166,8 @@ def replayOracle : Oracle Replay where
         if args.input != req.initCode then throw "creation code differs"
         if args.salt != req.salt then throw "creation salt differs"
         if evm.accountMap != b.before.accountMap then throw "account map at the creation differs from the EVM's"
+        if evm.substate.logSeries != b.before.substate.logSeries then
+          throw s!"logs at the creation differ from the EVM's: {describeLogDiff b.before.substate.logSeries evm.substate.logSeries}"
         let addrWord := b.after.machineState.stack.getD 0 ⟨0⟩
         pure (⟨addressOfWord addrWord, b.after.accountMap, b.after.substate, addrWord != ⟨0⟩⟩,
           { ω with boundaries := rest })
