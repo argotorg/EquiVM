@@ -9,7 +9,7 @@ The statement of Stele/EVM refinement, layered bottom-up:
 
 * **Result equivalence** — `returnEquiv`/`returnDataEquiv` couple returned bytes with spec
   return values; `execResultsEquiv` / `ctorResultEquiv` couple whole execution outcomes
-  (equality of final account maps, plus the return data — for constructors, the
+  (equality of final account maps and log series, plus the return data — for constructors, the
   returned bytes must be the deployed runtime code for the constructor's final immutables).
 * **Fixed-input relation** — `runtimeRefinementFor` couples one EVM execution
   (`Ethereum.EVM.Ξ`) with one Stele execution (`steleExec`) at fixed transaction inputs, under
@@ -91,10 +91,13 @@ inductive returnDataEquiv (o : ByteArray) (r : Option (List Value)) : ReturnConv
 inductive execResultsEquiv
   (evmRes: Except Ethereum.EVM.ExecutionException (Ethereum.ExecutionResult (Ethereum.AccountMap × Ethereum.UInt256 × Ethereum.Substate)))
   (steleRes : ExecResult) (returnConvention : ReturnConvention) : Prop where
+  /-- On success the final account maps and log series agree, and the returned bytes are the
+      encoding of the spec's return values. -/
   | success :
     evmRes = .ok (.success (σ', g', A') o) →
     steleRes = .returned _ steleState retVal →
     σ' = steleState.accountMap →
+    A'.logSeries = steleState.substate.logSeries →
     returnDataEquiv o retVal returnConvention →
     execResultsEquiv evmRes steleRes returnConvention
   | revert :
@@ -126,8 +129,8 @@ inductive execResultsEquiv
     steleRes = .staticViolation →
     execResultsEquiv evmRes steleRes returnConvention
 
-/-- Constructor result equivalence.  On success the final account maps agree and the returned
-    bytes are `runtimeCodeOf` of the immutables in the constructor's final frame. -/
+/-- Constructor result equivalence.  On success the final account maps and log series agree and
+    the returned bytes are `runtimeCodeOf` of the immutables in the constructor's final frame. -/
 inductive ctorResultEquiv
   (evmRes: Except Ethereum.EVM.ExecutionException (Ethereum.ExecutionResult (Ethereum.AccountMap × Ethereum.UInt256 × Ethereum.Substate)))
   (steleRes : ExecResult) (runtimeCodeOf : Store → ByteArray) : Prop where
@@ -135,6 +138,7 @@ inductive ctorResultEquiv
     evmRes = .ok (.success (σ', g', A') o) →
     steleRes = .returned steleFrame steleState .none →
     σ' = steleState.accountMap →
+    A'.logSeries = steleState.substate.logSeries →
     o = runtimeCodeOf steleFrame.immutables →
     ctorResultEquiv evmRes steleRes runtimeCodeOf
   -- Twin of `success` for a ctor body ending in a bare `return` (explicit void return `some []`);
@@ -143,6 +147,7 @@ inductive ctorResultEquiv
     evmRes = .ok (.success (σ', g', A') o) →
     steleRes = .returned steleFrame steleState (some []) →
     σ' = steleState.accountMap →
+    A'.logSeries = steleState.substate.logSeries →
     o = runtimeCodeOf steleFrame.immutables →
     ctorResultEquiv evmRes steleRes runtimeCodeOf
   | revert :

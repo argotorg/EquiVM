@@ -4503,6 +4503,13 @@ def RDrev (fork : Ethereum.Fork) (code : ByteArray) (g : Sat256) (s0 : State) : 
   X fork (g.toNat + 1) (D_J code 0) s0 = .error .OutOfGass
   ∨ ∃ g' o, X fork (g.toNat + 1) (D_J code 0) s0 = .ok (.revert g' o)
 
+/-- The logs of a successful run: if `X (g+1) … s0` returns, its final substate holds the log series
+    `L`.  The refinement compares logs, which `RD` does not follow, so the success lemmas take this
+    as a hypothesis. -/
+def RDlogs (fork : Ethereum.Fork) (code : ByteArray) (g : Sat256) (s0 : State) (L : LogSeries) :
+    Prop :=
+  ∀ s' o, X fork (g.toNat + 1) (D_J code 0) s0 = .ok (.success s' o) → s'.substate.logSeries = L
+
 /-! ## Static mode
 
 With `ee.perm = false` the first `SSTORE`, `LOG*` or value-transferring `CALL` raises

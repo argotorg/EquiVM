@@ -91,7 +91,7 @@ theorem emptySteleCtorExec
 /-- Generic constructor-equivalence wrapper for empty constructors.
 
 The caller supplies only the concrete `RDret` trace proving that the initcode returns the runtime
-bytecode while preserving the account map.
+bytecode while preserving the account map, and that a successful run keeps the logs (`RDlogs`).
 -/
 theorem emptyConstructorCorrect_of_RDret
     {cfg : Config} {contract : ContractDecl} {initcode runtimeCode : ByteArray}
@@ -105,6 +105,13 @@ theorem emptyConstructorCorrect_of_RDret
         {g : Sat256},
       I.code = initcode →
       RDret fork initcode g (initState σ σ₀ g A I) σ runtimeCode)
+    (hlogs : ∀ {fork : Ethereum.Fork} {σ : Ethereum.AccountMap}
+        {σ₀ : Ethereum.AccountMap}
+        {A : Ethereum.Substate}
+        {I : Ethereum.ExecutionEnv}
+        {g : Sat256},
+      I.code = initcode →
+      RDlogs fork initcode g (initState σ σ₀ g A I) A.logSeries)
     (himm : contract.immutables = [] := by rfl) :
     typedConstructorRefinement cfg initcode contract (fun _ => runtimeCode) := by
   intro fork _hfork σ σ₀ g A I
@@ -113,14 +120,19 @@ theorem emptyConstructorCorrect_of_RDret
   rw [hdeployed] at hcode
   have hrd := hrun (fork := fork) (σ := σ) (σ₀ := σ₀)
       (A := A) (I := I) (g := Sat256.ofUInt256 g) hcode
-  rcases hrd.xiResult hcode with hoog | ⟨g', A', hsuccess⟩
-  · exact typedConstructorRefinementFor.outOfGas (by simpa using hoog)
-  · refine typedConstructorRefinementFor.execution hsuccess
+  have hlog := hlogs (fork := fork) (σ := σ) (σ₀ := σ₀)
+      (A := A) (I := I) (g := Sat256.ofUInt256 g) hcode
+  rcases hrd with hoog | ⟨s, hX, hacc⟩
+  · exact typedConstructorRefinementFor.outOfGas
+      (by simpa using Xi_error_of_X (by rw [← hcode] at hoog; exact hoog))
+  · have hxi := Xi_success_of_X (by rw [← hcode] at hX; exact hX)
+    rw [hacc] at hxi
+    refine typedConstructorRefinementFor.execution (by simpa using hxi)
       (emptySteleCtorExec (cfg := cfg) (contract := contract)
         (σ := σ) (σ₀ := σ₀) (g := g) (A := A) (I := I)
         (args := args) (initcode := initcode) (deployedInitcode := deployedInitcode)
         hself hparams hbody hdeploy himm) ?_ (ctorImmutablesFit_noImmutables himm)
-    exact ctorResultEquiv.success rfl rfl rfl rfl
+    exact ctorResultEquiv.success rfl rfl rfl (hlog s _ hX) rfl
 
 theorem emptyContractCorrect_of_RDret
     {cfg : Config} {contract : ContractDecl} {initcode runtimeCode : ByteArray}
@@ -134,11 +146,18 @@ theorem emptyContractCorrect_of_RDret
         {g : Sat256},
       I.code = initcode →
       RDret fork initcode g (initState σ σ₀ g A I) σ runtimeCode)
+    (hlogs : ∀ {fork : Ethereum.Fork} {σ : Ethereum.AccountMap}
+        {σ₀ : Ethereum.AccountMap}
+        {A : Ethereum.Substate}
+        {I : Ethereum.ExecutionEnv}
+        {g : Sat256},
+      I.code = initcode →
+      RDlogs fork initcode g (initState σ σ₀ g A I) A.logSeries)
     (hruntime : runtimeRefinement cfg runtimeCode contract)
     (himm : contract.immutables = [] := by rfl) :
     contractRefinement cfg initcode contract :=
   contractRefinement.of_constant
-    (emptyConstructorCorrect_of_RDret hself hparams hbody hrun himm)
+    (emptyConstructorCorrect_of_RDret hself hparams hbody hrun hlogs himm)
     hruntime himm
 
 theorem steleEmptyParamsCtorExec_of_body {cfg : Config} {decl : ContractDecl}
@@ -170,6 +189,8 @@ theorem RDret.constructorRefinementEmptyParams {cfg : Config} {decl : ContractDe
     (hbody : ExecTransitionBody fork cfg decl (initState σ σ₀ (Sat256.ofUInt256 g) A I)
       ∅ decl.ctor.body (.returned frame final none))
     (ha : acc = final.accountMap)
+    (hlogs : RDlogs fork code (Sat256.ofUInt256 g) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+      final.substate.logSeries)
     (himm : decl.immutables = [] := by rfl) :
     typedConstructorRefinementFor fork cfg decl [] σ σ₀ g A I (fun _ => runtime) := by
   rcases rd with hoog | ⟨s, hX, hacc⟩
@@ -179,7 +200,8 @@ theorem RDret.constructorRefinementEmptyParams {cfg : Config} {decl : ContractDe
     rw [hacc] at hxi
     exact typedConstructorRefinementFor.execution (by simpa using hxi)
       (steleEmptyParamsCtorExec_of_body hparams hbody himm)
-      (ctorResultEquiv.success rfl rfl ha rfl) (ctorImmutablesFit_noImmutables himm)
+      (ctorResultEquiv.success rfl rfl ha (hlogs s _ hX) rfl)
+      (ctorImmutablesFit_noImmutables himm)
 
 theorem RDrev.constructorRefinementEmptyParams {cfg : Config} {decl : ContractDecl}
     {σ σ₀ A I} {g : UInt256} {code runtime : ByteArray}
