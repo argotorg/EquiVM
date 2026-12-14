@@ -490,14 +490,14 @@ theorem execStmt_complete {cfg : Config} {stele : Frame} {evm : EVM.State} {stmt
     exact stmt_complete [] 0 fun _ _ _ hover => by step execStmt [hover]; constructor
   | .«continue» =>
     exact stmt_complete [] 0 fun _ _ _ hover => by step execStmt [hover]; constructor
-  | .emit hperm hargs =>
+  | .emit hperm hargs hlog =>
     exact stmt_complete [] 0 fun _ _ _ hover => by
-      step execStmt [hover, hargs]; rw [if_neg (not_static hperm)]; constructor
+      step execStmt [hover, hargs, hlog]; rw [if_neg (not_static hperm)]; constructor
   | .emitArgsRevert hargs =>
     exact stmt_complete [] 0 fun _ _ _ hover => by step execStmt [hover, hargs]; constructor
-  | .emitStatic hargs hp =>
+  | .emitStatic hargs hlog hp =>
     exact stmt_complete [] 0 fun _ _ _ hover => by
-      step execStmt [hover, hargs]; rw [if_pos hp]; constructor
+      step execStmt [hover, hargs, hlog]; rw [if_pos hp]; constructor
 
 theorem execForLoop_complete {cfg : Config} {stele : Frame} {evm : EVM.State} {cond : Expr}
     {post body : List Stmt} {r : ExecResult} (h : ExecForLoop fork cfg stele evm cond post body r) :

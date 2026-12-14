@@ -68,7 +68,7 @@ theorem callViaEVM_preserves {evm evm' : EVM.State} {target : EVM.Address} {valu
     Holds a code P evm'.accountMap ∧ evm'.executionEnv = evm.executionEnv := by
   cases h with
   | callMade hword hΘ hevm hbal hdepth =>
-    obtain ⟨callGas, A_in, hΘ⟩ := hΘ
+    obtain ⟨callGas, A_in, hΘ, -⟩ := hΘ
     subst hevm
     refine ⟨?_, rfl⟩
     have hd : evm.executionEnv.depth.val + 1 ≤ (evm.executionEnv.depth + 1).val := by

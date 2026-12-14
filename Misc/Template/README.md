@@ -57,9 +57,10 @@ assumption and its justification, and is imported only by modules that use it.
    proof targets whatever was actually deployed, optimizer included.
 2. **Specification** (user). Author the contract in `solidity%` surface syntax
    (see `Stele/Notation.lean` header for the language). For the most part it
-   mirrors the Solidity source, when one is available. Events, error payloads,
-   and exact gas tracking are not modeled currently. Contracts with immutables
-   also get an `Immutables.lean` valuation.
+   mirrors the Solidity source, when one is available. Declare every event the
+   contract emits: `emit` appends its log. Error payloads and exact gas
+   tracking are not modeled currently. Contracts with immutables also get an
+   `Immutables.lean` valuation.
 3. **Generated scaffold** (scripts, see `scripts/README.md`; an agent runs steps 3 and 4 from
    `Misc/scaffold-prompt.md`). `scripts/scaffold.py`
    compiles and pins the artifacts, writes the bytecode files `Bytecode.lean` and

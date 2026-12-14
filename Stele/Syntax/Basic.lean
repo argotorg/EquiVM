@@ -312,8 +312,8 @@ inductive Stmt where
   /- `name = e;` for an `immutable` `name` inside the constructor.  Solidity accepts this only in
      the constructor body; a value is checked against the declared type. -/
   | setImmutable : Ident -> Expr -> Stmt
-  /- `emit E(e₁, …)`: an event.  The arguments are evaluated (and may revert); the log itself is
-     not modelled.  In static mode (`LOG*` is forbidden) the statement halts the execution. -/
+  /- `emit E(e₁, …)`: appends the log of the declared event `E`.  The arguments are evaluated
+     (and may revert).  In static mode (`LOG*` is forbidden) the statement halts the execution. -/
   | emit : Ident -> List Expr -> Stmt
   deriving Repr, Inhabited
 

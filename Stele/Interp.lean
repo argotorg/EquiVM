@@ -25,8 +25,8 @@ applies: an ill-formed program or configuration).  The intended statements are
 
 **Nondeterminism.**  The relation leaves three things open, and the interpreter resolves them
 through an `Oracle`: the call gas and input substate of `callViaEVM.callMade` (the oracle
-returns the call's result, which must be a `Θ` result for *some* gas and substate), the same
-for `newViaEVM.created`, and the word of `letGas`. Static mode (`perm = false`) takes the
+returns the call's result, which must be a `Θ` result for *some* gas and substate that holds the
+caller's logs), the same for `newViaEVM.created`, and the word of `letGas`. Static mode (`perm = false`) takes the
 `*Static` rule at the first forbidden operation. The ordinary rules require write permission
 for storage writes, events, value-transferring calls, and contract creation.
 -/
@@ -536,13 +536,16 @@ def execStmt (fuel : Nat) (o : Oracle Ω) (ω : Ω) (cfg : Config) (stele : Fram
               else (.stuck s!"immutable assignment: value of {name} does not fit its type", ω)
   | .break => (.result (.break stele evm), ω)                                                        -- break
   | .continue => (.result (.continue stele evm), ω)                                                  -- continue
-  | .emit _ args =>
+  | .emit name args =>
       match evalExprs? cfg stele evm args with
       | .revert => (.result .reverted, ω)                                                           -- emitArgsRevert
       | .error e => (stuckEval "emit" e, ω)
-      | .ok _ =>
-          if perm = false then (.result .staticViolation, ω)                                       -- emitStatic
-          else (.result (.ok stele evm), ω)                                                          -- emit
+      | .ok vals =>
+          match emitLog? stele.contract evm.executionEnv.codeOwner name vals with
+          | none => (.stuck s!"emit: {name} is not a declared event, or its arguments do not encode", ω)
+          | some log =>
+              if perm = false then (.result .staticViolation, ω)                                   -- emitStatic
+              else (.result (.ok stele (appendLog evm log)), ω)                                    -- emit
 
 /-- `ExecForLoop cfg stele evm cond post body result`. -/
 def execForLoop (fuel : Nat) (o : Oracle Ω) (ω : Ω) (cfg : Config) (stele : Frame) (evm : EVM.State)

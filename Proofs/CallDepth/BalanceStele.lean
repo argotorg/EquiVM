@@ -61,7 +61,7 @@ theorem callViaEVM_keeps (hcons : EthConserved) (hT : T < UInt256.size)
         HoldsB a code (Q i) evm'.accountMap := by
   cases h with
   | callMade hword hΘ hevm hbal hdepth =>
-    obtain ⟨callGas, A_in, hΘ⟩ := hΘ
+    obtain ⟨callGas, A_in, hΘ, -⟩ := hΘ
     subst hevm hword
     have hv : (EVM.wordOfInt value).toNat ≤ balOf evm.accountMap a := by
       rw [← hco]

@@ -6,13 +6,14 @@ import EVM.Accounts
 /-!
 # What a Stele body can do to the EVM state
 
-A Stele execution changes the EVM state only at storage assignments and at external calls.  This
-file turns that into a proof rule.  Fix a relation `R` on EVM states that is reflexive and
-transitive.  If
+A Stele execution changes the EVM state only at storage assignments, at external calls, and at
+`emit`s, which append a log.  This file turns that into a proof rule.  Fix a relation `R` on EVM
+states that is reflexive and transitive.  If
 
 * every assignment to a storage reference in `W` relates the state before to the state after,
-* every typed external call does, and
-* every low-level call whose calldata expression is in `D` does,
+* every typed external call does,
+* every low-level call whose calldata expression is in `D` does, and
+* appending a log does,
 
 then every execution of a body that assigns storage only through references in `W` relates its
 initial state to its final one (`ExecStmt.effects`, `ExecBlock.effects`, `ExecFuncBody.effects`).
@@ -173,7 +174,8 @@ theorem Post.of_resultState {contract : ContractDecl} {B : List Ident}
     first | (subst hr; exact h.2.2)
 
 /-- The hypotheses of `ExecStmt.effects`: `R` is reflexive and transitive, and holds across every
-assignment to a storage reference in `W` and across every typed external call. -/
+assignment to a storage reference in `W`, every typed external call, every low-level call whose
+calldata is in `D`, and every appended log. -/
 structure EffectRules (fork : Ethereum.Fork) (cfg : Config) (contract : ContractDecl)
     (B : List Ident) (W : StorageRef → Prop) (D : Expr → Prop)
     (R : EVM.State → EVM.State → Prop) : Prop where
@@ -194,6 +196,8 @@ structure EffectRules (fork : Ethereum.Fork) (cfg : Config) (contract : Contract
     stele.contract = contract → D cdata →
     evalExpr? cfg stele evm cdata = .ok (.bytes calldata) →
     callViaEVM fork evm target value calldata (z, evm', out) perm → R evm evm'
+  /-- An `emit` appends a log. -/
+  emit : ∀ {evm : EVM.State} {log : Ethereum.LogEntry}, R evm (appendLog evm log)
 
 section
 
@@ -355,7 +359,7 @@ theorem ExecStmt.effects (rules : EffectRules fork cfg contract B W D R)
   case «return» => intros; rename_i hc hns heff; exact ⟨hc, hns, rules.refl _⟩
   case «break» => intros; rename_i hc hns heff; exact ⟨hc, hns, rules.refl _⟩
   case «continue» => intros; rename_i hc hns heff; exact ⟨hc, hns, rules.refl _⟩
-  case emit => intros; rename_i hc hns heff; exact ⟨hc, hns, rules.refl _⟩
+  case emit => intros; rename_i hc hns heff; exact ⟨hc, hns, rules.emit⟩
   -- the loop of a `for`
   case falseDone => rename_i hc hns hpost hbody; exact ⟨hc, hns, rules.refl _⟩
   case bodyReturn => rename_i ih hc hns hpost hbody; exact ih hc hns hbody
