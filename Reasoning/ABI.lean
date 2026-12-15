@@ -4714,6 +4714,17 @@ theorem wordOfByteArray_toByteArray (w : UInt256) :
   rw [wordOfByteArray, fromByteArrayBigEndian_toByteArray]
   exact u256_ofNat_toNat w
 
+/-- The bytes of a calldata word that lies inside the calldata. -/
+theorem toBytesBE_calldataWord {cd : ByteArray} {off : Nat} (h : off + 32 ≤ cd.size) :
+    EVM.Word.toBytesBE (calldataWord cd off) = (cd.toList.drop off).take 32 := by
+  have hread := readBytes_at_toList_any cd off h
+  rw [calldataWord, toBytesBE_uInt256OfByteArray_of_size, byteArray_toList_eq, hread,
+    byteArray_toList_eq]
+  show (cd.readBytes off 32).data.size = 32
+  rw [← Array.length_toList, hread, List.length_take, List.length_drop, Array.length_toList]
+  have hsize : cd.data.size = cd.size := rfl
+  omega
+
 /-- The topic of an indexed argument that ABI-encodes as one word is that word. -/
 theorem indexedTopic?_word {t : ElemType} {v : Value} {w : UInt256}
     (h : encodeABIValue? (.elem t) v = some (EVM.Word.toBytesBE w)) :
