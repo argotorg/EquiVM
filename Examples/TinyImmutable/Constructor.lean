@@ -1115,12 +1115,12 @@ theorem tinyImmutableConstructorCorrect :
       have hrd := tinyCtorInitcodeSuccessFalse (fork := fork)
         (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
         (g := Sat256.ofUInt256 g) owner (EVM.word scaleInt.toNat) hcodeCtor hwv
-      rcases hrd.xiResult hcodeCtor with hOOG | ⟨g', A', hsuccess⟩
+      rcases hrd.xiResult hcodeCtor with hOOG | ⟨g', A', hsuccess, hlogs⟩
       · exact .outOfGas (by simpa [Sat256.ofUInt256] using hOOG)
       · refine .execution (by simpa [Sat256.ofUInt256] using hsuccess)
           (tinySteleCtorExecSuccess (fork := fork) (σ := σ) (σ₀ := σ₀) (g := g) (A := A) (I := I)
             owner scaleInt false h0 hlt hwv)
-          (ctorResultEquiv.success rfl rfl rfl ?_)
+          (ctorResultEquiv.success rfl rfl rfl hlogs ?_)
           (tinyCtorFinalImms_fit owner scaleInt false h0 hlt)
         exact (tinyCtorFinalImms_deployed_false owner scaleInt).symm
     · have hcodeCtor :
@@ -1129,12 +1129,12 @@ theorem tinyImmutableConstructorCorrect :
       have hrd := tinyCtorInitcodeSuccessTrue (fork := fork)
         (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
         (g := Sat256.ofUInt256 g) owner (EVM.word scaleInt.toNat) hcodeCtor hwv
-      rcases hrd.xiResult hcodeCtor with hOOG | ⟨g', A', hsuccess⟩
+      rcases hrd.xiResult hcodeCtor with hOOG | ⟨g', A', hsuccess, hlogs⟩
       · exact .outOfGas (by simpa [Sat256.ofUInt256] using hOOG)
       · refine .execution (by simpa [Sat256.ofUInt256] using hsuccess)
           (tinySteleCtorExecSuccess (fork := fork) (σ := σ) (σ₀ := σ₀) (g := g) (A := A) (I := I)
             owner scaleInt true h0 hlt hwv)
-          (ctorResultEquiv.success rfl rfl rfl ?_)
+          (ctorResultEquiv.success rfl rfl rfl hlogs ?_)
           (tinyCtorFinalImms_fit owner scaleInt true h0 hlt)
         exact (tinyCtorFinalImms_deployed_true owner scaleInt h0 hlt).symm
   · have hrd := tinyCtorInitcodeNonpayableRevert (fork := fork)
