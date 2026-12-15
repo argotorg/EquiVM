@@ -294,6 +294,32 @@ theorem revokeRoleAssignTarget (evm : EVM.State) (I : ExecutionEnv)
         simpa [boolLoc, boolOffset0Loc, revokeRoleClearLowByteWord] using
           storageLocStore_bool_false_offset0 evm (revokeRoleTargetSlot I))
 
+theorem evalExprs_revokeRole_event (evm evm' : EVM.State) (I : ExecutionEnv) :
+    evalExprs? config { contract := contract, locals := revokeRoleStoreWithAdmin evm I } evm'
+        [.var "role", .var "account", sender] =
+      .ok [revokeRoleRoleValue I, revokeRoleAccountValue I, .address evm'.executionEnv.source] := by
+  simp only [evalExprs?, evalExpr?, revokeRoleStoreWithAdmin_role, revokeRoleStoreWithAdmin_account,
+    sender, envValue, EvalResult.bind, EvalResult.ofOption, bind, pure]
+
+/-- The log of `RoleRevoked(role, account, msg.sender)`. -/
+abbrev revokeRoleLog (evm : EVM.State) (I : ExecutionEnv) : LogEntry :=
+  roleRevokedLog evm.executionEnv.codeOwner (revokeRoleRoleWord I) (revokeRoleAccountWord I)
+    (UInt256.ofNat evm.executionEnv.source.val)
+
+theorem emitLog?_revokeRole (evm : EVM.State) (I : ExecutionEnv)
+    (hsz68 : 68 ≤ I.calldata.size)
+    (hcanonAccount : (revokeRoleAccountWord I).toNat < EVM.addressModulus) :
+    emitLog? contract evm.executionEnv.codeOwner "RoleRevoked"
+        [revokeRoleRoleValue I, revokeRoleAccountValue I, .address evm.executionEnv.source] =
+      some (revokeRoleLog evm I) := by
+  have haccount : UInt256.ofNat (AccountAddress.ofNat (revokeRoleAccountWord I).toNat).val =
+      revokeRoleAccountWord I :=
+    addressWord_eq_ofNat_address hcanonAccount
+  have hrole : revokeRoleRoleValue I =
+      .fixedBytes bytes32Width (EVM.Word.toBytesBE (revokeRoleRoleWord I)) := by
+    rw [toBytesBE_calldataWord (by omega)]
+  rw [hrole, emitLog?_roleRevoked, haccount]
+
 theorem accessControlRevokeRoleBodyReturns_write (evm : EVM.State) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hsz68 : 68 ≤ I.calldata.size)
@@ -303,10 +329,11 @@ theorem accessControlRevokeRoleBodyReturns_write (evm : EVM.State) (I : Executio
     (htarget : UInt256.land
       (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (revokeRoleTargetSlot I)) ⟨255⟩ ≠
         ⟨0⟩)
+    (hcanonAccount : (revokeRoleAccountWord I).toNat < EVM.addressModulus)
     (hperm : evm.executionEnv.perm = true) :
     ExecTransitionBody fork config contract evm (revokeRoleStore I) revokeRoleTransition.body
       (.returned { contract := contract, locals := revokeRoleStoreWithAdmin evm I }
-        (revokeRolePostState evm I) none) := by
+        (appendLog (revokeRolePostState evm I) (revokeRoleLog evm I)) none) := by
   refine ExecFuncBody.execBlockOK ?_
   refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv)) ?_
   refine ExecBlock.consNormal (ExecStmt.letDecl (evalExpr_revokeRole_admin evm I hsz68)) ?_
@@ -315,12 +342,18 @@ theorem accessControlRevokeRoleBodyReturns_write (evm : EVM.State) (I : Executio
   refine ExecBlock.consNormal
     (ExecStmt.iteTrue (result := .ok
       ({ contract := contract, locals := revokeRoleStoreWithAdmin evm I } : Frame)
-      (revokeRolePostState evm I))
+      (appendLog (revokeRolePostState evm I) (revokeRoleLog evm I)))
       (evalExpr_revokeRole_target_true evm I hsz68 htarget) ?_) ?_
   · refine ExecBlock.consNormal
       (ExecStmt.assign
         (hperm := by first | assumption | exact Or.inr ‹_› | exact Or.inl rfl)
         (by simp [evalExpr?, pure]) (revokeRoleAssignTarget evm I hsz68)) ?_
+    refine ExecBlock.consNormal
+      (ExecStmt.emit (by simpa [revokeRolePostState, storageStore_executionEnv] using hperm)
+        (evalExprs_revokeRole_event evm _ I)
+        (by
+          rw [revokeRolePostState, storageStore_executionEnv]
+          exact emitLog?_revokeRole evm I hsz68 hcanonAccount)) ?_
     exact ExecBlock.nil
   exact ExecBlock.nil
 
@@ -943,9 +976,6 @@ theorem revokeRoleSource_ofNat (I : ExecutionEnv) :
 def revokeRoleUnauthorizedSelector : UInt256 :=
   UInt256.shiftLeft (⟨0xe2517d3f⟩ : UInt256) ⟨224⟩
 
-def revokeRoleRevokedTopic : UInt256 :=
-  ⟨111369887473982945697897258602409287065386435722986207154590940387224246097691⟩
-
 def revokeRoleUnauthorizedAccountMem (account : UInt256) : ByteArray :=
   (UInt256.toByteArray (UInt256.land solcAddrMask account)).write 0
     (solcReturnMem revokeRoleUnauthorizedSelector) 132 32
@@ -1417,7 +1447,10 @@ theorem accessControlRevokeRoleX_revoke_write {σ σ₀ A I} {g : Sat256}
         (revokeRoleSourceWord I) (revokeRoleBaseHashMem (revokeRoleRoleWord I)))
       (UInt256.ofNat 3) ByteArray.empty σ k C) :
     (I.perm = true ∧ RDret fork accessControlBenchBytecode g (initState σ σ₀ g A I)
-      (revokeRolePostMap σ I) ByteArray.empty)
+      (revokeRolePostMap σ I) ByteArray.empty
+      ((initState σ σ₀ g A I).substate.logSeries.push
+        (roleRevokedLog I.codeOwner (revokeRoleRoleWord I) (revokeRoleAccountWord I)
+          (revokeRoleSourceWord I))))
     ∨ (I.perm = false ∧ RDstatic fork accessControlBenchBytecode g (initState σ σ₀ g A I)) := by
   obtain ⟨_, _, rd517⟩ := hreach
   have rd683 := evm_run rd517 with [
@@ -1579,7 +1612,7 @@ theorem accessControlRevokeRoleX_revoke_write {σ σ₀ A I} {g : Sat256}
         (revokeRoleAccountWord I) hmemTarget hreadTarget)
       (by decide) (by evm_ov),
     caller, swap3, dup7, swap2]
-  have rd745 := rd745pre.pushConst revokeRoleRevokedTopic (width := 32) (op := .PUSH32)
+  have rd745 := rd745pre.pushConst roleRevokedTopic (width := 32) (op := .PUSH32)
     (by decide +kernel) (by decide +kernel) (by evm_ov)
   have rd780 := evm_run rd745 with [swap2, swap1]
   have rd781 := RD.log4 0 (UInt256.ofNat 3) rd780 (by decide) hp
@@ -1592,6 +1625,8 @@ theorem accessControlRevokeRoleX_revoke_write {σ σ₀ A I} {g : Sat256}
     jumpdest, swap3, swap2, pop, pop, jump (by jump_dest),
     jumpdest, pop, pop, pop, pop, jump (by jump_dest),
     jumpdest]
+  rw [roleRevokedLog_eq_logEntry (mem := revokeRoleHasRoleSlotHashMemFrom (revokeRoleRoleWord I)
+    (revokeRoleAccountWord I) memTarget) (a := ⟨128⟩)]
   exact rd233.stop (by decide) (by evm_ov)
 
 theorem accessControlRevokeRoleBody {σ σ₀ A I}
@@ -1670,15 +1705,19 @@ theorem accessControlRevokeRoleBody {σ σ₀ A I}
             by_cases hperm : I.perm = true
             · have hbody := accessControlRevokeRoleBodyReturns_write (fork := fork) (hperm := hperm) evmS I
                 (by simp only [evmS, initState]; exact hwv) hsz68 hadminStele htargetStele
+                hcanonAccount
               exact (permSplit_true hperm (accessControlRevokeRoleX_revoke_write
                   (g := Sat256.ofUInt256 g) hsz68 hcanonAccount htargetNonzero rd517))
                 |>.reEquivExecutionGen hcode hd hdec hbody
                   (by
-                    simp [revokeRolePostState, revokeRolePostMap, evmS, initState,
+                    simp [appendLog, revokeRolePostState, revokeRolePostMap, evmS, initState,
                       storageStore_accountMap,
                       Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
                       revokeRoleTargetStorageWord, revokeRoleStorageWordAt])
                   (returnEquiv.fallthrough rfl rfl (by native_decide))
+                  (hLogs := by
+                    simp [appendLog, revokeRolePostState, revokeRoleLog, revokeRoleSourceWord,
+                      evmS, initState, storageStore_substate])
             · have hpf : I.perm = false := by simpa using hperm
               have hbody := accessControlRevokeRoleBodyStatic (fork := fork) evmS I
                 (by simp only [evmS, initState]; exact hwv) hsz68 hadminStele htargetStele

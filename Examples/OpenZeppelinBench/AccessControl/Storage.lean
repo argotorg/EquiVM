@@ -1,5 +1,6 @@
 import Reasoning.ABIViews
 import Examples.OpenZeppelinBench.AccessControl.Common
+import Examples.OpenZeppelinBench.AccessControl.Events
 import Reasoning.Storage
 
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach

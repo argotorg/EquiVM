@@ -24,8 +24,14 @@ def contractSyntax : ContractDecl := solidity% contract AccessControlBench {
 
   mapping(bytes32 => RoleData) _roles;
 
+  event RoleGranted(bytes32 indexed role, address indexed account, address indexed sender);
+  event RoleRevoked(bytes32 indexed role, address indexed account, address indexed sender);
+
   constructor() payable {
-    _roles[bytes32(0)].hasRole[msg.sender] = true;
+    if (!_roles[bytes32(0)].hasRole[msg.sender]) {
+      _roles[bytes32(0)].hasRole[msg.sender] = true;
+      emit RoleGranted(bytes32(0), msg.sender, msg.sender);
+    }
   }
 
   function DEFAULT_ADMIN_ROLE() external returns (bytes32) {
@@ -41,6 +47,7 @@ def contractSyntax : ContractDecl := solidity% contract AccessControlBench {
     require(_roles[adminRole].hasRole[msg.sender]);
     if (!_roles[role].hasRole[account]) {
       _roles[role].hasRole[account] = true;
+      emit RoleGranted(role, account, msg.sender);
     }
   }
 
@@ -52,6 +59,7 @@ def contractSyntax : ContractDecl := solidity% contract AccessControlBench {
     require(callerConfirmation == msg.sender);
     if (_roles[role].hasRole[callerConfirmation]) {
       _roles[role].hasRole[callerConfirmation] = false;
+      emit RoleRevoked(role, callerConfirmation, msg.sender);
     }
   }
 
@@ -60,6 +68,7 @@ def contractSyntax : ContractDecl := solidity% contract AccessControlBench {
     require(_roles[adminRole].hasRole[msg.sender]);
     if (_roles[role].hasRole[account]) {
       _roles[role].hasRole[account] = false;
+      emit RoleRevoked(role, account, msg.sender);
     }
   }
 

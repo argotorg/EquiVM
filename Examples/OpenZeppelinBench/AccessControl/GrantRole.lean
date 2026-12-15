@@ -314,6 +314,32 @@ theorem grantRoleAssignTarget (evm : EVM.State) (I : ExecutionEnv)
         simpa [boolLoc, boolOffset0Loc, grantRoleSetTrueWord] using
           storageLocStore_bool_true_offset0 evm (grantRoleTargetSlot I))
 
+theorem evalExprs_grantRole_event (evm evm' : EVM.State) (I : ExecutionEnv) :
+    evalExprs? config { contract := contract, locals := grantRoleStoreWithAdmin evm I } evm'
+        [.var "role", .var "account", sender] =
+      .ok [grantRoleRoleValue I, grantRoleAccountValue I, .address evm'.executionEnv.source] := by
+  simp only [evalExprs?, evalExpr?, grantRoleStoreWithAdmin_role, grantRoleStoreWithAdmin_account,
+    sender, envValue, EvalResult.bind, EvalResult.ofOption, bind, pure]
+
+/-- The log of `RoleGranted(role, account, msg.sender)`. -/
+abbrev grantRoleLog (evm : EVM.State) (I : ExecutionEnv) : LogEntry :=
+  roleGrantedLog evm.executionEnv.codeOwner (grantRoleRoleWord I) (grantRoleAccountWord I)
+    (UInt256.ofNat evm.executionEnv.source.val)
+
+theorem emitLog?_grantRole (evm : EVM.State) (I : ExecutionEnv)
+    (hsz68 : 68 ≤ I.calldata.size)
+    (hcanonAccount : (grantRoleAccountWord I).toNat < EVM.addressModulus) :
+    emitLog? contract evm.executionEnv.codeOwner "RoleGranted"
+        [grantRoleRoleValue I, grantRoleAccountValue I, .address evm.executionEnv.source] =
+      some (grantRoleLog evm I) := by
+  have haccount : UInt256.ofNat (AccountAddress.ofNat (grantRoleAccountWord I).toNat).val =
+      grantRoleAccountWord I :=
+    addressWord_eq_ofNat_address hcanonAccount
+  have hrole : grantRoleRoleValue I =
+      .fixedBytes bytes32Width (EVM.Word.toBytesBE (grantRoleRoleWord I)) := by
+    rw [toBytesBE_calldataWord (by omega)]
+  rw [hrole, emitLog?_roleGranted, haccount]
+
 theorem accessControlGrantRoleBodyReturns_write (evm : EVM.State) (I : ExecutionEnv)
     (hsz68 : 68 ≤ I.calldata.size)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
@@ -323,10 +349,11 @@ theorem accessControlGrantRoleBodyReturns_write (evm : EVM.State) (I : Execution
     (htarget : UInt256.land
       (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (grantRoleTargetSlot I)) ⟨255⟩ =
         ⟨0⟩)
+    (hcanonAccount : (grantRoleAccountWord I).toNat < EVM.addressModulus)
     (hperm : evm.executionEnv.perm = true) :
     ExecTransitionBody fork config contract evm (grantRoleStore I) grantRoleTransition.body
       (.returned { contract := contract, locals := grantRoleStoreWithAdmin evm I }
-        (grantRolePostState evm I) none) := by
+        (appendLog (grantRolePostState evm I) (grantRoleLog evm I)) none) := by
   refine ExecFuncBody.execBlockOK ?_
   refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv)) ?_
   refine ExecBlock.consNormal (ExecStmt.letDecl (evalExpr_grantRole_admin evm I hsz68)) ?_
@@ -335,12 +362,18 @@ theorem accessControlGrantRoleBodyReturns_write (evm : EVM.State) (I : Execution
   refine ExecBlock.consNormal
     (ExecStmt.iteTrue (result := .ok
       ({ contract := contract, locals := grantRoleStoreWithAdmin evm I } : Frame)
-      (grantRolePostState evm I))
+      (appendLog (grantRolePostState evm I) (grantRoleLog evm I)))
       (evalExpr_grantRole_target_not_true evm I hsz68 htarget) ?_) ?_
   · refine ExecBlock.consNormal
       (ExecStmt.assign
         (hperm := by first | assumption | exact Or.inr ‹_› | exact Or.inl rfl)
         (by simp [evalExpr?, pure]) (grantRoleAssignTarget evm I hsz68)) ?_
+    refine ExecBlock.consNormal
+      (ExecStmt.emit (by simpa [grantRolePostState, storageStore_executionEnv] using hperm)
+        (evalExprs_grantRole_event evm _ I)
+        (by
+          rw [grantRolePostState, storageStore_executionEnv]
+          exact emitLog?_grantRole evm I hsz68 hcanonAccount)) ?_
     exact ExecBlock.nil
   exact ExecBlock.nil
 
@@ -911,9 +944,6 @@ theorem accessControlGrantRoleX_onlyRole_revert {σ σ₀ A I} {g : Sat256}
       native_decide)
     (by simp)
 
-def grantRoleGrantedTopic : UInt256 :=
-  ⟨21498167346302451094516930465084812798900530214793017313261708129848854408973⟩
-
 theorem accessControlGrantRoleX_grant_noop {σ σ₀ A I} {g : Sat256}
     {sel : UInt256}
     (hsz68 : 68 ≤ I.calldata.size)
@@ -1004,7 +1034,10 @@ theorem accessControlGrantRoleX_grant_write {σ σ₀ A I} {g : Sat256}
         (grantRoleSourceWord I) (revokeRoleBaseHashMem (grantRoleRoleWord I)))
       (UInt256.ofNat 3) ByteArray.empty σ k C) :
     (I.perm = true ∧ RDret fork accessControlBenchBytecode g (initState σ σ₀ g A I)
-      (grantRolePostMap σ I) ByteArray.empty)
+      (grantRolePostMap σ I) ByteArray.empty
+      ((initState σ σ₀ g A I).substate.logSeries.push
+        (roleGrantedLog I.codeOwner (grantRoleRoleWord I) (grantRoleAccountWord I)
+          (grantRoleSourceWord I))))
     ∨ (I.perm = false ∧ RDstatic fork accessControlBenchBytecode g (initState σ σ₀ g A I)) := by
   obtain ⟨_, _, rd379⟩ := hreach
   have rd540 := evm_run rd379 with [
@@ -1170,7 +1203,10 @@ theorem accessControlGrantRoleX_grant_write {σ σ₀ A I} {g : Sat256}
   have rd625pre := evm_run rd604 with [
     jumpdest, push1 ⟨1⟩, push1 ⟨1⟩, push1 ⟨160⟩, shl, sub, and, dup3,
     push1 ⟨1⟩, push1 ⟨1⟩, push1 ⟨160⟩, shl, sub, and, dup5]
-  have rd658 := rd625pre.pushConst grantRoleGrantedTopic (width := 32) (op := .PUSH32)
+  rw [haddrMask, haccountClean, show UInt256.land solcAddrMask (UInt256.ofNat I.source.val) =
+    grantRoleSourceWord I from solcAddrMask_clean_left (grantRoleSourceWord_canonical I)]
+    at rd625pre
+  have rd658 := rd625pre.pushConst roleGrantedTopic (width := 32) (op := .PUSH32)
     (by decide +kernel) (by decide +kernel) (by evm_ov)
   have rd668 := evm_run rd658 with [
     push1 ⟨64⟩,
@@ -1198,6 +1234,8 @@ theorem accessControlGrantRoleX_grant_write {σ σ₀ A I} {g : Sat256}
     jumpdest, swap3, swap2, pop, pop, jump (by jump_dest),
     jumpdest, pop, pop, pop, pop, jump (by jump_dest),
     jumpdest]
+  rw [roleGrantedLog_eq_logEntry (mem := revokeRoleHasRoleSlotHashMemFrom (grantRoleRoleWord I)
+    (grantRoleAccountWord I) memTarget) (a := ⟨128⟩)]
   exact rd233.stop (by decide) (by evm_ov)
 
 theorem accessControlGrantRoleBody {σ σ₀ A I}
@@ -1263,17 +1301,20 @@ theorem accessControlGrantRoleBody {σ σ₀ A I}
                   htarget
             by_cases hperm : I.perm = true
             · have hbody := accessControlGrantRoleBodyReturns_write (fork := fork) (hperm := hperm) evmS I hsz68
-                (by simp only [evmS, initState]; exact hwv) hadminStele htargetStele
+                (by simp only [evmS, initState]; exact hwv) hadminStele htargetStele hcanonAccount
               exact (permSplit_true hperm (accessControlGrantRoleX_grant_write
                   (g := Sat256.ofUInt256 g) hsz68 hcanonAccount htarget rd379))
                 |>.reEquivExecutionGen hcode hd hdec hbody
                   (by
-                    simp [grantRolePostState, grantRolePostMap, evmS, initState,
+                    simp [appendLog, grantRolePostState, grantRolePostMap, evmS, initState,
                       storageStore_accountMap,
                       Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
                       grantRoleTargetStorageWord, grantRoleStorageWordAt,
                       revokeRoleStorageWordAt])
                   (returnEquiv.fallthrough rfl rfl (by native_decide))
+                  (hLogs := by
+                    simp [appendLog, grantRolePostState, grantRoleLog, grantRoleSourceWord, evmS,
+                      initState, storageStore_substate])
             · have hpf : I.perm = false := by simpa using hperm
               have hbody := accessControlGrantRoleBodyStatic (fork := fork) evmS I hsz68
                 (by simp only [evmS, initState]; exact hwv) hadminStele htargetStele

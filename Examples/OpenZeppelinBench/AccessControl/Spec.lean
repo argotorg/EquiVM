@@ -6,8 +6,8 @@ import Stele.MetaSolidityLayout
 # OpenZeppelin AccessControl benchmark spec
 
 Stele specification for the concrete `AccessControlBench` wrapper.  The wrapper grants
-`DEFAULT_ADMIN_ROLE` to `msg.sender` in its constructor.  Events and custom-error payloads are
-omitted; storage effects and return values are modelled.
+`DEFAULT_ADMIN_ROLE` to `msg.sender` in its constructor.  Custom-error payloads are omitted;
+storage effects, events, and return values are modelled.
 -/
 
 open Stele ABI Ethereum
@@ -128,7 +128,8 @@ def grantRoleTransition : TransitionDecl :=
         .require (.storage (roleHasRoleRef (.var "adminRole") sender)),
         .ite
           (.unary .not (.storage (roleHasRoleRef (.var "role") (.var "account"))))
-          [ .assign .storage (roleHasRoleRef (.var "role") (.var "account")) (.boolLit true) ]
+          [ .assign .storage (roleHasRoleRef (.var "role") (.var "account")) (.boolLit true),
+            .emit "RoleGranted" [.var "role", .var "account", sender] ]
           [] ] }
 
 def revokeRoleTransition : TransitionDecl :=
@@ -141,7 +142,8 @@ def revokeRoleTransition : TransitionDecl :=
         .require (.storage (roleHasRoleRef (.var "adminRole") sender)),
         .ite
           (.storage (roleHasRoleRef (.var "role") (.var "account")))
-          [ .assign .storage (roleHasRoleRef (.var "role") (.var "account")) (.boolLit false) ]
+          [ .assign .storage (roleHasRoleRef (.var "role") (.var "account")) (.boolLit false),
+            .emit "RoleRevoked" [.var "role", .var "account", sender] ]
           [] ] }
 
 def renounceRoleTransition : TransitionDecl :=
@@ -154,19 +156,31 @@ def renounceRoleTransition : TransitionDecl :=
         .ite
           (.storage (roleHasRoleRef (.var "role") (.var "callerConfirmation")))
           [ .assign .storage (roleHasRoleRef (.var "role") (.var "callerConfirmation"))
-              (.boolLit false) ]
+              (.boolLit false),
+            .emit "RoleRevoked" [.var "role", .var "callerConfirmation", sender] ]
           [] ] }
 
 def constructorDecl : ConstructorDecl :=
   { params := []
     body :=
-      [ .assign .storage (roleHasRoleRef defaultAdminRole sender) (.boolLit true) ] }
+      [ .ite
+          (.unary .not (.storage (roleHasRoleRef defaultAdminRole sender)))
+          [ .assign .storage (roleHasRoleRef defaultAdminRole sender) (.boolLit true),
+            .emit "RoleGranted" [defaultAdminRole, sender, sender] ]
+          [] ] }
+
+def events : List EventDecl :=
+  [ { name := "RoleGranted"
+      params := [⟨"role", bytes32, true⟩, ⟨"account", addr, true⟩, ⟨"sender", addr, true⟩] },
+    { name := "RoleRevoked"
+      params := [⟨"role", bytes32, true⟩, ⟨"account", addr, true⟩, ⟨"sender", addr, true⟩] } ]
 
 def contract : ContractDecl :=
   { name := "AccessControlBench"
     storage := storageDecls
     ctor := constructorDecl
     structs := [roleDataStruct]
+    events := events
     transitions :=
       [ defaultAdminRoleTransition,
         getRoleAdminTransition,

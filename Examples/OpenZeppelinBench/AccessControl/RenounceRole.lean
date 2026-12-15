@@ -436,6 +436,33 @@ theorem renounceRoleAssignTarget (evm : EVM.State) (I : ExecutionEnv)
         simpa [boolLoc, boolOffset0Loc, renounceRoleClearLowByteWord] using
           storageLocStore_bool_false_offset0 evm (renounceRoleTargetSlot I))
 
+theorem evalExprs_renounceRole_event (evm' : EVM.State) (I : ExecutionEnv) :
+    evalExprs? config { contract := contract, locals := renounceRoleStore I } evm'
+        [.var "role", .var "callerConfirmation", sender] =
+      .ok [renounceRoleRoleValue I, renounceRoleCallerValue I,
+        .address evm'.executionEnv.source] := by
+  simp only [evalExprs?, evalExpr?, renounceRoleStore_role, renounceRoleStore_callerConfirmation,
+    sender, envValue, EvalResult.bind, EvalResult.ofOption, bind, pure]
+
+/-- The log of `RoleRevoked(role, callerConfirmation, msg.sender)`. -/
+abbrev renounceRoleLog (evm : EVM.State) (I : ExecutionEnv) : LogEntry :=
+  roleRevokedLog evm.executionEnv.codeOwner (renounceRoleRoleWord I) (renounceRoleCallerWord I)
+    (UInt256.ofNat evm.executionEnv.source.val)
+
+theorem emitLog?_renounceRole (evm : EVM.State) (I : ExecutionEnv)
+    (hsz68 : 68 ≤ I.calldata.size)
+    (hcanon : (renounceRoleCallerWord I).toNat < EVM.addressModulus) :
+    emitLog? contract evm.executionEnv.codeOwner "RoleRevoked"
+        [renounceRoleRoleValue I, renounceRoleCallerValue I, .address evm.executionEnv.source] =
+      some (renounceRoleLog evm I) := by
+  have haccount : UInt256.ofNat (AccountAddress.ofNat (renounceRoleCallerWord I).toNat).val =
+      renounceRoleCallerWord I :=
+    addressWord_eq_ofNat_address hcanon
+  have hrole : renounceRoleRoleValue I =
+      .fixedBytes bytes32Width (EVM.Word.toBytesBE (renounceRoleRoleWord I)) := by
+    rw [toBytesBE_calldataWord (by omega)]
+  rw [hrole, emitLog?_roleRevoked, haccount]
+
 theorem accessControlRenounceRoleBodyReturns_write (evm : EVM.State) (I : ExecutionEnv)
     (hsz68 : 68 ≤ I.calldata.size)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
@@ -443,10 +470,11 @@ theorem accessControlRenounceRoleBodyReturns_write (evm : EVM.State) (I : Execut
     (htarget : UInt256.land
       (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner (renounceRoleTargetSlot I)) ⟨255⟩ ≠
         ⟨0⟩)
+    (hcanon : (renounceRoleCallerWord I).toNat < EVM.addressModulus)
     (hperm : evm.executionEnv.perm = true) :
     ExecTransitionBody fork config contract evm (renounceRoleStore I) renounceRoleTransition.body
       (.returned { contract := contract, locals := renounceRoleStore I }
-        (renounceRolePostState evm I) none) := by
+        (appendLog (renounceRolePostState evm I) (renounceRoleLog evm I)) none) := by
   refine ExecFuncBody.execBlockOK ?_
   refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv)) ?_
   refine ExecBlock.consNormal
@@ -454,12 +482,18 @@ theorem accessControlRenounceRoleBodyReturns_write (evm : EVM.State) (I : Execut
   refine ExecBlock.consNormal
     (ExecStmt.iteTrue (result := .ok
       ({ contract := contract, locals := renounceRoleStore I } : Frame)
-      (renounceRolePostState evm I))
+      (appendLog (renounceRolePostState evm I) (renounceRoleLog evm I)))
       (evalExpr_renounceRole_target_true evm I hsz68 htarget) ?_) ?_
   · refine ExecBlock.consNormal
       (ExecStmt.assign
         (hperm := by first | assumption | exact Or.inr ‹_› | exact Or.inl rfl)
         (by simp [evalExpr?, pure]) (renounceRoleAssignTarget evm I hsz68)) ?_
+    refine ExecBlock.consNormal
+      (ExecStmt.emit (by simpa [renounceRolePostState, storageStore_executionEnv] using hperm)
+        (evalExprs_renounceRole_event _ I)
+        (by
+          rw [renounceRolePostState, storageStore_executionEnv]
+          exact emitLog?_renounceRole evm I hsz68 hcanon)) ?_
     exact ExecBlock.nil
   exact ExecBlock.nil
 
@@ -776,7 +810,10 @@ theorem accessControlRenounceRoleX_revoke_write {σ σ₀ A I} {g : Sat256}
       [renounceRoleCallerWord I, renounceRoleRoleWord I, ⟨233⟩, sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
     (I.perm = true ∧ RDret fork accessControlBenchBytecode g (initState σ σ₀ g A I)
-      (renounceRolePostMap σ I) ByteArray.empty)
+      (renounceRolePostMap σ I) ByteArray.empty
+      ((initState σ σ₀ g A I).substate.logSeries.push
+        (roleRevokedLog I.codeOwner (renounceRoleRoleWord I) (renounceRoleCallerWord I)
+          (renounceRoleSourceWord I))))
     ∨ (I.perm = false ∧ RDstatic fork accessControlBenchBytecode g (initState σ σ₀ g A I)) := by
   obtain ⟨_, _, rd436⟩ := hreach
   have rd683 := evm_run rd436 with [
@@ -922,7 +959,7 @@ theorem accessControlRenounceRoleX_revoke_write {σ σ₀ A I} {g : Sat256}
         (renounceRoleCallerWord I) hmemTarget hreadTarget)
       (by decide) (by evm_ov),
     caller, swap3, dup7, swap2]
-  have rd745 := rd745pre.pushConst revokeRoleRevokedTopic (width := 32) (op := .PUSH32)
+  have rd745 := rd745pre.pushConst roleRevokedTopic (width := 32) (op := .PUSH32)
     (by decide +kernel) (by decide +kernel) (by evm_ov)
   have rd780 := evm_run rd745 with [swap2, swap1]
   have rd781 := RD.log4 0 (UInt256.ofNat 3) rd780 (by decide) hp
@@ -935,6 +972,8 @@ theorem accessControlRenounceRoleX_revoke_write {σ σ₀ A I} {g : Sat256}
     jumpdest, swap3, swap2, pop, pop, jump (by jump_dest),
     jumpdest, pop, pop, pop, jump (by jump_dest),
     jumpdest]
+  rw [roleRevokedLog_eq_logEntry (mem := revokeRoleHasRoleSlotHashMemFrom (renounceRoleRoleWord I)
+    (renounceRoleCallerWord I) memTarget) (a := ⟨128⟩)]
   exact rd233.stop (by decide) (by evm_ov)
 
 theorem accessControlRenounceRoleBody {σ σ₀ A I}
@@ -986,15 +1025,18 @@ theorem accessControlRenounceRoleBody {σ σ₀ A I}
                 Stele.EVM.storageLoad, State.lookupAccount] using htargetNonzero
             by_cases hperm : I.perm = true
             · have hbody := accessControlRenounceRoleBodyReturns_write (fork := fork) (hperm := hperm) evmS I hsz68
-                (by simp only [evmS, initState]; exact hwv) hcallerStele htargetStele
+                (by simp only [evmS, initState]; exact hwv) hcallerStele htargetStele hcanon
               exact (permSplit_true hperm (accessControlRenounceRoleX_revoke_write
                   (g := Sat256.ofUInt256 g) hsz68 hcanon htargetNonzero rd436))
                 |>.reEquivExecutionGen hcode hd hdec hbody
                   (by
-                    simp [renounceRolePostState, renounceRolePostMap, evmS, initState,
+                    simp [appendLog, renounceRolePostState, renounceRolePostMap, evmS, initState,
                       storageStore_accountMap, Stele.EVM.storageLoad, State.lookupAccount,
                       Account.lookupStorage, renounceRoleStorageWord])
                   (returnEquiv.fallthrough rfl rfl (by native_decide))
+                  (hLogs := by
+                    simp [appendLog, renounceRolePostState, renounceRoleLog, renounceRoleSourceWord,
+                      evmS, initState, storageStore_substate])
             · have hpf : I.perm = false := by simpa using hperm
               have hbody := accessControlRenounceRoleBodyStatic (fork := fork) evmS I hsz68
                 (by simp only [evmS, initState]; exact hwv) hcallerStele htargetStele
