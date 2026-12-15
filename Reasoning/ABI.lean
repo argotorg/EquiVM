@@ -1,4 +1,5 @@
 import ABI.Decode
+import ABI.Event
 import Reasoning.Memory
 
 /-!
@@ -4415,6 +4416,41 @@ theorem bytes32ReturnEncoding (w : UInt256) :
   refine scalarReturnEncoding (t := .bytes ⟨31, by decide⟩) (w := w) (by native_decide) ?_ ?_
   · native_decide
   · simp [encodeABIValue?, hlen, zeroBytes]
+
+/-! ### Event encoding -/
+
+/-- `wordOfByteArray` reads a word back from its 32 bytes. -/
+theorem wordOfByteArray_toByteArray (w : UInt256) :
+    wordOfByteArray (UInt256.toByteArray w) = w := by
+  rw [wordOfByteArray, fromByteArrayBigEndian_toByteArray]
+  exact u256_ofNat_toNat w
+
+/-- The topic of an indexed `address` argument is its ABI word. -/
+theorem indexedTopic?_address (a : AccountAddress) :
+    indexedTopic? (.elem .address) (.address a) = some (UInt256.ofNat a.val) := by
+  simp only [indexedTopic?, encodeIndexed?, encodeABIValue?, encodeABIWord?, bind, Option.bind,
+    ← toByteArray_eq_toBytesBE, wordOfByteArray_toByteArray]
+  rfl
+
+/-- The topic of an indexed `uint256` argument is the word itself. -/
+theorem indexedTopic?_uint256 (v : UInt256) :
+    indexedTopic? (.elem (.int (.uint ⟨256, by decide⟩))) (.int (v.toNat : Int)) = some v := by
+  have hword : EVM.word v.toNat = v := u256_ofNat_toNat v
+  have hlt : v.toNat < EVM.twoPow 256 := v.val.isLt
+  simp [indexedTopic?, encodeIndexed?, encodeABIValue?, encodeABIWord?, hword, hlt,
+    ← toByteArray_eq_toBytesBE, wordOfByteArray_toByteArray]
+
+/-- A lone `uint256` ABI-encodes to its word's 32 bytes. -/
+theorem encodeABIValues?_uint256 (v : UInt256) :
+    encodeABIValues? [.elem (.int (.uint ⟨256, by decide⟩))] [.int (v.toNat : Int)] =
+      some (EVM.Word.toBytesBE v) := by
+  have hword : EVM.word v.toNat = v := u256_ofNat_toNat v
+  have hlt : v.toNat < EVM.twoPow 256 := v.val.isLt
+  have hhead : abiTupleHeadSize? [.elem (.int (.uint ⟨256, by decide⟩))] = some 32 := by
+    simp only [abiTupleHeadSize?, staticABIEncodedSize?, isDynamicABIType, bind, Option.bind]
+    decide
+  simp [encodeABIValues?, hhead, encodeABIValuesFrom?, encodeABIValue?, encodeABIWord?, hword,
+    hlt, isDynamicABIType]
 
 /-- ABI encoding of a single dynamic-array (static element type) constructor/calldata argument:
     a 32-byte offset (always `0x20`), a 32-byte length, then the statically-encoded elements.
