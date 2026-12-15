@@ -1903,6 +1903,35 @@ theorem storageStore_substate (evm : EVM.State) (addr : AccountAddress) (slot va
   simp only [Stele.EVM.storageStore, State.lookupAccount]
   cases evm.accountMap.get? addr <;> simp [Option.option, State.setAccount]
 
+theorem writeSolidityBytesDataWordsFrom_substate
+    (evm : EVM.State) (baseSlot : UInt256) (bytes : ByteArray) (idx fuel : Nat) :
+    (writeSolidityBytesDataWordsFrom evm baseSlot bytes idx fuel).substate = evm.substate := by
+  induction fuel generalizing evm idx with
+  | zero => rfl
+  | succ n ih => simp [writeSolidityBytesDataWordsFrom, ih, storageStore_substate]
+
+theorem clearSolidityBytesDataWordsFrom_substate
+    (evm : EVM.State) (baseSlot : UInt256) (idx fuel : Nat) :
+    (clearSolidityBytesDataWordsFrom evm baseSlot idx fuel).substate = evm.substate := by
+  induction fuel generalizing evm idx with
+  | zero => rfl
+  | succ n ih => simp [clearSolidityBytesDataWordsFrom, ih, storageStore_substate]
+
+theorem solidityWriteBytesValue?_substate {layout : StorageLayout} {er : EvaledStorageRef}
+    {bytes : ByteArray} {evm evm' : EVM.State}
+    (h : solidityWriteBytesValue? layout er bytes evm = .ok evm') :
+    evm'.substate = evm.substate := by
+  unfold solidityWriteBytesValue? at h
+  split at h
+  · split at h
+    all_goals
+      injection h with h
+      subst h
+      simp only [storageStore_substate, writeSolidityBytesDataWordsFrom_substate]
+      split <;> simp only [clearSolidityBytesDataWordsFrom_substate]
+  · cases h
+  · cases h
+
 theorem sstoreAccountMap_storage_getD_self_present
     (σ : AccountMap) (a : AccountAddress) {acc : Account}
     (hacc : σ.get? a = some acc) (slot val : UInt256) :
