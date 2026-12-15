@@ -134,33 +134,33 @@ def Linv (len : UInt256) (i : Nat) (total : UInt256) (L : Store) : Prop :=
   L.get? "__i0" = some (uint256Value (UInt256.ofNat i)) ∧ L.get? "total" = some (uint256Value total) ∧
   L.get? "__n0" = some (uint256Value len) ∧ L.get? "ids" = none ∧ L.get? "entries" = none
 
-theorem awIter {σ σ₀ A I} {g : UInt256} (hle16 : (solcSlotWordAt (UInt256.ofNat 2) σ I).toNat ≤ 16)
+theorem awIter {σ A I} {g : UInt256} (hle16 : (solcSlotWordAt (UInt256.ofNat 2) σ I).toNat ≤ 16)
     (i : Nat) (total : UInt256) (mem : ByteArray)
     (L : Store) {aw : UInt256} {k C : Nat}
     (hi : i < (solcSlotWordAt (UInt256.ofNat 2) σ I).toNat)
     (hM : Minv total mem) (hL : Linv (solcSlotWordAt (UInt256.ofNat 2) σ I) i total L)
-    (rd : RD fork registryBytecode I (Sat256.ofUInt256 g) (initState σ σ₀ (Sat256.ofUInt256 g) A I) (UInt256.ofNat 296)
+    (rd : RD fork registryBytecode I (Sat256.ofUInt256 g) (initState σ (Sat256.ofUInt256 g) A I) (UInt256.ofNat 296)
       (UInt256.ofNat i :: solcSlotWordAt (UInt256.ofNat 2) σ I :: [solcSelectorWord I]) mem aw ByteArray.empty σ k C) :
     (∃ total' mem' L' aw' k' C', Minv total' mem' ∧ Linv (solcSlotWordAt (UInt256.ofNat 2) σ I) (i + 1) total' L' ∧
-        RD fork registryBytecode I (Sat256.ofUInt256 g) (initState σ σ₀ (Sat256.ofUInt256 g) A I) (UInt256.ofNat 372)
+        RD fork registryBytecode I (Sat256.ofUInt256 g) (initState σ (Sat256.ofUInt256 g) A I) (UInt256.ofNat 372)
           (UInt256.ofNat i :: solcSlotWordAt (UInt256.ofNat 2) σ I :: [solcSelectorWord I]) mem' aw' ByteArray.empty σ k' C' ∧
-        evalExpr? config (frame L) (initState σ σ₀ (Sat256.ofUInt256 g) A I) awCond = .ok (.bool true) ∧
-        ∃ L1, ExecBlock fork config (frame L) (initState σ σ₀ (Sat256.ofUInt256 g) A I) awBody
-            (.ok (frame L1) (initState σ σ₀ (Sat256.ofUInt256 g) A I)) ∧
-          ExecBlock fork config (frame L1) (initState σ σ₀ (Sat256.ofUInt256 g) A I) awPost
-            (.ok (frame L') (initState σ σ₀ (Sat256.ofUInt256 g) A I))) ∨
-    (RDrev fork registryBytecode (Sat256.ofUInt256 g) (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∧
-      ExecForLoop fork config (frame L) (initState σ σ₀ (Sat256.ofUInt256 g) A I) awCond awPost awBody .reverted) := by
+        evalExpr? config (frame L) (initState σ (Sat256.ofUInt256 g) A I) awCond = .ok (.bool true) ∧
+        ∃ L1, ExecBlock fork config (frame L) (initState σ (Sat256.ofUInt256 g) A I) awBody
+            (.ok (frame L1) (initState σ (Sat256.ofUInt256 g) A I)) ∧
+          ExecBlock fork config (frame L1) (initState σ (Sat256.ofUInt256 g) A I) awPost
+            (.ok (frame L') (initState σ (Sat256.ofUInt256 g) A I))) ∨
+    (RDrev fork registryBytecode (Sat256.ofUInt256 g) (initState σ (Sat256.ofUInt256 g) A I) ∧
+      ExecForLoop fork config (frame L) (initState σ (Sat256.ofUInt256 g) A I) awCond awPost awBody .reverted) := by
   obtain ⟨hLi, hLt, hLn, hLids, hLent⟩ := hL
   have hiN : (UInt256.ofNat i).toNat = i := ulit_toNat' i (lt_size_of_lt_sign (by omega))
-  have hcT : evalExpr? config (frame L) (initState σ σ₀ (Sat256.ofUInt256 g) A I) awCond = .ok (.bool true) := by
+  have hcT : evalExpr? config (frame L) (initState σ (Sat256.ofUInt256 g) A I) awCond = .ok (.bool true) := by
     rw [evalLtVars L _ "__i0" "__n0" _ _ hLi hLn, hiN, decide_eq_true hi]
   -- Stele: `id = ids[__i0]`
-  have hidx : evalExpr? config (frame L) (initState σ σ₀ (Sat256.ofUInt256 g) A I) (.var "__i0") =
+  have hidx : evalExpr? config (frame L) (initState σ (Sat256.ofUInt256 g) A I) (.var "__i0") =
       .ok (.int (Int.ofNat (UInt256.ofNat i).toNat)) := evalVar _ _ "__i0" _ hLi
-  have hlenB := idsLength_initState (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)
+  have hlenB := idsLength_initState (σ := σ) (A := A) (I := I) (g := g)
   have hlt : (UInt256.ofNat i).toNat < (solcSlotWordAt (UInt256.ofNat 2) σ I).toNat := by rw [hiN]; exact hi
-  have hidRead : evalExpr? config (frame L) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+  have hidRead : evalExpr? config (frame L) (initState σ (Sat256.ofUInt256 g) A I)
       (.storage { base := "ids", steps := [.aindex (.var "__i0")] }) =
       .ok (uint256Value (solcSlotWordAt (UInt256.ofNat 3 + UInt256.ofNat i) σ I)) := by
     rw [evalExpr_storage_vyper_uint256_backend (hbackend := rfl)
@@ -177,7 +177,7 @@ theorem awIter {σ σ₀ A I} {g : UInt256} (hle16 : (solcSlotWordAt (UInt256.of
   set L1 : Store := L.insert "id" (uint256Value idw) with hL1def
   have hL1id : L1.get? "id" = some (uint256Value idw) := by rw [hL1def]; exact store_get_self _ _ _
   have hL1ent : L1.get? "entries" = none := by rw [hL1def, store_get_ne _ _ (by decide)]; exact hLent
-  have hactE : evalExpr? config (frame L1) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+  have hactE : evalExpr? config (frame L1) (initState σ (Sat256.ofUInt256 g) A I)
       (.storage { base := "entries", steps := [.mindex (.var "id"), .field "active"] }) =
       .ok (wordToElem .bool (solcSlotWordAt (entrySlot idw + UInt256.ofNat 2) σ I)) := by
     rw [evalExpr_storage_vyper_scalar (hbackend := rfl) (hcheck := by rfl) (t := .bool)
@@ -185,7 +185,7 @@ theorem awIter {σ σ₀ A I} {g : UInt256} (hle16 : (solcSlotWordAt (UInt256.of
         (loc := vyperWordLoc (entrySlot idw + UInt256.ofNat 2) .bool) (hbase := hL1ent)
         (her := evalEntriesFieldRef _ _ idw "id" "active" hL1id) (hty := rfl) (hloc := rfl),
       storageLocLoad_vyperWord, storageLoad_initState_ofUInt256_solcSlotWordAt]
-  have hwt : evalExpr? config (frame L1) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+  have hwt : evalExpr? config (frame L1) (initState σ (Sat256.ofUInt256 g) A I)
       (.storage { base := "entries", steps := [.mindex (.var "id"), .field "weight"] }) =
       .ok (uint256Value (solcSlotWordAt (entrySlot idw + UInt256.ofNat 1) σ I)) := by
     rw [evalExpr_storage_vyper_uint256_backend (hbackend := rfl) (hcheck := by rfl)
@@ -193,7 +193,7 @@ theorem awIter {σ σ₀ A I} {g : UInt256} (hle16 : (solcSlotWordAt (UInt256.of
         (physicalSlot := entrySlot idw + UInt256.ofNat 1) (hbase := hL1ent)
         (her := evalEntriesFieldRef _ _ idw "id" "weight" hL1id) (hty := rfl) (hloc := rfl),
       storageLoad_initState_ofUInt256_solcSlotWordAt]
-  have htot : evalExpr? config (frame L1) (initState σ σ₀ (Sat256.ofUInt256 g) A I) (.var "total") =
+  have htot : evalExpr? config (frame L1) (initState σ (Sat256.ofUInt256 g) A I) (.var "total") =
       .ok (uint256Value total) :=
     evalVar _ _ "total" _ (by rw [hL1def, store_get_ne _ _ (by decide)]; exact hLt)
   -- the EVM memory after the id load (pc 296)
@@ -205,8 +205,8 @@ theorem awIter {σ σ₀ A I} {g : UInt256} (hle16 : (solcSlotWordAt (UInt256.of
     rw [awH_load96 _ _ hM1, awM1_load96 hM]
   -- the post statement, from any locals holding `__i0 = i`
   have hpost : ∀ L2 : Store, L2.get? "__i0" = some (uint256Value (UInt256.ofNat i)) →
-      ExecBlock fork config (frame L2) (initState σ σ₀ (Sat256.ofUInt256 g) A I) awPost
-        (.ok (frame (L2.insert "__i0" (uint256Value (UInt256.ofNat (i + 1))))) (initState σ σ₀ (Sat256.ofUInt256 g) A I)) :=
+      ExecBlock fork config (frame L2) (initState σ (Sat256.ofUInt256 g) A I) awPost
+        (.ok (frame (L2.insert "__i0" (uint256Value (UInt256.ofNat (i + 1))))) (initState σ (Sat256.ofUInt256 g) A I)) :=
     fun L2 h2 => ExecBlock.consNormal
       (ExecStmt.assign (hperm := by first | assumption | exact Or.inr ‹_› | exact Or.inl rfl) (evalAddOne L2 _ i (lt_size_of_lt_sign (by omega)) h2) (assignLocalVarBase_ok h2)) ExecBlock.nil
   by_cases hact : solcSlotWordAt (entrySlot idw + UInt256.ofNat 2) σ I = ⟨0⟩
@@ -219,7 +219,7 @@ theorem awIter {σ σ₀ A I} {g : UInt256} (hle16 : (solcSlotWordAt (UInt256.of
     simp only [registryBlocks.registry_block_296_taken_memory, ulit_toNat' 32 (by decide), ulit_toNat' 96 (by decide),
       show (⟨0⟩ : UInt256).toNat = 0 from rfl] at rd1
     rw [slotWord_eq, awM1_load96 hM] at rd1
-    have hactF : evalExpr? config (frame L1) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+    have hactF : evalExpr? config (frame L1) (initState σ (Sat256.ofUInt256 g) A I)
         (.storage { base := "entries", steps := [.mindex (.var "id"), .field "active"] }) = .ok (.bool false) := by
       rw [hactE, wordToElemBool, hact]; simp
     refine Or.inl ⟨total, _, L1.insert "__i0" (uint256Value (UInt256.ofNat (i + 1))), _, _, _, hM2inv, ?_, rd1, hcT, L1,
@@ -239,7 +239,7 @@ theorem awIter {σ σ₀ A I} {g : UInt256} (hle16 : (solcSlotWordAt (UInt256.of
   simp only [registryBlocks.registry_block_296_fallthrough_memory, ulit_toNat' 32 (by decide), ulit_toNat' 96 (by decide),
     show (⟨0⟩ : UInt256).toNat = 0 from rfl] at rd1
   rw [slotWord_eq, awM1_load96 hM] at rd1
-  have hactT : evalExpr? config (frame L1) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+  have hactT : evalExpr? config (frame L1) (initState σ (Sat256.ofUInt256 g) A I)
       (.storage { base := "entries", steps := [.mindex (.var "id"), .field "active"] }) = .ok (.bool true) := by
     rw [hactE, wordToElemBool, decide_eq_false hact]; rfl
   set wt := solcSlotWordAt (entrySlot idw + UInt256.ofNat 1) σ I with hwtdef
@@ -287,19 +287,19 @@ theorem awIter {σ σ₀ A I} {g : UInt256} (hle16 : (solcSlotWordAt (UInt256.of
 
 /-! ### The loop: pc 296 with `i`, `n` more iterations after this one -/
 
-theorem awLoop {σ σ₀ A I} {g : UInt256} (hle16 : (solcSlotWordAt (UInt256.ofNat 2) σ I).toNat ≤ 16) (n : Nat) :
+theorem awLoop {σ A I} {g : UInt256} (hle16 : (solcSlotWordAt (UInt256.ofNat 2) σ I).toNat ≤ 16) (n : Nat) :
     ∀ (i : Nat) (total : UInt256) (mem : ByteArray) (L : Store) (aw : UInt256) (k C : Nat),
     i + 1 + n = (solcSlotWordAt (UInt256.ofNat 2) σ I).toNat →
     Minv total mem → Linv (solcSlotWordAt (UInt256.ofNat 2) σ I) i total L →
-    RD fork registryBytecode I (Sat256.ofUInt256 g) (initState σ σ₀ (Sat256.ofUInt256 g) A I) (UInt256.ofNat 296)
+    RD fork registryBytecode I (Sat256.ofUInt256 g) (initState σ (Sat256.ofUInt256 g) A I) (UInt256.ofNat 296)
       (UInt256.ofNat i :: solcSlotWordAt (UInt256.ofNat 2) σ I :: [solcSelectorWord I]) mem aw ByteArray.empty σ k C →
     (∃ total' mem' L' x0 aw' k' C', Minv total' mem' ∧ L'.get? "total" = some (uint256Value total') ∧
-        RD fork registryBytecode I (Sat256.ofUInt256 g) (initState σ σ₀ (Sat256.ofUInt256 g) A I) (UInt256.ofNat 383)
+        RD fork registryBytecode I (Sat256.ofUInt256 g) (initState σ (Sat256.ofUInt256 g) A I) (UInt256.ofNat 383)
           (x0 :: solcSlotWordAt (UInt256.ofNat 2) σ I :: [solcSelectorWord I]) mem' aw' ByteArray.empty σ k' C' ∧
-        ExecForLoop fork config (frame L) (initState σ σ₀ (Sat256.ofUInt256 g) A I) awCond awPost awBody
-          (.ok (frame L') (initState σ σ₀ (Sat256.ofUInt256 g) A I))) ∨
-    (RDrev fork registryBytecode (Sat256.ofUInt256 g) (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∧
-      ExecForLoop fork config (frame L) (initState σ σ₀ (Sat256.ofUInt256 g) A I) awCond awPost awBody .reverted) := by
+        ExecForLoop fork config (frame L) (initState σ (Sat256.ofUInt256 g) A I) awCond awPost awBody
+          (.ok (frame L') (initState σ (Sat256.ofUInt256 g) A I))) ∨
+    (RDrev fork registryBytecode (Sat256.ofUInt256 g) (initState σ (Sat256.ofUInt256 g) A I) ∧
+      ExecForLoop fork config (frame L) (initState σ (Sat256.ofUInt256 g) A I) awCond awPost awBody .reverted) := by
   induction n with
   | zero =>
     intro i total mem L aw k C hi hM hL rd
@@ -315,7 +315,7 @@ theorem awLoop {σ σ₀ A I} {g : UInt256} (hle16 : (solcSlotWordAt (UInt256.of
       u256_inj (by rw [ulit_toNat' (i + 1) (lt_size_of_lt_sign (by omega))]; omega)
     have rd2 := registryBlocks.registry_block_372_fallthrough (by simp) (by rw [hadd, hlen', u256_xor_self]; rfl) rd1
     obtain ⟨hL'i, hL't, hL'n, -, -⟩ := hL'
-    have hcF : evalExpr? config (frame L') (initState σ σ₀ (Sat256.ofUInt256 g) A I) awCond = .ok (.bool false) := by
+    have hcF : evalExpr? config (frame L') (initState σ (Sat256.ofUInt256 g) A I) awCond = .ok (.bool false) := by
       rw [evalLtVars L' _ "__i0" "__n0" _ _ hL'i hL'n, ulit_toNat' (i + 1) (lt_size_of_lt_sign (by omega)),
         decide_eq_false (by omega)]
     exact Or.inl ⟨total', mem', L', _, _, _, _, hM', hL't, rd2,
@@ -348,17 +348,17 @@ theorem awLoop {σ σ₀ A I} {g : UInt256} (hle16 : (solcSlotWordAt (UInt256.of
 /-! ### The body theorem -/
 
 /-- `active_weight()`: the theorem `Correct.lean` routes selector 1 to. -/
-theorem registryActive_weightBody {σ σ₀ A I} {g : UInt256} (_hwf : storageWF σ I)
+theorem registryActive_weightBody {σ A I} {g : UInt256} (_hwf : storageWF σ I)
     (hcode : I.code = registryBytecode) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I (registrySelBytes 1)) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   have hsz : 4 ≤ I.calldata.size := calldata_size_ge_of_selIs I (registrySelBytes 1) rfl hsel
-  obtain ⟨_, _, rd⟩ := registryReachActive_weightBody (σ := σ) (σ₀ := σ₀) (A := A) (g := Sat256.ofUInt256 g) hcode hsz hsize hsel
+  obtain ⟨_, _, rd⟩ := registryReachActive_weightBody (σ := σ) (A := A) (g := Sat256.ofUInt256 g) hcode hsz hsize hsel
   have hd : dispatchMsg contract I.calldata = some active_weightTransition :=
     registryDispatch_active_weight (selIs_exclusive (by native_decide) hsel) hsel
   have hdec : config.externalABI.decodeCalldata? (active_weightTransition.params.map Param.name)
       (transitionSignature active_weightTransition).paramTypes I.calldata = some ∅ := by
-    simpa [config, contract, Syntax.contractSyntax, active_weightTransition] using
+    simpa [config, contract, Syntax.contractSyntax, active_weightTransition] using!
       (decodeCalldataWithMode_empty_ok (mode := DecodeMode.vyper) (cd := I.calldata) hsz)
   by_cases hwv : I.weiValue = ⟨0⟩
   swap
@@ -368,16 +368,16 @@ theorem registryActive_weightBody {σ σ₀ A I} {g : UInt256} (_hwf : storageWF
       (fun _ => by rw [active_weightBody_eq]; exact bodyReverts_nonPayable (by simpa [initState] using hwv)) rd2
   have rd1 := registryBlocks.registry_block_268_fallthrough (by simp) (by rw [hwv]; rfl) rd
   -- Stele prefix
-  have hcv : evalExpr? config (frame ∅) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+  have hcv : evalExpr? config (frame ∅) (initState σ (Sat256.ofUInt256 g) A I)
       (.binary .eq (.env .callvalue) (.intLit 0)) = .ok (.bool true) :=
     evalCallvalueEq_true (by simpa [initState] using hwv)
-  have h0 : ∀ L : Store, evalExpr? config (frame L) (initState σ σ₀ (Sat256.ofUInt256 g) A I) (.intLit 0) =
+  have h0 : ∀ L : Store, evalExpr? config (frame L) (initState σ (Sat256.ofUInt256 g) A I) (.intLit 0) =
       .ok (uint256Value ⟨0⟩) := fun L => by
-    have h := evalExpr_intLit_word (cfg := config) (stele := frame L) (initState σ σ₀ (Sat256.ofUInt256 g) A I) 0 (by decide)
+    have h := evalExpr_intLit_word (cfg := config) (stele := frame L) (initState σ (Sat256.ofUInt256 g) A I) 0 (by decide)
     rw [hz] at h
     exact h
   set L0 : Store := (∅ : Store).insert "total" (uint256Value ⟨0⟩) with hL0def
-  have hlenE : evalExpr? config (frame L0) (initState σ σ₀ (Sat256.ofUInt256 g) A I) (.arrayLength .storage awIds) =
+  have hlenE : evalExpr? config (frame L0) (initState σ (Sat256.ofUInt256 g) A I) (.arrayLength .storage awIds) =
       .ok (uint256Value (solcSlotWordAt (UInt256.ofNat 2) σ I)) :=
     evalIdsLength L0 (by simp [hL0def])
   set L1 : Store := L0.insert "__n0" (uint256Value (solcSlotWordAt (UInt256.ofNat 2) σ I)) with hL1def
@@ -388,7 +388,7 @@ theorem registryActive_weightBody {σ σ₀ A I} {g : UInt256} (_hwf : storageWF
       (by rw [slotWord_eq, ugt_one (a := solcSlotWordAt (UInt256.ofNat 2) σ I) (by rw [ulit_toNat' 16 (by decide)]; omega)]
           decide) rd1
     have rd3 := registryBlocks.registry_block_1661 (by simp [registryBlocks.registry_block_273_taken_stack]) rd2
-    have hleF : evalExpr? config (frame L1) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+    have hleF : evalExpr? config (frame L1) (initState σ (Sat256.ofUInt256 g) A I)
         (.binary .le (.var "__n0") (.intLit 16)) = .ok (.bool false) :=
       evalExpr_le_uint256_false (a := solcSlotWordAt (UInt256.ofNat 2) σ I) (b := UInt256.ofNat 16)
         (evalVar _ _ "__n0" _ (by rw [hL1def]; exact store_get_self _ _ _)) (evalExpr_intLit_word _ 16 (by decide))
@@ -408,15 +408,15 @@ theorem registryActive_weightBody {σ σ₀ A I} {g : UInt256} (_hwf : storageWF
     ⟨toByteArray_write_read_back_of_gap _ _ 64 (by rw [dispatchMem_size 4 (by decide)]; exact lt_usize _ (by decide)),
      Or.inl (toByteArray_write32_size_of_ge _ _ 64 32 96 (dispatchMem_size 4 (by decide)) (by omega)
        (lt_usize _ (by decide)) rfl)⟩
-  have hle : evalExpr? config (frame L1) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+  have hle : evalExpr? config (frame L1) (initState σ (Sat256.ofUInt256 g) A I)
       (.binary .le (.var "__n0") (.intLit 16)) = .ok (.bool true) :=
     evalExpr_le_uint256_true (a := solcSlotWordAt (UInt256.ofNat 2) σ I) (b := UInt256.ofNat 16)
       (evalVar _ _ "__n0" _ (by rw [hL1def]; exact store_get_self _ _ _)) (evalExpr_intLit_word _ 16 (by decide))
       (by rw [ulit_toNat' 16 (by decide)]; exact hle16)
   set L2 : Store := L1.insert "__i0" (uint256Value ⟨0⟩) with hL2def
-  have hinit : ExecBlock fork config (frame L1) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+  have hinit : ExecBlock fork config (frame L1) (initState σ (Sat256.ofUInt256 g) A I)
       [.letDecl "__i0" (some (.elem (.int (.uint ⟨256, by decide⟩)))) (.intLit 0)]
-      (.ok (frame L2) (initState σ σ₀ (Sat256.ofUInt256 g) A I)) :=
+      (.ok (frame L2) (initState σ (Sat256.ofUInt256 g) A I)) :=
     ExecBlock.consNormal (ExecStmt.letDecl (h0 L1)) ExecBlock.nil
   have hL2inv : Linv (solcSlotWordAt (UInt256.ofNat 2) σ I) 0 ⟨0⟩ L2 := by
     refine ⟨by rw [hz, hL2def]; exact store_get_self _ _ _, ?_, ?_, by simp [hL2def, hL1def, hL0def], by simp [hL2def, hL1def, hL0def]⟩
@@ -427,11 +427,11 @@ theorem registryActive_weightBody {σ σ₀ A I} {g : UInt256} (_hwf : storageWF
   · have rd3 := registryBlocks.registry_block_289_taken (by simp) (by rw [hpos]; decide) rd2
     have rd4 := registryBlocks.registry_block_383 (by simp) rd3
     rw [ulit_toNat' 64 (by decide), ulit_toNat' 32 (by decide), hmem0.1] at rd4
-    have hcF : evalExpr? config (frame L2) (initState σ σ₀ (Sat256.ofUInt256 g) A I) awCond = .ok (.bool false) := by
+    have hcF : evalExpr? config (frame L2) (initState σ (Sat256.ofUInt256 g) A I) awCond = .ok (.bool false) := by
       rw [evalLtVars L2 _ "__i0" "__n0" _ _ hL2inv.1 hL2inv.2.2.1, hpos]; rfl
-    have hbody : ExecTransitionBody fork config contract (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
+    have hbody : ExecTransitionBody fork config contract (initState σ (Sat256.ofUInt256 g) A I) ∅
         active_weightTransition.body
-        (.returned (frame L2) (initState σ σ₀ (Sat256.ofUInt256 g) A I) (some [uint256Value ⟨0⟩])) := by
+        (.returned (frame L2) (initState σ (Sat256.ofUInt256 g) A I) (some [uint256Value ⟨0⟩])) := by
       rw [active_weightBody_eq]
       exact ExecFuncBody.execBlockRet (ExecBlock.consNormal (ExecStmt.requireTrue hcv)
         (ExecBlock.consNormal (ExecStmt.letDecl (h0 ∅))
@@ -453,9 +453,9 @@ theorem registryActive_weightBody {σ σ₀ A I} {g : UInt256} (_hwf : storageWF
     ⟨total', mem', L', x0, aw', k', C', hM', hL't, rd5, hloop⟩ | ⟨hrev, hloop⟩
   · have rd6 := registryBlocks.registry_block_383 (by simp) rd5
     rw [ulit_toNat' 64 (by decide), ulit_toNat' 32 (by decide), hM'.1] at rd6
-    have hbody : ExecTransitionBody fork config contract (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
+    have hbody : ExecTransitionBody fork config contract (initState σ (Sat256.ofUInt256 g) A I) ∅
         active_weightTransition.body
-        (.returned (frame L') (initState σ σ₀ (Sat256.ofUInt256 g) A I) (some [uint256Value total'])) := by
+        (.returned (frame L') (initState σ (Sat256.ofUInt256 g) A I) (some [uint256Value total'])) := by
       rw [active_weightBody_eq]
       exact ExecFuncBody.execBlockRet (ExecBlock.consNormal (ExecStmt.requireTrue hcv)
         (ExecBlock.consNormal (ExecStmt.letDecl (h0 ∅))

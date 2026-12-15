@@ -130,7 +130,7 @@ theorem uniswapAssignUnlocked (evm : EVM.State) (locals : Store) (val : UInt256)
       (her := evalStorageRef_uniswap_unlocked evm locals)
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
-  simpa [uniswapUnlockedState] using storageLocStore_uint256 evm ⟨12⟩ val
+  simpa [uniswapUnlockedState] using! storageLocStore_uint256 evm ⟨12⟩ val
 
 theorem uniswapAssignUnlockedZero (evm : EVM.State) (locals : Store)
     (hbase : locals.get? "unlocked" = none) :
@@ -144,7 +144,7 @@ theorem uniswapAssignUnlockedOne (evm : EVM.State) (locals : Store)
     assignStorageRef? config { contract := contract, locals := locals } evm .storage unlockedRef
       (.int 1) =
         .ok ({ contract := contract, locals := locals }, uniswapLockExitedState evm) := by
-  simpa [uniswapLockExitedState] using uniswapAssignUnlocked evm locals ⟨1⟩ hbase
+  simpa [uniswapLockExitedState] using! uniswapAssignUnlocked evm locals ⟨1⟩ hbase
 
 theorem uniswapLockEnterPrefix (evm : EVM.State) (locals : Store)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
@@ -909,7 +909,7 @@ theorem uniswapCheckedExternalBalanceOfThisSuccess (evm evm' : EVM.State) (local
     ExecBlock fork config { contract := contract, locals := locals } evm
       (balanceOfThisStmts (.storage ref) retVar)
       (.ok { contract := contract, locals := locals.insert retVar value } evm') := by
-  simpa [balanceOfThisStmts] using
+  simpa [balanceOfThisStmts] using!
     checkedExternalCallSuccess (hperm := Or.inl rfl)
       (receiver := .storage ref) (name := "balanceOf") (sendVal := 0) (args := [this])
       (target := uniswapAddressAtSlot evm slot)
@@ -932,7 +932,7 @@ theorem uniswapCheckedExternalBalanceOfThisFailure (evm evm' : EVM.State) (local
       "balanceOf" 0 [.address evm.executionEnv.codeOwner] (false, evm', out) false) :
     ExecBlock fork config { contract := contract, locals := locals } evm
       (balanceOfThisStmts (.storage ref) retVar) .reverted := by
-  simpa [balanceOfThisStmts] using
+  simpa [balanceOfThisStmts] using!
     checkedExternalCallFailure (hperm := Or.inl rfl)
       (receiver := .storage ref) (name := "balanceOf") (sendVal := 0) (args := [this])
       (target := uniswapAddressAtSlot evm slot)
@@ -957,7 +957,7 @@ theorem uniswapCheckedExternalBalanceOfThisDecodeRevert
     (hdec : config.externalABI.decode? "balanceOf" out = none) :
     ExecBlock fork config { contract := contract, locals := locals } evm
       (balanceOfThisStmts (.storage ref) retVar) .reverted := by
-  simpa [balanceOfThisStmts] using
+  simpa [balanceOfThisStmts] using!
     checkedExternalCallDecodeRevert (hperm := Or.inl rfl)
       (receiver := .storage ref) (name := "balanceOf") (sendVal := 0) (args := [this])
       (target := uniswapAddressAtSlot evm slot)
@@ -973,7 +973,7 @@ theorem uniswapCheckedExternalBalanceOfThisNoCode (evm : EVM.State) (locals : St
         (.binary .gt (.extCodeSize (.storage ref)) (.intLit 0)) = .ok (.bool false)) :
     ExecBlock fork config { contract := contract, locals := locals } evm
       (balanceOfThisStmts (.storage ref) retVar) .reverted := by
-  simpa [balanceOfThisStmts] using
+  simpa [balanceOfThisStmts] using!
     checkedExternalCallNoCode
       (receiver := .storage ref) (name := "balanceOf") (sendVal := 0) (args := [this])
       (retVar := retVar)

@@ -11,14 +11,14 @@ namespace BlindAuction
 
 set_option maxHeartbeats 10000000 in
 theorem scratch_revealLoopBody_fakeFalse_fromLoopStart {I} {g : Sat256}
-    {s0 : State} {σ₀ : AccountMap}
+    {s0 : State}
     {A : Substate} {v k C : ℕ}
     {loopLen curLen revealEnd biddingEnd secretsLenWord secretsEnd fakesLenWord fakesEnd
       valuesLenWord valuesEnd sel value secret fakeWord : UInt256}
     {word : Nat}
     {values fakes secrets : List Value} {a : RevealLoopCursor} {L : Store}
     {evm : EVM.State}
-    (hInv : RevealLoopInv loopLen values fakes secrets I σ₀ A (v + 1) a L evm)
+    (hInv : RevealLoopInv loopLen values fakes secrets I  A (v + 1) a L evm)
     (rd1023 : RD fork blindAuctionBytecode I g s0 ⟨1023⟩
       (scratch_revealEvmLoopStack a.idx a.refund loopLen revealEnd biddingEnd
         secretsLenWord secretsEnd fakesLenWord fakesEnd valuesLenWord valuesEnd sel)
@@ -98,7 +98,7 @@ theorem scratch_revealLoopBody_fakeFalse_fromLoopStart {I} {g : Sat256}
       ExecBlock fork blindAuctionConfig { contract := blindAuctionContract, locals := L1 } evm1
         scratch_revealLoopPostStmts
         (.ok { contract := blindAuctionContract, locals := L2 } evm2) ∧
-      RevealLoopInv loopLen values fakes secrets I σ₀ A v a' L2 evm2 ∧
+      RevealLoopInv loopLen values fakes secrets I  A v a' L2 evm2 ∧
       RD fork blindAuctionBytecode I g s0 ⟨1014⟩
         (scratch_revealEvmLoopStack a'.idx a'.refund loopLen revealEnd biddingEnd
           secretsLenWord secretsEnd fakesLenWord fakesEnd valuesLenWord valuesEnd sel)
@@ -109,11 +109,11 @@ theorem scratch_revealLoopBody_fakeFalse_fromLoopStart {I} {g : Sat256}
   let awOf : RevealLoopCursor → UInt256 := fun a => a.aw
   let accOf : RevealLoopCursor → AccountMap := fun a => a.acc
   let Inv : ℕ → RevealLoopCursor → Store → EVM.State → Prop :=
-    RevealLoopInv loopLen values fakes secrets I σ₀ A
+    RevealLoopInv loopLen values fakes secrets I  A
   have hInvOrig := hInv
   rcases hInv with
     ⟨hiL, hlenL, hrefundL, hbidsL, hvaluesL, hfakesL, hsecretsL,
-      hvariant, hidxLe, henv, hσ0, hsub, haccounts⟩
+      hvariant, hidxLe, henv, hsub, haccounts⟩
   have hpermEvm : evm.executionEnv.perm = I.perm := by rw [henv]
   · have hfakeNorm :
         normalizeRawBoolWord? (rawBoolWordValue word) =
@@ -255,7 +255,7 @@ theorem scratch_revealLoopBody_fakeFalse_fromLoopStart {I} {g : Sat256}
           hblindedSrc
       exact Or.inr <| Or.inr <|
         scratch_revealLoopAdvance_secretStore_continue
-          (I := I) (g := g) (s0 := s0) (σ₀ := σ₀) (A := A)
+          (I := I) (g := g) (s0 := s0) (A := A)
           (v := v) (k := kNext) (C := CNext) (loopLen := loopLen)
           (revealEnd := revealEnd) (biddingEnd := biddingEnd)
           (secretsLen := secretsLenWord) (secretsEnd := secretsEnd)
@@ -366,7 +366,7 @@ theorem scratch_revealLoopBody_fakeFalse_fromLoopStart {I} {g : Sat256}
               scratch_revealLoopAdvance_refundAdded_zeroBlinded
                 (I := I) (g := g)
                 (s0 := s0)
-                (σ₀ := σ₀) (A := A)
+                (A := A)
                 (v := v) (k := kNext) (C := CNext)
                 (loopLen := loopLen) (slot := slot)
                 (revealEnd := revealEnd)
@@ -451,7 +451,7 @@ theorem scratch_revealLoopBody_fakeFalse_fromLoopStart {I} {g : Sat256}
                 scratch_revealLoopAdvance_refundAddedOk_zeroBlinded
                   (I := I) (g := g)
                   (s0 := s0)
-                  (σ₀ := σ₀) (A := A)
+                  (A := A)
                   (v := v) (k := kNext) (C := CNext)
                   (loopLen := loopLen) (slot := slot)
                   (revealEnd := revealEnd)
@@ -539,7 +539,7 @@ theorem scratch_revealLoopBody_fakeFalse_fromLoopStart {I} {g : Sat256}
                   scratch_revealLoopAdvance_refundPlaced_zeroBlinded_placeBidZero
                     (I := I) (g := g)
                     (s0 := s0)
-                    (σ₀ := σ₀) (A := A)
+                    (A := A)
                     (v := v) (k := kNext) (C := CNext)
                     (loopLen := loopLen) (slot := slot)
                     (revealEnd := revealEnd)
@@ -643,7 +643,7 @@ theorem scratch_revealLoopBody_fakeFalse_fromLoopStart {I} {g : Sat256}
                     scratch_revealLoopAdvance_refundPlaced_zeroBlinded_placeBidNonzero_pendingHash
                       (I := I) (g := g)
                       (s0 := s0)
-                      (σ₀ := σ₀) (A := A)
+                      (A := A)
                       (v := v) (k := kNext) (C := CNext)
                       (loopLen := loopLen) (slot := slot)
                       (revealEnd := revealEnd)

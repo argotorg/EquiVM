@@ -32,9 +32,9 @@ theorem tinyBodyReverts_nonPayable (v : TinyImmutables) (t : TransitionDecl)
   rcases ht with rfl | rfl | rfl <;>
     exact ExecFuncBody.execBlockRevert (blockReverts_nonPayable hwv)
 
-theorem tinyNonPayable {σ σ₀ A I} {g : UInt256}
+theorem tinyNonPayable {σ A I} {g : UInt256}
     (v : TinyImmutables) (hcode : I.code = deployedRuntime v) (hwv : I.weiValue ≠ ⟨0⟩) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I (immStore v) := by
+    runtimeRefinementFor fork config contract σ g A I (immStore v) := by
   exact (tinyBlocksX_callvalue_ne (g := Sat256.ofUInt256 g) v hcode hwv).reEquivElim hcode
     fun _ _ hrev => by
       by_cases hdisp : dispatchMsg contract I.calldata = none
@@ -49,13 +49,13 @@ theorem tinyNonPayable {σ σ₀ A I} {g : UInt256}
         · obtain ⟨callargs, hca⟩ := Option.ne_none_iff_exists'.mp hdec
           exact reEquiv_execution ht hca
             (tinyBodyReverts_nonPayable v t htmem
-              (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+              (initState σ (Sat256.ofUInt256 g) A I)
               callargs (by simp only [initState]; exact hwv))
             (by rw [hrev]; exact execResultsEquiv.revert rfl rfl)
 
 theorem tinyImmutableCorrect (v : TinyImmutables) :
     runtimeRefinement config (deployedRuntime v) contract (immStore v) := by
-  refine ⟨fun fork _hfork σ σ₀ g A I hIcode hsize => ?_⟩
+  refine ⟨fun fork _hfork σ g A I hIcode hsize => ?_⟩
   by_cases hwv : I.weiValue = ⟨0⟩
   · by_cases hshort : I.calldata.size < 4
     · exact (tinyBlocksX_short (g := Sat256.ofUInt256 g) v hIcode hwv hshort)

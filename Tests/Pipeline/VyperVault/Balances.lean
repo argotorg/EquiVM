@@ -29,14 +29,14 @@ theorem balancesDecode_ok {I : ExecutionEnv} (hsz36 : 36 ≤ I.calldata.size)
     config.externalABI.decodeCalldata? (balancesTransition.params.map Param.name)
       (transitionSignature balancesTransition).paramTypes I.calldata = some (balancesStore I) := by
   rw [argWord_eq] at hcanon
-  simpa [config, contract, Syntax.contractSyntax, balancesTransition, balancesStore, argWord_eq] using
+  simpa [config, contract, Syntax.contractSyntax, balancesTransition, balancesStore, argWord_eq] using!
     decodeCalldataWithMode_vyper_address_ok (cd := I.calldata) (x := "arg0") hsz36 hcanon
 
 theorem balancesDecode_short {I : ExecutionEnv} (hsz : 4 ≤ I.calldata.size)
     (hshort : I.calldata.size < 36) :
     config.externalABI.decodeCalldata? (balancesTransition.params.map Param.name)
       (transitionSignature balancesTransition).paramTypes I.calldata = none := by
-  simpa [config, contract, Syntax.contractSyntax, balancesTransition] using
+  simpa [config, contract, Syntax.contractSyntax, balancesTransition] using!
     decodeCalldataWithMode_vyper_address_none_short (cd := I.calldata) (x := "arg0") hsz hshort
 
 theorem balancesDecode_noncanon {I : ExecutionEnv} (hsz36 : 36 ≤ I.calldata.size)
@@ -44,19 +44,19 @@ theorem balancesDecode_noncanon {I : ExecutionEnv} (hsz36 : 36 ≤ I.calldata.si
     config.externalABI.decodeCalldata? (balancesTransition.params.map Param.name)
       (transitionSignature balancesTransition).paramTypes I.calldata = none := by
   rw [argWord_eq] at hnc
-  simpa [config, contract, Syntax.contractSyntax, balancesTransition] using
+  simpa [config, contract, Syntax.contractSyntax, balancesTransition] using!
     decodeCalldataWithMode_vyper_address_none_noncanon (cd := I.calldata) (x := "arg0") hsz36 hnc
 
 /-- `balances(address)`: the theorem `Correct.lean` routes selector 2 to. -/
-theorem vyperVaultBalancesBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit : immutablesFit contract imms)
+theorem vyperVaultBalancesBody {σ A I} {g : UInt256} (imms : Store) (hfit : immutablesFit contract imms)
     (hwf : storageWF σ I)
     (hcode : I.code = immutableLayout.deployed vyperVaultBytecode imms) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I (vyperVaultSelBytes 2)) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I (restrictImmutables contract imms) := by
+    runtimeRefinementFor fork config contract σ g A I (restrictImmutables contract imms) := by
   have hsz : 4 ≤ I.calldata.size := calldata_size_ge_of_selIs I (vyperVaultSelBytes 2) rfl hsel
   have hcode' : I.code = vyperVaultBytecode ++ immutableLayout.suffixWords (wordsOf imms) := by
     rw [hcode, deployed_of_fit hfit]
-  obtain ⟨_, _, rd⟩ := vyperVaultReachBalancesBody (σ := σ) (σ₀ := σ₀) (A := A)
+  obtain ⟨_, _, rd⟩ := vyperVaultReachBalancesBody (σ := σ) (A := A)
     (g := Sat256.ofUInt256 g) hcode' hsz hsize hsel
   have hd : dispatchMsg contract I.calldata = some balancesTransition :=
     vyperVaultDispatch_balances (selIs_exclusive (by native_decide) hsel)
@@ -91,7 +91,7 @@ theorem vyperVaultBalancesBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit
   have rd2 := vyperVaultBlocks.vyperVault_block_1233_fallthrough (by simp)
     (u256_shiftRight160_zero_of_lt _ hcanon) rd1
   have rd3 := vyperVaultBlocks.vyperVault_block_1244 (by simp) rd2
-  simp only [vyperVaultBlocks.vyperVault_block_1233_fallthrough_stack] at rd3
+  try simp only [vyperVaultBlocks.vyperVault_block_1233_fallthrough_stack] at rd3
   -- the scratch memory is `wordAt0Mem 1 (wordAt32Mem arg argMem)`, hashing to the mapping slot
   have hkec : keccakWord (⟨0⟩ : UInt256) (UInt256.ofNat 64)
       ((UInt256.ofNat 1).toByteArray.write 0 ((memLoad (UInt256.ofNat 64)
@@ -111,16 +111,16 @@ theorem vyperVaultBalancesBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit
     wordAt0Mem_size_96 _ (wordAt32Mem_size_96 _ (argMem_size 8 _ hmemsize))
   rw [hkec, slotWord_eq, ulit_toNat' 96 (by decide), ulit_toNat' 32 (by decide),
     toByteArray_write_read_back_of_gap _ _ 96 (by rw [hhashsize]; exact lt_usize _ (by decide))] at rd3
-  have hbody : ExecTransitionBody fork config contract (initState σ σ₀ (Sat256.ofUInt256 g) A I) (balancesStore I)
+  have hbody : ExecTransitionBody fork config contract (initState σ (Sat256.ofUInt256 g) A I) (balancesStore I)
       balancesTransition.body
-      (.returned (frame imms (balancesStore I)) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+      (.returned (frame imms (balancesStore I)) (initState σ (Sat256.ofUInt256 g) A I)
         (some [.int (Int.ofNat (solcSlotWordAt
           (vyperMappingSlot (UInt256.ofNat 1) (.address (AccountAddress.ofNat (argWord I).toNat))) σ I).toNat)]))
       (restrictImmutables contract imms) := by
     rw [balancesBody_eq]
     refine ExecFuncBody.execBlockRet
       ((ABlock.start.requireStep (evalCallvalueEq_true (by simpa [initState] using hwv))).returns ?_)
-    have her : evalStorageRef config (frame imms (balancesStore I)) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+    have her : evalStorageRef config (frame imms (balancesStore I)) (initState σ (Sat256.ofUInt256 g) A I)
         { base := "balances", steps := [.mindex (.var "arg0")] } =
         .ok { base := "balances", steps := [.mindex (.address (AccountAddress.ofNat (argWord I).toNat))] } := by
       simp [evalStorageRef, evalStorageRefSteps, evalStorageRefStep, balancesStore, valueToKey?,

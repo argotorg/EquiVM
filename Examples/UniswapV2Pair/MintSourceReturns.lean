@@ -81,7 +81,7 @@ theorem uniswapMintProportionalLiquidityZeroReverts
     simp [minFunctionResultValue, liquidity0, liquidity1, hliquidity]
   have htail :
       ExecBlock fork config afterBranch evm mintAfterLiquidityTailStmts .reverted := by
-    simpa [afterBranch] using
+    simpa [afterBranch] using!
       uniswapMintAfterLiquidityZeroReverts (locals := afterBranch.locals) evm hliqAfter
   simpa [List.append_assoc] using execBlock_append hbranch htail
 

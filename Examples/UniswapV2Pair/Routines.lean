@@ -110,17 +110,17 @@ macro "uniswap_two_address_external_entry_wf" : term =>
     repeat' first | apply And.intro | native_decide)
 
 set_option maxHeartbeats 1000000 in
-theorem RD.uniswapTwoAddressExternalLenOk {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem RD.uniswapTwoAddressExternalLenOk {σ A I} {g : Sat256} {sel : UInt256}
     {entry ret routine : UInt256}
     (hreach : ∃ k C, RD fork UniswapV2Pair.uniswapV2PairBytecode I g
-      (Reasoning.Theory.initState σ σ₀ g A I) entry [sel]
+      (Reasoning.Theory.initState σ g A I) entry [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
     (hwf : uniswapTwoAddressExternalEntryWf entry ret routine)
     (hdecoded : (D_J UniswapV2Pair.uniswapV2PairBytecode 0).contains
       (uniswapTwoAddressExternalDecodedPc entry) = true)
     (hsz68 : 68 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size) :
     ∃ k C, RD fork UniswapV2Pair.uniswapV2PairBytecode I g
-      (Reasoning.Theory.initState σ σ₀ g A I)
+      (Reasoning.Theory.initState σ g A I)
       (uniswapTwoAddressExternalDecodedPc entry)
       (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩ :: ⟨4⟩ :: ret :: [sel])
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
@@ -245,17 +245,17 @@ macro "uniswap_address_uint256_external_entry_wf" : term =>
     repeat' first | apply And.intro | native_decide)
 
 set_option maxHeartbeats 1000000 in
-theorem RD.addressUint256ExternalLenOk {σ σ₀ A I} {g : Sat256}
+theorem RD.addressUint256ExternalLenOk {σ A I} {g : Sat256}
     {sel : UInt256} {entry ret routine : UInt256}
     (hreach : ∃ k C, RD fork UniswapV2Pair.uniswapV2PairBytecode I g
-      (Reasoning.Theory.initState σ σ₀ g A I) entry [sel]
+      (Reasoning.Theory.initState σ g A I) entry [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
     (hwf : uniswapAddressUint256ExternalEntryWf entry ret routine)
     (hdecoded : (D_J UniswapV2Pair.uniswapV2PairBytecode 0).contains
       (uniswapAddressUint256ExternalDecodedPc entry) = true)
     (hsz68 : 68 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size) :
     ∃ k C, RD fork UniswapV2Pair.uniswapV2PairBytecode I g
-      (Reasoning.Theory.initState σ σ₀ g A I)
+      (Reasoning.Theory.initState σ g A I)
       (uniswapAddressUint256ExternalDecodedPc entry)
       (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩ :: ⟨4⟩ :: ret :: [sel])
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
@@ -420,17 +420,17 @@ macro "uniswap_address_address_uint256_external_entry_wf" : term =>
     repeat' first | apply And.intro | native_decide)
 
 set_option maxHeartbeats 1000000 in
-theorem RD.addressAddressUint256ExternalLenOk {σ σ₀ A I} {g : Sat256}
+theorem RD.addressAddressUint256ExternalLenOk {σ A I} {g : Sat256}
     {sel : UInt256} {entry ret routine : UInt256}
     (hreach : ∃ k C, RD fork UniswapV2Pair.uniswapV2PairBytecode I g
-      (Reasoning.Theory.initState σ σ₀ g A I) entry [sel]
+      (Reasoning.Theory.initState σ g A I) entry [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
     (hwf : uniswapAddressAddressUint256ExternalEntryWf entry ret routine)
     (hdecoded : (D_J UniswapV2Pair.uniswapV2PairBytecode 0).contains
       (uniswapAddressAddressUint256ExternalDecodedPc entry) = true)
     (hsz100 : 100 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size) :
     ∃ k C, RD fork UniswapV2Pair.uniswapV2PairBytecode I g
-      (Reasoning.Theory.initState σ σ₀ g A I)
+      (Reasoning.Theory.initState σ g A I)
       (uniswapAddressAddressUint256ExternalDecodedPc entry)
       (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩ :: ⟨4⟩ :: ret :: [sel])
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
@@ -639,9 +639,9 @@ abbrev uniswapCodeOwnerStorageWord (ee : ExecutionEnv) (σ : AccountMap)
     (slot : UInt256) : UInt256 :=
   codeOwnerStorageWord ee σ slot
 
-theorem uniswapCodeOwnerStorageWord_initState {σ σ₀ A I} {g : Sat256}
+theorem uniswapCodeOwnerStorageWord_initState {σ A I} {g : Sat256}
     (slot : UInt256) :
-    Stele.EVM.storageLoad (initState σ σ₀ g A I) I.codeOwner slot =
+    Stele.EVM.storageLoad (initState σ g A I) I.codeOwner slot =
       uniswapCodeOwnerStorageWord I σ slot := by
   exact codeOwnerStorageWord_initState slot
 
@@ -776,7 +776,7 @@ theorem RD.uniswapTransferInternalStoreDebitMem {g : Sat256} {s0 : State}
       (uniswapTransferDebitHashMemOf src mem) (UInt256.ofNat 3) rdata
       (sstoreAccountMap ee.codeOwner σ (mapSlot src ⟨1⟩) debit) k' C' := by
   simpa [uniswapTransferDebitHashMemOf, mapSlot, solcMappingSlot,
-    solcSingleMappingStoreDebitOutPc] using
+    solcSingleMappingStoreDebitOutPc] using!
     RD.solcSingleMappingStoreDebitMem
       (code := UniswapV2Pair.uniswapV2PairBytecode)
       (pc := ⟨7551⟩) (baseSlot := ⟨1⟩) (newValue := debit)
@@ -1058,7 +1058,7 @@ theorem RD.uniswapTransferInternalStoreCredit {g : Sat256} {s0 : State}
       (uniswapTransferCreditHashMem src toWord) (UInt256.ofNat 3) rdata
       (sstoreAccountMap ee.codeOwner σ (mapSlot toWord ⟨1⟩) newTo) k' C' := by
   simpa [solcSingleMappingStoreCreditOutPc, uniswapTransferCreditHashMem,
-    uniswapTransferToHashMem, mapSlot, solcMappingSlot] using
+    uniswapTransferToHashMem, mapSlot, solcMappingSlot] using!
     RD.solcSingleMappingStoreCreditMem
       (code := UniswapV2Pair.uniswapV2PairBytecode) (pc := ⟨7604⟩)
       (baseSlot := ⟨1⟩) (newValue := newTo) (value := value) (key := toWord)
@@ -1482,7 +1482,7 @@ theorem RD.uniswapApproveInternalInnerHash {g : Sat256} {s0 : State} {ee : Execu
         spender :: owner :: ret :: R)
       (twoWordHashMem owner ⟨2⟩ solcFreePtrMem)
       (UInt256.ofNat 3) rdata σ k' C' := by
-  simpa [solcNestedMappingStoreInnerHashOutPc, mapSlot, solcMappingSlot] using
+  simpa [solcNestedMappingStoreInnerHashOutPc, mapSlot, solcMappingSlot] using!
     RD.solcNestedMappingStoreInnerHash
       (code := UniswapV2Pair.uniswapV2PairBytecode) (pc := ⟨7412⟩)
       (baseSlot := ⟨2⟩) (value := value) (spender := spender)
@@ -1511,7 +1511,7 @@ theorem RD.uniswapApproveInternalStore {g : Sat256} {s0 : State} {ee : Execution
       (UInt256.ofNat 3) rdata
       (sstoreAccountMap ee.codeOwner σ (mapSlot spender (mapSlot owner ⟨2⟩)) value)
       k' C' := by
-  simpa [solcNestedMappingStoreOuterSstoreOutPc, mapSlot, solcMappingSlot] using
+  simpa [solcNestedMappingStoreOuterSstoreOutPc, mapSlot, solcMappingSlot] using!
     RD.solcNestedMappingStoreOuterSstore
       (code := UniswapV2Pair.uniswapV2PairBytecode) (pc := ⟨7441⟩)
       (innerSlot := mapSlot owner ⟨2⟩) (value := value) (spender := spender)

@@ -44,12 +44,12 @@ theorem blindAuctionEndedBodyReturns (evm : EVM.State) (locals : Store)
         storageLocLoad_bool_offset0]
       rw [u256_land_comm])
 
-theorem blindAuctionX_ended {σ σ₀ A I} {g : Sat256}
+theorem blindAuctionX_ended {σ A I} {g : Sat256}
     (hwv : I.weiValue = ⟨0⟩)
     (hreach : ∃ k C, RD fork blindAuctionBytecode I g
-      (initState σ σ₀ g A I) ⟨215⟩ [blindAuctionSelWord I]
+      (initState σ g A I) ⟨215⟩ [blindAuctionSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDret fork blindAuctionBytecode g (initState σ σ₀ g A I) σ
+    RDret fork blindAuctionBytecode g (initState σ g A I) σ
       (UInt256.toByteArray (endedReturnWord σ I)) := by
   obtain ⟨_, _, rd215⟩ := hreach
   have rd228 := evm_run rd215 with [
@@ -58,10 +58,10 @@ theorem blindAuctionX_ended {σ σ₀ A I} {g : Sat256}
     jumpdest, pop, push1 ⟨3⟩]
   obtain ⟨_, _, rd231₀⟩ := rd228.sload (by decide) (by evm_ov)
   obtain ⟨_, _, rd231⟩ :
-      ∃ k C, RD fork blindAuctionBytecode I g (initState σ σ₀ g A I) ⟨231⟩
+      ∃ k C, RD fork blindAuctionBytecode I g (initState σ g A I) ⟨231⟩
         [endedWord σ I, blindAuctionSelWord I] solcFreePtrMem (UInt256.ofNat 3)
         ByteArray.empty σ k C := by
-    exact ⟨_, _, by simpa [endedWord, initState] using rd231₀⟩
+    exact ⟨_, _, by simpa [endedWord, initState] using! rd231₀⟩
   have rd240 := evm_run rd231 with [
     push2 ⟨240⟩, swap1, push1 ⟨255⟩, and, dup2, jump (by jump_dest)]
   have rd206 := evm_run rd240 with [
@@ -81,12 +81,12 @@ theorem blindAuctionX_ended {σ σ₀ A I} {g : Sat256}
   exact blindAuctionReturnOneWord206 (R := [⟨240⟩, blindAuctionSelWord I]) rd206
     (by simp only [List.length_cons, List.length_nil]; omega)
 
-theorem blindAuctionX_ended_nonpayable {σ σ₀ A I} {g : Sat256}
+theorem blindAuctionX_ended_nonpayable {σ A I} {g : Sat256}
     (hwv : I.weiValue ≠ ⟨0⟩)
     (hreach : ∃ k C, RD fork blindAuctionBytecode I g
-      (initState σ σ₀ g A I) ⟨215⟩ [blindAuctionSelWord I]
+      (initState σ g A I) ⟨215⟩ [blindAuctionSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork blindAuctionBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork blindAuctionBytecode g (initState σ g A I) := by
   obtain ⟨_, _, rd215⟩ := hreach
   have rd223 := evm_run rd215 with [
     jumpdest, callvalue, dup1, iszero, push2 ⟨226⟩,
@@ -130,15 +130,15 @@ theorem blindAuctionDecode_ended {I : ExecutionEnv} (hsz : 4 ≤ I.calldata.size
   exact decodeCalldata_empty_ok hsz
 
 /-- `ended()` getter body (pc 215) refines its transition. -/
-theorem blindAuctionEndedBodyCore {σ σ₀ A I} {g : UInt256}
+theorem blindAuctionEndedBodyCore {σ A I} {g : UInt256}
     (hcode : I.code = blindAuctionBytecode) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I ⟨#[0x12, 0xfa, 0x6f, 0xeb]⟩)
     (hreach : ∃ k C, RD fork blindAuctionBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨215⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨215⟩
       [blindAuctionSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ
       k C) :
     runtimeRefinementFor fork blindAuctionConfig blindAuctionContract
-      σ σ₀ g A I := by
+      σ g A I := by
   have _hsize : I.calldata.size < UInt256.size := hsize
 
   have hsz := blindAuctionEndedSelector_size hsel
@@ -147,14 +147,14 @@ theorem blindAuctionEndedBodyCore {σ σ₀ A I} {g : UInt256}
   by_cases hwv : I.weiValue = ⟨0⟩
   · have hbody :
         ExecTransitionBody fork blindAuctionConfig blindAuctionContract
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
+          (initState σ (Sat256.ofUInt256 g) A I) ∅
           endedGetter.body
           (.returned { contract := blindAuctionContract, locals := ∅ }
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+            (initState σ (Sat256.ofUInt256 g) A I)
             (some [(wordToElem .bool (endedMaskedWord σ I))])) := by
-      simpa [endedWord, endedMaskedWord, initState, Stele.EVM.storageLoad, State.lookupAccount] using
+      simpa [endedWord, endedMaskedWord, initState, Stele.EVM.storageLoad, State.lookupAccount] using!
         blindAuctionEndedBodyReturns
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
+          (initState σ (Sat256.ofUInt256 g) A I) ∅
           (by simp only [initState]; exact hwv) (by simp)
     exact (blindAuctionX_ended (g := Sat256.ofUInt256 g) hwv hreach)
       |>.reEquivExecutionGen hcode hd hdec hbody (by rfl)
@@ -167,11 +167,11 @@ theorem blindAuctionEndedBodyCore {σ σ₀ A I} {g : UInt256}
             simpa [boolTy] using boolWordReturnEncoding (endedWord σ I)))
   · have hbody :
         ExecTransitionBody fork blindAuctionConfig blindAuctionContract
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
+          (initState σ (Sat256.ofUInt256 g) A I) ∅
           endedGetter.body .reverted := by
       simpa [endedGetter, initState] using
         (bodyReverts_nonPayable (cfg := blindAuctionConfig) (contract := blindAuctionContract)
-          (evm := initState σ σ₀ (Sat256.ofUInt256 g) A I)
+          (evm := initState σ (Sat256.ofUInt256 g) A I)
           (locals := (∅ : Store))
           (rest := [.return [(.storage endedRef)]])
           (by simp only [initState]; exact hwv))

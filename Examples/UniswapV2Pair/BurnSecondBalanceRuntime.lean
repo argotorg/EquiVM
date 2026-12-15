@@ -75,12 +75,12 @@ theorem uniswapBurnRuntimeSecondBalanceOfResultBranchesOfTail
       (z1 : Bool) (o1 : ByteArray) (A_in1 : Substate) (callGas1 : UInt256),
       (∃ (g'' : UInt256) (A' : Substate),
         (σ'', g'', A', z1, o1) = Ethereum.EVM.Θ
-          fork σ s0.σ₀ A_in1
-          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val)) I.sender
+          fork σ A_in1
+          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val))
           (AccountAddress.ofUInt256 target) (toExecute fork σ (AccountAddress.ofUInt256 target))
-          callGas1 (UInt256.ofNat I.gasPrice) ⟨0⟩ ⟨0⟩
+          callGas1 ⟨0⟩ ⟨0⟩
           ((balanceOfThisRebuiltCalldataMem (UInt256.ofNat I.codeOwner.val) o).readWithPadding 128 36)
-          (I.depth + 1) I.header I.blobVersionedHashes I.blocks false)
+          (I.depth + 1) I.block I.tx false)
       ∧ (z1 = false → RDrev fork uniswapV2PairBytecode g s0)
       ∧ (z1 = true → o1.size < 32 → RDrev fork uniswapV2PairBytecode g s0)
       ∧ (z1 = true → 32 ≤ o1.size → ∃ k' C',
@@ -99,7 +99,7 @@ theorem uniswapBurnRuntimeSecondBalanceOfResultBranchesOfTail
     RD.solcStaticcall rd4402 (by native_decide) hdepth
       (by simp only [List.length_cons]; omega)
   refine ⟨σ'', z1, o1, A_in1, callGas1, ?_, ?_, ?_, ?_, ho1Size⟩
-  · simpa [balanceOfThisRebuiltStaticcallMem] using hΘ1
+  · simpa [balanceOfThisRebuiltStaticcallMem] using! hΘ1
   · intro hz1
     have hstatus : (if z1 then (⟨1⟩ : UInt256) else ⟨0⟩) = ⟨0⟩ := by
       simp [hz1]

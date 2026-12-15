@@ -20,17 +20,17 @@ theorem nextIdBody_eq : nextIdTransition.body =
      .return [.storage { base := "nextId", steps := [] }]] := by rfl
 
 /-- `nextId()`: the theorem `Correct.lean` routes selector 4 to. -/
-theorem registryNextIdBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I)
+theorem registryNextIdBody {σ A I} {g : UInt256} (hwf : storageWF σ I)
     (hcode : I.code = registryBytecode) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I (registrySelBytes 4)) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   have hsz : 4 ≤ I.calldata.size := calldata_size_ge_of_selIs I (registrySelBytes 4) rfl hsel
-  obtain ⟨_, _, rd⟩ := registryReachNextIdBody (σ := σ) (σ₀ := σ₀) (A := A) (g := Sat256.ofUInt256 g) hcode hsz hsize hsel
+  obtain ⟨_, _, rd⟩ := registryReachNextIdBody (σ := σ) (A := A) (g := Sat256.ofUInt256 g) hcode hsz hsize hsel
   have hd : dispatchMsg contract I.calldata = some nextIdTransition :=
     registryDispatch_nextId (selIs_exclusive (by native_decide) hsel) (selIs_exclusive (by native_decide) hsel) (selIs_exclusive (by native_decide) hsel) (selIs_exclusive (by native_decide) hsel) hsel
   have hdec : config.externalABI.decodeCalldata? (nextIdTransition.params.map Param.name)
       (transitionSignature nextIdTransition).paramTypes I.calldata = some ∅ := by
-    simpa [config, contract, Syntax.contractSyntax, nextIdTransition] using
+    simpa [config, contract, Syntax.contractSyntax, nextIdTransition] using!
       (decodeCalldataWithMode_empty_ok (mode := DecodeMode.vyper) (cd := I.calldata) hsz)
   by_cases hwv : I.weiValue = ⟨0⟩
   · have rd1 := registryBlocks.registry_block_748_fallthrough (by simp) (by rw [hwv]; rfl) rd
@@ -39,9 +39,9 @@ theorem registryNextIdBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I)
     rw [ulit_toNat' 64 (by decide), ulit_toNat' 32 (by decide),
       toByteArray_write_read_back_of_gap _ (registryDispatchMem 2) 64
         (by rw [hmemsize]; exact lt_usize _ (by decide)), slotWord_eq] at rd2
-    have hbody : ExecTransitionBody fork config contract (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
+    have hbody : ExecTransitionBody fork config contract (initState σ (Sat256.ofUInt256 g) A I) ∅
         nextIdTransition.body
-        (.returned (frame ∅) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+        (.returned (frame ∅) (initState σ (Sat256.ofUInt256 g) A I)
           (some [uint256Value (solcSlotWordAt (UInt256.ofNat 19) σ I)])) := by
       rw [nextIdBody_eq]
       refine ExecFuncBody.execBlockRet

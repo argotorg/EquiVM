@@ -26,22 +26,22 @@ abbrev idsStore (I : ExecutionEnv) : Store := (∅ : Store).insert "arg0" (uint2
 theorem idsDecode_ok {I : ExecutionEnv} (hsz36 : 36 ≤ I.calldata.size) :
     config.externalABI.decodeCalldata? (idsTransition.params.map Param.name)
       (transitionSignature idsTransition).paramTypes I.calldata = some (idsStore I) := by
-  simpa [config, contract, Syntax.contractSyntax, idsTransition, idsStore, argWord_eq] using
+  simpa [config, contract, Syntax.contractSyntax, idsTransition, idsStore, argWord_eq] using!
     decodeMode_uint256_ok "arg0" I.calldata hsz36
 
 theorem idsDecode_short {I : ExecutionEnv} (hsz : 4 ≤ I.calldata.size) (hshort : I.calldata.size < 36) :
     config.externalABI.decodeCalldata? (idsTransition.params.map Param.name)
       (transitionSignature idsTransition).paramTypes I.calldata = none := by
-  simpa [config, contract, Syntax.contractSyntax, idsTransition] using
+  simpa [config, contract, Syntax.contractSyntax, idsTransition] using!
     decodeMode_uint256_none_short "arg0" I.calldata hsz hshort
 
 /-- `ids(uint256)`: the theorem `Correct.lean` routes selector 11 to. -/
-theorem registryIdsBody {σ σ₀ A I} {g : UInt256} (_hwf : storageWF σ I)
+theorem registryIdsBody {σ A I} {g : UInt256} (_hwf : storageWF σ I)
     (hcode : I.code = registryBytecode) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I (registrySelBytes 11)) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   have hsz : 4 ≤ I.calldata.size := calldata_size_ge_of_selIs I (registrySelBytes 11) rfl hsel
-  obtain ⟨_, _, rd⟩ := registryReachIdsBody (σ := σ) (σ₀ := σ₀) (A := A) (g := Sat256.ofUInt256 g) hcode hsz hsize hsel
+  obtain ⟨_, _, rd⟩ := registryReachIdsBody (σ := σ) (A := A) (g := Sat256.ofUInt256 g) hcode hsz hsize hsel
   have hd : dispatchMsg contract I.calldata = some idsTransition :=
     registryDispatch_ids (selIs_exclusive (by native_decide) hsel) (selIs_exclusive (by native_decide) hsel)
       (selIs_exclusive (by native_decide) hsel) (selIs_exclusive (by native_decide) hsel)
@@ -63,11 +63,11 @@ theorem registryIdsBody {σ σ₀ A I} {g : UInt256} (_hwf : storageWF σ I)
       (fun _ => by rw [idsBody_eq]; exact bodyReverts_nonPayable (by simpa [initState] using hwv)) rd2
   have rd1 := registryBlocks.registry_block_1498_fallthrough (by simp) (guard_ok hwv hsz36 hsize) rd
   have hdec := idsDecode_ok (I := I) hsz36
-  have hcv : evalExpr? config (frame (idsStore I)) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+  have hcv : evalExpr? config (frame (idsStore I)) (initState σ (Sat256.ofUInt256 g) A I)
       (.binary .eq (.env .callvalue) (.intLit 0)) = .ok (.bool true) :=
     evalCallvalueEq_true (by simpa [initState] using hwv)
-  have hlen := idsLength_initState (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)
-  have hidx : evalExpr? config (frame (idsStore I)) (initState σ σ₀ (Sat256.ofUInt256 g) A I) (.var "arg0") =
+  have hlen := idsLength_initState (σ := σ) (A := A) (I := I) (g := g)
+  have hidx : evalExpr? config (frame (idsStore I)) (initState σ (Sat256.ofUInt256 g) A I) (.var "arg0") =
       .ok (.int (Int.ofNat (argWord I).toNat)) :=
     evalVar _ _ "arg0" _ (store_get_self _ _ _)
   by_cases hlt : (argWord I).toNat < (solcSlotWordAt (UInt256.ofNat 2) σ I).toNat
@@ -78,9 +78,9 @@ theorem registryIdsBody {σ σ₀ A I} {g : UInt256} (_hwf : storageWF σ I)
     rw [ulit_toNat' 64 (by decide), ulit_toNat' 32 (by decide),
       toByteArray_write_read_back_of_gap _ (registryDispatchMem 8) 64
         (by rw [hmemsize]; exact lt_usize _ (by decide)), slotWord_eq] at rd3
-    have hbody : ExecTransitionBody fork config contract (initState σ σ₀ (Sat256.ofUInt256 g) A I) (idsStore I)
+    have hbody : ExecTransitionBody fork config contract (initState σ (Sat256.ofUInt256 g) A I) (idsStore I)
         idsTransition.body
-        (.returned (frame (idsStore I)) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+        (.returned (frame (idsStore I)) (initState σ (Sat256.ofUInt256 g) A I)
           (some [uint256Value (solcSlotWordAt (UInt256.ofNat 3 + argWord I) σ I)])) := by
       rw [idsBody_eq]
       refine ExecFuncBody.execBlockRet ((ABlock.start.requireStep hcv).returns ?_)

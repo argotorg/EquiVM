@@ -11,7 +11,7 @@ namespace BlindAuction
 
 set_option maxHeartbeats 10000000 in
 theorem scratch_blindAuctionReveal_decoded_times_lengths_ok
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     {callargs : Store} {values fakes secrets : List Value}
     {valuesLenWord fakesLenWord secretsLenWord : UInt256}
     (hcode : I.code = blindAuctionBytecode)
@@ -41,16 +41,16 @@ theorem scratch_blindAuctionReveal_decoded_times_lengths_ok
     (hfakesEq : revealScratchBidsLengthWord σ I = fakesLenWord)
     (hsecretsEq : revealScratchBidsLengthWord σ I = secretsLenWord)
     (h887 : ∃ k C, RD fork blindAuctionBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨887⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨887⟩
       (revealDecodedStack I valuesLenWord ((⟨4⟩ + revealValuesOffsetWord I) + ⟨32⟩)
         fakesLenWord ((⟨4⟩ + revealFakesOffsetWord I) + ⟨32⟩)
         secretsLenWord ((⟨4⟩ + revealSecretsOffsetWord I) + ⟨32⟩))
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
     runtimeRefinementFor fork blindAuctionConfig blindAuctionContract
-      σ σ₀ g A I := by
+      σ g A I := by
   obtain ⟨_, _, rd887⟩ := h887
   let evmStele : EVM.State :=
-    initState σ σ₀ (Sat256.ofUInt256 g) A I
+    initState σ (Sat256.ofUInt256 g) A I
   have hwvStele : evmStele.executionEnv.weiValue = ⟨0⟩ := by
     simpa [evmStele, initState] using hwv
   have hbiddingAbsent : callargs.get? biddingEndRef.base = none :=
@@ -59,12 +59,12 @@ theorem scratch_blindAuctionReveal_decoded_times_lengths_ok
     blindAuctionDecode_reveal_callargs_absent hdec (by decide) (by decide) (by decide)
   have hafterBody :
       (Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner ⟨1⟩).toNat <
-        (UInt256.ofNat evmStele.executionEnv.header.timestamp).toNat := by
+        (UInt256.ofNat evmStele.executionEnv.block.time).toNat := by
     change (revealScratchBiddingEndWord σ I).toNat <
       (revealScratchTimestampWord I).toNat
     exact hafter
   have hbeforeBody :
-      (UInt256.ofNat evmStele.executionEnv.header.timestamp).toNat <
+      (UInt256.ofNat evmStele.executionEnv.block.time).toNat <
         (Stele.EVM.storageLoad evmStele evmStele.executionEnv.codeOwner ⟨2⟩).toNat := by
     change (revealScratchTimestampWord I).toNat <
       (revealScratchRevealEndWord σ I).toNat
@@ -78,7 +78,7 @@ theorem scratch_blindAuctionReveal_decoded_times_lengths_ok
   have h963 :=
     blindAuctionRevealX_from887_afterTimeGuards
       (σ := σ) (I := I) (g := Sat256.ofUInt256 g)
-      (s0 := initState σ σ₀
+      (s0 := initState σ
         (Sat256.ofUInt256 g) A I)
       rd887 hafter hbefore
   rcases h963 with ⟨_, _, rd963⟩
@@ -86,7 +86,7 @@ theorem scratch_blindAuctionReveal_decoded_times_lengths_ok
       revealScratchBidsLengthWord σ I = ⟨0⟩
   · exact scratch_blindAuctionReveal_decoded_empty_bids
       (I := I) (g := g)
-      (σ := σ)  (σ₀ := σ₀) (A := A)
+      (σ := σ)  (A := A)
       (callargs := callargs) (values := values) (fakes := fakes) (secrets := secrets)
       (valuesLenWord := valuesLenWord)
       (fakesLenWord := fakesLenWord)
@@ -98,7 +98,7 @@ theorem scratch_blindAuctionReveal_decoded_times_lengths_ok
       ⟨_, _, rd963⟩
   · exact scratch_blindAuctionReveal_decoded_nonempty_bids
       (I := I) (g := g)
-      (σ := σ)  (σ₀ := σ₀) (A := A)
+      (σ := σ)  (A := A)
       (callargs := callargs) (values := values) (fakes := fakes) (secrets := secrets)
       (valuesLenWord := valuesLenWord)
       (fakesLenWord := fakesLenWord)

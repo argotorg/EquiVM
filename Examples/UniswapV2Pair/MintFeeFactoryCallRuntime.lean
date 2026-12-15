@@ -36,7 +36,7 @@ theorem uniswapMintFeeRuntimeFactoryExtcodesizeOfTail
       s0 ⟨7706⟩
       (factoryRaw :: ⟨0⟩ :: ⟨0⟩ :: ⟨0⟩ :: reserve1 :: reserve0 :: ret :: R)
       baseMem feeToStaticcallActiveWords rdata σ'' k7706 C7706 := by
-    simpa [baseMem, factoryRaw, solcSlotWordAt, solcSlotWord] using rd7706₀
+    simpa [baseMem, factoryRaw, solcSlotWordAt, solcSlotWord] using! rd7706₀
   have rd7738pre := evm_run rd7706 with [
     swap1, push2 ⟨256⟩, exp, swap1, div,
     push1 ⟨1⟩, push1 ⟨1⟩, push1 ⟨160⟩, shl, sub, and,
@@ -75,7 +75,7 @@ theorem uniswapMintFeeRuntimeFactoryExtcodesizeOfTail
     (by simp only [List.length_cons]; omega)
   have rd7765 := evm_run rd7759 with [dup1, dup4, sub, dup2, dup7, dup1]
   rw [show UInt256.sub (⟨132⟩ : UInt256) ⟨128⟩ = ⟨4⟩ from by decide] at rd7765
-  exact ⟨_, _, by simpa [baseMem, factory, factoryRaw] using rd7765⟩
+  exact ⟨_, _, by simpa [baseMem, factory, factoryRaw] using! rd7765⟩
 
 set_option maxHeartbeats 1500000 in
 theorem uniswapMintFeeRuntimeFactoryMissingCodeRevertsOfTail
@@ -119,15 +119,15 @@ theorem uniswapMintFeeRuntimeFactoryStaticcallMadeOfTail
       (k' C' : ℕ),
       (∃ (g'' : UInt256) (A' : Substate),
         (σFee, g'', A', zFee, outFee) = Ethereum.EVM.Θ
-          fork σ'' s0.σ₀ A_inFee
-          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val)) I.sender
+          fork σ'' A_inFee
+          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val))
           (AccountAddress.ofUInt256 (mintFeeFactoryWord σ'' I))
           (toExecute fork σ'' (AccountAddress.ofUInt256 (mintFeeFactoryWord σ'' I)))
-          callGasFee (UInt256.ofNat I.gasPrice) ⟨0⟩ ⟨0⟩
+          callGasFee ⟨0⟩ ⟨0⟩
           ((feeToSelectorMem
             mem).readWithPadding
               128 4)
-          (I.depth + 1) I.header I.blobVersionedHashes I.blocks false)
+          (I.depth + 1) I.block I.tx false)
       ∧ RD fork uniswapV2PairBytecode I g
           s0 ⟨7781⟩
           ((if zFee then (⟨1⟩ : UInt256) else ⟨0⟩) :: ⟨132⟩ :: feeToSelectorWord ::
@@ -150,8 +150,8 @@ theorem uniswapMintFeeRuntimeFactoryStaticcallMadeOfTail
     RD.solcStaticcall rd7780 (by native_decide) hdepth
       (by simp only [List.length_cons]; omega)
   exact ⟨σFee, zFee, outFee, A_inFee, callGasFee, k', C',
-    by simpa [baseMem, factory] using hΘ,
-    by simpa [baseMem, factory, feeToStaticcallMem, feeToStaticcallActiveWords] using rd7781,
+    by simpa [baseMem, factory] using! hΘ,
+    by simpa [baseMem, factory, feeToStaticcallMem, feeToStaticcallActiveWords] using! rd7781,
     houtFeeSize⟩
 
 set_option maxHeartbeats 1500000 in
@@ -249,6 +249,6 @@ theorem uniswapMintFeeRuntimeFactoryResultBranchesFromCallOfTail
     have rd7824 := evm_run rd7822 with [push1 ⟨11⟩]
     obtain ⟨k7825, C7825, rd7825₀⟩ := rd7824.sload (by native_decide) (by evm_ov)
     exact ⟨k7825, C7825, by
-      simpa [baseMem, mintFeeKLastSlotWord, solcSlotWordAt, solcSlotWord] using rd7825₀⟩
+      simpa [baseMem, mintFeeKLastSlotWord, solcSlotWordAt, solcSlotWord] using! rd7825₀⟩
 
 end UniswapV2Pair

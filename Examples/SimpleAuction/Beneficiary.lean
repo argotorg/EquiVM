@@ -35,15 +35,15 @@ theorem simpleAuctionBeneficiaryBodyReturns (evm : EVM.State) (locals : Store)
         decide
       rw [evalExpr_storage_scalar (hbackend := rfl) (t := .address) (hbase := hlocals) (her := her)
         (hty := hty) (hloc := simpleAuctionConfig_storage_beneficiary)]
-      simpa [simpleAuctionAddrLoc] using
+      simpa [simpleAuctionAddrLoc] using!
         congrArg EvalResult.ok (storageLocLoad_address_offset0 evm ⟨0⟩))
 
-theorem simpleAuctionX_beneficiary {σ σ₀ A I} {g : Sat256}
+theorem simpleAuctionX_beneficiary {σ A I} {g : Sat256}
     (hwv : I.weiValue = ⟨0⟩)
     (hreach : ∃ k C, RD fork simpleAuctionBytecode I g
-      (initState σ σ₀ g A I) ⟨144⟩ [simpleAuctionSelWord I]
+      (initState σ g A I) ⟨144⟩ [simpleAuctionSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDret fork simpleAuctionBytecode g (initState σ σ₀ g A I) σ
+    RDret fork simpleAuctionBytecode g (initState σ g A I) σ
       (UInt256.toByteArray (beneficiaryReturnWord σ I)) := by
   obtain ⟨_, _, rd144⟩ := hreach
   have rd155 := evm_run rd144 with [
@@ -65,12 +65,12 @@ theorem simpleAuctionX_beneficiary {σ σ₀ A I} {g : Sat256}
     (by simp only [List.length_cons, List.length_nil]; omega)
   simpa [beneficiaryReturnWord, hclean] using hret
 
-theorem simpleAuctionX_beneficiary_nonzero {σ σ₀ A I} {g : Sat256}
+theorem simpleAuctionX_beneficiary_nonzero {σ A I} {g : Sat256}
     (hwv : I.weiValue ≠ ⟨0⟩)
     (hreach : ∃ k C, RD fork simpleAuctionBytecode I g
-      (initState σ σ₀ g A I) ⟨144⟩ [simpleAuctionSelWord I]
+      (initState σ g A I) ⟨144⟩ [simpleAuctionSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork simpleAuctionBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork simpleAuctionBytecode g (initState σ g A I) := by
   obtain ⟨_, _, rd144⟩ := hreach
   exact evm_run rd144 with [
     jumpdest, callvalue, dup1, iszero, push2 ⟨155⟩,
@@ -107,16 +107,16 @@ theorem simpleAuctionDecode_beneficiary {I : ExecutionEnv} (hsz : 4 ≤ I.callda
   show decodeCalldata [] [] I.calldata = some ∅
   exact decodeCalldata_empty_ok hsz
 
-theorem simpleAuctionBeneficiaryBody {σ σ₀ A I}
+theorem simpleAuctionBeneficiaryBody {σ A I}
     {g : UInt256}
     (hcode : I.code = simpleAuctionBytecode) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I ⟨#[0x38, 0xaf, 0x3e, 0xed]⟩)
     (hreach : ∃ k C, RD fork simpleAuctionBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨144⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨144⟩
       [simpleAuctionSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
       σ k C) :
     runtimeRefinementFor fork simpleAuctionConfig simpleAuctionContract
-      σ σ₀ g A I := by
+      σ g A I := by
   have _hsize : I.calldata.size < UInt256.size := hsize
   have hsz := simpleAuctionBeneficiarySelector_size hsel
   have hd := simpleAuctionDispatch_beneficiary (cd := I.calldata) hsel
@@ -124,20 +124,20 @@ theorem simpleAuctionBeneficiaryBody {σ σ₀ A I}
   by_cases hwv : I.weiValue = ⟨0⟩
   · have hbody :
         ExecTransitionBody fork simpleAuctionConfig simpleAuctionContract
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅ beneficiaryGetter.body
+          (initState σ (Sat256.ofUInt256 g) A I) ∅ beneficiaryGetter.body
           (.returned { contract := simpleAuctionContract, locals := ∅ }
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+            (initState σ (Sat256.ofUInt256 g) A I)
             (some [(.address (AccountAddress.ofNat (beneficiaryReturnWord σ I).toNat))])) := by
       simpa [beneficiaryWord, beneficiaryReturnWord, initState, Stele.EVM.storageLoad,
-        State.lookupAccount] using simpleAuctionBeneficiaryBodyReturns
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
+        State.lookupAccount] using! simpleAuctionBeneficiaryBodyReturns
+          (initState σ (Sat256.ofUInt256 g) A I) ∅
           (by simp only [initState]; exact hwv) (by simp)
     exact (simpleAuctionX_beneficiary (g := Sat256.ofUInt256 g) hwv hreach)
       |>.reEquivExecutionGen hcode hd hdec hbody (by rfl)
         (returnEquiv_of_encode (solcAddressReturnEncoding (addrTy := addr) rfl (beneficiaryWord σ I)))
   · have hbody :
         ExecTransitionBody fork simpleAuctionConfig simpleAuctionContract
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅ beneficiaryGetter.body
+          (initState σ (Sat256.ofUInt256 g) A I) ∅ beneficiaryGetter.body
           .reverted := by
       exact bodyReverts_nonPayable (by simp only [initState]; exact hwv)
     exact (simpleAuctionX_beneficiary_nonzero (g := Sat256.ofUInt256 g) hwv hreach)

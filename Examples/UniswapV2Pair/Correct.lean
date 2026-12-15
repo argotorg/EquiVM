@@ -48,7 +48,7 @@ namespace UniswapV2Pair
 
 theorem uniswapV2PairCorrect :
     runtimeRefinement config uniswapV2PairBytecode contract := by
-  refine ⟨fun fork _hfork σ σ₀ g A I hcode hsize => ?_⟩
+  refine ⟨fun fork _hfork σ g A I hcode hsize => ?_⟩
   by_cases hwv : I.weiValue = ⟨0⟩
   · by_cases hsz : 4 ≤ I.calldata.size
     · by_cases hswap : selIs I ⟨#[0x02, 0x2c, 0x0d, 0x9f]⟩

@@ -125,7 +125,7 @@ theorem uniswapMintAfterMintFeeProportionalLiquidityZeroReverts_of_call
 
 set_option maxHeartbeats 1000000 in
 theorem uniswapMintProportionalLiquidityZeroAfterMintFeeCase
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     {σFee : AccountMap}
     {evm0S evm1S evmFeeS : EVM.State}
     {out0 out1 mem rdata : ByteArray} {k C : ℕ}
@@ -138,8 +138,8 @@ theorem uniswapMintProportionalLiquidityZeroAfterMintFeeCase
     (hwv : I.weiValue = ⟨0⟩)
     (hunlockedStele :
       Stele.EVM.storageLoad
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
+          (initState σ (Sat256.ofUInt256 g) A I)
+          (initState σ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
           ⟨12⟩ =
         ⟨1⟩)
     (hguard0 :
@@ -148,9 +148,9 @@ theorem uniswapMintProportionalLiquidityZeroAfterMintFeeCase
           locals :=
             mintReserveStore
               (uniswapLockEnteredState
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I)) I }
+                (initState σ (Sat256.ofUInt256 g) A I)) I }
         (uniswapLockEnteredState
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I))
+          (initState σ (Sat256.ofUInt256 g) A I))
         (.binary .gt (.extCodeSize (.storage token0Ref)) (.intLit 0)) = .ok (.bool true))
     (hguard1 :
       evalExpr? config
@@ -158,21 +158,21 @@ theorem uniswapMintProportionalLiquidityZeroAfterMintFeeCase
           locals :=
             (mintReserveStore
                 (uniswapLockEnteredState
-                  (initState σ σ₀ (Sat256.ofUInt256 g) A I)) I).insert
+                  (initState σ (Sat256.ofUInt256 g) A I)) I).insert
               "balance0" (uniswapUint256Value balance0) }
         evm0S (.binary .gt (.extCodeSize (.storage token1Ref)) (.intLit 0)) =
           .ok (.bool true))
     (hcall0 : typedCallViaEVM fork config
       (uniswapLockEnteredState
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I))
+        (initState σ (Sat256.ofUInt256 g) A I))
       (EVM.address
         (uniswapAddressAtSlot
           (uniswapLockEnteredState
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I)) ⟨6⟩))
+            (initState σ (Sat256.ofUInt256 g) A I)) ⟨6⟩))
       "balanceOf" 0
       [.address
         (uniswapLockEnteredState
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)).executionEnv.codeOwner]
+          (initState σ (Sat256.ofUInt256 g) A I)).executionEnv.codeOwner]
       (true, evm0S, out0) false)
     (hdec0 :
       config.externalABI.decode? "balanceOf" out0 = some [uniswapUint256Value balance0])
@@ -184,12 +184,12 @@ theorem uniswapMintProportionalLiquidityZeroAfterMintFeeCase
     (hle0Source :
       (uniswapReserve0Word
         (uniswapLockEnteredState
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I))).toNat ≤
+          (initState σ (Sat256.ofUInt256 g) A I))).toNat ≤
           balance0.toNat)
     (hle1Source :
       (uniswapReserve1Word
         (uniswapLockEnteredState
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I))).toNat ≤
+          (initState σ (Sat256.ofUInt256 g) A I))).toNat ≤
           balance1.toNat)
     (hfee :
       ExecStmt fork config
@@ -197,11 +197,11 @@ theorem uniswapMintProportionalLiquidityZeroAfterMintFeeCase
           locals :=
             mintAmountStore
               (uniswapLockEnteredState
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I)) I balance0 balance1 }
+                (initState σ (Sat256.ofUInt256 g) A I)) I balance0 balance1 }
         evm1S (.internalCall "_mintFee" [.var "_reserve0", .var "_reserve1"] "feeOn")
         (.ok { contract := contract, locals := nextLocals } evmFeeS))
     (rd3701 : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨3701⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨3701⟩
       [feeOnFlag, ⟨0⟩, amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩,
         toWord, ⟨861⟩, sel]
       mem feeToStaticcallActiveWords rdata σFee k C)
@@ -215,7 +215,7 @@ theorem uniswapMintProportionalLiquidityZeroAfterMintFeeCase
             (Int.ofNat
               (uniswapReserve0Word
                 (uniswapLockEnteredState
-                  (initState σ σ₀ (Sat256.ofUInt256 g) A I))).toNat)))
+                  (initState σ (Sat256.ofUInt256 g) A I))).toNat)))
     (hreserve1 :
       nextLocals.get? "_reserve1" =
         some
@@ -223,19 +223,19 @@ theorem uniswapMintProportionalLiquidityZeroAfterMintFeeCase
             (Int.ofNat
               (uniswapReserve1Word
                 (uniswapLockEnteredState
-                  (initState σ σ₀ (Sat256.ofUInt256 g) A I))).toNat)))
+                  (initState σ (Sat256.ofUInt256 g) A I))).toNat)))
     (htotalEq : mintFunctionTotalSupplyWord evmFeeS = totalSupply)
     (htotalSlot : solcSlotWordAt ⟨0⟩ σFee I = totalSupply)
     (htotalNonzero : totalSupply ≠ ⟨0⟩)
     (hreserve0Eq :
       uniswapReserve0Word
           (uniswapLockEnteredState
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I)) =
+            (initState σ (Sat256.ofUInt256 g) A I)) =
         reserve0)
     (hreserve1Eq :
       uniswapReserve1Word
           (uniswapLockEnteredState
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I)) =
+            (initState σ (Sat256.ofUInt256 g) A I)) =
         reserve1)
     (hclean0 : UInt256.land reserve0 reserve112Mask = reserve0)
     (hclean1 : UInt256.land reserve1 reserve112Mask = reserve1)
@@ -255,8 +255,8 @@ theorem uniswapMintProportionalLiquidityZeroAfterMintFeeCase
     (hmem : mem.size = 164)
     (hmem64 : mem.readWithPadding 64 32 = UInt256.toByteArray ⟨128⟩)
     (hperm : I.perm = true) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
-  let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
+    runtimeRefinementFor fork config contract σ g A I := by
+  let evmS := initState σ (Sat256.ofUInt256 g) A I
   have hreserve0EqS : uniswapReserve0Word (uniswapLockEnteredState evmS) = reserve0 := by
     simpa [evmS] using hreserve0Eq
   have hreserve1EqS : uniswapReserve1Word (uniswapLockEnteredState evmS) = reserve1 := by
@@ -282,14 +282,14 @@ theorem uniswapMintProportionalLiquidityZeroAfterMintFeeCase
       hreserve0Nonzero hreserve1Nonzero
   have rdRev :
       RDrev fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) := by
+        (initState σ (Sat256.ofUInt256 g) A I) := by
     exact uniswapMintRuntimeLiquidityZeroReverts rd3841
       (by simpa [UInt256.mul, UInt256.div] using hliquidityRuntime) hmem hmem64
   exact rdRev.reEquivExecutionRevert hcode hdispatch (uniswapDecode_mint_ok hsz36) hbody
 
 set_option maxHeartbeats 1000000 in
 theorem uniswapMintProportionalFeeOffKLastZeroLiquidityZeroFromFactoryCase
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     {σFee σ'' : AccountMap}
     {evm0S evm1S evmFeeS : EVM.State}
     {out0 out1 outFee o o1 : ByteArray} {k C : ℕ}
@@ -302,8 +302,8 @@ theorem uniswapMintProportionalFeeOffKLastZeroLiquidityZeroFromFactoryCase
     (hwv : I.weiValue = ⟨0⟩)
     (hunlockedStele :
       Stele.EVM.storageLoad
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
+          (initState σ (Sat256.ofUInt256 g) A I)
+          (initState σ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
           ⟨12⟩ =
         ⟨1⟩)
     (hguard0 :
@@ -312,9 +312,9 @@ theorem uniswapMintProportionalFeeOffKLastZeroLiquidityZeroFromFactoryCase
           locals :=
             mintReserveStore
               (uniswapLockEnteredState
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I)) I }
+                (initState σ (Sat256.ofUInt256 g) A I)) I }
         (uniswapLockEnteredState
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I))
+          (initState σ (Sat256.ofUInt256 g) A I))
         (.binary .gt (.extCodeSize (.storage token0Ref)) (.intLit 0)) = .ok (.bool true))
     (hguard1 :
       evalExpr? config
@@ -322,21 +322,21 @@ theorem uniswapMintProportionalFeeOffKLastZeroLiquidityZeroFromFactoryCase
           locals :=
             (mintReserveStore
                 (uniswapLockEnteredState
-                  (initState σ σ₀ (Sat256.ofUInt256 g) A I)) I).insert
+                  (initState σ (Sat256.ofUInt256 g) A I)) I).insert
               "balance0" (uniswapUint256Value balance0) }
         evm0S (.binary .gt (.extCodeSize (.storage token1Ref)) (.intLit 0)) =
           .ok (.bool true))
     (hcall0 : typedCallViaEVM fork config
       (uniswapLockEnteredState
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I))
+        (initState σ (Sat256.ofUInt256 g) A I))
       (EVM.address
         (uniswapAddressAtSlot
           (uniswapLockEnteredState
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I)) ⟨6⟩))
+            (initState σ (Sat256.ofUInt256 g) A I)) ⟨6⟩))
       "balanceOf" 0
       [.address
         (uniswapLockEnteredState
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)).executionEnv.codeOwner]
+          (initState σ (Sat256.ofUInt256 g) A I)).executionEnv.codeOwner]
       (true, evm0S, out0) false)
     (hdec0 :
       config.externalABI.decode? "balanceOf" out0 = some [uniswapUint256Value balance0])
@@ -348,22 +348,22 @@ theorem uniswapMintProportionalFeeOffKLastZeroLiquidityZeroFromFactoryCase
     (hle0Source :
       (uniswapReserve0Word
         (uniswapLockEnteredState
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I))).toNat ≤
+          (initState σ (Sat256.ofUInt256 g) A I))).toNat ≤
           balance0.toNat)
     (hle1Source :
       (uniswapReserve1Word
         (uniswapLockEnteredState
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I))).toNat ≤
+          (initState σ (Sat256.ofUInt256 g) A I))).toNat ≤
           balance1.toNat)
     (hfeeGuard :
       evalExpr? config
         (mintFeeCallFrame
           (uniswapReserve0Word
             (uniswapLockEnteredState
-              (initState σ σ₀ (Sat256.ofUInt256 g) A I)))
+              (initState σ (Sat256.ofUInt256 g) A I)))
           (uniswapReserve1Word
             (uniswapLockEnteredState
-              (initState σ σ₀ (Sat256.ofUInt256 g) A I))))
+              (initState σ (Sat256.ofUInt256 g) A I))))
         evm1S (.binary .gt (.extCodeSize (.storage factoryRef)) (.intLit 0)) =
           .ok (.bool true))
     (hfeeCall : typedCallViaEVM fork config evm1S
@@ -372,7 +372,7 @@ theorem uniswapMintProportionalFeeOffKLastZeroLiquidityZeroFromFactoryCase
     (hfeeDec : config.externalABI.decode? "feeTo" outFee = some [.address feeTo])
     (hfeeToEq : feeTo = AccountAddress.ofNat (fromByteArrayBigEndian (outFee.extract 0 32)))
     (rd7781 : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨7781⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨7781⟩
       [(if zFee then (⟨1⟩ : UInt256) else ⟨0⟩), ⟨132⟩,
         feeToSelectorWord, mintFeeFactoryWord σ'' I, ⟨0⟩, ⟨0⟩,
         reserve1Word (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I,
@@ -400,22 +400,22 @@ theorem uniswapMintProportionalFeeOffKLastZeroLiquidityZeroFromFactoryCase
     (hreserve0Eq :
       uniswapReserve0Word
           (uniswapLockEnteredState
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I)) =
+            (initState σ (Sat256.ofUInt256 g) A I)) =
         reserve0)
     (hreserve1Eq :
       uniswapReserve1Word
           (uniswapLockEnteredState
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I)) =
+            (initState σ (Sat256.ofUInt256 g) A I)) =
         reserve1)
     (hamount0Eq :
       mintAmount0Word
           (uniswapLockEnteredState
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I)) balance0 =
+            (initState σ (Sat256.ofUInt256 g) A I)) balance0 =
         amount0)
     (hamount1Eq :
       mintAmount1Word
           (uniswapLockEnteredState
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I)) balance1 =
+            (initState σ (Sat256.ofUInt256 g) A I)) balance1 =
         amount1)
     (hzero :
       UInt256.land (UInt256.ofNat (fromByteArrayBigEndian (outFee.extract 0 32)))
@@ -430,7 +430,7 @@ theorem uniswapMintProportionalFeeOffKLastZeroLiquidityZeroFromFactoryCase
           ((amount1.mul totalSupply).div reserve1) =
         ⟨0⟩)
     (hperm : I.perm = true) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   rcases hzero with
     ⟨hfeeToZero, hkLastZero, htotalNonzero, hmulFit0, hmulFit1, hreserve0Nonzero,
       hreserve1Nonzero, hliqZero⟩
@@ -468,7 +468,7 @@ theorem uniswapMintProportionalFeeOffKLastZeroLiquidityZeroFromFactoryCase
       rd7781 ho32 hoSize ho132 ho1Size houtFeeSize hzFeeTrue houtFee32 hfeeToZero
       hkLastZero
   have rd3701 : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨3701⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨3701⟩
       [⟨0⟩, ⟨0⟩, amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩,
         toWord, ⟨861⟩, sel]
       (feeToStaticcallMem
@@ -491,7 +491,7 @@ theorem uniswapMintProportionalFeeOffKLastZeroLiquidityZeroFromFactoryCase
     feeToStaticcallMem_read64_of_size_ge
       (UInt256.ofNat I.codeOwner.val) o o1 outFee ho32 hoSize ho132 ho1Size houtFee32
       houtFeeSize
-  let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
+  let evmS := initState σ (Sat256.ofUInt256 g) A I
   let evmL := uniswapLockEnteredState evmS
   let nextFrame :=
     resumeAfterInternalCall
@@ -529,7 +529,7 @@ theorem uniswapMintProportionalFeeOffKLastZeroLiquidityZeroFromFactoryCase
 
 set_option maxHeartbeats 1000000 in
 theorem uniswapMintProportionalFeeOffKLastZeroLiquidityZeroCase
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     {σFee : AccountMap}
     {evm0S evm1S evmFeeS : EVM.State}
     {out0 out1 outFee mem rdata : ByteArray} {k C : ℕ}
@@ -541,8 +541,8 @@ theorem uniswapMintProportionalFeeOffKLastZeroLiquidityZeroCase
     (hwv : I.weiValue = ⟨0⟩)
     (hunlockedStele :
       Stele.EVM.storageLoad
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
+          (initState σ (Sat256.ofUInt256 g) A I)
+          (initState σ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
           ⟨12⟩ =
         ⟨1⟩)
     (hguard0 :
@@ -551,9 +551,9 @@ theorem uniswapMintProportionalFeeOffKLastZeroLiquidityZeroCase
           locals :=
             mintReserveStore
               (uniswapLockEnteredState
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I)) I }
+                (initState σ (Sat256.ofUInt256 g) A I)) I }
         (uniswapLockEnteredState
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I))
+          (initState σ (Sat256.ofUInt256 g) A I))
         (.binary .gt (.extCodeSize (.storage token0Ref)) (.intLit 0)) = .ok (.bool true))
     (hguard1 :
       evalExpr? config
@@ -561,21 +561,21 @@ theorem uniswapMintProportionalFeeOffKLastZeroLiquidityZeroCase
           locals :=
             (mintReserveStore
                 (uniswapLockEnteredState
-                  (initState σ σ₀ (Sat256.ofUInt256 g) A I)) I).insert
+                  (initState σ (Sat256.ofUInt256 g) A I)) I).insert
               "balance0" (uniswapUint256Value balance0) }
         evm0S (.binary .gt (.extCodeSize (.storage token1Ref)) (.intLit 0)) =
           .ok (.bool true))
     (hcall0 : typedCallViaEVM fork config
       (uniswapLockEnteredState
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I))
+        (initState σ (Sat256.ofUInt256 g) A I))
       (EVM.address
         (uniswapAddressAtSlot
           (uniswapLockEnteredState
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I)) ⟨6⟩))
+            (initState σ (Sat256.ofUInt256 g) A I)) ⟨6⟩))
       "balanceOf" 0
       [.address
         (uniswapLockEnteredState
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)).executionEnv.codeOwner]
+          (initState σ (Sat256.ofUInt256 g) A I)).executionEnv.codeOwner]
       (true, evm0S, out0) false)
     (hdec0 :
       config.externalABI.decode? "balanceOf" out0 = some [uniswapUint256Value balance0])
@@ -587,22 +587,22 @@ theorem uniswapMintProportionalFeeOffKLastZeroLiquidityZeroCase
     (hle0Source :
       (uniswapReserve0Word
         (uniswapLockEnteredState
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I))).toNat ≤
+          (initState σ (Sat256.ofUInt256 g) A I))).toNat ≤
           balance0.toNat)
     (hle1Source :
       (uniswapReserve1Word
         (uniswapLockEnteredState
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I))).toNat ≤
+          (initState σ (Sat256.ofUInt256 g) A I))).toNat ≤
           balance1.toNat)
     (hfeeGuard :
       evalExpr? config
         (mintFeeCallFrame
           (uniswapReserve0Word
             (uniswapLockEnteredState
-              (initState σ σ₀ (Sat256.ofUInt256 g) A I)))
+              (initState σ (Sat256.ofUInt256 g) A I)))
           (uniswapReserve1Word
             (uniswapLockEnteredState
-              (initState σ σ₀ (Sat256.ofUInt256 g) A I))))
+              (initState σ (Sat256.ofUInt256 g) A I))))
         evm1S (.binary .gt (.extCodeSize (.storage factoryRef)) (.intLit 0)) =
           .ok (.bool true))
     (hfeeCall : typedCallViaEVM fork config evm1S
@@ -612,7 +612,7 @@ theorem uniswapMintProportionalFeeOffKLastZeroLiquidityZeroCase
     (hfeeToAddr : feeTo = AccountAddress.ofNat 0)
     (hkLastSource : (mintFeeKLastWord evmFeeS).toNat = 0)
     (rd3701 : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨3701⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨3701⟩
       [⟨0⟩, ⟨0⟩, amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩,
         toWord, ⟨861⟩, sel]
       mem feeToStaticcallActiveWords rdata σFee k C)
@@ -622,22 +622,22 @@ theorem uniswapMintProportionalFeeOffKLastZeroLiquidityZeroCase
     (hreserve0Eq :
       uniswapReserve0Word
           (uniswapLockEnteredState
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I)) =
+            (initState σ (Sat256.ofUInt256 g) A I)) =
         reserve0)
     (hreserve1Eq :
       uniswapReserve1Word
           (uniswapLockEnteredState
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I)) =
+            (initState σ (Sat256.ofUInt256 g) A I)) =
         reserve1)
     (hamount0Eq :
       mintAmount0Word
           (uniswapLockEnteredState
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I)) balance0 =
+            (initState σ (Sat256.ofUInt256 g) A I)) balance0 =
         amount0)
     (hamount1Eq :
       mintAmount1Word
           (uniswapLockEnteredState
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I)) balance1 =
+            (initState σ (Sat256.ofUInt256 g) A I)) balance1 =
         amount1)
     (hclean0 : UInt256.land reserve0 reserve112Mask = reserve0)
     (hclean1 : UInt256.land reserve1 reserve112Mask = reserve1)
@@ -657,8 +657,8 @@ theorem uniswapMintProportionalFeeOffKLastZeroLiquidityZeroCase
     (hmem : mem.size = 164)
     (hmem64 : mem.readWithPadding 64 32 = UInt256.toByteArray ⟨128⟩)
     (hperm : I.perm = true) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
-  let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
+    runtimeRefinementFor fork config contract σ g A I := by
+  let evmS := initState σ (Sat256.ofUInt256 g) A I
   let evmL := uniswapLockEnteredState evmS
   let nextFrame :=
     resumeAfterInternalCall
@@ -713,14 +713,14 @@ theorem uniswapMintProportionalFeeOffKLastZeroLiquidityZeroCase
       hreserve0Nonzero hreserve1Nonzero
   have rdRev :
       RDrev fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) := by
+        (initState σ (Sat256.ofUInt256 g) A I) := by
     exact uniswapMintRuntimeLiquidityZeroReverts rd3841
       (by simpa [UInt256.mul, UInt256.div] using hliquidityRuntime) hmem hmem64
   exact rdRev.reEquivExecutionRevert hcode hdispatch (uniswapDecode_mint_ok hsz36) hbody
 
 set_option maxHeartbeats 1000000 in
 theorem uniswapMintProportionalFeeOnKLastZeroLiquidityZeroCase
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     {σFee : AccountMap}
     {evm0S evm1S evmFeeS : EVM.State}
     {out0 out1 outFee mem rdata : ByteArray} {k C : ℕ}
@@ -732,8 +732,8 @@ theorem uniswapMintProportionalFeeOnKLastZeroLiquidityZeroCase
     (hwv : I.weiValue = ⟨0⟩)
     (hunlockedStele :
       Stele.EVM.storageLoad
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
+          (initState σ (Sat256.ofUInt256 g) A I)
+          (initState σ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
           ⟨12⟩ =
         ⟨1⟩)
     (hguard0 :
@@ -742,9 +742,9 @@ theorem uniswapMintProportionalFeeOnKLastZeroLiquidityZeroCase
           locals :=
             mintReserveStore
               (uniswapLockEnteredState
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I)) I }
+                (initState σ (Sat256.ofUInt256 g) A I)) I }
         (uniswapLockEnteredState
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I))
+          (initState σ (Sat256.ofUInt256 g) A I))
         (.binary .gt (.extCodeSize (.storage token0Ref)) (.intLit 0)) = .ok (.bool true))
     (hguard1 :
       evalExpr? config
@@ -752,21 +752,21 @@ theorem uniswapMintProportionalFeeOnKLastZeroLiquidityZeroCase
           locals :=
             (mintReserveStore
                 (uniswapLockEnteredState
-                  (initState σ σ₀ (Sat256.ofUInt256 g) A I)) I).insert
+                  (initState σ (Sat256.ofUInt256 g) A I)) I).insert
               "balance0" (uniswapUint256Value balance0) }
         evm0S (.binary .gt (.extCodeSize (.storage token1Ref)) (.intLit 0)) =
           .ok (.bool true))
     (hcall0 : typedCallViaEVM fork config
       (uniswapLockEnteredState
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I))
+        (initState σ (Sat256.ofUInt256 g) A I))
       (EVM.address
         (uniswapAddressAtSlot
           (uniswapLockEnteredState
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I)) ⟨6⟩))
+            (initState σ (Sat256.ofUInt256 g) A I)) ⟨6⟩))
       "balanceOf" 0
       [.address
         (uniswapLockEnteredState
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)).executionEnv.codeOwner]
+          (initState σ (Sat256.ofUInt256 g) A I)).executionEnv.codeOwner]
       (true, evm0S, out0) false)
     (hdec0 :
       config.externalABI.decode? "balanceOf" out0 = some [uniswapUint256Value balance0])
@@ -778,22 +778,22 @@ theorem uniswapMintProportionalFeeOnKLastZeroLiquidityZeroCase
     (hle0Source :
       (uniswapReserve0Word
         (uniswapLockEnteredState
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I))).toNat ≤
+          (initState σ (Sat256.ofUInt256 g) A I))).toNat ≤
           balance0.toNat)
     (hle1Source :
       (uniswapReserve1Word
         (uniswapLockEnteredState
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I))).toNat ≤
+          (initState σ (Sat256.ofUInt256 g) A I))).toNat ≤
           balance1.toNat)
     (hfeeGuard :
       evalExpr? config
         (mintFeeCallFrame
           (uniswapReserve0Word
             (uniswapLockEnteredState
-              (initState σ σ₀ (Sat256.ofUInt256 g) A I)))
+              (initState σ (Sat256.ofUInt256 g) A I)))
           (uniswapReserve1Word
             (uniswapLockEnteredState
-              (initState σ σ₀ (Sat256.ofUInt256 g) A I))))
+              (initState σ (Sat256.ofUInt256 g) A I))))
         evm1S (.binary .gt (.extCodeSize (.storage factoryRef)) (.intLit 0)) =
           .ok (.bool true))
     (hfeeCall : typedCallViaEVM fork config evm1S
@@ -803,7 +803,7 @@ theorem uniswapMintProportionalFeeOnKLastZeroLiquidityZeroCase
     (hfeeToAddr : feeTo ≠ AccountAddress.ofNat 0)
     (hkLastSource : (mintFeeKLastWord evmFeeS).toNat = 0)
     (rd3701 : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨3701⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨3701⟩
       [⟨1⟩, ⟨0⟩, amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩,
         toWord, ⟨861⟩, sel]
       mem feeToStaticcallActiveWords rdata σFee k C)
@@ -813,22 +813,22 @@ theorem uniswapMintProportionalFeeOnKLastZeroLiquidityZeroCase
     (hreserve0Eq :
       uniswapReserve0Word
           (uniswapLockEnteredState
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I)) =
+            (initState σ (Sat256.ofUInt256 g) A I)) =
         reserve0)
     (hreserve1Eq :
       uniswapReserve1Word
           (uniswapLockEnteredState
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I)) =
+            (initState σ (Sat256.ofUInt256 g) A I)) =
         reserve1)
     (hamount0Eq :
       mintAmount0Word
           (uniswapLockEnteredState
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I)) balance0 =
+            (initState σ (Sat256.ofUInt256 g) A I)) balance0 =
         amount0)
     (hamount1Eq :
       mintAmount1Word
           (uniswapLockEnteredState
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I)) balance1 =
+            (initState σ (Sat256.ofUInt256 g) A I)) balance1 =
         amount1)
     (hclean0 : UInt256.land reserve0 reserve112Mask = reserve0)
     (hclean1 : UInt256.land reserve1 reserve112Mask = reserve1)
@@ -848,8 +848,8 @@ theorem uniswapMintProportionalFeeOnKLastZeroLiquidityZeroCase
     (hmem : mem.size = 164)
     (hmem64 : mem.readWithPadding 64 32 = UInt256.toByteArray ⟨128⟩)
     (hperm : I.perm = true) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
-  let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
+    runtimeRefinementFor fork config contract σ g A I := by
+  let evmS := initState σ (Sat256.ofUInt256 g) A I
   let evmL := uniswapLockEnteredState evmS
   let nextFrame :=
     resumeAfterInternalCall
@@ -887,7 +887,7 @@ theorem uniswapMintProportionalFeeOnKLastZeroLiquidityZeroCase
 
 set_option maxHeartbeats 1000000 in
 theorem uniswapMintProportionalFeeOffKLastNonzeroLiquidityZeroCase
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     {σCleared : AccountMap}
     {evm0S evm1S evmFeeS : EVM.State}
     {out0 out1 outFee mem rdata : ByteArray} {k C : ℕ}
@@ -899,8 +899,8 @@ theorem uniswapMintProportionalFeeOffKLastNonzeroLiquidityZeroCase
     (hwv : I.weiValue = ⟨0⟩)
     (hunlockedStele :
       Stele.EVM.storageLoad
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
+          (initState σ (Sat256.ofUInt256 g) A I)
+          (initState σ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
           ⟨12⟩ =
         ⟨1⟩)
     (hguard0 :
@@ -909,9 +909,9 @@ theorem uniswapMintProportionalFeeOffKLastNonzeroLiquidityZeroCase
           locals :=
             mintReserveStore
               (uniswapLockEnteredState
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I)) I }
+                (initState σ (Sat256.ofUInt256 g) A I)) I }
         (uniswapLockEnteredState
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I))
+          (initState σ (Sat256.ofUInt256 g) A I))
         (.binary .gt (.extCodeSize (.storage token0Ref)) (.intLit 0)) = .ok (.bool true))
     (hguard1 :
       evalExpr? config
@@ -919,21 +919,21 @@ theorem uniswapMintProportionalFeeOffKLastNonzeroLiquidityZeroCase
           locals :=
             (mintReserveStore
                 (uniswapLockEnteredState
-                  (initState σ σ₀ (Sat256.ofUInt256 g) A I)) I).insert
+                  (initState σ (Sat256.ofUInt256 g) A I)) I).insert
               "balance0" (uniswapUint256Value balance0) }
         evm0S (.binary .gt (.extCodeSize (.storage token1Ref)) (.intLit 0)) =
           .ok (.bool true))
     (hcall0 : typedCallViaEVM fork config
       (uniswapLockEnteredState
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I))
+        (initState σ (Sat256.ofUInt256 g) A I))
       (EVM.address
         (uniswapAddressAtSlot
           (uniswapLockEnteredState
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I)) ⟨6⟩))
+            (initState σ (Sat256.ofUInt256 g) A I)) ⟨6⟩))
       "balanceOf" 0
       [.address
         (uniswapLockEnteredState
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)).executionEnv.codeOwner]
+          (initState σ (Sat256.ofUInt256 g) A I)).executionEnv.codeOwner]
       (true, evm0S, out0) false)
     (hdec0 :
       config.externalABI.decode? "balanceOf" out0 = some [uniswapUint256Value balance0])
@@ -945,22 +945,22 @@ theorem uniswapMintProportionalFeeOffKLastNonzeroLiquidityZeroCase
     (hle0Source :
       (uniswapReserve0Word
         (uniswapLockEnteredState
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I))).toNat ≤
+          (initState σ (Sat256.ofUInt256 g) A I))).toNat ≤
           balance0.toNat)
     (hle1Source :
       (uniswapReserve1Word
         (uniswapLockEnteredState
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I))).toNat ≤
+          (initState σ (Sat256.ofUInt256 g) A I))).toNat ≤
           balance1.toNat)
     (hfeeGuard :
       evalExpr? config
         (mintFeeCallFrame
           (uniswapReserve0Word
             (uniswapLockEnteredState
-              (initState σ σ₀ (Sat256.ofUInt256 g) A I)))
+              (initState σ (Sat256.ofUInt256 g) A I)))
           (uniswapReserve1Word
             (uniswapLockEnteredState
-              (initState σ σ₀ (Sat256.ofUInt256 g) A I))))
+              (initState σ (Sat256.ofUInt256 g) A I))))
         evm1S (.binary .gt (.extCodeSize (.storage factoryRef)) (.intLit 0)) =
           .ok (.bool true))
     (hfeeCall : typedCallViaEVM fork config evm1S
@@ -970,7 +970,7 @@ theorem uniswapMintProportionalFeeOffKLastNonzeroLiquidityZeroCase
     (hfeeToAddr : feeTo = AccountAddress.ofNat 0)
     (hkLastSource : (mintFeeKLastWord evmFeeS).toNat ≠ 0)
     (rd3701 : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨3701⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨3701⟩
       [⟨0⟩, ⟨0⟩, amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩,
         toWord, ⟨861⟩, sel]
       mem feeToStaticcallActiveWords rdata σCleared k C)
@@ -980,22 +980,22 @@ theorem uniswapMintProportionalFeeOffKLastNonzeroLiquidityZeroCase
     (hreserve0Eq :
       uniswapReserve0Word
           (uniswapLockEnteredState
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I)) =
+            (initState σ (Sat256.ofUInt256 g) A I)) =
         reserve0)
     (hreserve1Eq :
       uniswapReserve1Word
           (uniswapLockEnteredState
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I)) =
+            (initState σ (Sat256.ofUInt256 g) A I)) =
         reserve1)
     (hamount0Eq :
       mintAmount0Word
           (uniswapLockEnteredState
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I)) balance0 =
+            (initState σ (Sat256.ofUInt256 g) A I)) balance0 =
         amount0)
     (hamount1Eq :
       mintAmount1Word
           (uniswapLockEnteredState
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I)) balance1 =
+            (initState σ (Sat256.ofUInt256 g) A I)) balance1 =
         amount1)
     (hclean0 : UInt256.land reserve0 reserve112Mask = reserve0)
     (hclean1 : UInt256.land reserve1 reserve112Mask = reserve1)
@@ -1015,8 +1015,8 @@ theorem uniswapMintProportionalFeeOffKLastNonzeroLiquidityZeroCase
     (hmem : mem.size = 164)
     (hmem64 : mem.readWithPadding 64 32 = UInt256.toByteArray ⟨128⟩)
     (hperm : I.perm = true) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
-  let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
+    runtimeRefinementFor fork config contract σ g A I := by
+  let evmS := initState σ (Sat256.ofUInt256 g) A I
   let evmL := uniswapLockEnteredState evmS
   let nextFrame :=
     resumeAfterInternalCall

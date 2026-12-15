@@ -14,11 +14,11 @@ set_option maxHeartbeats 1000000 in
 /- Runtime-only `_mintFee` slice from routine entry to the factory `feeTo()` code-existence
 guard. -/
 theorem uniswapMintFeeRuntimeFactoryExtcodesize
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     {σ'' : AccountMap}
     {o o1 : ByteArray} {k C : ℕ} {amount0 amount1 balance0 balance1 toWord sel : UInt256}
     (rd7696 : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨7696⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨7696⟩
       [reserve1Word (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I,
         reserve0Word (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I,
         ⟨3701⟩, ⟨0⟩, amount1, amount0, balance1, balance0,
@@ -30,7 +30,7 @@ theorem uniswapMintFeeRuntimeFactoryExtcodesize
     (ho32 : 32 ≤ o.size) (hoSize : o.size < UInt256.size)
     (ho132 : 32 ≤ o1.size) (ho1Size : o1.size < UInt256.size) :
     ∃ k' C', RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨7765⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨7765⟩
       [mintFeeFactoryWord σ'' I, mintFeeFactoryWord σ'' I,
         ⟨128⟩, ⟨4⟩, ⟨128⟩, ⟨32⟩, ⟨132⟩, feeToSelectorWord,
         mintFeeFactoryWord σ'' I, ⟨0⟩, ⟨0⟩,
@@ -52,11 +52,11 @@ theorem uniswapMintFeeRuntimeFactoryExtcodesize
 set_option maxHeartbeats 1000000 in
 /- Runtime-only `_mintFee` reverts when the factory account has no deployed code. -/
 theorem uniswapMintFeeRuntimeFactoryMissingCodeReverts
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     {σ'' : AccountMap}
     {o o1 : ByteArray} {k C : ℕ} {amount0 amount1 balance0 balance1 toWord sel : UInt256}
     (rd7765 : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨7765⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨7765⟩
       [mintFeeFactoryWord σ'' I, mintFeeFactoryWord σ'' I,
         ⟨128⟩, ⟨4⟩, ⟨128⟩, ⟨32⟩, ⟨132⟩, feeToSelectorWord,
         mintFeeFactoryWord σ'' I, ⟨0⟩, ⟨0⟩,
@@ -70,7 +70,7 @@ theorem uniswapMintFeeRuntimeFactoryMissingCodeReverts
       feeToStaticcallActiveWords o1 σ'' k C)
     (hfactoryNoCode : extCodeSizeWord σ'' (mintFeeFactoryWord σ'' I) = ⟨0⟩) :
     RDrev fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) := by
+      (initState σ (Sat256.ofUInt256 g) A I) := by
   exact uniswapMintFeeRuntimeFactoryMissingCodeRevertsOfTail rd7765 hfactoryNoCode
     (by simp only [List.length_cons, List.length_nil]; omega)
 
@@ -78,11 +78,11 @@ set_option maxHeartbeats 1000000 in
 /- Runtime-only `_mintFee` slice through the factory `feeTo()` `STATICCALL`, exposing the
 shared `Θ` result. -/
 theorem uniswapMintFeeRuntimeFactoryStaticcallMade
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     {σ'' : AccountMap}
     {o o1 : ByteArray} {k C : ℕ} {amount0 amount1 balance0 balance1 toWord sel : UInt256}
     (rd7765 : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨7765⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨7765⟩
       [mintFeeFactoryWord σ'' I, mintFeeFactoryWord σ'' I,
         ⟨128⟩, ⟨4⟩, ⟨128⟩, ⟨32⟩, ⟨132⟩, feeToSelectorWord,
         mintFeeFactoryWord σ'' I, ⟨0⟩, ⟨0⟩,
@@ -100,17 +100,17 @@ theorem uniswapMintFeeRuntimeFactoryStaticcallMade
       (zFee : Bool) (outFee : ByteArray) (A_inFee : Substate) (callGasFee : UInt256)
       (k' C' : ℕ),
       (∃ (g'' : UInt256) (A' : Substate),
-        (σFee, g'', A', zFee, outFee) = Ethereum.EVM.Θ fork σ'' σ₀ A_inFee
-          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val)) I.sender
+        (σFee, g'', A', zFee, outFee) = Ethereum.EVM.Θ fork σ'' A_inFee
+          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val))
           (AccountAddress.ofUInt256 (mintFeeFactoryWord σ'' I))
           (toExecute fork σ'' (AccountAddress.ofUInt256 (mintFeeFactoryWord σ'' I)))
-          callGasFee (UInt256.ofNat I.gasPrice) ⟨0⟩ ⟨0⟩
+          callGasFee ⟨0⟩ ⟨0⟩
           ((feeToSelectorMem
             (balanceOfThisRebuiltStaticcallMem (UInt256.ofNat I.codeOwner.val) o o1)).readWithPadding
               128 4)
-          (I.depth + 1) I.header I.blobVersionedHashes I.blocks false)
+          (I.depth + 1) I.block I.tx false)
       ∧ RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨7781⟩
+          (initState σ (Sat256.ofUInt256 g) A I) ⟨7781⟩
           [(if zFee then (⟨1⟩ : UInt256) else ⟨0⟩), ⟨132⟩,
             feeToSelectorWord, mintFeeFactoryWord σ'' I, ⟨0⟩, ⟨0⟩,
             reserve1Word (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I,
@@ -130,12 +130,12 @@ theorem uniswapMintFeeRuntimeFactoryStaticcallMade
 set_option maxHeartbeats 1500000 in
 /- Runtime-only `_mintFee` branches after the factory `feeTo()` call. -/
 theorem uniswapMintFeeRuntimeFactoryResultBranchesFromCall
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     {σFee : AccountMap}
     {σ'' : AccountMap} {o o1 outFee : ByteArray} {k C : ℕ}
     {amount0 amount1 balance0 balance1 toWord sel : UInt256} {zFee : Bool}
     (rd7781 : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨7781⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨7781⟩
       [(if zFee then (⟨1⟩ : UInt256) else ⟨0⟩), ⟨132⟩,
         feeToSelectorWord, mintFeeFactoryWord σ'' I, ⟨0⟩, ⟨0⟩,
         reserve1Word (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I,
@@ -153,13 +153,13 @@ theorem uniswapMintFeeRuntimeFactoryResultBranchesFromCall
     (houtFeeSize : outFee.size < UInt256.size) :
     (zFee = false →
       RDrev fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I))
+        (initState σ (Sat256.ofUInt256 g) A I))
     ∧ (zFee = true → outFee.size < 32 →
       RDrev fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I))
+        (initState σ (Sat256.ofUInt256 g) A I))
     ∧ (zFee = true → 32 ≤ outFee.size →
       ∃ k' C', RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨7825⟩
+        (initState σ (Sat256.ofUInt256 g) A I) ⟨7825⟩
         [mintFeeKLastSlotWord σFee I,
           UInt256.ofNat (fromByteArrayBigEndian (outFee.extract 0 32)),
           ⟨0⟩, ⟨0⟩,
@@ -184,18 +184,18 @@ set_option maxHeartbeats 1000000 in
 /- Runtime-only `_mintFee` fee-off slice from the decoded `feeTo`/loaded `kLast` state to the
 fee-off branch entry. -/
 theorem uniswapMintFeeRuntimeFeeOffEntry
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     {σFee : AccountMap}
     {mem rdata : ByteArray} {aw : UInt256} {k C : ℕ}
     {kLast feeTo amount0 amount1 balance0 balance1 reserve0 reserve1 toWord sel : UInt256}
     (rd7825 : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨7825⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨7825⟩
       [kLast, feeTo, ⟨0⟩, ⟨0⟩, reserve1, reserve0, ⟨3701⟩, ⟨0⟩,
         amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩, toWord, ⟨861⟩, sel]
       mem aw rdata σFee k C)
     (hfeeToZero : UInt256.land feeTo solcAddrMask = ⟨0⟩) :
     ∃ k' C', RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨8026⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨8026⟩
       [kLast, feeTo, ⟨0⟩, reserve1, reserve0, ⟨3701⟩, ⟨0⟩,
         amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩, toWord, ⟨861⟩, sel]
       mem aw rdata σFee k' C' := by
@@ -206,18 +206,18 @@ theorem uniswapMintFeeRuntimeFeeOffEntry
 set_option maxHeartbeats 1000000 in
 /- Runtime-only `_mintFee` fee-off return when `kLast` is already zero. -/
 theorem uniswapMintFeeRuntimeFeeOffKLastZeroReturn
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     {σFee : AccountMap}
     {mem rdata : ByteArray} {aw : UInt256} {k C : ℕ}
     {kLast feeTo amount0 amount1 balance0 balance1 reserve0 reserve1 toWord sel : UInt256}
     (rd8026 : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨8026⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨8026⟩
       [kLast, feeTo, ⟨0⟩, reserve1, reserve0, ⟨3701⟩, ⟨0⟩,
         amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩, toWord, ⟨861⟩, sel]
       mem aw rdata σFee k C)
     (hkLastZero : kLast = ⟨0⟩) :
     ∃ k' C', RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨3701⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨3701⟩
       [⟨0⟩, ⟨0⟩, amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩, toWord,
         ⟨861⟩, sel]
       mem aw rdata σFee k' C' := by
@@ -228,18 +228,18 @@ theorem uniswapMintFeeRuntimeFeeOffKLastZeroReturn
 set_option maxHeartbeats 1000000 in
 /- Runtime-only `_mintFee` fee-off return when `kLast` is nonzero, clearing slot 11 first. -/
 theorem uniswapMintFeeRuntimeFeeOffKLastNonzeroReturn
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     {σFee : AccountMap}
     {mem rdata : ByteArray} {aw : UInt256} {k C : ℕ}
     {kLast feeTo amount0 amount1 balance0 balance1 reserve0 reserve1 toWord sel : UInt256}
     (rd8026 : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨8026⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨8026⟩
       [kLast, feeTo, ⟨0⟩, reserve1, reserve0, ⟨3701⟩, ⟨0⟩,
         amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩, toWord, ⟨861⟩, sel]
       mem aw rdata σFee k C)
     (hperm : I.perm = true) (hkLastNonzero : kLast ≠ ⟨0⟩) :
     ∃ k' C', RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨3701⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨3701⟩
       [⟨0⟩, ⟨0⟩, amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩, toWord,
         ⟨861⟩, sel]
       mem aw rdata (sstoreAccountMap I.codeOwner σFee ⟨11⟩ ⟨0⟩) k' C' := by
@@ -251,18 +251,18 @@ set_option maxHeartbeats 1000000 in
 /- Runtime-only `_mintFee` fee-on slice from the decoded `feeTo`/loaded `kLast` state to the
 fee-on branch entry. -/
 theorem uniswapMintFeeRuntimeFeeOnEntry
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     {σFee : AccountMap}
     {mem rdata : ByteArray} {aw : UInt256} {k C : ℕ}
     {kLast feeTo amount0 amount1 balance0 balance1 reserve0 reserve1 toWord sel : UInt256}
     (rd7825 : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨7825⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨7825⟩
       [kLast, feeTo, ⟨0⟩, ⟨0⟩, reserve1, reserve0, ⟨3701⟩, ⟨0⟩,
         amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩, toWord, ⟨861⟩, sel]
       mem aw rdata σFee k C)
     (hfeeToNonzero : UInt256.land feeTo solcAddrMask ≠ ⟨0⟩) :
     ∃ k' C', RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨7848⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨7848⟩
       [kLast, feeTo, ⟨1⟩, reserve1, reserve0, ⟨3701⟩, ⟨0⟩,
         amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩, toWord, ⟨861⟩, sel]
       mem aw rdata σFee k' C' := by
@@ -273,18 +273,18 @@ theorem uniswapMintFeeRuntimeFeeOnEntry
 set_option maxHeartbeats 1000000 in
 /- Runtime-only `_mintFee` fee-on return when `kLast` is zero. -/
 theorem uniswapMintFeeRuntimeFeeOnKLastZeroReturn
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     {σFee : AccountMap}
     {mem rdata : ByteArray} {aw : UInt256} {k C : ℕ}
     {kLast feeTo amount0 amount1 balance0 balance1 reserve0 reserve1 toWord sel : UInt256}
     (rd7848 : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨7848⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨7848⟩
       [kLast, feeTo, ⟨1⟩, reserve1, reserve0, ⟨3701⟩, ⟨0⟩,
         amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩, toWord, ⟨861⟩, sel]
       mem aw rdata σFee k C)
     (hkLastZero : kLast = ⟨0⟩) :
     ∃ k' C', RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨3701⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨3701⟩
       [⟨1⟩, ⟨0⟩, amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩, toWord,
         ⟨861⟩, sel]
       mem aw rdata σFee k' C' := by
@@ -295,19 +295,19 @@ theorem uniswapMintFeeRuntimeFeeOnKLastZeroReturn
 set_option maxHeartbeats 1000000 in
 /- Runtime-only `_mintFee` fee-off decoded branch returning with zero `kLast`. -/
 theorem uniswapMintFeeRuntimeFeeOffKLastZeroFromDecodeReturn
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     {σFee : AccountMap}
     {mem rdata : ByteArray} {aw : UInt256} {k C : ℕ}
     {kLast feeTo amount0 amount1 balance0 balance1 reserve0 reserve1 toWord sel : UInt256}
     (rd7825 : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨7825⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨7825⟩
       [kLast, feeTo, ⟨0⟩, ⟨0⟩, reserve1, reserve0, ⟨3701⟩, ⟨0⟩,
         amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩, toWord, ⟨861⟩, sel]
       mem aw rdata σFee k C)
     (hfeeToZero : UInt256.land feeTo solcAddrMask = ⟨0⟩)
     (hkLastZero : kLast = ⟨0⟩) :
     ∃ k' C', RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨3701⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨3701⟩
       [⟨0⟩, ⟨0⟩, amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩, toWord,
         ⟨861⟩, sel]
       mem aw rdata σFee k' C' := by
@@ -317,12 +317,12 @@ theorem uniswapMintFeeRuntimeFeeOffKLastZeroFromDecodeReturn
 set_option maxHeartbeats 1000000 in
 /- Runtime-only `_mintFee` fee-off decoded branch returning after clearing nonzero `kLast`. -/
 theorem uniswapMintFeeRuntimeFeeOffKLastNonzeroFromDecodeReturn
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     {σFee : AccountMap}
     {mem rdata : ByteArray} {aw : UInt256} {k C : ℕ}
     {kLast feeTo amount0 amount1 balance0 balance1 reserve0 reserve1 toWord sel : UInt256}
     (rd7825 : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨7825⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨7825⟩
       [kLast, feeTo, ⟨0⟩, ⟨0⟩, reserve1, reserve0, ⟨3701⟩, ⟨0⟩,
         amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩, toWord, ⟨861⟩, sel]
       mem aw rdata σFee k C)
@@ -330,7 +330,7 @@ theorem uniswapMintFeeRuntimeFeeOffKLastNonzeroFromDecodeReturn
     (hperm : I.perm = true)
     (hkLastNonzero : kLast ≠ ⟨0⟩) :
     ∃ k' C', RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨3701⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨3701⟩
       [⟨0⟩, ⟨0⟩, amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩, toWord,
         ⟨861⟩, sel]
       mem aw rdata (sstoreAccountMap I.codeOwner σFee ⟨11⟩ ⟨0⟩) k' C' := by
@@ -340,19 +340,19 @@ theorem uniswapMintFeeRuntimeFeeOffKLastNonzeroFromDecodeReturn
 set_option maxHeartbeats 1000000 in
 /- Runtime-only `_mintFee` fee-on decoded branch returning when `kLast` is zero. -/
 theorem uniswapMintFeeRuntimeFeeOnKLastZeroFromDecodeReturn
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     {σFee : AccountMap}
     {mem rdata : ByteArray} {aw : UInt256} {k C : ℕ}
     {kLast feeTo amount0 amount1 balance0 balance1 reserve0 reserve1 toWord sel : UInt256}
     (rd7825 : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨7825⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨7825⟩
       [kLast, feeTo, ⟨0⟩, ⟨0⟩, reserve1, reserve0, ⟨3701⟩, ⟨0⟩,
         amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩, toWord, ⟨861⟩, sel]
       mem aw rdata σFee k C)
     (hfeeToNonzero : UInt256.land feeTo solcAddrMask ≠ ⟨0⟩)
     (hkLastZero : kLast = ⟨0⟩) :
     ∃ k' C', RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨3701⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨3701⟩
       [⟨1⟩, ⟨0⟩, amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩, toWord,
         ⟨861⟩, sel]
       mem aw rdata σFee k' C' := by
@@ -362,12 +362,12 @@ theorem uniswapMintFeeRuntimeFeeOnKLastZeroFromDecodeReturn
 set_option maxHeartbeats 1000000 in
 /- Runtime-only `_mintFee` factory-call success path returning fee-off with zero `kLast`. -/
 theorem uniswapMintFeeRuntimeFactoryResultFeeOffKLastZeroReturn
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     {σFee σ'' : AccountMap}
     {o o1 outFee : ByteArray} {k C : ℕ}
     {amount0 amount1 balance0 balance1 toWord sel : UInt256} {zFee : Bool}
     (rd7781 : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨7781⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨7781⟩
       [(if zFee then (⟨1⟩ : UInt256) else ⟨0⟩), ⟨132⟩,
         feeToSelectorWord, mintFeeFactoryWord σ'' I, ⟨0⟩, ⟨0⟩,
         reserve1Word (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I,
@@ -391,7 +391,7 @@ theorem uniswapMintFeeRuntimeFactoryResultFeeOffKLastZeroReturn
         ⟨0⟩)
     (hkLastZero : mintFeeKLastSlotWord σFee I = ⟨0⟩) :
     ∃ k' C', RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨3701⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨3701⟩
       [⟨0⟩, ⟨0⟩, amount1, amount0, balance1, balance0,
         reserve1Word (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I,
         reserve0Word (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I,
@@ -410,12 +410,12 @@ set_option maxHeartbeats 1000000 in
 /- Runtime-only `_mintFee` factory-call success path returning fee-off after clearing nonzero
 `kLast`. -/
 theorem uniswapMintFeeRuntimeFactoryResultFeeOffKLastNonzeroReturn
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     {σFee σ'' : AccountMap}
     {o o1 outFee : ByteArray} {k C : ℕ}
     {amount0 amount1 balance0 balance1 toWord sel : UInt256} {zFee : Bool}
     (rd7781 : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨7781⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨7781⟩
       [(if zFee then (⟨1⟩ : UInt256) else ⟨0⟩), ⟨132⟩,
         feeToSelectorWord, mintFeeFactoryWord σ'' I, ⟨0⟩, ⟨0⟩,
         reserve1Word (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I,
@@ -440,7 +440,7 @@ theorem uniswapMintFeeRuntimeFactoryResultFeeOffKLastNonzeroReturn
     (hperm : I.perm = true)
     (hkLastNonzero : mintFeeKLastSlotWord σFee I ≠ ⟨0⟩) :
     ∃ k' C', RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨3701⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨3701⟩
       [⟨0⟩, ⟨0⟩, amount1, amount0, balance1, balance0,
         reserve1Word (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I,
         reserve0Word (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I,
@@ -460,12 +460,12 @@ theorem uniswapMintFeeRuntimeFactoryResultFeeOffKLastNonzeroReturn
 set_option maxHeartbeats 1000000 in
 /- Runtime-only `_mintFee` factory-call success path returning fee-on with zero `kLast`. -/
 theorem uniswapMintFeeRuntimeFactoryResultFeeOnKLastZeroReturn
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     {σFee σ'' : AccountMap}
     {o o1 outFee : ByteArray} {k C : ℕ}
     {amount0 amount1 balance0 balance1 toWord sel : UInt256} {zFee : Bool}
     (rd7781 : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨7781⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨7781⟩
       [(if zFee then (⟨1⟩ : UInt256) else ⟨0⟩), ⟨132⟩,
         feeToSelectorWord, mintFeeFactoryWord σ'' I, ⟨0⟩, ⟨0⟩,
         reserve1Word (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I,
@@ -489,7 +489,7 @@ theorem uniswapMintFeeRuntimeFactoryResultFeeOnKLastZeroReturn
         ⟨0⟩)
     (hkLastZero : mintFeeKLastSlotWord σFee I = ⟨0⟩) :
     ∃ k' C', RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨3701⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨3701⟩
       [⟨1⟩, ⟨0⟩, amount1, amount0, balance1, balance0,
         reserve1Word (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I,
         reserve0Word (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I,
@@ -508,12 +508,12 @@ set_option maxHeartbeats 1000000 in
 /- Runtime-only `_mintFee` fee-on/nonzero-`kLast` slice to the checked reserve-product
 multiplication routine. -/
 theorem uniswapMintFeeRuntimeFeeOnKLastNonzeroMulEntry
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     {σFee : AccountMap}
     {mem rdata : ByteArray} {aw : UInt256} {k C : ℕ}
     {kLast feeTo amount0 amount1 balance0 balance1 reserve0 reserve1 toWord sel : UInt256}
     (rd7848 : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨7848⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨7848⟩
       [kLast, feeTo, ⟨1⟩, reserve1, reserve0, ⟨3701⟩, ⟨0⟩,
         amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩, toWord, ⟨861⟩, sel]
       mem aw rdata σFee k C)
@@ -521,7 +521,7 @@ theorem uniswapMintFeeRuntimeFeeOnKLastNonzeroMulEntry
     (hclean0 : UInt256.land reserve0 reserve112Mask = reserve0)
     (hclean1 : UInt256.land reserve1 reserve112Mask = reserve1) :
     ∃ k' C', RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨6780⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨6780⟩
       [reserve1, reserve0, ⟨3737⟩, ⟨7886⟩, ⟨0⟩, kLast, feeTo, ⟨1⟩,
         reserve1, reserve0, ⟨3701⟩, ⟨0⟩, amount1, amount0, balance1, balance0,
         reserve1, reserve0, ⟨0⟩, toWord, ⟨861⟩, sel]
@@ -534,12 +534,12 @@ set_option maxHeartbeats 1000000 in
 /- Runtime-only `_mintFee` fee-on/nonzero-`kLast` checked reserve-product multiply and
 continuation into the first `sqrt` routine. -/
 theorem uniswapMintFeeRuntimeFeeOnKLastNonzeroRootKEntry
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     {σFee : AccountMap}
     {mem rdata : ByteArray} {aw : UInt256} {k C : ℕ}
     {kLast feeTo amount0 amount1 balance0 balance1 reserve0 reserve1 toWord sel : UInt256}
     (rd6780 : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨6780⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨6780⟩
       [reserve1, reserve0, ⟨3737⟩, ⟨7886⟩, ⟨0⟩, kLast, feeTo, ⟨1⟩,
         reserve1, reserve0, ⟨3701⟩, ⟨0⟩, amount1, amount0, balance1, balance0,
         reserve1, reserve0, ⟨0⟩, toWord, ⟨861⟩, sel]
@@ -547,7 +547,7 @@ theorem uniswapMintFeeRuntimeFeeOnKLastNonzeroRootKEntry
     (hclean0 : UInt256.land reserve0 reserve112Mask = reserve0)
     (hclean1 : UInt256.land reserve1 reserve112Mask = reserve1) :
     ∃ k' C', RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨8046⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨8046⟩
       [UInt256.mul reserve0 reserve1, ⟨7886⟩, ⟨0⟩, kLast, feeTo, ⟨1⟩,
         reserve1, reserve0, ⟨3701⟩, ⟨0⟩, amount1, amount0, balance1, balance0,
         reserve1, reserve0, ⟨0⟩, toWord, ⟨861⟩, sel]
@@ -559,12 +559,12 @@ theorem uniswapMintFeeRuntimeFeeOnKLastNonzeroRootKEntry
 set_option maxHeartbeats 1000000 in
 /- Runtime-only `_mintFee` fee-on/nonzero-`kLast` decoded branch to the first `sqrt` entry. -/
 theorem uniswapMintFeeRuntimeFeeOnKLastNonzeroRootKEntryFromDecode
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     {σFee : AccountMap}
     {mem rdata : ByteArray} {aw : UInt256} {k C : ℕ}
     {kLast feeTo amount0 amount1 balance0 balance1 reserve0 reserve1 toWord sel : UInt256}
     (rd7825 : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨7825⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨7825⟩
       [kLast, feeTo, ⟨0⟩, ⟨0⟩, reserve1, reserve0, ⟨3701⟩, ⟨0⟩,
         amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩, toWord, ⟨861⟩, sel]
       mem aw rdata σFee k C)
@@ -573,7 +573,7 @@ theorem uniswapMintFeeRuntimeFeeOnKLastNonzeroRootKEntryFromDecode
     (hclean0 : UInt256.land reserve0 reserve112Mask = reserve0)
     (hclean1 : UInt256.land reserve1 reserve112Mask = reserve1) :
     ∃ k' C', RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨8046⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨8046⟩
       [UInt256.mul reserve0 reserve1, ⟨7886⟩, ⟨0⟩, kLast, feeTo, ⟨1⟩,
         reserve1, reserve0, ⟨3701⟩, ⟨0⟩, amount1, amount0, balance1, balance0,
         reserve1, reserve0, ⟨0⟩, toWord, ⟨861⟩, sel]

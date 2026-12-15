@@ -172,7 +172,6 @@ inductive ctorResultEquiv
 inductive runtimeRefinementFor (fork : Ethereum.Fork) (cfg : Config)
     (contract : ContractDecl) /- Spec -/
     (σ : Ethereum.AccountMap)
-    (σ₀ : Ethereum.AccountMap)
     (g : Ethereum.UInt256)
     (A : Ethereum.Substate)
     (I : Ethereum.ExecutionEnv) /- contains the EVM bytecode -/
@@ -180,16 +179,16 @@ inductive runtimeRefinementFor (fork : Ethereum.Fork) (cfg : Config)
 : Prop where
   | execution {Ξ_res steleRes returnConvention} : /- Both executions produce related outcomes -/
     /- Execute EVM transaction-/
-    Ethereum.EVM.Ξ fork σ σ₀ g A I = Ξ_res →
+    Ethereum.EVM.Ξ fork σ g A I = Ξ_res →
     /- Stele message execution, including dispatch and calldata-decoding failures -/
-    steleExec fork cfg contract immutables σ σ₀ g A I steleRes returnConvention →
+    steleExec fork cfg contract immutables σ g A I steleRes returnConvention →
     /- The outcomes must be related by result equivalence -/
     execResultsEquiv Ξ_res steleRes returnConvention →
-    runtimeRefinementFor fork cfg contract σ σ₀ g A I immutables
+    runtimeRefinementFor fork cfg contract σ g A I immutables
   | outOfGas : /- EVM runs out of gas -/
     /- TODO: non-terminating EVM programs are currently equivalent to any spec -/
-    Ethereum.EVM.Ξ fork σ σ₀ g A I = .error .OutOfGass →
-    runtimeRefinementFor fork cfg contract σ σ₀ g A I immutables
+    Ethereum.EVM.Ξ fork σ g A I = .error .OutOfGass →
+    runtimeRefinementFor fork cfg contract σ g A I immutables
 
 /-! ## Fork sets -/
 
@@ -243,7 +242,6 @@ inductive runtimeRefinementWithWFOn (forks : ForkSet) (wf : StorageWF) (gasBound
   | intro :
     (∀ (fork : Ethereum.Fork), forks fork → ∀
       (σ : Ethereum.AccountMap)
-      (σ₀ : Ethereum.AccountMap)
       (g : Ethereum.UInt256)
       (A : Ethereum.Substate)
       (I : Ethereum.ExecutionEnv),
@@ -251,7 +249,7 @@ inductive runtimeRefinementWithWFOn (forks : ForkSet) (wf : StorageWF) (gasBound
     I.calldata.size < Ethereum.UInt256.size →
     wf σ I →
     gasBound g →
-    runtimeRefinementFor fork cfg contract σ σ₀ g A I immutables
+    runtimeRefinementFor fork cfg contract σ g A I immutables
     ) →
     runtimeRefinementWithWFOn forks wf gasBound cfg bytecode contract immutables
 
@@ -269,13 +267,12 @@ inductive runtimeRefinementOn (forks : ForkSet) (cfg : Config) (bytecode : ByteA
   | intro :
     (∀ (fork : Ethereum.Fork), forks fork → ∀
       (σ : Ethereum.AccountMap)
-      (σ₀ : Ethereum.AccountMap)
       (g : Ethereum.UInt256)
       (A : Ethereum.Substate)
       (I : Ethereum.ExecutionEnv),
     I.code = bytecode →
     I.calldata.size < Ethereum.UInt256.size →
-    runtimeRefinementFor fork cfg contract σ σ₀ g A I immutables
+    runtimeRefinementFor fork cfg contract σ g A I immutables
     ) →
     runtimeRefinementOn forks cfg bytecode contract immutables
 
@@ -304,14 +301,14 @@ theorem runtimeRefinementWithWF_trivial_iff {forks : ForkSet} {cfg : Config}
     cases h with
     | intro hrun =>
         refine runtimeRefinementOn.intro ?_
-        intro fork hfork σ σ₀ g A I hcode hsize
-        exact hrun fork hfork σ σ₀ g A I hcode hsize trivial trivial
+        intro fork hfork σ g A I hcode hsize
+        exact hrun fork hfork σ g A I hcode hsize trivial trivial
   · intro h
     cases h with
     | intro hrun =>
         refine runtimeRefinementWithWFOn.intro ?_
-        intro fork hfork σ σ₀ g A I hcode hsize _hwf _hgas
-        exact hrun fork hfork σ σ₀ g A I hcode hsize
+        intro fork hfork σ g A I hcode hsize _hwf _hgas
+        exact hrun fork hfork σ g A I hcode hsize
 
 /-- A runtime refinement holds on every smaller set of forks. -/
 theorem runtimeRefinementWithWFOn.mono {forks forks' : ForkSet} {wf : StorageWF}
@@ -392,27 +389,27 @@ def deployedImmutables : ExecResult → Option Store
     constructor run, which deployed `imms?` (`none` if it did not succeed).  On success the EVM
     returns `runtimeCodeOf` of those immutables. -/
 inductive constructorRefinementFor (fork : Ethereum.Fork) (cfg : Config) (contract : ContractDecl) (args : List Value)
-    (σ σ₀ : Ethereum.AccountMap) (g : Ethereum.UInt256) (A : Ethereum.Substate)
+    (σ : Ethereum.AccountMap) (g : Ethereum.UInt256) (A : Ethereum.Substate)
     (I : Ethereum.ExecutionEnv) (runtimeCodeOf : Store → ByteArray) : Option Store → Prop where
   | execution {Ξ_res steleRes} :
-    Ethereum.EVM.Ξ fork σ σ₀ g A I = Ξ_res →
-    steleCtorExec fork cfg contract args σ σ₀ g A I steleRes →
+    Ethereum.EVM.Ξ fork σ g A I = Ξ_res →
+    steleCtorExec fork cfg contract args σ g A I steleRes →
     ctorResultEquiv Ξ_res steleRes runtimeCodeOf →
-    constructorRefinementFor fork cfg contract args σ σ₀ g A I runtimeCodeOf
+    constructorRefinementFor fork cfg contract args σ g A I runtimeCodeOf
       (deployedImmutables steleRes)
   | outOfGas :
     /- TODO: non-terminating EVM programs are currently equivalent to any spec -/
-    Ethereum.EVM.Ξ fork σ σ₀ g A I = .error .OutOfGass →
-    constructorRefinementFor fork cfg contract args σ σ₀ g A I runtimeCodeOf none
+    Ethereum.EVM.Ξ fork σ g A I = .error .OutOfGass →
+    constructorRefinementFor fork cfg contract args σ g A I runtimeCodeOf none
 
 /-- Deployment refinement at fixed deployment inputs: the constructor refines under `fork`, and
     whatever it deployed refines at runtime under every fork of `forks` from `fork` onward. -/
 def deploymentRefinement (forks : ForkSet) (fork : Ethereum.Fork) (wf : StorageWF)
     (gasBound : GasBound) (cfg : Config) (contract : ContractDecl)
-    (args : List Value) (σ σ₀ : Ethereum.AccountMap) (g : Ethereum.UInt256)
+    (args : List Value) (σ : Ethereum.AccountMap) (g : Ethereum.UInt256)
     (A : Ethereum.Substate) (I : Ethereum.ExecutionEnv) (runtimeCodeOf : Store → ByteArray) :
     Prop :=
-  ∃ imms?, constructorRefinementFor fork cfg contract args σ σ₀ g A I runtimeCodeOf imms? ∧
+  ∃ imms?, constructorRefinementFor fork cfg contract args σ g A I runtimeCodeOf imms? ∧
     ∀ imms, imms? = some imms →
       runtimeRefinementWithWFOn (forksAfter forks fork) wf gasBound cfg (runtimeCodeOf imms)
         contract (restrictImmutables contract imms)
@@ -424,7 +421,7 @@ def deploymentRefinement (forks : ForkSet) (fork : Ethereum.Fork) (wf : StorageW
 inductive contractRefinementWFOn (forks : ForkSet) (wf : StorageWF) (gasBound : GasBound)
     (cfg : Config) (initcode : ByteArray) (contract : ContractDecl) : Prop where
   | intro (runtimeCodeOf : Store → ByteArray) :
-    (∀ (fork : Ethereum.Fork), forks fork → ∀ (σ σ₀ : Ethereum.AccountMap) (g : Ethereum.UInt256)
+    (∀ (fork : Ethereum.Fork), forks fork → ∀ (σ : Ethereum.AccountMap) (g : Ethereum.UInt256)
       (A : Ethereum.Substate) (I : Ethereum.ExecutionEnv) (args : List Value) (deployedInitcode : ByteArray),
       cfg.selfDeployment initcode args = .some deployedInitcode →
       I.code = deployedInitcode →
@@ -433,7 +430,7 @@ inductive contractRefinementWFOn (forks : ForkSet) (wf : StorageWF) (gasBound : 
       -- `CREATE`/`CREATE2` are themselves forbidden under `perm = false`, so `Λ` is never reached
       -- with it.  The hypothesis excludes nothing reachable.
       I.perm = true →
-      deploymentRefinement forks fork wf gasBound cfg contract args σ σ₀ g A I runtimeCodeOf) →
+      deploymentRefinement forks fork wf gasBound cfg contract args σ g A I runtimeCodeOf) →
     contractRefinementWFOn forks wf gasBound cfg initcode contract
 
 /-- `contractRefinementWFOn` at every supported fork. -/
@@ -469,8 +466,8 @@ theorem contractRefinementWFOn.mono {forks forks' : ForkSet} {wf : StorageWF}
     contractRefinementWFOn forks' wf gasBound cfg initcode contract := by
   cases h with
   | intro runtimeCodeOf h =>
-    refine .intro runtimeCodeOf fun fork hfork σ σ₀ g A I args d hdeploy hcode hcalldata hperm => ?_
-    obtain ⟨imms?, hctor, hrt⟩ := h fork (hsub fork hfork) σ σ₀ g A I args d hdeploy hcode hcalldata hperm
+    refine .intro runtimeCodeOf fun fork hfork σ g A I args d hdeploy hcode hcalldata hperm => ?_
+    obtain ⟨imms?, hctor, hrt⟩ := h fork (hsub fork hfork) σ g A I args d hdeploy hcode hcalldata hperm
     exact ⟨imms?, hctor, fun imms himms =>
       (hrt imms himms).mono fun f hf => ⟨hsub f hf.1, hf.2⟩⟩
 
@@ -500,30 +497,30 @@ theorem ctorImmutablesFit_noImmutables {contract : ContractDecl} {steleRes : Exe
 /-- The constructor half as proved: `constructorRefinementFor`, plus that the deployed immutables
     are well-typed (discharged automatically for a contract without immutables). -/
 inductive typedConstructorRefinementFor (fork : Ethereum.Fork) (cfg : Config) (contract : ContractDecl)
-    (args : List Value) (σ σ₀ : Ethereum.AccountMap) (g : Ethereum.UInt256)
+    (args : List Value) (σ : Ethereum.AccountMap) (g : Ethereum.UInt256)
     (A : Ethereum.Substate) (I : Ethereum.ExecutionEnv) (runtimeCodeOf : Store → ByteArray) :
     Prop where
   | execution {Ξ_res steleRes} :
-    Ethereum.EVM.Ξ fork σ σ₀ g A I = Ξ_res →
-    steleCtorExec fork cfg contract args σ σ₀ g A I steleRes →
+    Ethereum.EVM.Ξ fork σ g A I = Ξ_res →
+    steleCtorExec fork cfg contract args σ g A I steleRes →
     ctorResultEquiv Ξ_res steleRes runtimeCodeOf →
     (hfit : ctorImmutablesFit contract steleRes :=
       by exact ctorImmutablesFit_noImmutables (by rfl)) →
-    typedConstructorRefinementFor fork cfg contract args σ σ₀ g A I runtimeCodeOf
+    typedConstructorRefinementFor fork cfg contract args σ g A I runtimeCodeOf
   | outOfGas :
-    Ethereum.EVM.Ξ fork σ σ₀ g A I = .error .OutOfGass →
-    typedConstructorRefinementFor fork cfg contract args σ σ₀ g A I runtimeCodeOf
+    Ethereum.EVM.Ξ fork σ g A I = .error .OutOfGass →
+    typedConstructorRefinementFor fork cfg contract args σ g A I runtimeCodeOf
 
 /-- `typedConstructorRefinementFor` at every deployment of `initcode` under a fork of `forks`. -/
 def typedConstructorRefinementOn (forks : ForkSet) (cfg : Config) (initcode : ByteArray)
     (contract : ContractDecl) (runtimeCodeOf : Store → ByteArray) : Prop :=
-  ∀ (fork : Ethereum.Fork), forks fork → ∀ (σ σ₀ : Ethereum.AccountMap) (g : Ethereum.UInt256)
+  ∀ (fork : Ethereum.Fork), forks fork → ∀ (σ : Ethereum.AccountMap) (g : Ethereum.UInt256)
     (A : Ethereum.Substate) (I : Ethereum.ExecutionEnv) (args : List Value) (deployedInitcode : ByteArray),
     cfg.selfDeployment initcode args = .some deployedInitcode →
     I.code = deployedInitcode →
     I.calldata = .empty →
     I.perm = true →  -- unreachable otherwise, see `contractRefinementWF`
-    typedConstructorRefinementFor fork cfg contract args σ σ₀ g A I runtimeCodeOf
+    typedConstructorRefinementFor fork cfg contract args σ g A I runtimeCodeOf
 
 /-- `typedConstructorRefinementOn` at every supported fork. -/
 abbrev typedConstructorRefinement (cfg : Config) (initcode : ByteArray) (contract : ContractDecl)
@@ -540,14 +537,14 @@ theorem typedConstructorRefinementOn.mono {forks forks' : ForkSet} {cfg : Config
 
 theorem typedConstructorRefinementFor.toDeployment {forks : ForkSet} {wf : StorageWF}
     {gasBound : GasBound} {cfg : Config}
-    {contract : ContractDecl} {args : List Value} {σ σ₀ : Ethereum.AccountMap}
+    {contract : ContractDecl} {args : List Value} {σ : Ethereum.AccountMap}
     {g : Ethereum.UInt256} {A : Ethereum.Substate} {I : Ethereum.ExecutionEnv}
     {runtimeCodeOf : Store → ByteArray}
-    (h : typedConstructorRefinementFor fork cfg contract args σ σ₀ g A I runtimeCodeOf)
+    (h : typedConstructorRefinementFor fork cfg contract args σ g A I runtimeCodeOf)
     (hrt : ∀ imms, immutablesFit contract imms →
       runtimeRefinementWithWFOn forks wf gasBound cfg (runtimeCodeOf imms) contract
         (restrictImmutables contract imms)) :
-    deploymentRefinement forks fork wf gasBound cfg contract args σ σ₀ g A I runtimeCodeOf := by
+    deploymentRefinement forks fork wf gasBound cfg contract args σ g A I runtimeCodeOf := by
   cases h with
   | outOfGas hoog => exact ⟨none, .outOfGas hoog, fun _ h => by cases h⟩
   | @execution _ steleRes hΞ hstele hres hfit =>
@@ -568,8 +565,8 @@ theorem contractRefinementWF.of_runtime {forks : ForkSet} {wf : StorageWF} {gasB
       runtimeRefinementWithWFOn forks wf gasBound cfg (runtimeCodeOf imms) contract
         (restrictImmutables contract imms)) :
     contractRefinementWFOn forks wf gasBound cfg initcode contract :=
-  .intro runtimeCodeOf fun fork hfork σ σ₀ g A I args d hdeploy hcode hcalldata hperm =>
-    (hctor fork hfork σ σ₀ g A I args d hdeploy hcode hcalldata hperm).toDeployment hrt
+  .intro runtimeCodeOf fun fork hfork σ g A I args d hdeploy hcode hcalldata hperm =>
+    (hctor fork hfork σ g A I args d hdeploy hcode hcalldata hperm).toDeployment hrt
 
 /-- `contractRefinementWF.of_runtime` without a storage precondition or gas bound. -/
 theorem contractRefinement.of_runtime {forks : ForkSet} {cfg : Config} {initcode : ByteArray}

@@ -657,8 +657,7 @@ end
 /-- Equal `ByteArray`s under `==` have equal size (the twin of `Reasoning/Stepping.lean`, which
     cannot be imported here). -/
 theorem size_eq_of_beq {a b : ByteArray} (h : (a == b) = true) : a.size = b.size :=
-  congrArg ByteArray.size
-    (ByteArray.ext (eq_of_beq (by simpa [BEq.beq, ByteArray.instBEq] using h)))
+  congrArg ByteArray.size (eq_of_beq h)
 
 /-- Empty calldata matches no selector: a selector has four bytes. -/
 theorem selectorDispatchMsg_eq_none_of_size {contract : ContractDecl} {calldata : ByteArray}
@@ -677,10 +676,10 @@ theorem selectorDispatchMsg_eq_none_of_size {contract : ContractDecl} {calldata 
   exact absurd hs (by decide)
 
 theorem steleExecRun_complete {cfg : Config} {contract : ContractDecl} {immutables : Store}
-    {σ σ₀ : AccountMap} {g : UInt256} {A : Substate} {I : ExecutionEnv} {r : ExecResult}
-    {rc : ReturnConvention} (h : steleExec fork cfg contract immutables σ σ₀ g A I r rc) :
+    {σ : AccountMap} {g : UInt256} {A : Substate} {I : ExecutionEnv} {r : ExecResult}
+    {rc : ReturnConvention} (h : steleExec fork cfg contract immutables σ g A I r rc) :
     ∃ fuel ω p,
-      steleExecRun fork fuel scriptOracle ω cfg contract immutables σ σ₀ g A I =
+      steleExecRun fork fuel scriptOracle ω cfg contract immutables σ g A I =
         (.ran p.1 rc, p.2) ∧ Reaches p r [] := by
   cases h with
   | noMatch hd =>
@@ -723,10 +722,10 @@ theorem steleExecRun_complete {cfg : Config} {contract : ContractDecl} {immutabl
     rfl
 
 theorem steleCtorExecRun_complete {cfg : Config} {contract : ContractDecl} {args : List Value}
-    {σ σ₀ : AccountMap} {g : UInt256} {A : Substate} {I : ExecutionEnv} {r : ExecResult}
-    (h : steleCtorExec fork cfg contract args σ σ₀ g A I r) :
+    {σ : AccountMap} {g : UInt256} {A : Substate} {I : ExecutionEnv} {r : ExecResult}
+    (h : steleCtorExec fork cfg contract args σ g A I r) :
     ∃ fuel ω p,
-      steleCtorExecRun fork fuel scriptOracle ω cfg contract args σ σ₀ g A I = some p ∧
+      steleCtorExecRun fork fuel scriptOracle ω cfg contract args σ g A I = some p ∧
         Reaches p r [] := by
   cases h with
   | intro hevm hlen hstore hbody =>

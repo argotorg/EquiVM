@@ -65,11 +65,11 @@ theorem accessControlDefaultAdminRoleSubRet32_toNat :
     (UInt256.sub accessControlDefaultAdminRoleRetEnd ⟨128⟩).toNat = 32 := by
   decide
 
-theorem accessControlX_defaultAdminRole {σ σ₀ A I} {g : Sat256}
+theorem accessControlX_defaultAdminRole {σ A I} {g : Sat256}
     (hreach : ∃ k C, RD fork accessControlBenchBytecode I g
-      (initState σ σ₀ g A I) ⟨273⟩ [accessControlSelWord I]
+      (initState σ g A I) ⟨273⟩ [accessControlSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDret fork accessControlBenchBytecode g (initState σ σ₀ g A I) σ
+    RDret fork accessControlBenchBytecode g (initState σ g A I) σ
       (UInt256.toByteArray defaultAdminRoleWord) := by
   obtain ⟨_, _, rd273⟩ := hreach
   have rd200 := evm_run rd273 with [
@@ -101,17 +101,17 @@ theorem accessControlX_defaultAdminRole {σ σ₀ A I} {g : Sat256}
         simpa using solcReturnMem_read128 defaultAdminRoleWord)
       (by evm_ov) ]
 
-theorem accessControlDefaultAdminRoleBody {σ σ₀ A I}
+theorem accessControlDefaultAdminRoleBody {σ A I}
     {g : UInt256}
     (hcode : I.code = accessControlBenchBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hsel : selIs I ⟨#[0xa2, 0x17, 0xfd, 0xdf]⟩)
     (hreach : ∃ k C, RD fork accessControlBenchBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨273⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨273⟩
       [accessControlSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
       σ k C) :
     runtimeRefinementFor fork config contract
-      σ σ₀ g A I := by
+      σ g A I := by
   have _hsize : I.calldata.size < UInt256.size := hsize
   have hsz := accessControlDefaultAdminRoleSelector_size hsel
   have hd := accessControlDispatch_defaultAdminRole (cd := I.calldata) (by
@@ -119,17 +119,17 @@ theorem accessControlDefaultAdminRoleBody {σ σ₀ A I}
   have hdec := accessControlDecode_defaultAdminRole (I := I) hsz
   have hbody :
       ExecTransitionBody fork config contract
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
+        (initState σ (Sat256.ofUInt256 g) A I) ∅
         defaultAdminRoleTransition.body
         (.returned { contract := contract, locals := ∅ }
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+          (initState σ (Sat256.ofUInt256 g) A I)
           (some [defaultAdminRoleValue])) := by
     exact accessControlDefaultAdminRoleBodyReturns
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+      (initState σ (Sat256.ofUInt256 g) A I)
       (by simp only [initState]; exact hwv)
   exact (accessControlX_defaultAdminRole (g := Sat256.ofUInt256 g) hreach)
     |>.reEquivExecution hcode hd hdec hbody
       (returnEquiv_of_encode (by
-        simpa [bytes32] using bytes32ReturnEncoding defaultAdminRoleWord))
+        simpa [bytes32] using! bytes32ReturnEncoding defaultAdminRoleWord))
 
 end OpenZeppelinBench.AccessControl

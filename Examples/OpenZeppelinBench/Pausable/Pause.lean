@@ -59,7 +59,7 @@ theorem pauseAssign (evm : EVM.State) :
     decide
   have hstore :
       storageLocStore evm (boolLoc ⟨0⟩) (.bool true) = some (pausePostState evm) := by
-    simpa [pausePostState] using storageLocStore_bool_true_offset0 evm ⟨0⟩
+    simpa [pausePostState] using! storageLocStore_bool_true_offset0 evm ⟨0⟩
   exact assignStorageRef_storage_scalar_value (hbackend := rfl) (cfg := config)
     (stele := { contract := contract, locals := ∅ }) (evm := evm) (evm' := pausePostState evm)
     (slot := pausedRef) (er := { base := "_paused", steps := [] }) (ty := boolSt)
@@ -78,7 +78,7 @@ theorem pausablePauseBodyReturns (evm : EVM.State)
   refine ExecFuncBody.execBlockOK ?_
   refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv)) ?_
   have hzeroPaused : pausedWord evm.accountMap evm.executionEnv = ⟨0⟩ := by
-    simpa [pausedWord, pausedRawWord, Stele.EVM.storageLoad] using hzero
+    simpa [pausedWord, pausedRawWord, Stele.EVM.storageLoad] using! hzero
   refine ExecBlock.consNormal
     (ExecStmt.requireTrue (pausableEvalWhenNotPausedTrue evm ∅ hzeroPaused (by simp))) ?_
   exact ExecBlock.consNormal (ExecStmt.assign
@@ -97,7 +97,7 @@ theorem pausablePauseBodyStatic (evm : EVM.State)
   refine ExecFuncBody.execBlockStatic ?_
   refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv)) ?_
   have hzeroPaused : pausedWord evm.accountMap evm.executionEnv = ⟨0⟩ := by
-    simpa [pausedWord, pausedRawWord, Stele.EVM.storageLoad] using hzero
+    simpa [pausedWord, pausedRawWord, Stele.EVM.storageLoad] using! hzero
   refine ExecBlock.consNormal
     (ExecStmt.requireTrue (pausableEvalWhenNotPausedTrue evm ∅ hzeroPaused (by simp))) ?_
   exact ExecBlock.consStatic
@@ -112,20 +112,20 @@ theorem pausablePauseBodyReverts_paused (evm : EVM.State)
   refine ExecFuncBody.execBlockRevert ?_
   refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv)) ?_
   have hnzPaused : pausedWord evm.accountMap evm.executionEnv ≠ ⟨0⟩ := by
-    simpa [pausedWord, pausedRawWord, Stele.EVM.storageLoad] using hnz
+    simpa [pausedWord, pausedRawWord, Stele.EVM.storageLoad] using! hnz
   exact ExecBlock.consRevert
     (ExecStmt.requireFalse (pausableEvalWhenNotPausedFalse evm ∅ hnzPaused (by simp)))
 
 /-- The `pause` success path: with write permission the run returns; in static mode it halts at
     the `_paused` `SSTORE`. -/
-theorem pausableX_pause_success {σ σ₀ A I} {g : Sat256}
+theorem pausableX_pause_success {σ A I} {g : Sat256}
     (hreach : ∃ k C, RD fork pausableBenchBytecode I g
-      (initState σ σ₀ g A I) ⟨125⟩ [pausableSelWord I]
+      (initState σ g A I) ⟨125⟩ [pausableSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
     (hzero : pausedWord σ I = ⟨0⟩) :
-    (I.perm = true ∧ RDret fork pausableBenchBytecode g (initState σ σ₀ g A I)
+    (I.perm = true ∧ RDret fork pausableBenchBytecode g (initState σ g A I)
       (pausePostMap σ I) ByteArray.empty)
-    ∨ (I.perm = false ∧ RDstatic fork pausableBenchBytecode g (initState σ σ₀ g A I)) := by
+    ∨ (I.perm = false ∧ RDstatic fork pausableBenchBytecode g (initState σ g A I)) := by
   obtain ⟨_, _, rd125⟩ := hreach
   have rd159 := evm_run rd125 with [
     jumpdest, push2 ⟨97⟩, push2 ⟨159⟩, jump (by jump_dest), jumpdest]
@@ -138,10 +138,10 @@ theorem pausableX_pause_success {σ σ₀ A I} {g : Sat256}
   have rd283 := evm_run rd280 with [jumpdest, push0, dup1]
   obtain ⟨_, _, rd284₀⟩ := rd283.sload (by decide) (by evm_ov)
   obtain ⟨_, _, rd284⟩ : ∃ k C, RD fork pausableBenchBytecode I g
-      (initState σ σ₀ g A I) ⟨284⟩
+      (initState σ g A I) ⟨284⟩
       [pausedRawWord σ I, ⟨0⟩, ⟨157⟩, ⟨97⟩, pausableSelWord I] solcFreePtrMem
       (UInt256.ofNat 3) ByteArray.empty σ k C := by
-    exact ⟨_, _, by simpa [pausedRawWord] using rd284₀⟩
+    exact ⟨_, _, by simpa [pausedRawWord] using! rd284₀⟩
   have rd288₀ := evm_run rd284 with [push1 ⟨255⟩, not, and, push1 ⟨1⟩]
   have rd288 := rd288₀
   have hland : UInt256.land (UInt256.lnot ⟨255⟩) (pausedRawWord σ I) =
@@ -163,10 +163,10 @@ theorem pausableX_pause_success {σ σ₀ A I} {g : Sat256}
   refine Or.inl ⟨hp, ?_⟩
   obtain ⟨_, _, rd293₀⟩ := rd291.sstore hp (by decide) (by evm_ov)
   obtain ⟨_, _, rd293⟩ : ∃ k C, RD fork pausableBenchBytecode I g
-      (initState σ σ₀ g A I) ⟨293⟩
+      (initState σ g A I) ⟨293⟩
       [⟨157⟩, ⟨97⟩, pausableSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty (pausePostMap σ I) k C := by
-    exact ⟨_, _, by simpa [pausePostMap] using rd293₀⟩
+    exact ⟨_, _, by simpa [pausePostMap] using! rd293₀⟩
   have rd326 := rd293.pushConst pausedTopic (width := 32) (op := .PUSH32)
     (by decide +kernel) (by decide +kernel) (by evm_ov)
   have rd243 := evm_run rd326 with [push2 ⟨243⟩, caller, swap1, jump (by jump_dest), jumpdest]
@@ -203,12 +203,12 @@ theorem pausableX_pause_success {σ σ₀ A I} {g : Sat256}
   have rd97 := evm_run rd271 with [jump (by jump_dest), jumpdest, jump (by jump_dest), jumpdest]
   exact rd97.stop (by decide) (by evm_ov)
 
-theorem pausableX_pause_revert {σ σ₀ A I} {g : Sat256}
+theorem pausableX_pause_revert {σ A I} {g : Sat256}
     (hreach : ∃ k C, RD fork pausableBenchBytecode I g
-      (initState σ σ₀ g A I) ⟨125⟩ [pausableSelWord I]
+      (initState σ g A I) ⟨125⟩ [pausableSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
     (hnz : pausedWord σ I ≠ ⟨0⟩) :
-    RDrev fork pausableBenchBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork pausableBenchBytecode g (initState σ g A I) := by
   obtain ⟨_, _, rd125⟩ := hreach
   have rd159 := evm_run rd125 with [
     jumpdest, push2 ⟨97⟩, push2 ⟨159⟩, jump (by jump_dest), jumpdest]
@@ -218,28 +218,28 @@ theorem pausableX_pause_revert {σ σ₀ A I} {g : Sat256}
     (R := [⟨157⟩, ⟨97⟩, pausableSelWord I]) rd332 hnz
     (by simp)
 
-theorem pausablePauseBody {σ σ₀ A I}
+theorem pausablePauseBody {σ A I}
     {g : UInt256}
     (hcode : I.code = pausableBenchBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hsel : selIs I ⟨#[0x84, 0x56, 0xcb, 0x59]⟩)
     (hreach : ∃ k C, RD fork pausableBenchBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨125⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨125⟩
       [pausableSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
       σ k C) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   have _hsize : I.calldata.size < UInt256.size := hsize
   have hsz := pausablePauseSelector_size hsel
   have hd := pausableDispatch_pause (cd := I.calldata) hsel
   have hdec := pausableDecode_pause (I := I) hsz
   by_cases hzero : pausedWord σ I = ⟨0⟩
-  · have hzeroS : UInt256.land (Stele.EVM.storageLoad (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner ⟨0⟩) ⟨255⟩ = ⟨0⟩ := by
+  · have hzeroS : UInt256.land (Stele.EVM.storageLoad (initState σ (Sat256.ofUInt256 g) A I)
+        (initState σ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner ⟨0⟩) ⟨255⟩ = ⟨0⟩ := by
       simpa [pausedWord, pausedRawWord, initState, Stele.EVM.storageLoad, State.lookupAccount]
-        using hzero
+        using! hzero
     by_cases hperm : I.perm = true
     · have hbody := pausablePauseBodyReturns (fork := fork) (hperm := hperm)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+        (initState σ (Sat256.ofUInt256 g) A I)
         (by simp only [initState]; exact hwv) hzeroS
       exact (permSplit_true hperm (pausableX_pause_success (g := Sat256.ofUInt256 g) hreach hzero))
         |>.reEquivExecutionGen hcode hd hdec hbody
@@ -250,16 +250,16 @@ theorem pausablePauseBody {σ σ₀ A I}
           (returnEquiv.fallthrough rfl rfl (by native_decide))
     · have hpf : I.perm = false := by simpa using hperm
       have hbody := pausablePauseBodyStatic (fork := fork)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+        (initState σ (Sat256.ofUInt256 g) A I)
         (by simp only [initState]; exact hwv) hzeroS (by simp only [initState]; exact hpf)
       exact (permSplit_false hpf (pausableX_pause_success (g := Sat256.ofUInt256 g) hreach hzero))
         |>.reEquivStaticHalt hcode hd hdec hbody
   · have hbody := pausablePauseBodyReverts_paused (fork := fork)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+      (initState σ (Sat256.ofUInt256 g) A I)
       (by simp only [initState]; exact hwv)
       (by
         simpa [pausedWord, pausedRawWord, initState, Stele.EVM.storageLoad, State.lookupAccount]
-          using hzero)
+          using! hzero)
     exact (pausableX_pause_revert (g := Sat256.ofUInt256 g) hreach hzero)
       |>.reEquivExecutionRevert hcode hd hdec hbody
 

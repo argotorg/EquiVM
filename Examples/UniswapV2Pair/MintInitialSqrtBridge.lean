@@ -313,7 +313,7 @@ theorem uniswapMintInitialLiquidityUpdateElapsedZeroFeeOffReturn
             (syncUpdatePackedReserveState
               (mintFunctionPostState evmMinimum recipient liquidity) balance0 balance1))
           (some [uniswapUint256Value liquidity])) := by
-    simpa [mintAfterLiquidityTailStmts, afterMint, afterUpdate] using
+    simpa [mintAfterLiquidityTailStmts, afterMint, afterUpdate] using!
       uniswapMintLiquidityMintUpdateElapsedZeroFeeOffReturn (hperm := by simpa [evmMinimum, mintFunctionPostState, mintFunctionAfterTotalSupplyState] using hperm)
         (locals := afterMinimum.locals) evmMinimum recipient balance0 balance1 reserve0 reserve1
         liquidity htoAfter hliqAfter hbalance0After hbalance1After hfeeOnAfter
@@ -490,7 +490,7 @@ theorem uniswapMintInitialLiquidityUpdateElapsedZeroFeeOnReturn
               (syncUpdatePackedReserveState
                 (mintFunctionPostState evmMinimum recipient liquidity) balance0 balance1)))
           (some [uniswapUint256Value liquidity])) := by
-    simpa [mintAfterLiquidityTailStmts, afterMint, afterUpdate] using
+    simpa [mintAfterLiquidityTailStmts, afterMint, afterUpdate] using!
       uniswapMintLiquidityMintUpdateElapsedZeroFeeOnReturn (hperm := by simpa [evmMinimum, mintFunctionPostState, mintFunctionAfterTotalSupplyState] using hperm)
         (locals := afterMinimum.locals) evmMinimum recipient balance0 balance1 reserve0 reserve1
         liquidity htoAfter hliqAfter hbalance0After hbalance1After hfeeOnAfter
@@ -501,12 +501,12 @@ theorem uniswapMintInitialLiquidityUpdateElapsedZeroFeeOnReturn
 
 set_option maxHeartbeats 1000000 in
 theorem uniswapMintRuntimeInitialLiquidityAfterRootUnderflowReverts
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     {σFee : AccountMap}
     {mem rdata : ByteArray} {k C : ℕ}
     {root feeOn amount0 amount1 balance0 balance1 reserve0 reserve1 toWord sel : UInt256}
     (rd2531 : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨2531⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨2531⟩
       [root, ⟨1000⟩, ⟨3742⟩, ⟨0⟩, feeOn, amount1, amount0, balance1, balance0,
         reserve1, reserve0, ⟨0⟩, toWord, ⟨861⟩, sel]
       mem feeToStaticcallActiveWords rdata σFee k C)
@@ -514,20 +514,20 @@ theorem uniswapMintRuntimeInitialLiquidityAfterRootUnderflowReverts
     (hmem : mem.size = 164)
     (hmem64 : mem.readWithPadding 64 32 = UInt256.toByteArray ⟨128⟩) :
     RDrev fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) := by
+      (initState σ (Sat256.ofUInt256 g) A I) := by
   have rd6879pre := evm_run rd2531 with [
     jumpdest, swap1, push4 ⟨0xffffffff⟩, push2 ⟨6879⟩, and]
   rw [show UInt256.land (⟨6879⟩ : UInt256) ⟨0xffffffff⟩ = ⟨6879⟩ from by decide]
     at rd6879pre
   have rd6879 := rd6879pre.jump (by native_decide) (by jump_dest) (by evm_ov)
   exact RD.uniswapSafeMathSubUnderflow_aw6_size164_shared
-    (by simpa [feeToStaticcallActiveWords, balanceOfThisStaticcallActiveWords] using rd6879)
+    (by simpa [feeToStaticcallActiveWords, balanceOfThisStaticcallActiveWords] using! rd6879)
     hrootLt hmem hmem64
     (by simp only [List.length_cons, List.length_nil]; omega)
 
 set_option maxHeartbeats 1000000 in
 theorem mintInitialLiquiditySqrtPrefixRuntimeBounded
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     {σFee : AccountMap}
     {mem rdata : ByteArray} {aw : UInt256} {k C : ℕ}
     {feeOn amount0 amount1 balance0 balance1 reserve0 reserve1 toWord sel : UInt256}
@@ -538,7 +538,7 @@ theorem mintInitialLiquiditySqrtPrefixRuntimeBounded
         [u256 (.binary .mul (.var "amount0") (.var "amount1"))] =
           .ok [sqrtFunctionYValue (mintAmountProductWord amount0 amount1)])
     (rd3701 : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨3701⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨3701⟩
       [feeOn, ⟨0⟩, amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩,
         toWord, ⟨861⟩, sel]
       mem aw rdata σFee k C)
@@ -552,7 +552,7 @@ theorem mintInitialLiquiditySqrtPrefixRuntimeBounded
         (.ok (resumeAfterInternalCall caller "rootLiquidity" (some [.int root])) evm) ∧
       0 ≤ root ∧ root.toNat < UInt256.size ∧
       RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨2531⟩
+        (initState σ (Sat256.ofUInt256 g) A I) ⟨2531⟩
         [UInt256.ofNat root.toNat, ⟨1000⟩, ⟨3742⟩, ⟨0⟩, feeOn, amount1, amount0,
           balance1, balance0, reserve1, reserve0, ⟨0⟩, toWord, ⟨861⟩, sel]
         mem aw rdata σFee k' C' := by
@@ -565,7 +565,7 @@ theorem mintInitialLiquiditySqrtPrefixRuntimeBounded
       mintAmountProductWord amount0 amount1 = UInt256.mul amount0 amount1 :=
     mintAmountProductWord_eq_mul amount0 amount1 hfit
   have rd8046 : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨8046⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨8046⟩
       [mintAmountProductWord amount0 amount1, ⟨2531⟩, ⟨1000⟩, ⟨3742⟩, ⟨0⟩,
         feeOn, amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩, toWord,
         ⟨861⟩, sel]

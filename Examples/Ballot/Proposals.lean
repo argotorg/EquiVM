@@ -179,12 +179,12 @@ theorem ballotProposalsBodyReturns (evm : EVM.State) (I : ExecutionEnv)
       have hnameLoad :
           storageLocLoad evm (proposalNameLoc I) =
             .fixedBytes ⟨31, by decide⟩ (EVM.Word.toBytesBE (proposalNameCurrent evm I)) := by
-        simpa [proposalNameLoc, proposalNameCurrent] using
+        simpa [proposalNameLoc, proposalNameCurrent] using!
           (storageLocLoad_bytes32 evm (proposalNameSlot I))
       have hcountLoad :
           storageLocLoad evm (wordLoc (proposalCountSlot I)) =
             .int (Int.ofNat (proposalCountCurrent evm I).toNat) := by
-        simpa [proposalCountCurrent] using
+        simpa [proposalCountCurrent] using!
           (storageLocLoad_uint256 evm (proposalCountSlot I))
       simp only [Stele.evalExprs?.eq_def,
         evalExpr_storage_scalar (hbackend := rfl) (t := .bytes ⟨31, by decide⟩) (hbase := hbaseName)
@@ -386,10 +386,10 @@ theorem proposalsReturnMem_read128_64 (name count : UInt256) :
 
 /-! ## EVM trace -/
 
-theorem ballotProposalsX_toDecoder {σ σ₀ A I} {g : Sat256} {sel : UInt256}
-    (hreach : ∃ k C, RD fork ballotBytecode I g (initState σ σ₀ g A I) ⟨158⟩ [sel]
+theorem ballotProposalsX_toDecoder {σ A I} {g : Sat256} {sel : UInt256}
+    (hreach : ∃ k C, RD fork ballotBytecode I g (initState σ g A I) ⟨158⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    ∃ k C, RD fork ballotBytecode I g (initState σ σ₀ g A I) ⟨1747⟩
+    ∃ k C, RD fork ballotBytecode I g (initState σ g A I) ⟨1747⟩
       [⟨4⟩, UInt256.ofNat I.calldata.size, ⟨172⟩, ⟨177⟩, sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   obtain ⟨_, _, rd158⟩ := hreach
@@ -417,7 +417,7 @@ theorem RD.ballotDecodeUint256Ok1747 {g : Sat256} {s0 : State} {ee : ExecutionEn
     jumpiT (by rw [hsltval]; decide) (by jump_dest),
     jumpdest, pop, calldataload, swap2, swap1, pop,
     jump hret ]
-  exact ⟨_, _, by simpa [calldataWord] using rd⟩
+  exact ⟨_, _, by simpa [calldataWord] using! rd⟩
 
 theorem RD.ballotDecodeUint256Revert1747 {g : Sat256} {s0 : State} {ee : ExecutionEnv} {k C : ℕ}
     {ret : UInt256} {R : List UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
@@ -437,58 +437,58 @@ end Reasoning.Reach
 
 namespace Ballot
 
-theorem ballotProposalsX_decoded {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem ballotProposalsX_decoded {σ A I} {g : Sat256} {sel : UInt256}
     (hsz36 : 36 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hszhi : I.calldata.size < 2 ^ 255 + 4)
-    (hreach : ∃ k C, RD fork ballotBytecode I g (initState σ σ₀ g A I) ⟨158⟩ [sel]
+    (hreach : ∃ k C, RD fork ballotBytecode I g (initState σ g A I) ⟨158⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    ∃ k C, RD fork ballotBytecode I g (initState σ σ₀ g A I) ⟨671⟩
+    ∃ k C, RD fork ballotBytecode I g (initState σ g A I) ⟨671⟩
       [proposalsIndexWord I, ⟨177⟩, sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   have hslt : UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨32⟩ = ⟨0⟩ :=
     solcDecodeLenCheckOk_4_32 hsz36 hszhi hsize
   obtain ⟨_, _, rd1747⟩ := ballotProposalsX_toDecoder
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel) hreach
+    (σ := σ) (A := A) (g := g) (sel := sel) hreach
   obtain ⟨_, _, rd172⟩ := RD.ballotDecodeUint256Ok1747 rd1747 hslt (by jump_dest)
     (by simp only [List.length_cons, List.length_nil]; omega)
   exact ⟨_, _, evm_run rd172 with [jumpdest, push2 ⟨671⟩, jump (by jump_dest)]⟩
 
-theorem ballotProposalsX_decodeRevert_short {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem ballotProposalsX_decodeRevert_short {σ A I} {g : Sat256} {sel : UInt256}
     (hsz4 : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hshort : I.calldata.size < 36)
-    (hreach : ∃ k C, RD fork ballotBytecode I g (initState σ σ₀ g A I) ⟨158⟩ [sel]
+    (hreach : ∃ k C, RD fork ballotBytecode I g (initState σ g A I) ⟨158⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork ballotBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork ballotBytecode g (initState σ g A I) := by
   have hslt : UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨32⟩ = ⟨1⟩ :=
     solcDecodeLenCheckShort_4_32 hsz4 hshort hsize
   obtain ⟨_, _, rd1747⟩ := ballotProposalsX_toDecoder
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel) hreach
+    (σ := σ) (A := A) (g := g) (sel := sel) hreach
   exact RD.ballotDecodeUint256Revert1747 rd1747 hslt
     (by simp only [List.length_cons, List.length_nil]; omega)
 
-theorem ballotProposalsX_decodeRevert_huge {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem ballotProposalsX_decodeRevert_huge {σ A I} {g : Sat256} {sel : UInt256}
     (hsize : I.calldata.size < UInt256.size) (hbig : 2 ^ 255 + 4 ≤ I.calldata.size)
-    (hreach : ∃ k C, RD fork ballotBytecode I g (initState σ σ₀ g A I) ⟨158⟩ [sel]
+    (hreach : ∃ k C, RD fork ballotBytecode I g (initState σ g A I) ⟨158⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork ballotBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork ballotBytecode g (initState σ g A I) := by
   have hslt : UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨32⟩ = ⟨1⟩ :=
     solcDecodeLenCheckHuge_4_32 hbig hsize
   obtain ⟨_, _, rd1747⟩ := ballotProposalsX_toDecoder
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel) hreach
+    (σ := σ) (A := A) (g := g) (sel := sel) hreach
   exact RD.ballotDecodeUint256Revert1747 rd1747 hslt
     (by simp only [List.length_cons, List.length_nil]; omega)
 
-theorem ballotX_proposals_ok {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem ballotX_proposals_ok {σ A I} {g : Sat256} {sel : UInt256}
     (hsz36 : 36 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hszhi : I.calldata.size < 2 ^ 255 + 4)
     (hbound : (proposalsIndexWord I).toNat < (proposalsLengthWord σ I).toNat)
-    (hreach : ∃ k C, RD fork ballotBytecode I g (initState σ σ₀ g A I) ⟨158⟩ [sel]
+    (hreach : ∃ k C, RD fork ballotBytecode I g (initState σ g A I) ⟨158⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDret fork ballotBytecode g (initState σ σ₀ g A I) σ
+    RDret fork ballotBytecode g (initState σ g A I) σ
       (UInt256.toByteArray (proposalNameWord σ I) ++
         UInt256.toByteArray (proposalCountWord σ I)) := by
   obtain ⟨_, _, rd671⟩ := ballotProposalsX_decoded
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel) hsz36 hsize hszhi hreach
+    (σ := σ) (A := A) (g := g) (sel := sel) hsz36 hsize hszhi hreach
   have rd676 := evm_run rd671 with [jumpdest, push1 ⟨2⟩, dup2, dup2]
   obtain ⟨_, _, rd677⟩ := rd676.sload (by decide) (by evm_ov)
   have hlt : UInt256.lt (proposalsIndexWord I) (proposalsLengthWord σ I) = ⟨1⟩ :=
@@ -541,15 +541,15 @@ theorem ballotX_proposals_ok {σ σ₀ A I} {g : Sat256} {sel : UInt256}
         exact proposalsReturnMem_read128_64 (proposalNameWord σ I) (proposalCountWord σ I))
       (by evm_ov) ]
 
-theorem ballotX_proposals_oob {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem ballotX_proposals_oob {σ A I} {g : Sat256} {sel : UInt256}
     (hsz36 : 36 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hszhi : I.calldata.size < 2 ^ 255 + 4)
     (hbound : ¬ (proposalsIndexWord I).toNat < (proposalsLengthWord σ I).toNat)
-    (hreach : ∃ k C, RD fork ballotBytecode I g (initState σ σ₀ g A I) ⟨158⟩ [sel]
+    (hreach : ∃ k C, RD fork ballotBytecode I g (initState σ g A I) ⟨158⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork ballotBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork ballotBytecode g (initState σ g A I) := by
   obtain ⟨_, _, rd671⟩ := ballotProposalsX_decoded
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel) hsz36 hsize hszhi hreach
+    (σ := σ) (A := A) (g := g) (sel := sel) hsz36 hsize hszhi hreach
   have rd676 := evm_run rd671 with [jumpdest, push1 ⟨2⟩, dup2, dup2]
   obtain ⟨_, _, rd677⟩ := rd676.sload (by decide) (by evm_ov)
   have hlt : UInt256.lt (proposalsIndexWord I) (proposalsLengthWord σ I) = ⟨0⟩ :=
@@ -595,31 +595,31 @@ theorem ballotDecode_proposals_ok {I : ExecutionEnv}
       (transitionSignature proposalsGetter).paramTypes I.calldata = some (proposalsStore I) := by
   show decodeCalldata ["i"] [uint256] I.calldata = some (proposalsStore I)
   simpa [proposalsStore, proposalsIndexValue, proposalsIndexWord, uint256, calldataWord]
-    using decodeCalldata_uint256_ok (cd := I.calldata) (x := "i") hsz36 hbig
+    using! decodeCalldata_uint256_ok (cd := I.calldata) (x := "i") hsz36 hbig
 
 theorem ballotDecode_proposals_none_short {I : ExecutionEnv} (hshort : I.calldata.size < 36) :
     decodeCalldata (proposalsGetter.params.map Param.name)
       (transitionSignature proposalsGetter).paramTypes I.calldata = none := by
   show decodeCalldata ["i"] [uint256] I.calldata = none
-  simpa [uint256] using decodeCalldata_uint256_none_short (cd := I.calldata) (x := "i") hshort
+  simpa [uint256] using! decodeCalldata_uint256_none_short (cd := I.calldata) (x := "i") hshort
 
 theorem ballotDecode_proposals_none_huge {I : ExecutionEnv}
     (hbig : 2 ^ 255 + 4 ≤ I.calldata.size) :
     decodeCalldata (proposalsGetter.params.map Param.name)
       (transitionSignature proposalsGetter).paramTypes I.calldata = none := by
   show decodeCalldata ["i"] [uint256] I.calldata = none
-  simpa [uint256] using decodeCalldata_uint256_none_huge (cd := I.calldata) (x := "i") hbig
+  simpa [uint256] using! decodeCalldata_uint256_none_huge (cd := I.calldata) (x := "i") hbig
 
 theorem ballotProposalsBodyCore
-    {σ σ₀ A I} {g : UInt256} {sel : UInt256}
+    {σ A I} {g : UInt256} {sel : UInt256}
     (hcode : I.code = ballotBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hsel : ((⟨#[0x01, 0x3c, 0xf0, 0x8b]⟩ : ByteArray) == I.calldata.extract 0 4) = true)
     (hreach : ∃ k C, RD fork ballotBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨158⟩ [sel]
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨158⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
     runtimeRefinementFor fork ballotConfig ballotContract
-      σ σ₀ g A I := by
+      σ g A I := by
   have hsz4 := ballotProposalsSelector_size hsel
   have hd := ballotDispatch_proposals (cd := I.calldata) hsel
   by_cases hsz36 : 36 ≤ I.calldata.size
@@ -627,12 +627,12 @@ theorem ballotProposalsBodyCore
     · have hdec := ballotDecode_proposals_ok (I := I) hsz36 hbig
       have hlen :
           proposalsLengthCurrent
-              (initState σ σ₀ (Sat256.ofUInt256 g) A I) =
+              (initState σ (Sat256.ofUInt256 g) A I) =
             proposalsLengthWord σ I := by
         rfl
       by_cases hbound : (proposalsIndexWord I).toNat < (proposalsLengthWord σ I).toNat
       · have hbody := ballotProposalsBodyReturns (fork := fork)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) I
+          (initState σ (Sat256.ofUInt256 g) A I) I
           (by simp only [initState]; exact hwv)
           (by rw [hlen]; exact hbound)
         exact (ballotX_proposals_ok (g := Sat256.ofUInt256 g) hsz36 hsize hbig hbound hreach)
@@ -641,7 +641,7 @@ theorem ballotProposalsBodyCore
               (bytes32Uint256ReturnEncoding (proposalNameWord σ I)
                 (proposalCountWord σ I)))
       · have hbody := ballotProposalsBodyReverts_oob (fork := fork)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) I
+          (initState σ (Sat256.ofUInt256 g) A I) I
           (by simp only [initState]; exact hwv)
           (by rw [hlen]; exact hbound)
         exact (ballotX_proposals_oob (g := Sat256.ofUInt256 g) hsz36 hsize hbig hbound hreach)

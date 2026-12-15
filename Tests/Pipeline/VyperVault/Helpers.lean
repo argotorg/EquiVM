@@ -137,8 +137,8 @@ theorem keccak_argMem (m : Nat) (w : UInt256) (hmem : (vyperVaultDispatchMem m).
 abbrev selfBalanceWord (σ : AccountMap) (I : ExecutionEnv) : UInt256 :=
   (σ.get? I.codeOwner |>.elim ⟨0⟩ (·.balance))
 
-theorem evalSelfbalance {σ σ₀ A I} {g : Sat256} (imms L : Store) :
-    evalExpr? config (frame imms L) (initState σ σ₀ g A I) (.env .selfbalance) =
+theorem evalSelfbalance {σ A I} {g : Sat256} (imms L : Store) :
+    evalExpr? config (frame imms L) (initState σ g A I) (.env .selfbalance) =
       .ok (.int (Int.ofNat (selfBalanceWord σ I).toNat)) := by
   rw [evalExpr?]
   show EvalResult.ok (Value.int (Int.ofNat ((σ.get? I.codeOwner).option (EVM.Word.ofNat 0) (·.balance)).toNat)) = _
@@ -168,12 +168,12 @@ theorem evalLtVars (imms L : Store) (evm : EVM.State) (x y : Ident) (a b : UInt2
   simp [EvalResult.bind, bind, evalBinaryOp?]
 
 /-- The owner check `msg.sender == OWNER`. -/
-theorem evalCallerEqOwner {σ σ₀ A I} {g : Sat256} {imms : Store} {a : AccountAddress}
+theorem evalCallerEqOwner {σ A I} {g : Sat256} {imms : Store} {a : AccountAddress}
     (hget : imms.get? "OWNER" = some (.address a)) (L : Store) :
-    evalExpr? config (frame imms L) (initState σ σ₀ g A I)
+    evalExpr? config (frame imms L) (initState σ g A I)
       (.binary .eq (.env .caller) (.immutable "OWNER")) = .ok (.bool (decide (I.source = a))) := by
   rw [evalExpr_binary_nonshort (by decide) (by decide), evalImmutable_OWNER hget]
-  have hc : evalExpr? config (frame imms L) (initState σ σ₀ g A I) (.env .caller) =
+  have hc : evalExpr? config (frame imms L) (initState σ g A I) (.env .caller) =
       .ok (.address I.source) := by
     rw [evalExpr?]; rfl
   rw [hc]

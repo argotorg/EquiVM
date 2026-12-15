@@ -36,23 +36,22 @@ whose total balance is at most `T`:
   account that can afford the value, with calldata shorter than `2^256` bytes.
 
 In the last two the total balance is still at most `T`. -/
-inductive Change (a : AccountAddress) (H : BlockHeader) (T : ℕ) (dmin : ℕ) :
+inductive Change (a : AccountAddress) (H : BlockEnv) (T : ℕ) (dmin : ℕ) :
     AccountMap → AccountMap → Prop where
   | unchanged {σ σ' : AccountMap} : unchanged a σ σ' → Change a H T dmin σ σ'
   | codeless {σ σ' : AccountMap} : (σ.getD a default).code.size = 0 → Change a H T dmin σ σ'
   | credit {σ : AccountMap} {r s : AccountAddress} {v : UInt256} :
       (s ≠ a ∨ v = ⟨0⟩) → v.toNat ≤ balOf σ s → totalEth σ ≤ T →
       Change a H T dmin σ (sendEth r s v true σ)
-  | own {σ σ₀ σ' : AccountMap} {A A' : Substate} {s o : AccountAddress} {g g' p v : UInt256}
-      {d out : ByteArray} {e : Fin 1025} {blobVersionedHashes : List ByteArray}
-      {blocks : ProcessedBlocks} {w z : Bool} {fork : Fork} :
+  | own {σ σ' : AccountMap} {A A' : Substate} {s : AccountAddress} {g g' v : UInt256}
+      {d out : ByteArray} {e : Fin 1025} {tx : TransactionEnv} {w z : Bool} {fork : Fork} :
       dmin ≤ e.val → d.size < UInt256.size → s ≠ a → v.toNat ≤ balOf σ s → totalEth σ ≤ T →
-      Θ fork σ σ₀ A s o a (toExecute fork σ a) g p v v d e H blobVersionedHashes blocks w =
+      Θ fork σ A s a (toExecute fork σ a) g v v d e H tx w =
         (σ', g', A', z, out) →
       Change a H T dmin σ σ'
 
 /-- A sequence of `Change` steps. -/
-def Changes (a : AccountAddress) (H : BlockHeader) (T : ℕ) (dmin : ℕ) :
+def Changes (a : AccountAddress) (H : BlockEnv) (T : ℕ) (dmin : ℕ) :
     AccountMap → AccountMap → Prop :=
   Relation.ReflTransGen (Change a H T dmin)
 
@@ -61,16 +60,15 @@ initial account map, or changes `a` only through `Change` steps after the value 
 runs of the code of `a` among them are at depth `e + 1` or deeper.  The sender can afford the
 value and the total balance is at most `T < 2^256`.  Proved by `balanceLocality`. -/
 def BalanceLocality : Prop :=
-  ∀ (a : AccountAddress) (H : BlockHeader) (T : ℕ), T < UInt256.size →
-    ∀ (fork : Fork) (σ σ₀ : AccountMap) (A : Substate) (s o r : AccountAddress) (c : ToExecute)
-      (g p v v' : UInt256) (d : ByteArray) (e : Fin 1025) (blobVersionedHashes : List ByteArray)
-      (blocks : ProcessedBlocks) (w : Bool) (σ' : AccountMap) (g' : UInt256) (A' : Substate)
+  ∀ (a : AccountAddress) (H : BlockEnv) (T : ℕ), T < UInt256.size →
+    ∀ (fork : Fork) (σ : AccountMap) (A : Substate) (s r : AccountAddress) (c : ToExecute)
+      (g v v' : UInt256) (d : ByteArray) (e : Fin 1025) (tx : TransactionEnv) (w : Bool) (σ' : AccountMap) (g' : UInt256) (A' : Substate)
       (z : Bool) (out : ByteArray),
       r ≠ a → totalEth σ ≤ T → v.toNat ≤ balOf σ s →
-      Θ fork σ σ₀ A s o r c g p v v' d e H blobVersionedHashes blocks w = (σ', g', A', z, out) →
+      Θ fork σ A s r c g v v' d e H tx w = (σ', g', A', z, out) →
       σ' = σ ∨ Changes a H T (e.val + 1) (sendEth r s v true σ) σ'
 
-variable {fork : Fork} {acc : AccountAddress} {H : BlockHeader} {T : ℕ}
+variable {fork : Fork} {acc : AccountAddress} {H : BlockEnv} {T : ℕ}
 
 /-- A larger minimum depth is a stronger statement. -/
 theorem Change.mono {d₁ d₂ : ℕ} (h : d₁ ≤ d₂) {σ σ' : AccountMap}
@@ -84,7 +82,7 @@ theorem Change.mono {d₁ d₂ : ℕ} (h : d₁ ≤ d₂) {σ σ' : AccountMap}
 /-- A larger minimum depth is a stronger statement. -/
 theorem Changes.mono {d₁ d₂ : ℕ} (h : d₁ ≤ d₂) {σ σ' : AccountMap}
     (hc : Changes acc H T d₂ σ σ') : Changes acc H T d₁ σ σ' :=
-  Relation.ReflTransGen.mono (fun _ _ => Change.mono h) hc
+  Relation.ReflTransGen.mono (fun _ _ => Change.mono h) _ _ hc
 
 /-- The start of a contract creation does not change an account that is neither the creator nor
 the new address. -/
@@ -102,36 +100,35 @@ theorem unchanged_sendEthCreate {σ : AccountMap} {a s : AccountAddress} (v : UI
 
 /-- Message calls at depth `k` or deeper that are not sent to `acc` change it only through
 `Change` steps. -/
-def LocΘ (acc : AccountAddress) (H : BlockHeader) (T : ℕ) (k : ℕ) : Prop :=
-  ∀ (fork : Fork) (σ σ₀ : AccountMap) (A : Substate) (s o r : AccountAddress) (c : ToExecute)
-    (g p v v' : UInt256) (d : ByteArray) (e : Fin 1025) (blobVersionedHashes : List ByteArray)
-    (blocks : ProcessedBlocks) (w : Bool) (σ' : AccountMap) (g' : UInt256) (A' : Substate)
+def LocΘ (acc : AccountAddress) (H : BlockEnv) (T : ℕ) (k : ℕ) : Prop :=
+  ∀ (fork : Fork) (σ : AccountMap) (A : Substate) (s r : AccountAddress) (c : ToExecute)
+    (g v v' : UInt256) (d : ByteArray) (e : Fin 1025) (tx : TransactionEnv) (w : Bool) (σ' : AccountMap) (g' : UInt256) (A' : Substate)
     (z : Bool) (out : ByteArray),
     k ≤ e.val → r ≠ acc → totalEth σ ≤ T → v.toNat ≤ balOf σ s →
-    Θ fork σ σ₀ A s o r c g p v v' d e H blobVersionedHashes blocks w = (σ', g', A', z, out) →
+    Θ fork σ A s r c g v v' d e H tx w = (σ', g', A', z, out) →
     σ' = σ ∨ Changes acc H T (e.val + 1) (sendEth r s v true σ) σ'
 
 /-- Contract creations at depth `k` or deeper, by a creator other than `acc` whose nonce is not
 zero, change `acc` only through `Change` steps. -/
-def LocΛ (acc : AccountAddress) (H : BlockHeader) (T : ℕ) (k : ℕ) : Prop :=
-  ∀ (fork : Fork) (σ σ₀ : AccountMap) (A : Substate) (s o : AccountAddress)
-    (g p v : UInt256) (i : ByteArray) (e : Fin 1025) (ζ : Option ByteArray)
-    (blobVersionedHashes : List ByteArray) (blocks : ProcessedBlocks) (w : Bool)
+def LocΛ (acc : AccountAddress) (H : BlockEnv) (T : ℕ) (k : ℕ) : Prop :=
+  ∀ (fork : Fork) (σ : AccountMap) (A : Substate) (s : AccountAddress)
+    (g v : UInt256) (i : ByteArray) (e : Fin 1025) (ζ : Option ByteArray)
+    (tx : TransactionEnv) (w : Bool)
     (a : AccountAddress) (σ' : AccountMap) (g' : UInt256) (A' : Substate) (z : Bool)
     (out : ByteArray),
     k ≤ e.val → s ≠ acc → (∀ ac, σ.get? s = some ac → ac.nonce ≠ ⟨0⟩) → totalEth σ ≤ T →
     v.toNat ≤ balOf σ s →
-    Lambda fork σ σ₀ A s o g p v i e ζ H blobVersionedHashes blocks w =
+    Lambda fork σ A s g v i e ζ H tx w =
       (a, σ', g', A', z, out) →
     Changes acc H T (e.val + 1) σ σ'
 
 theorem LocΘ.mono {k₁ k₂ : ℕ} (h : k₁ ≤ k₂) (hl : LocΘ acc H T k₁) : LocΘ acc H T k₂ :=
-  fun fork σ σ₀ A s o r c g p v v' d e bvh blocks w σ' g' A' z out he =>
-    hl fork σ σ₀ A s o r c g p v v' d e bvh blocks w σ' g' A' z out (Nat.le_trans h he)
+  fun fork σ A s r c g v v' d e tx w σ' g' A' z out he =>
+    hl fork σ A s r c g v v' d e tx w σ' g' A' z out (Nat.le_trans h he)
 
 theorem LocΛ.mono {k₁ k₂ : ℕ} (h : k₁ ≤ k₂) (hl : LocΛ acc H T k₁) : LocΛ acc H T k₂ :=
-  fun fork σ σ₀ A s o g p v i e ζ bvh blocks w a σ' g' A' z out he =>
-    hl fork σ σ₀ A s o g p v i e ζ bvh blocks w a σ' g' A' z out (Nat.le_trans h he)
+  fun fork σ A s g v i e ζ tx w a σ' g' A' z out he =>
+    hl fork σ A s g v i e ζ tx w a σ' g' A' z out (Nat.le_trans h he)
 
 /-- One step of a run of code at depth `e`, in an account other than `acc`. -/
 theorem changes_of_act {c : AccountAddress} {e : ℕ} {σ σ' : AccountMap}
@@ -153,7 +150,7 @@ theorem changes_of_act {c : AccountAddress} {e : ℕ} {σ σ' : AccountMap}
     exact Relation.ReflTransGen.single
       (.unchanged (unchanged_trans acc σ _ _ h1
         (unchanged_insert_of_different_core acc c _ new' (Ne.symm hc))))
-  | @call σ₀ _ A A' s o r t g g' p v v' d out e' bvh blocks w z he hsize hv hkind hΘeq =>
+  | @call _ A A' s r t g g' v v' d out e' tx w z he hsize hv hkind hΘeq =>
     -- the call is sent to `acc`: `acc` runs its own code
     by_cases hr : r = acc
     · rcases hkind with ⟨hs, hrt, hvv⟩ | ⟨hrc, -⟩
@@ -167,12 +164,12 @@ theorem changes_of_act {c : AccountAddress} {e : ℕ} {σ σ' : AccountMap}
         · exact Or.inl (hs ▸ hc)
         · exact Or.inl (hs ▸ hc)
         · exact Or.inr hzero
-      rcases hΘ fork σ σ₀ A s o r _ g p v v' d e' bvh blocks w σ' g' A' z out
+      rcases hΘ fork σ A s r _ g v v' d e' tx w σ' g' A' z out
           (le_of_eq he.symm) hr htot hv hΘeq with rfl | hch
       · exact Relation.ReflTransGen.refl
       · exact Relation.ReflTransGen.head (.credit hcredit hv htot)
           (Changes.mono (by omega) hch)
-  | @create σ₀ _ A A' o a g g' p v i out e' ζ bvh blocks w z he hv hnonce hΛeq =>
+  | @create _ A A' a g g' v i out e' ζ tx w z he hv hnonce hΛeq =>
     have hbal : ({ (σ.get? c).getD default with
         nonce := ((σ.get? c).getD default).nonce + ⟨1⟩ } : Account).balance.toNat =
         balOf σ c := by
@@ -180,7 +177,7 @@ theorem changes_of_act {c : AccountAddress} {e : ℕ} {σ σ' : AccountMap}
       rw [get?_getD]
       rfl
     have hstar := totalEth_insert_eq hbal
-    have hch := hΛ fork _ σ₀ A c o g p v i e' ζ bvh blocks w a σ' g' A' z out
+    have hch := hΛ fork _ A c g v i e' ζ tx w a σ' g' A' z out
       (le_of_eq he.symm) hc
       (by
         intro ac hac
@@ -214,17 +211,17 @@ theorem loc_all (hT : T < UInt256.size) :
   induction k with
   | zero =>
     constructor
-    · intro fork σ σ₀ A s o r c g p v v' d e bvh blocks w σ' g' A' z out he
+    · intro fork σ A s r c g v v' d e tx w σ' g' A' z out he
       have := e.isLt
       omega
-    · intro fork σ σ₀ A s o g p v i e ζ bvh blocks w a σ' g' A' z out he
+    · intro fork σ A s g v i e ζ tx w a σ' g' A' z out he
       have := e.isLt
       omega
   | succ k ih =>
     constructor
-    · intro fork σ σ₀ A s o r c g p v v' d e bvh blocks w σ' g' A' z out he hr htot hv hΘeq
+    · intro fork σ A s r c g v v' d e tx w σ' g' A' z out he hr htot hv hΘeq
       by_cases hdeep : 1025 - k ≤ e.val
-      · exact ih.1 fork σ σ₀ A s o r c g p v v' d e bvh blocks w σ' g' A' z out hdeep hr htot
+      · exact ih.1 fork σ A s r c g v v' d e tx w σ' g' A' z out hdeep hr htot
           hv hΘeq
       · have hΘ' : LocΘ acc H T (e.val + 1) := ih.1.mono (by omega)
         have hΛ' : LocΛ acc H T (e.val + 1) := ih.2.mono (by omega)
@@ -236,10 +233,10 @@ theorem loc_all (hT : T < UInt256.size) :
         · exact Or.inr Relation.ReflTransGen.refl
         · have hacts : Acts fork r e.val H (sendEth r s v true σ) σ' := acts_of_Xi hXi
           exact Or.inr (changes_of_acts hT hr hΘ' hΛ' hacts (by rw [hsend]; exact htot))
-    · intro fork σ σ₀ A s o g p v i e ζ bvh blocks w a σ' g' A' z out he hs hnonce htot hv
+    · intro fork σ A s g v i e ζ tx w a σ' g' A' z out he hs hnonce htot hv
         hΛeq
       by_cases hdeep : 1025 - k ≤ e.val
-      · exact ih.2 fork σ σ₀ A s o g p v i e ζ bvh blocks w a σ' g' A' z out hdeep hs hnonce
+      · exact ih.2 fork σ A s g v i e ζ tx w a σ' g' A' z out hdeep hs hnonce
           htot hv hΛeq
       · have hΘ' : LocΘ acc H T (e.val + 1) := ih.1.mono (by omega)
         have hΛ' : LocΛ acc H T (e.val + 1) := ih.2.mono (by omega)
@@ -267,8 +264,8 @@ theorem loc_all (hT : T < UInt256.size) :
 
 /-- **Locality with balances.** -/
 theorem balanceLocality : BalanceLocality := by
-  intro a H T hT fork σ σ₀ A s o r c g p v v' d e bvh blocks w σ' g' A' z out hr htot hv hΘ
-  exact (loc_all hT 1025).1 fork σ σ₀ A s o r c g p v v' d e bvh blocks w σ' g' A' z out
+  intro a H T hT fork σ A s r c g v v' d e tx w σ' g' A' z out hr htot hv hΘ
+  exact (loc_all hT 1025).1 fork σ A s r c g v v' d e tx w σ' g' A' z out
     (Nat.zero_le _) hr htot hv hΘ
 
 end CallDepth

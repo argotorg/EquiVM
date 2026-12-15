@@ -168,7 +168,7 @@ theorem accessControlGetRoleAdminBodyReturns (evm : EVM.State) (I : ExecutionEnv
           .fixedBytes bytes32Width
             (EVM.Word.toBytesBE (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner
               (getRoleAdminSlot I))) by
-        simpa [getRoleAdminLoc] using
+        simpa [getRoleAdminLoc] using!
           accessControlStorageLocLoad_bytes32 evm (getRoleAdminSlot I)]
       simp [getRoleAdminCurrent])
 
@@ -288,11 +288,11 @@ theorem getRoleAdminReturnMem_read128 (I : ExecutionEnv) (val : UInt256) :
     change (UInt256.toByteArray val).size ≤ 32
     rw [toByteArray_size])
 
-theorem accessControlGetRoleAdminX_toDecoder {σ σ₀ A I} {g : Sat256}
+theorem accessControlGetRoleAdminX_toDecoder {σ A I} {g : Sat256}
     (hreach : ∃ k C, RD fork accessControlBenchBytecode I g
-      (initState σ σ₀ g A I) ⟨166⟩ [accessControlSelWord I]
+      (initState σ g A I) ⟨166⟩ [accessControlSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    ∃ k C, RD fork accessControlBenchBytecode I g (initState σ σ₀ g A I) ⟨899⟩
+    ∃ k C, RD fork accessControlBenchBytecode I g (initState σ g A I) ⟨899⟩
       [⟨4⟩, UInt256.ofNat I.calldata.size, ⟨180⟩, ⟨200⟩, accessControlSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   obtain ⟨_, _, rd166⟩ := hreach
@@ -300,49 +300,49 @@ theorem accessControlGetRoleAdminX_toDecoder {σ σ₀ A I} {g : Sat256}
     jumpdest, push2 ⟨200⟩, push2 ⟨180⟩, calldatasize, push1 ⟨4⟩,
     push2 ⟨899⟩, jump (by jump_dest) ]⟩
 
-theorem accessControlGetRoleAdminX_decodeRevert {σ σ₀ A I} {g : Sat256}
+theorem accessControlGetRoleAdminX_decodeRevert {σ A I} {g : Sat256}
     (hslt : UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨32⟩ = ⟨1⟩)
     (hreach : ∃ k C, RD fork accessControlBenchBytecode I g
-      (initState σ σ₀ g A I) ⟨166⟩ [accessControlSelWord I]
+      (initState σ g A I) ⟨166⟩ [accessControlSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork accessControlBenchBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork accessControlBenchBytecode g (initState σ g A I) := by
   obtain ⟨_, _, rd899⟩ := accessControlGetRoleAdminX_toDecoder
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g) hreach
+    (σ := σ) (A := A) (g := g) hreach
   exact evm_run rd899 with [
     jumpdest, push0, push1 ⟨32⟩, dup3, dup5, sub, slt, iszero, push2 ⟨915⟩,
     jumpiNT (by rw [hslt]; decide),
     raw revertStub (by decide) (by decide) (by decide) (by evm_ov) ]
 
-theorem accessControlGetRoleAdminX_decoded {σ σ₀ A I} {g : Sat256}
+theorem accessControlGetRoleAdminX_decoded {σ A I} {g : Sat256}
     (hsz36 : 36 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hszhi : I.calldata.size < 2 ^ 255 + 4)
     (hreach : ∃ k C, RD fork accessControlBenchBytecode I g
-      (initState σ σ₀ g A I) ⟨166⟩ [accessControlSelWord I]
+      (initState σ g A I) ⟨166⟩ [accessControlSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    ∃ k C, RD fork accessControlBenchBytecode I g (initState σ σ₀ g A I) ⟨180⟩
+    ∃ k C, RD fork accessControlBenchBytecode I g (initState σ g A I) ⟨180⟩
       [getRoleAdminRoleWord I, ⟨200⟩, accessControlSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   have hslt : UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨32⟩ = ⟨0⟩ :=
     solcDecodeLenCheckOk_4_32 hsz36 hszhi hsize
   obtain ⟨_, _, rd899⟩ := accessControlGetRoleAdminX_toDecoder
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g) hreach
+    (σ := σ) (A := A) (g := g) hreach
   have rd915 := evm_run rd899 with [
     jumpdest, push0, push1 ⟨32⟩, dup3, dup5, sub, slt, iszero, push2 ⟨915⟩,
     jumpiT (by rw [hslt]; decide) (by jump_dest) ]
   have rd180 := evm_run rd915 with [jumpdest, pop, calldataload, swap2, swap1, pop,
     jump (by jump_dest)]
-  exact ⟨_, _, by simpa [getRoleAdminRoleWord, calldataWord] using rd180⟩
+  exact ⟨_, _, by simpa [getRoleAdminRoleWord, calldataWord] using! rd180⟩
 
-theorem accessControlGetRoleAdminX {σ σ₀ A I} {g : Sat256}
+theorem accessControlGetRoleAdminX {σ A I} {g : Sat256}
     (hsz36 : 36 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hszhi : I.calldata.size < 2 ^ 255 + 4)
     (hreach : ∃ k C, RD fork accessControlBenchBytecode I g
-      (initState σ σ₀ g A I) ⟨166⟩ [accessControlSelWord I]
+      (initState σ g A I) ⟨166⟩ [accessControlSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDret fork accessControlBenchBytecode g (initState σ σ₀ g A I) σ
+    RDret fork accessControlBenchBytecode g (initState σ g A I) σ
       (UInt256.toByteArray (getRoleAdminWord σ I)) := by
   obtain ⟨_, _, rd180⟩ := accessControlGetRoleAdminX_decoded
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g) hsz36 hsize hszhi hreach
+    (σ := σ) (A := A) (g := g) hsz36 hsize hszhi hreach
   have hslot := getRoleAdminBaseKeccakSlot I
   have rd194pre := evm_run rd180 with [
     jumpdest, push0, swap1, dup2,
@@ -357,7 +357,7 @@ theorem accessControlGetRoleAdminX {σ σ₀ A I} {g : Sat256}
     push1 ⟨1⟩, add]
   obtain ⟨_, _, rd198₀⟩ := rd194pre.sload (by decide) (by evm_ov)
   have rd198 :
-      ∃ k C, RD fork accessControlBenchBytecode I g (initState σ σ₀ g A I) ⟨198⟩
+      ∃ k C, RD fork accessControlBenchBytecode I g (initState σ g A I) ⟨198⟩
         [getRoleAdminWord σ I, ⟨200⟩, accessControlSelWord I]
         (getRoleAdminHashMem I) (UInt256.ofNat 3) ByteArray.empty σ k C := by
     exact ⟨_, _, by
@@ -374,7 +374,7 @@ theorem accessControlGetRoleAdminX {σ σ₀ A I} {g : Sat256}
           ⟨1⟩ : UInt256) = ⟨198⟩ := by
         decide
       simpa [hpc198, getRoleAdminWord, getRoleAdminSlot_evm I hsz36,
-        u256_add_comm] using rd198₀⟩
+        u256_add_comm] using! rd198₀⟩
   obtain ⟨_, _, rd198⟩ := rd198
   have rd200 := evm_run rd198 with [swap1, jump (by jump_dest)]
   have rd157 := evm_run rd200 with [
@@ -402,17 +402,17 @@ theorem accessControlGetRoleAdminX {σ σ₀ A I} {g : Sat256}
         exact getRoleAdminReturnMem_read128 I (getRoleAdminWord σ I))
       (by evm_ov) ]
 
-theorem accessControlGetRoleAdminBody {σ σ₀ A I}
+theorem accessControlGetRoleAdminBody {σ A I}
     {g : UInt256}
     (hcode : I.code = accessControlBenchBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hsel : selIs I ⟨#[0x24, 0x8a, 0x9c, 0xa3]⟩)
     (hreach : ∃ k C, RD fork accessControlBenchBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨166⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨166⟩
       [accessControlSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
       σ k C) :
     runtimeRefinementFor fork config contract
-      σ σ₀ g A I := by
+      σ g A I := by
   have hsz4 := accessControlGetRoleAdminSelector_size hsel
   have hd := accessControlDispatch_getRoleAdmin (cd := I.calldata) (by
     simpa [selIs] using hsel)
@@ -421,16 +421,16 @@ theorem accessControlGetRoleAdminBody {σ σ₀ A I}
     · have hdec := accessControlDecode_getRoleAdmin_ok (I := I) hsz36 hbig
       have hbody :
           ExecTransitionBody fork config contract
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+            (initState σ (Sat256.ofUInt256 g) A I)
             (getRoleAdminStore I) getRoleAdminTransition.body
             (.returned { contract := contract, locals := getRoleAdminStore I }
-              (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+              (initState σ (Sat256.ofUInt256 g) A I)
               (some [(.fixedBytes bytes32Width
                 (EVM.Word.toBytesBE (getRoleAdminWord σ I)))])) := by
         simpa [getRoleAdminCurrent, getRoleAdminWord, initState, Stele.EVM.storageLoad,
-          State.lookupAccount] using
+          State.lookupAccount] using!
           accessControlGetRoleAdminBodyReturns
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I) I
+            (initState σ (Sat256.ofUInt256 g) A I) I
             (by simp only [initState]; exact hwv) hsz36
       exact (accessControlGetRoleAdminX (g := Sat256.ofUInt256 g) hsz36 hsize hbig hreach)
         |>.reEquivExecution hcode hd hdec hbody

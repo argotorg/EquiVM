@@ -15,23 +15,23 @@ set_option maxHeartbeats 1000000 in
 /- Revert path for the finite-allowance `transferFrom(address,address,uint256)` branch when the
     current allowance is smaller than `value`, through the checked subtraction in the allowance
     update. -/
-theorem uniswapTransferFromX_allowanceFailure {σ σ₀ A I} {g : Sat256}
+theorem uniswapTransferFromX_allowanceFailure {σ A I} {g : Sat256}
     {sel : UInt256}
     (hsz100 : 100 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hcanonFrom : (transferFromFromWord I).toNat < EVM.addressModulus)
     (hcanonTo : (transferFromToWord I).toNat < EVM.addressModulus)
-    (hnotMax : (transferFromCurrentAllowanceWord (initState σ σ₀ g A I) I).toNat ≠
+    (hnotMax : (transferFromCurrentAllowanceWord (initState σ g A I) I).toNat ≠
       UInt256.size - 1)
-    (hlt : (transferFromCurrentAllowanceWord (initState σ σ₀ g A I) I).toNat <
+    (hlt : (transferFromCurrentAllowanceWord (initState σ g A I) I).toNat <
       (transferFromValueWord I).toNat)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I g
-      (initState σ σ₀ g A I) ⟨879⟩ [sel]
+      (initState σ g A I) ⟨879⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork uniswapV2PairBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork uniswapV2PairBytecode g (initState σ g A I) := by
   obtain ⟨_, _, rd2938⟩ :=
     uniswapTransferFromX_decoded hsz100 hsize hcanonFrom hcanonTo hreach
   have hAllowanceWord :
-      transferFromCurrentAllowanceWord (initState σ σ₀ g A I) I =
+      transferFromCurrentAllowanceWord (initState σ g A I) I =
         uniswapCodeOwnerStorageWord I σ
           (mapSlot (uniswapSourceWord I) (mapSlot (transferFromFromWord I) ⟨2⟩)) :=
     transferFromCurrentAllowanceWord_initState_eq_uniswapCodeOwnerStorageWord hcanonFrom
@@ -52,27 +52,27 @@ theorem uniswapTransferFromX_allowanceFailure {σ σ₀ A I} {g : Sat256}
 /-- Finite-allowance insufficient-allowance revert refinement slice for
     `transferFrom(address,address,uint256)`. -/
 theorem uniswapTransferFromBodyCoreRevert_allowance
-    {σ σ₀ A I} {g : UInt256} {sel : UInt256}
+    {σ A I} {g : UInt256} {sel : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hsz100 : 100 ≤ I.calldata.size)
     (hcanonFrom : (transferFromFromWord I).toNat < EVM.addressModulus)
     (hcanonTo : (transferFromToWord I).toNat < EVM.addressModulus)
     (hnotMax : (transferFromCurrentAllowanceWord
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) I).toNat ≠ UInt256.size - 1)
+      (initState σ (Sat256.ofUInt256 g) A I) I).toNat ≠ UInt256.size - 1)
     (hlt : (transferFromCurrentAllowanceWord
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) I).toNat <
+      (initState σ (Sat256.ofUInt256 g) A I) I).toNat <
         (transferFromValueWord I).toNat)
     (hdispatch : dispatchMsg contract I.calldata = some transferFromTransition)
     (hdecode :
       config.externalABI.decodeCalldata? (transferFromTransition.params.map Param.name)
         (transitionSignature transferFromTransition).paramTypes I.calldata = some (transferFromStore I))
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨879⟩ [sel]
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨879⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
-  let evmE := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
+    runtimeRefinementFor fork config contract σ g A I := by
+  let evmE := initState σ (Sat256.ofUInt256 g) A I
+  let evmS := initState σ (Sat256.ofUInt256 g) A I
   have hltS : (transferFromCurrentAllowanceWord evmS I).toNat <
       (transferFromValueWord I).toNat := by
     simpa [evmE, evmS] using hlt
@@ -88,7 +88,7 @@ theorem uniswapTransferFromBodyCoreRevert_allowance
 /-- Finite-allowance insufficient-allowance `transferFrom(address,address,uint256)` refinement
     slice, packaged from selector dispatch through the body core. -/
 theorem uniswapTransferFromBodyRevert_allowance
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hsel : selIs I ⟨#[0x23, 0xb8, 0x72, 0xdd]⟩)
@@ -96,12 +96,12 @@ theorem uniswapTransferFromBodyRevert_allowance
     (hcanonFrom : (transferFromFromWord I).toNat < EVM.addressModulus)
     (hcanonTo : (transferFromToWord I).toNat < EVM.addressModulus)
     (hnotMax : (transferFromCurrentAllowanceWord
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) I).toNat ≠ UInt256.size - 1)
+      (initState σ (Sat256.ofUInt256 g) A I) I).toNat ≠ UInt256.size - 1)
     (hlt : (transferFromCurrentAllowanceWord
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) I).toNat <
+      (initState σ (Sat256.ofUInt256 g) A I) I).toNat <
         (transferFromValueWord I).toNat)
     (hdispatch : dispatchMsg contract I.calldata = some transferFromTransition) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   have hsz4 : 4 ≤ I.calldata.size :=
     calldata_size_ge_of_selIs I ⟨#[0x23, 0xb8, 0x72, 0xdd]⟩ rfl hsel
   exact uniswapTransferFromBodyCoreRevert_allowance hcode hsize hwv
@@ -113,26 +113,26 @@ set_option maxHeartbeats 4000000 in
 /- Revert path for the max-allowance `transferFrom(address,address,uint256)` branch when the
     `from` balance is smaller than `value`, through the checked subtraction in the shared
     `_transfer` routine. -/
-theorem uniswapTransferFromX_balanceMaxAllowance {σ σ₀ A I} {g : Sat256}
+theorem uniswapTransferFromX_balanceMaxAllowance {σ A I} {g : Sat256}
     {sel : UInt256}
     (hsz100 : 100 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hcanonFrom : (transferFromFromWord I).toNat < EVM.addressModulus)
     (hcanonTo : (transferFromToWord I).toNat < EVM.addressModulus)
-    (hmax : (transferFromCurrentAllowanceWord (initState σ σ₀ g A I) I).toNat =
+    (hmax : (transferFromCurrentAllowanceWord (initState σ g A I) I).toNat =
       UInt256.size - 1)
-    (hlt : (transferFromFromBalanceWord (initState σ σ₀ g A I) I).toNat <
+    (hlt : (transferFromFromBalanceWord (initState σ g A I) I).toNat <
       (transferFromValueWord I).toNat)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I g
-      (initState σ σ₀ g A I) ⟨879⟩ [sel]
+      (initState σ g A I) ⟨879⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork uniswapV2PairBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork uniswapV2PairBytecode g (initState σ g A I) := by
   obtain ⟨_, _, rd7510⟩ := uniswapTransferFromX_allowanceMaxToInternal
     hsz100 hsize hcanonFrom hcanonTo hmax hreach
   have hbalanceWord :
       uniswapCodeOwnerStorageWord I σ (mapSlot (transferFromFromWord I) ⟨1⟩) =
-        transferFromFromBalanceWord (initState σ σ₀ g A I) I := by
+        transferFromFromBalanceWord (initState σ g A I) I := by
     exact (transferFromFromBalanceWord_initState_eq_uniswapCodeOwnerStorageWord
-      (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)
+      (σ := σ) (A := A) (I := I) (g := g)
       hcanonFrom).symm
   have hltWord :
       (uniswapCodeOwnerStorageWord I σ (mapSlot (transferFromFromWord I) ⟨1⟩)).toNat <
@@ -153,7 +153,7 @@ theorem uniswapTransferFromX_balanceMaxAllowance {σ σ₀ A I} {g : Sat256}
     omega
   obtain ⟨k6879, C6879, rd6879⟩ :
       ∃ k' C', RD fork uniswapV2PairBytecode I g
-        (initState σ σ₀ g A I) ⟨6879⟩
+        (initState σ g A I) ⟨6879⟩
         (transferFromValueWord I ::
           uniswapCodeOwnerStorageWord I σ (mapSlot (transferFromFromWord I) ⟨1⟩) ::
           ⟨7551⟩ :: transferFromValueWord I :: transferFromToWord I ::
@@ -175,7 +175,7 @@ theorem uniswapTransferFromX_balanceMaxAllowance {σ σ₀ A I} {g : Sat256}
     simp only [List.length_cons, List.length_nil]
     omega
   exact RD.uniswapSafeMathSubUnderflow
-    (g := g) (s0 := initState σ σ₀ g A I) (ee := I)
+    (g := g) (s0 := initState σ g A I) (ee := I)
     (k := k6879) (C := C6879)
     (a := uniswapCodeOwnerStorageWord I σ (mapSlot (transferFromFromWord I) ⟨1⟩))
     (b := transferFromValueWord I) (ret := ⟨7551⟩)
@@ -192,27 +192,27 @@ theorem uniswapTransferFromX_balanceMaxAllowance {σ σ₀ A I} {g : Sat256}
 /-- Max-allowance insufficient-balance revert refinement slice for
     `transferFrom(address,address,uint256)`. -/
 theorem uniswapTransferFromBodyCoreRevert_balance_maxAllowance
-    {σ σ₀ A I} {g : UInt256} {sel : UInt256}
+    {σ A I} {g : UInt256} {sel : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hsz100 : 100 ≤ I.calldata.size)
     (hcanonFrom : (transferFromFromWord I).toNat < EVM.addressModulus)
     (hcanonTo : (transferFromToWord I).toNat < EVM.addressModulus)
     (hmax : (transferFromCurrentAllowanceWord
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) I).toNat = UInt256.size - 1)
+      (initState σ (Sat256.ofUInt256 g) A I) I).toNat = UInt256.size - 1)
     (hlt : (transferFromFromBalanceWord
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) I).toNat <
+      (initState σ (Sat256.ofUInt256 g) A I) I).toNat <
         (transferFromValueWord I).toNat)
     (hdispatch : dispatchMsg contract I.calldata = some transferFromTransition)
     (hdecode :
       config.externalABI.decodeCalldata? (transferFromTransition.params.map Param.name)
         (transitionSignature transferFromTransition).paramTypes I.calldata = some (transferFromStore I))
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨879⟩ [sel]
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨879⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
-  let evmE := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
+    runtimeRefinementFor fork config contract σ g A I := by
+  let evmE := initState σ (Sat256.ofUInt256 g) A I
+  let evmS := initState σ (Sat256.ofUInt256 g) A I
   have hmaxS : (transferFromCurrentAllowanceWord evmS I).toNat = UInt256.size - 1 := by
     simpa [evmE, evmS] using hmax
   have hltS : (transferFromFromBalanceWord evmS I).toNat < (transferFromValueWord I).toNat := by
@@ -229,7 +229,7 @@ theorem uniswapTransferFromBodyCoreRevert_balance_maxAllowance
 /-- Max-allowance insufficient-balance `transferFrom(address,address,uint256)` refinement slice,
     packaged from selector dispatch through the body core. -/
 theorem uniswapTransferFromBodyRevert_balance_maxAllowance
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hsel : selIs I ⟨#[0x23, 0xb8, 0x72, 0xdd]⟩)
@@ -237,12 +237,12 @@ theorem uniswapTransferFromBodyRevert_balance_maxAllowance
     (hcanonFrom : (transferFromFromWord I).toNat < EVM.addressModulus)
     (hcanonTo : (transferFromToWord I).toNat < EVM.addressModulus)
     (hmax : (transferFromCurrentAllowanceWord
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) I).toNat = UInt256.size - 1)
+      (initState σ (Sat256.ofUInt256 g) A I) I).toNat = UInt256.size - 1)
     (hlt : (transferFromFromBalanceWord
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) I).toNat <
+      (initState σ (Sat256.ofUInt256 g) A I) I).toNat <
         (transferFromValueWord I).toNat)
     (hdispatch : dispatchMsg contract I.calldata = some transferFromTransition) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   have hsz4 : 4 ≤ I.calldata.size :=
     calldata_size_ge_of_selIs I ⟨#[0x23, 0xb8, 0x72, 0xdd]⟩ rfl hsel
   exact uniswapTransferFromBodyCoreRevert_balance_maxAllowance hcode hsize hwv
@@ -253,26 +253,26 @@ theorem uniswapTransferFromBodyRevert_balance_maxAllowance
 set_option maxHeartbeats 4000000 in
 /- Revert path for the max-allowance `transferFrom(address,address,uint256)` branch when crediting
     the recipient balance overflows the checked addition in the shared `_transfer` routine. -/
-theorem uniswapTransferFromX_overflowMaxAllowance {σ σ₀ A I} {g : Sat256}
+theorem uniswapTransferFromX_overflowMaxAllowance {σ A I} {g : Sat256}
     {sel : UInt256}
     (hsz100 : 100 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hperm : I.perm = true)
     (hcanonFrom : (transferFromFromWord I).toNat < EVM.addressModulus)
     (hcanonTo : (transferFromToWord I).toNat < EVM.addressModulus)
-    (hmax : (transferFromCurrentAllowanceWord (initState σ σ₀ g A I) I).toNat =
+    (hmax : (transferFromCurrentAllowanceWord (initState σ g A I) I).toNat =
       UInt256.size - 1)
     (hbalance : (transferFromValueWord I).toNat ≤
-      (transferFromFromBalanceWord (initState σ σ₀ g A I) I).toNat)
+      (transferFromFromBalanceWord (initState σ g A I) I).toNat)
     (hover : UInt256.size ≤
-      transferFromNewToNatMax (initState σ σ₀ g A I) I)
+      transferFromNewToNatMax (initState σ g A I) I)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I g
-      (initState σ σ₀ g A I) ⟨879⟩ [sel]
+      (initState σ g A I) ⟨879⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork uniswapV2PairBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork uniswapV2PairBytecode g (initState σ g A I) := by
   obtain ⟨_, _, rd7582⟩ := uniswapTransferFromX_allowanceMaxAfterSenderStore
     hsz100 hsize hperm hcanonFrom hcanonTo hmax hbalance hreach
   let σDebit := sstoreAccountMap I.codeOwner σ (mapSlot (transferFromFromWord I) ⟨1⟩)
-    (transferFromBalanceDebitWordMax (initState σ σ₀ g A I) I)
+    (transferFromBalanceDebitWordMax (initState σ g A I) I)
   have hfromKeyWord : keyValueToWord (transferFromFromKey I) = transferFromFromWord I := by
     unfold transferFromFromKey
     exact keyValueToWord_address_of_canonical _ hcanonFrom
@@ -287,7 +287,7 @@ theorem uniswapTransferFromX_overflowMaxAllowance {σ σ₀ A I} {g : Sat256}
     rw [htoKeyWord]
   have htoBalanceWord :
       uniswapCodeOwnerStorageWord I σDebit (mapSlot (transferFromToWord I) ⟨1⟩) =
-        transferFromToBalanceWordMax (initState σ σ₀ g A I) I := by
+        transferFromToBalanceWordMax (initState σ g A I) I := by
     simp [-Std.ExtTreeMap.get?_eq_getElem?, σDebit, uniswapCodeOwnerStorageWord,
       transferFromToBalanceWordMax,
       transferFromAfterBalanceStateMax, initState, Stele.EVM.storageLoad, State.lookupAccount,
@@ -309,7 +309,7 @@ theorem uniswapTransferFromX_overflowMaxAllowance {σ σ₀ A I} {g : Sat256}
     omega
   obtain ⟨k8515, C8515, rd8515⟩ :
       ∃ k' C', RD fork uniswapV2PairBytecode I g
-        (initState σ σ₀ g A I) ⟨8515⟩
+        (initState σ g A I) ⟨8515⟩
         (transferFromValueWord I ::
           uniswapCodeOwnerStorageWord I σDebit (mapSlot (transferFromToWord I) ⟨1⟩) ::
           ⟨7604⟩ :: transferFromValueWord I :: transferFromToWord I ::
@@ -330,7 +330,7 @@ theorem uniswapTransferFromX_overflowMaxAllowance {σ σ₀ A I} {g : Sat256}
     simp only [List.length_cons, List.length_nil]
     omega
   exact RD.uniswapSafeMathAddOverflow
-    (g := g) (s0 := initState σ σ₀ g A I) (ee := I)
+    (g := g) (s0 := initState σ g A I) (ee := I)
     (k := k8515) (C := C8515)
     (a := uniswapCodeOwnerStorageWord I σDebit (mapSlot (transferFromToWord I) ⟨1⟩))
     (b := transferFromValueWord I) (ret := ⟨7604⟩)
@@ -347,29 +347,29 @@ theorem uniswapTransferFromX_overflowMaxAllowance {σ σ₀ A I} {g : Sat256}
 /-- Max-allowance checked-add overflow revert refinement slice for
     `transferFrom(address,address,uint256)`. -/
 theorem uniswapTransferFromBodyCoreRevert_overflow_maxAllowance
-    {σ σ₀ A I} {g : UInt256} {sel : UInt256}
+    {σ A I} {g : UInt256} {sel : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hperm : I.perm = true) (hwv : I.weiValue = ⟨0⟩)
     (hsz100 : 100 ≤ I.calldata.size)
     (hcanonFrom : (transferFromFromWord I).toNat < EVM.addressModulus)
     (hcanonTo : (transferFromToWord I).toNat < EVM.addressModulus)
     (hmax : (transferFromCurrentAllowanceWord
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) I).toNat = UInt256.size - 1)
+      (initState σ (Sat256.ofUInt256 g) A I) I).toNat = UInt256.size - 1)
     (hbalance : (transferFromValueWord I).toNat ≤
       (transferFromFromBalanceWord
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) I).toNat)
+        (initState σ (Sat256.ofUInt256 g) A I) I).toNat)
     (hover : UInt256.size ≤
-      transferFromNewToNatMax (initState σ σ₀ (Sat256.ofUInt256 g) A I) I)
+      transferFromNewToNatMax (initState σ (Sat256.ofUInt256 g) A I) I)
     (hdispatch : dispatchMsg contract I.calldata = some transferFromTransition)
     (hdecode :
       config.externalABI.decodeCalldata? (transferFromTransition.params.map Param.name)
         (transitionSignature transferFromTransition).paramTypes I.calldata = some (transferFromStore I))
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨879⟩ [sel]
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨879⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
-  let evmE := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
+    runtimeRefinementFor fork config contract σ g A I := by
+  let evmE := initState σ (Sat256.ofUInt256 g) A I
+  let evmS := initState σ (Sat256.ofUInt256 g) A I
   have hmaxS : (transferFromCurrentAllowanceWord evmS I).toNat = UInt256.size - 1 := by
     simpa [evmE, evmS] using hmax
   have hbalanceS :
@@ -389,7 +389,7 @@ theorem uniswapTransferFromBodyCoreRevert_overflow_maxAllowance
 /-- Max-allowance checked-add overflow `transferFrom(address,address,uint256)` refinement slice,
     packaged from selector dispatch through the body core. -/
 theorem uniswapTransferFromBodyRevert_overflow_maxAllowance
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hperm : I.perm = true) (hwv : I.weiValue = ⟨0⟩)
     (hsel : selIs I ⟨#[0x23, 0xb8, 0x72, 0xdd]⟩)
@@ -397,14 +397,14 @@ theorem uniswapTransferFromBodyRevert_overflow_maxAllowance
     (hcanonFrom : (transferFromFromWord I).toNat < EVM.addressModulus)
     (hcanonTo : (transferFromToWord I).toNat < EVM.addressModulus)
     (hmax : (transferFromCurrentAllowanceWord
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) I).toNat = UInt256.size - 1)
+      (initState σ (Sat256.ofUInt256 g) A I) I).toNat = UInt256.size - 1)
     (hbalance : (transferFromValueWord I).toNat ≤
       (transferFromFromBalanceWord
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) I).toNat)
+        (initState σ (Sat256.ofUInt256 g) A I) I).toNat)
     (hover : UInt256.size ≤
-      transferFromNewToNatMax (initState σ σ₀ (Sat256.ofUInt256 g) A I) I)
+      transferFromNewToNatMax (initState σ (Sat256.ofUInt256 g) A I) I)
     (hdispatch : dispatchMsg contract I.calldata = some transferFromTransition) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   have hsz4 : 4 ≤ I.calldata.size :=
     calldata_size_ge_of_selIs I ⟨#[0x23, 0xb8, 0x72, 0xdd]⟩ rfl hsel
   exact uniswapTransferFromBodyCoreRevert_overflow_maxAllowance hcode hsize hperm hwv
@@ -415,50 +415,50 @@ theorem uniswapTransferFromBodyRevert_overflow_maxAllowance
 set_option maxHeartbeats 4000000 in
 /- Revert path for the finite-allowance `transferFrom(address,address,uint256)` branch when the
     `from` balance is smaller than `value`, after the allowance debit has been stored. -/
-theorem uniswapTransferFromX_balanceFiniteAllowance {σ σ₀ A I} {g : Sat256}
+theorem uniswapTransferFromX_balanceFiniteAllowance {σ A I} {g : Sat256}
     {sel : UInt256}
     (hsz100 : 100 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hperm : I.perm = true)
     (hcanonFrom : (transferFromFromWord I).toNat < EVM.addressModulus)
     (hcanonTo : (transferFromToWord I).toNat < EVM.addressModulus)
-    (hnotMax : (transferFromCurrentAllowanceWord (initState σ σ₀ g A I) I).toNat ≠
+    (hnotMax : (transferFromCurrentAllowanceWord (initState σ g A I) I).toNat ≠
       UInt256.size - 1)
     (hallowance : (transferFromValueWord I).toNat ≤
-      (transferFromCurrentAllowanceWord (initState σ σ₀ g A I) I).toNat)
+      (transferFromCurrentAllowanceWord (initState σ g A I) I).toNat)
     (hlt : (transferFromFromBalanceWord (transferFromAfterAllowanceState
-      (initState σ σ₀ g A I) I) I).toNat < (transferFromValueWord I).toNat)
+      (initState σ g A I) I) I).toNat < (transferFromValueWord I).toNat)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I g
-      (initState σ σ₀ g A I) ⟨879⟩ [sel]
+      (initState σ g A I) ⟨879⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork uniswapV2PairBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork uniswapV2PairBytecode g (initState σ g A I) := by
   obtain ⟨_, _, rd7510⟩ := uniswapTransferFromX_allowanceFiniteToInternal
     hsz100 hsize hperm hcanonFrom hcanonTo hnotMax hallowance hreach
   let σAllowance := sstoreAccountMap I.codeOwner σ
     (mapSlot (uniswapSourceWord I) (mapSlot (transferFromFromWord I) ⟨2⟩))
-    (transferFromAllowanceDebitWord (initState σ σ₀ g A I) I)
+    (transferFromAllowanceDebitWord (initState σ g A I) I)
   have hfromKeyWord : keyValueToWord (transferFromFromKey I) = transferFromFromWord I := by
     unfold transferFromFromKey
     exact keyValueToWord_address_of_canonical _ hcanonFrom
   have hfromSlot : transferFromFromSlot I = mapSlot (transferFromFromWord I) ⟨1⟩ := by
     unfold transferFromFromSlot balanceOfSlot
     rw [hfromKeyWord]
-  have hallowanceSlot : transferFromAllowanceSlot (initState σ σ₀ g A I) I =
+  have hallowanceSlot : transferFromAllowanceSlot (initState σ g A I) I =
       mapSlot (uniswapSourceWord I) (mapSlot (transferFromFromWord I) ⟨2⟩) := by
-    exact transferFromAllowanceSlot_eq_mapSlot (initState σ σ₀ g A I) I hcanonFrom
+    exact transferFromAllowanceSlot_eq_mapSlot (initState σ g A I) I hcanonFrom
   have hstateMap :
-      (transferFromAfterAllowanceState (initState σ σ₀ g A I) I).accountMap =
+      (transferFromAfterAllowanceState (initState σ g A I) I).accountMap =
         σAllowance := by
     simp only [transferFromAfterAllowanceState, storageStore_accountMap, hallowanceSlot]
     rfl
   have hcodeOwner :
-      (transferFromAfterAllowanceState (initState σ σ₀ g A I) I).executionEnv.codeOwner =
+      (transferFromAfterAllowanceState (initState σ g A I) I).executionEnv.codeOwner =
         I.codeOwner := by
     rw [transferFromAfterAllowance_codeOwner]
     rfl
   have hbalanceWord :
       uniswapCodeOwnerStorageWord I σAllowance (mapSlot (transferFromFromWord I) ⟨1⟩) =
         transferFromFromBalanceWord (transferFromAfterAllowanceState
-          (initState σ σ₀ g A I) I) I := by
+          (initState σ g A I) I) I := by
     unfold uniswapCodeOwnerStorageWord transferFromFromBalanceWord Stele.EVM.storageLoad
     simp [-Std.ExtTreeMap.get?_eq_getElem?, State.lookupAccount,
       Account.lookupStorage, hstateMap, hfromSlot, hcodeOwner]
@@ -485,7 +485,7 @@ theorem uniswapTransferFromX_balanceFiniteAllowance {σ σ₀ A I} {g : Sat256}
     omega
   obtain ⟨k6879, C6879, rd6879⟩ :
       ∃ k' C', RD fork uniswapV2PairBytecode I g
-        (initState σ σ₀ g A I) ⟨6879⟩
+        (initState σ g A I) ⟨6879⟩
         (transferFromValueWord I ::
           uniswapCodeOwnerStorageWord I σAllowance (mapSlot (transferFromFromWord I) ⟨1⟩) ::
           ⟨7551⟩ :: transferFromValueWord I :: transferFromToWord I ::
@@ -506,7 +506,7 @@ theorem uniswapTransferFromX_balanceFiniteAllowance {σ σ₀ A I} {g : Sat256}
     simp only [List.length_cons, List.length_nil]
     omega
   exact RD.uniswapSafeMathSubUnderflow
-    (g := g) (s0 := initState σ σ₀ g A I) (ee := I)
+    (g := g) (s0 := initState σ g A I) (ee := I)
     (k := k6879) (C := C6879)
     (a := uniswapCodeOwnerStorageWord I σAllowance (mapSlot (transferFromFromWord I) ⟨1⟩))
     (b := transferFromValueWord I) (ret := ⟨7551⟩)
@@ -522,30 +522,30 @@ theorem uniswapTransferFromX_balanceFiniteAllowance {σ σ₀ A I} {g : Sat256}
 /-- Finite-allowance insufficient-balance revert refinement slice for
     `transferFrom(address,address,uint256)`. -/
 theorem uniswapTransferFromBodyCoreRevert_balance_finiteAllowance
-    {σ σ₀ A I} {g : UInt256} {sel : UInt256}
+    {σ A I} {g : UInt256} {sel : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hperm : I.perm = true) (hwv : I.weiValue = ⟨0⟩)
     (hsz100 : 100 ≤ I.calldata.size)
     (hcanonFrom : (transferFromFromWord I).toNat < EVM.addressModulus)
     (hcanonTo : (transferFromToWord I).toNat < EVM.addressModulus)
     (hnotMax : (transferFromCurrentAllowanceWord
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) I).toNat ≠ UInt256.size - 1)
+      (initState σ (Sat256.ofUInt256 g) A I) I).toNat ≠ UInt256.size - 1)
     (hallowance : (transferFromValueWord I).toNat ≤
       (transferFromCurrentAllowanceWord
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) I).toNat)
+        (initState σ (Sat256.ofUInt256 g) A I) I).toNat)
     (hlt : (transferFromFromBalanceWord (transferFromAfterAllowanceState
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) I) I).toNat <
+      (initState σ (Sat256.ofUInt256 g) A I) I) I).toNat <
         (transferFromValueWord I).toNat)
     (hdispatch : dispatchMsg contract I.calldata = some transferFromTransition)
     (hdecode :
       config.externalABI.decodeCalldata? (transferFromTransition.params.map Param.name)
         (transitionSignature transferFromTransition).paramTypes I.calldata = some (transferFromStore I))
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨879⟩ [sel]
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨879⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
-  let evmE := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
+    runtimeRefinementFor fork config contract σ g A I := by
+  let evmE := initState σ (Sat256.ofUInt256 g) A I
+  let evmS := initState σ (Sat256.ofUInt256 g) A I
   have hnotMaxS : (transferFromCurrentAllowanceWord evmS I).toNat ≠ UInt256.size - 1 := by
     simpa [evmE, evmS] using hnotMax
   have hallowanceS :
@@ -567,7 +567,7 @@ theorem uniswapTransferFromBodyCoreRevert_balance_finiteAllowance
 /-- Finite-allowance insufficient-balance `transferFrom(address,address,uint256)` refinement slice,
     packaged from selector dispatch through the body core. -/
 theorem uniswapTransferFromBodyRevert_balance_finiteAllowance
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hperm : I.perm = true) (hwv : I.weiValue = ⟨0⟩)
     (hsel : selIs I ⟨#[0x23, 0xb8, 0x72, 0xdd]⟩)
@@ -575,15 +575,15 @@ theorem uniswapTransferFromBodyRevert_balance_finiteAllowance
     (hcanonFrom : (transferFromFromWord I).toNat < EVM.addressModulus)
     (hcanonTo : (transferFromToWord I).toNat < EVM.addressModulus)
     (hnotMax : (transferFromCurrentAllowanceWord
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) I).toNat ≠ UInt256.size - 1)
+      (initState σ (Sat256.ofUInt256 g) A I) I).toNat ≠ UInt256.size - 1)
     (hallowance : (transferFromValueWord I).toNat ≤
       (transferFromCurrentAllowanceWord
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) I).toNat)
+        (initState σ (Sat256.ofUInt256 g) A I) I).toNat)
     (hlt : (transferFromFromBalanceWord (transferFromAfterAllowanceState
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) I) I).toNat <
+      (initState σ (Sat256.ofUInt256 g) A I) I) I).toNat <
         (transferFromValueWord I).toNat)
     (hdispatch : dispatchMsg contract I.calldata = some transferFromTransition) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   have hsz4 : 4 ≤ I.calldata.size :=
     calldata_size_ge_of_selIs I ⟨#[0x23, 0xb8, 0x72, 0xdd]⟩ rfl hsel
   exact uniswapTransferFromBodyCoreRevert_balance_finiteAllowance hcode hsize hperm hwv
@@ -594,32 +594,32 @@ theorem uniswapTransferFromBodyRevert_balance_finiteAllowance
 set_option maxHeartbeats 4000000 in
 /- Revert path for the finite-allowance `transferFrom(address,address,uint256)` branch when
     crediting the recipient balance overflows the checked addition in `_transfer`. -/
-theorem uniswapTransferFromX_overflowFiniteAllowance {σ σ₀ A I} {g : Sat256}
+theorem uniswapTransferFromX_overflowFiniteAllowance {σ A I} {g : Sat256}
     {sel : UInt256}
     (hsz100 : 100 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hperm : I.perm = true)
     (hcanonFrom : (transferFromFromWord I).toNat < EVM.addressModulus)
     (hcanonTo : (transferFromToWord I).toNat < EVM.addressModulus)
-    (hnotMax : (transferFromCurrentAllowanceWord (initState σ σ₀ g A I) I).toNat ≠
+    (hnotMax : (transferFromCurrentAllowanceWord (initState σ g A I) I).toNat ≠
       UInt256.size - 1)
     (hallowance : (transferFromValueWord I).toNat ≤
-      (transferFromCurrentAllowanceWord (initState σ σ₀ g A I) I).toNat)
+      (transferFromCurrentAllowanceWord (initState σ g A I) I).toNat)
     (hbalance : (transferFromValueWord I).toNat ≤
       (transferFromFromBalanceWord (transferFromAfterAllowanceState
-        (initState σ σ₀ g A I) I) I).toNat)
+        (initState σ g A I) I) I).toNat)
     (hover : UInt256.size ≤
-      transferFromNewToNat (initState σ σ₀ g A I) I)
+      transferFromNewToNat (initState σ g A I) I)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I g
-      (initState σ σ₀ g A I) ⟨879⟩ [sel]
+      (initState σ g A I) ⟨879⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork uniswapV2PairBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork uniswapV2PairBytecode g (initState σ g A I) := by
   obtain ⟨_, _, rd7582⟩ := uniswapTransferFromX_allowanceFiniteAfterSenderStore
     hsz100 hsize hperm hcanonFrom hcanonTo hnotMax hallowance hbalance hreach
   let σAllowance := sstoreAccountMap I.codeOwner σ
     (mapSlot (uniswapSourceWord I) (mapSlot (transferFromFromWord I) ⟨2⟩))
-    (transferFromAllowanceDebitWord (initState σ σ₀ g A I) I)
+    (transferFromAllowanceDebitWord (initState σ g A I) I)
   let σDebit := sstoreAccountMap I.codeOwner σAllowance (mapSlot (transferFromFromWord I) ⟨1⟩)
-    (transferFromBalanceDebitWord (initState σ σ₀ g A I) I)
+    (transferFromBalanceDebitWord (initState σ g A I) I)
   have hfromKeyWord : keyValueToWord (transferFromFromKey I) = transferFromFromWord I := by
     unfold transferFromFromKey
     exact keyValueToWord_address_of_canonical _ hcanonFrom
@@ -632,25 +632,25 @@ theorem uniswapTransferFromX_overflowFiniteAllowance {σ σ₀ A I} {g : Sat256}
   have htoSlot : transferFromToSlot I = mapSlot (transferFromToWord I) ⟨1⟩ := by
     unfold transferFromToSlot balanceOfSlot
     rw [htoKeyWord]
-  have hallowanceSlot : transferFromAllowanceSlot (initState σ σ₀ g A I) I =
+  have hallowanceSlot : transferFromAllowanceSlot (initState σ g A I) I =
       mapSlot (uniswapSourceWord I) (mapSlot (transferFromFromWord I) ⟨2⟩) := by
-    exact transferFromAllowanceSlot_eq_mapSlot (initState σ σ₀ g A I) I hcanonFrom
+    exact transferFromAllowanceSlot_eq_mapSlot (initState σ g A I) I hcanonFrom
   have hallowanceMap :
-      (transferFromAfterAllowanceState (initState σ σ₀ g A I) I).accountMap =
+      (transferFromAfterAllowanceState (initState σ g A I) I).accountMap =
         σAllowance := by
     simp only [transferFromAfterAllowanceState, storageStore_accountMap, hallowanceSlot]
     rfl
   have hbalanceMap :
-      (transferFromAfterBalanceState (initState σ σ₀ g A I) I).accountMap =
+      (transferFromAfterBalanceState (initState σ g A I) I).accountMap =
         σDebit := by
     simp only [transferFromAfterBalanceState, storageStore_accountMap, hfromSlot]
     rw [hallowanceMap]
     rfl
   have htoBalanceWord :
       uniswapCodeOwnerStorageWord I σDebit (mapSlot (transferFromToWord I) ⟨1⟩) =
-        transferFromToBalanceWord (initState σ σ₀ g A I) I := by
+        transferFromToBalanceWord (initState σ g A I) I := by
     unfold uniswapCodeOwnerStorageWord transferFromToBalanceWord Stele.EVM.storageLoad
-    rw [show (initState σ σ₀ g A I).executionEnv.codeOwner = I.codeOwner from rfl]
+    rw [show (initState σ g A I).executionEnv.codeOwner = I.codeOwner from rfl]
     simp [-Std.ExtTreeMap.get?_eq_getElem?, State.lookupAccount,
       Account.lookupStorage, hbalanceMap, htoSlot]
   have hoverWord :
@@ -677,7 +677,7 @@ theorem uniswapTransferFromX_overflowFiniteAllowance {σ σ₀ A I} {g : Sat256}
     omega
   obtain ⟨k8515, C8515, rd8515⟩ :
       ∃ k' C', RD fork uniswapV2PairBytecode I g
-        (initState σ σ₀ g A I) ⟨8515⟩
+        (initState σ g A I) ⟨8515⟩
         (transferFromValueWord I ::
           uniswapCodeOwnerStorageWord I σDebit (mapSlot (transferFromToWord I) ⟨1⟩) ::
           ⟨7604⟩ :: transferFromValueWord I :: transferFromToWord I ::
@@ -698,7 +698,7 @@ theorem uniswapTransferFromX_overflowFiniteAllowance {σ σ₀ A I} {g : Sat256}
     simp only [List.length_cons, List.length_nil]
     omega
   exact RD.uniswapSafeMathAddOverflow
-    (g := g) (s0 := initState σ σ₀ g A I) (ee := I)
+    (g := g) (s0 := initState σ g A I) (ee := I)
     (k := k8515) (C := C8515)
     (a := uniswapCodeOwnerStorageWord I σDebit (mapSlot (transferFromToWord I) ⟨1⟩))
     (b := transferFromValueWord I) (ret := ⟨7604⟩)
@@ -715,32 +715,32 @@ theorem uniswapTransferFromX_overflowFiniteAllowance {σ σ₀ A I} {g : Sat256}
 /-- Finite-allowance checked-add overflow revert refinement slice for
     `transferFrom(address,address,uint256)`. -/
 theorem uniswapTransferFromBodyCoreRevert_overflow_finiteAllowance
-    {σ σ₀ A I} {g : UInt256} {sel : UInt256}
+    {σ A I} {g : UInt256} {sel : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hperm : I.perm = true) (hwv : I.weiValue = ⟨0⟩)
     (hsz100 : 100 ≤ I.calldata.size)
     (hcanonFrom : (transferFromFromWord I).toNat < EVM.addressModulus)
     (hcanonTo : (transferFromToWord I).toNat < EVM.addressModulus)
     (hnotMax : (transferFromCurrentAllowanceWord
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) I).toNat ≠ UInt256.size - 1)
+      (initState σ (Sat256.ofUInt256 g) A I) I).toNat ≠ UInt256.size - 1)
     (hallowance : (transferFromValueWord I).toNat ≤
       (transferFromCurrentAllowanceWord
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) I).toNat)
+        (initState σ (Sat256.ofUInt256 g) A I) I).toNat)
     (hbalance : (transferFromValueWord I).toNat ≤
       (transferFromFromBalanceWord (transferFromAfterAllowanceState
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) I) I).toNat)
+        (initState σ (Sat256.ofUInt256 g) A I) I) I).toNat)
     (hover : UInt256.size ≤
-      transferFromNewToNat (initState σ σ₀ (Sat256.ofUInt256 g) A I) I)
+      transferFromNewToNat (initState σ (Sat256.ofUInt256 g) A I) I)
     (hdispatch : dispatchMsg contract I.calldata = some transferFromTransition)
     (hdecode :
       config.externalABI.decodeCalldata? (transferFromTransition.params.map Param.name)
         (transitionSignature transferFromTransition).paramTypes I.calldata = some (transferFromStore I))
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨879⟩ [sel]
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨879⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
-  let evmE := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
+    runtimeRefinementFor fork config contract σ g A I := by
+  let evmE := initState σ (Sat256.ofUInt256 g) A I
+  let evmS := initState σ (Sat256.ofUInt256 g) A I
   have hnotMaxS : (transferFromCurrentAllowanceWord evmS I).toNat ≠ UInt256.size - 1 := by
     simpa [evmE, evmS] using hnotMax
   have hallowanceS :
@@ -764,7 +764,7 @@ theorem uniswapTransferFromBodyCoreRevert_overflow_finiteAllowance
 /-- Finite-allowance checked-add overflow `transferFrom(address,address,uint256)` refinement slice,
     packaged from selector dispatch through the body core. -/
 theorem uniswapTransferFromBodyRevert_overflow_finiteAllowance
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hperm : I.perm = true) (hwv : I.weiValue = ⟨0⟩)
     (hsel : selIs I ⟨#[0x23, 0xb8, 0x72, 0xdd]⟩)
@@ -772,17 +772,17 @@ theorem uniswapTransferFromBodyRevert_overflow_finiteAllowance
     (hcanonFrom : (transferFromFromWord I).toNat < EVM.addressModulus)
     (hcanonTo : (transferFromToWord I).toNat < EVM.addressModulus)
     (hnotMax : (transferFromCurrentAllowanceWord
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) I).toNat ≠ UInt256.size - 1)
+      (initState σ (Sat256.ofUInt256 g) A I) I).toNat ≠ UInt256.size - 1)
     (hallowance : (transferFromValueWord I).toNat ≤
       (transferFromCurrentAllowanceWord
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) I).toNat)
+        (initState σ (Sat256.ofUInt256 g) A I) I).toNat)
     (hbalance : (transferFromValueWord I).toNat ≤
       (transferFromFromBalanceWord (transferFromAfterAllowanceState
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) I) I).toNat)
+        (initState σ (Sat256.ofUInt256 g) A I) I) I).toNat)
     (hover : UInt256.size ≤
-      transferFromNewToNat (initState σ σ₀ (Sat256.ofUInt256 g) A I) I)
+      transferFromNewToNat (initState σ (Sat256.ofUInt256 g) A I) I)
     (hdispatch : dispatchMsg contract I.calldata = some transferFromTransition) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   have hsz4 : 4 ≤ I.calldata.size :=
     calldata_size_ge_of_selIs I ⟨#[0x23, 0xb8, 0x72, 0xdd]⟩ rfl hsel
   exact uniswapTransferFromBodyCoreRevert_overflow_finiteAllowance hcode hsize hperm hwv

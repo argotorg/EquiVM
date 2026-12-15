@@ -25,7 +25,7 @@ abbrev uniswapUpdateUQ112Price (numerator denominator : UInt256) : UInt256 :=
     (UInt256.land denominator reserve112Mask)
 
 abbrev uniswapUpdateElapsedFromStorage (σ : AccountMap) (ee : ExecutionEnv) : UInt256 :=
-  UInt256.sub (UInt256.land reserve32Mask (UInt256.ofNat ee.header.timestamp))
+  UInt256.sub (UInt256.land reserve32Mask (UInt256.ofNat ee.block.time))
     (UInt256.land reserve32Mask
       (UInt256.div
         (σ.get? ee.codeOwner |>.option ⟨0⟩ (fun ac => ac.storage.getD ⟨8⟩ ⟨0⟩))
@@ -177,7 +177,7 @@ theorem RD.uniswapUpdateCumulativesAndJump {g : Sat256} {s0 : State}
     (hov : R.length + 20 ≤ 1024) :
     ∃ k' C',
       let elapsed := uniswapUpdateElapsedFromStorage acc ee
-      let timestamp := UInt256.land reserve32Mask (UInt256.ofNat ee.header.timestamp)
+      let timestamp := UInt256.land reserve32Mask (UInt256.ofNat ee.block.time)
       let price0 := uniswapUpdatePrice0CumulativeWord acc ee elapsed reserve1 reserve0
       let σP0 := sstoreAccountMap ee.codeOwner acc ⟨9⟩ price0
       let price1 := uniswapUpdatePrice1CumulativeWord σP0 ee elapsed reserve0 reserve1
@@ -186,7 +186,7 @@ theorem RD.uniswapUpdateCumulativesAndJump {g : Sat256} {s0 : State}
         mem aw rdata (sstoreAccountMap ee.codeOwner σP0 ⟨10⟩ price1) k' C' := by
   have helapsedLit :
       UInt256.land
-        (UInt256.sub (UInt256.land reserve32Mask (UInt256.ofNat ee.header.timestamp))
+        (UInt256.sub (UInt256.land reserve32Mask (UInt256.ofNat ee.block.time))
           (UInt256.land reserve32Mask
             (UInt256.div
               (acc.get? ee.codeOwner |>.option ⟨0⟩
@@ -197,7 +197,7 @@ theorem RD.uniswapUpdateCumulativesAndJump {g : Sat256} {s0 : State}
   have helapsedIsZero :
       UInt256.isZero
         (UInt256.land
-          (UInt256.sub (UInt256.land reserve32Mask (UInt256.ofNat ee.header.timestamp))
+          (UInt256.sub (UInt256.land reserve32Mask (UInt256.ofNat ee.block.time))
             (UInt256.land reserve32Mask
               (UInt256.div
                 (acc.get? ee.codeOwner |>.option ⟨0⟩
@@ -253,7 +253,7 @@ theorem RD.uniswapUpdateCumulativesAndJump {g : Sat256} {s0 : State}
   have rd7130 := evm_run rd7128 with [jumpdest, iszero, push2 ⟨7241⟩]
   have rd7134 := evm_run rd7130 with [jumpiNT (by decide)]
   let elapsed := uniswapUpdateElapsedFromStorage acc ee
-  let timestamp := UInt256.land reserve32Mask (UInt256.ofNat ee.header.timestamp)
+  let timestamp := UInt256.land reserve32Mask (UInt256.ofNat ee.block.time)
   let elapsedMasked := UInt256.land elapsed reserve32Mask
   let price0 := uniswapUpdateUQ112Price reserve1 reserve0
   let cumulative0 := uniswapUpdatePrice0CumulativeWord acc ee elapsed reserve1 reserve0
@@ -758,7 +758,7 @@ theorem evalExpr_sync_update_price0Cumulative_with
     exact hreserve0 (by simp [hzero])
   unfold wrapU256 uq112Price syncPrice0CumulativeValueAtWith
     syncPrice0CumulativeIntAtWith
-  simp only [evalExpr?, EvalResult.ofOption, EvalResult.bind, bind,
+  simp only [evalExpr?, EvalResult.ofOption, EvalResult.bind, pure, bind,
     evalExpr_sync_price0CumulativeLast storageEvm
       (syncUpdateTimeElapsedStoreWith updateEvm balance0 balance1 reserve0 reserve1)
       (syncUpdateTimeElapsedStoreWith_price0CumulativeLast_none updateEvm balance0 balance1
@@ -785,7 +785,7 @@ theorem evalExpr_sync_update_price1Cumulative_with
     exact hreserve1 (by simp [hzero])
   unfold wrapU256 uq112Price syncPrice1CumulativeValueAtWith
     syncPrice1CumulativeIntAtWith
-  simp only [evalExpr?, EvalResult.ofOption, EvalResult.bind, bind,
+  simp only [evalExpr?, EvalResult.ofOption, EvalResult.bind, pure, bind,
     evalExpr_sync_price1CumulativeLast storageEvm
       (syncUpdateTimeElapsedStoreWith updateEvm balance0 balance1 reserve0 reserve1)
       (syncUpdateTimeElapsedStoreWith_price1CumulativeLast_none updateEvm balance0 balance1
@@ -826,12 +826,12 @@ theorem uniswapUpdateFunctionReturns_conditionTrue_packed
   have hstoreP0 :
       storageLocStore evm (wordLoc ⟨9⟩) (syncPrice0CumulativeValueAt evm evm) =
         some evmP0 := by
-    simpa [evmP0, syncPrice0CumulativeValueAt] using
+    simpa [evmP0, syncPrice0CumulativeValueAt] using!
       storageLocStore_uint256_int evm ⟨9⟩ (syncPrice0CumulativeIntAt evm evm)
   have hstoreP1 :
       storageLocStore evmP0 (wordLoc ⟨10⟩) (syncPrice1CumulativeValueAt evmP0 evm) =
         some evmP1 := by
-    simpa [evmP1, syncPrice1CumulativeValueAt] using
+    simpa [evmP1, syncPrice1CumulativeValueAt] using!
       storageLocStore_uint256_int evmP0 ⟨10⟩ (syncPrice1CumulativeIntAt evmP0 evm)
   have hstoreR0 :
       storageLocStore evmP1 (uint112Loc0 ⟨8⟩) (uniswapUint256Value balance0) =
@@ -987,14 +987,14 @@ theorem uniswapUpdateFunctionReturns_conditionTrue_packed_with
       storageLocStore evm (wordLoc ⟨9⟩)
           (syncPrice0CumulativeValueAtWith evm evm reserve0 reserve1) =
         some evmP0 := by
-    simpa [evmP0, syncPrice0CumulativeValueAtWith] using
+    simpa [evmP0, syncPrice0CumulativeValueAtWith] using!
       storageLocStore_uint256_int evm ⟨9⟩
         (syncPrice0CumulativeIntAtWith evm evm reserve0 reserve1)
   have hstoreP1 :
       storageLocStore evmP0 (wordLoc ⟨10⟩)
           (syncPrice1CumulativeValueAtWith evmP0 evm reserve0 reserve1) =
         some evmP1 := by
-    simpa [evmP1, syncPrice1CumulativeValueAtWith] using
+    simpa [evmP1, syncPrice1CumulativeValueAtWith] using!
       storageLocStore_uint256_int evmP0 ⟨10⟩
         (syncPrice1CumulativeIntAtWith evmP0 evm reserve0 reserve1)
   have hstoreR0 :
@@ -1214,7 +1214,7 @@ theorem uniswapSyncBodyReturns_conditionTrue_packed (evm evm0 evm1 : EVM.State)
         (updateReservesStmts (.var "balance0") (.var "balance1"))
         (.ok (syncAfterUpdateFrame balance0 balance1)
           (syncUpdateCumulativePackedReserveState evm1 balance0 balance1)) := by
-    simpa [updateReservesStmts] using
+    simpa [updateReservesStmts] using!
       (ExecBlock.consNormal hupdateStmt ExecBlock.nil)
   have hlock :=
     uniswapLockExitSuffix (fork := fork) (hperm := by simpa [syncUpdateCumulativePackedReserveState] using hperm1) (syncUpdateCumulativePackedReserveState evm1 balance0 balance1)
@@ -1333,7 +1333,7 @@ theorem RD.uniswapUpdateCumulativesToReturn {g : Sat256} {s0 : State}
         native_decide)
       (by native_decide) hperm (by jump_dest)
       (by simp only [List.length_cons, List.length_nil]; omega)
-  simpa [uniswapUpdateCumulativeReturnMap] using
+  simpa [uniswapUpdateCumulativeReturnMap] using!
     RD.uniswapSyncAfterUpdateToReturn rd6363 hperm
 
 set_option maxHeartbeats 1000000 in
@@ -1759,7 +1759,7 @@ theorem syncUpdateCumulativeReturnMapWith_accounts_eq
 set_option maxHeartbeats 1000000 in
 set_option maxRecDepth 100000000 in
 theorem uniswapSyncBodyCumulativeSuccess
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     {σ'' : AccountMap}
     {o o1 : ByteArray} {evm1S : EVM.State} {balance0 balance1 : UInt256}
     {k7060 C7060 : ℕ}
@@ -1769,7 +1769,7 @@ theorem uniswapSyncBodyCumulativeSuccess
     (hperm : I.perm = true)
     (hbody :
       ExecTransitionBody fork config contract
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅ syncTransition.body
+        (initState σ (Sat256.ofUInt256 g) A I) ∅ syncTransition.body
         (.returned (syncAfterUpdateFrame balance0 balance1)
           (uniswapLockExitedState
             (syncUpdateCumulativePackedReserveState evm1S balance0 balance1))
@@ -1781,7 +1781,7 @@ theorem uniswapSyncBodyCumulativeSuccess
         solcSlotWordAt ⟨8⟩ σ'' I)
     (rd7060 :
       RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨7060⟩
+        (initState σ (Sat256.ofUInt256 g) A I) ⟨7060⟩
         [ UInt256.land (UInt256.div (solcSlotWordAt ⟨8⟩ σ'' I) reserve112Shift)
             reserve112Mask,
           UInt256.land (solcSlotWordAt ⟨8⟩ σ'' I) reserve112Mask,
@@ -1811,14 +1811,14 @@ theorem uniswapSyncBodyCumulativeSuccess
       UInt256.land (UInt256.div (solcSlotWordAt ⟨8⟩ σ'' I) reserve112Shift)
           reserve112Mask ≠
         ⟨0⟩) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   have hmemSize128 :
       128 ≤ (balanceOfThisRebuiltStaticcallMem (UInt256.ofNat I.codeOwner.val) o o1).size := by
     rw [hmemSize]
     omega
   have rd7060' :
       RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨7060⟩
+        (initState σ (Sat256.ofUInt256 g) A I) ⟨7060⟩
         [uniswapUpdateReserve1Word σ'' I, uniswapUpdateReserve0Word σ'' I,
           balance1, balance0, ⟨6363⟩, ⟨570⟩, uniswapSelWord I]
         (balanceOfThisRebuiltStaticcallMem (UInt256.ofNat I.codeOwner.val) o o1)

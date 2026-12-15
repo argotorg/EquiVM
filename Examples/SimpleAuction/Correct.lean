@@ -28,20 +28,20 @@ PC, then hands control to one per-function body theorem.
 -/
 
 /-- Calldata shorter than a selector (`size < 4`) reverts before Stele dispatch. -/
-theorem simpleAuctionShortRevert {σ σ₀ A I} {g : UInt256}
+theorem simpleAuctionShortRevert {σ A I} {g : UInt256}
     (hcode : I.code = simpleAuctionBytecode) (_hsize : I.calldata.size < UInt256.size)
     (hsz : I.calldata.size < 4) :
     runtimeRefinementFor fork simpleAuctionConfig simpleAuctionContract
-      σ σ₀ g A I := by
+      σ g A I := by
   exact (simpleAuctionX_short (g := Sat256.ofUInt256 g) hcode hsz).reEquivNoDispatch hcode
     (simpleAuctionDispatch_none_short hsz)
 
 /-- `size ≥ 4` but no selector matches: no Stele dispatch and EVM fallthrough reverts. -/
-theorem simpleAuctionNoDispatch {σ σ₀ A I} {g : UInt256}
+theorem simpleAuctionNoDispatch {σ A I} {g : UInt256}
     (hcode : I.code = simpleAuctionBytecode) (hsize : I.calldata.size < UInt256.size)
     (hnm : ∀ i, i < 7 → (simpleAuctionSelBytes i == I.calldata.extract 0 4) = false) :
     runtimeRefinementFor fork simpleAuctionConfig simpleAuctionContract
-      σ σ₀ g A I := by
+      σ g A I := by
   by_cases hsz : 4 ≤ I.calldata.size
   · exact (simpleAuctionX_noMatch (g := Sat256.ofUInt256 g) hcode hsz hsize hnm)
       |>.reEquivNoDispatch hcode (simpleAuctionDispatch_none_nomatch hnm)
@@ -52,7 +52,7 @@ theorem simpleAuctionNoDispatch {σ σ₀ A I} {g : UInt256}
 /-- The deployed SimpleAuction runtime bytecode refines the Stele specification. -/
 theorem simpleAuctionCorrect :
     runtimeRefinement simpleAuctionConfig simpleAuctionBytecode simpleAuctionContract := by
-  refine ⟨fun fork _hfork σ σ₀ g A I hcode hsize
+  refine ⟨fun fork _hfork σ g A I hcode hsize
       => ?_⟩
   by_cases hsz : 4 ≤ I.calldata.size
   · by_cases h0 : selIs I ⟨#[0x19, 0x98, 0xae, 0xef]⟩
@@ -402,7 +402,6 @@ theorem simpleAuctionReturnMem_read (biddingTime : UInt256)
 
 theorem simpleAuctionInitcodeNonpayableRevert
     {σ : AccountMap}
-    {σ₀ : AccountMap}
     {A : Substate}
     {I : ExecutionEnv}
     {g : Sat256}
@@ -410,10 +409,10 @@ theorem simpleAuctionInitcodeNonpayableRevert
     (hcode : I.code = simpleAuctionInitcode ++ tail)
     (hwv : I.weiValue ≠ ⟨0⟩) :
     RDrev fork (simpleAuctionInitcode ++ tail) g
-      (initState σ σ₀ g A I) := by
+      (initState σ g A I) := by
   have rd0 :
       RD fork (simpleAuctionInitcode ++ tail) I g
-        (initState σ σ₀ g A I) ⟨0⟩ []
+        (initState σ g A I) ⟨0⟩ []
         ByteArray.empty (UInt256.ofNat 0) ByteArray.empty σ 0 0 :=
     RD.initState hcode
   have rd6 := simple_ctor_run rd0 with [
@@ -423,7 +422,6 @@ theorem simpleAuctionInitcodeNonpayableRevert
 
 theorem simpleAuctionInitcodeOverflowRevert
     {σ : AccountMap}
-    {σ₀ : AccountMap}
     {A : Substate}
     {I : ExecutionEnv}
     {g : Sat256}
@@ -432,12 +430,12 @@ theorem simpleAuctionInitcodeOverflowRevert
     (hcode : I.code = simpleAuctionCtorCode biddingTime beneficiaryAddress)
     (hperm : I.perm = true)
     (hwv : I.weiValue = ⟨0⟩)
-    (hover : UInt256.size ≤ (UInt256.ofNat I.header.timestamp).toNat + biddingTime.toNat) :
+    (hover : UInt256.size ≤ (UInt256.ofNat I.block.time).toNat + biddingTime.toNat) :
     RDrev fork (simpleAuctionCtorCode biddingTime beneficiaryAddress) g
-      (initState σ σ₀ g A I) := by
+      (initState σ g A I) := by
     have rd0 :
         RD fork (simpleAuctionCtorCode biddingTime beneficiaryAddress) I g
-          (initState σ σ₀ g A I) ⟨0⟩ []
+          (initState σ g A I) ⟨0⟩ []
           ByteArray.empty (UInt256.ofNat 0) ByteArray.empty σ 0 0 :=
       RD.initState hcode
     let oldBeneficiarySlot : UInt256 :=
@@ -486,7 +484,7 @@ theorem simpleAuctionInitcodeOverflowRevert
       (simpleAuctionBiddingMem_mload biddingTime beneficiaryAddress)
       (by decide) (by evm_ov),
     timestamp, dup1, dup3, add, lt]
-    have hlt := ctorCheckedAddOverflowLt (UInt256.ofNat I.header.timestamp)
+    have hlt := ctorCheckedAddOverflowLt (UInt256.ofNat I.block.time)
       biddingTime hover
     have rdBeforeJump := rdBeforeLt
     rw [hlt] at rdBeforeJump
@@ -497,7 +495,6 @@ theorem simpleAuctionInitcodeOverflowRevert
 
 theorem simpleAuctionInitcodeSuccess
     {σ : AccountMap}
-    {σ₀ : AccountMap}
     {A : Substate}
     {I : ExecutionEnv}
     {g : Sat256}
@@ -506,19 +503,19 @@ theorem simpleAuctionInitcodeSuccess
     (hcode : I.code = simpleAuctionCtorCode biddingTime beneficiaryAddress)
     (hperm : I.perm = true)
     (hwv : I.weiValue = ⟨0⟩)
-    (hno : ¬ UInt256.size ≤ (UInt256.ofNat I.header.timestamp).toNat + biddingTime.toNat) :
+    (hno : ¬ UInt256.size ≤ (UInt256.ofNat I.block.time).toNat + biddingTime.toNat) :
     RDret fork (simpleAuctionCtorCode biddingTime beneficiaryAddress) g
-      (initState σ σ₀ g A I)
+      (initState σ g A I)
       (sstoreAccountMap I.codeOwner
           (sstoreAccountMap I.codeOwner σ ⟨0⟩
             (setAddressOffset0Word
               (σ.get? I.codeOwner |>.option ⟨0⟩ (fun ac => ac.storage.getD ⟨0⟩ ⟨0⟩))
               (EVM.word beneficiaryAddress)))
-          ⟨1⟩ (biddingTime + UInt256.ofNat I.header.timestamp))
+          ⟨1⟩ (biddingTime + UInt256.ofNat I.block.time))
       simpleAuctionBytecode := by
   have rd0 :
       RD fork (simpleAuctionCtorCode biddingTime beneficiaryAddress) I g
-        (initState σ σ₀ g A I) ⟨0⟩ []
+        (initState σ g A I) ⟨0⟩ []
         ByteArray.empty (UInt256.ofNat 0) ByteArray.empty σ 0 0 :=
     RD.initState hcode
   let oldBeneficiarySlot : UInt256 :=
@@ -569,7 +566,7 @@ theorem simpleAuctionInitcodeSuccess
       (simpleAuctionBiddingMem_mload biddingTime beneficiaryAddress)
       (by decide) (by evm_ov),
     timestamp, dup1, dup3, add, lt]
-  have hlt := ctorCheckedAddNoOverflowLt (UInt256.ofNat I.header.timestamp)
+  have hlt := ctorCheckedAddNoOverflowLt (UInt256.ofNat I.block.time)
     biddingTime hno
   have rdBeforeJump := rdBeforeLt
   rw [hlt] at rdBeforeJump
@@ -662,7 +659,7 @@ theorem simpleAuctionCtorAssignBeneficiary (evm : EVM.State) (biddingTime : Int)
         decide)
       (hloc := simpleAuctionConfig_storage_beneficiary)
       (hleaf := Or.inl ⟨_, rfl⟩)
-  simpa [simpleAuctionCtorAfterBeneficiaryState, accountAddress_of_addressWord_toNat] using
+  simpa [simpleAuctionCtorAfterBeneficiaryState, accountAddress_of_addressWord_toNat] using!
     storageLocStore_address_offset0 evm ⟨0⟩ (EVM.word beneficiaryAddress)
       (addressWord_canonical_of_address beneficiaryAddress)
 
@@ -671,7 +668,7 @@ theorem simpleAuctionCtorAuctionEndExprReverts
     (h0 : 0 ≤ biddingTime)
     (hlt : biddingTime < Int.ofNat (EVM.twoPow 256))
     (hover : UInt256.size ≤
-      (UInt256.ofNat evm.executionEnv.header.timestamp).toNat +
+      (UInt256.ofNat evm.executionEnv.block.time).toNat +
         (EVM.word biddingTime.toNat).toNat) :
     evalExpr? simpleAuctionConfig
       { contract := simpleAuctionContract, locals := simpleAuctionCtorLocals biddingTime beneficiaryAddress }
@@ -684,14 +681,14 @@ theorem simpleAuctionCtorAuctionEndExprReverts
         exact Int.ofNat_lt.mp hlt'
       simpa [EVM.twoPow, UInt256.size] using hltNat)
   have hge :
-      Int.ofNat ((UInt256.ofNat evm.executionEnv.header.timestamp).toNat + biddingTime.toNat)
+      Int.ofNat ((UInt256.ofNat evm.executionEnv.block.time).toNat + biddingTime.toNat)
         ≥ (2 : Int) ^ 256 := by
     rw [hword] at hover
     rw [UInt256.size] at hover
     exact Int.ofNat_le.mpr hover
   have hInt :
-      Int.ofNat (UInt256.ofNat evm.executionEnv.header.timestamp).toNat + biddingTime =
-        Int.ofNat ((UInt256.ofNat evm.executionEnv.header.timestamp).toNat + biddingTime.toNat) := by
+      Int.ofNat (UInt256.ofNat evm.executionEnv.block.time).toNat + biddingTime =
+        Int.ofNat ((UInt256.ofNat evm.executionEnv.block.time).toNat + biddingTime.toNat) := by
     have hb : biddingTime = Int.ofNat biddingTime.toNat := by
       exact (Int.toNat_of_nonneg h0).symm
     rw [hb]
@@ -723,32 +720,32 @@ theorem simpleAuctionCtorAuctionEndExprOK
     (h0 : 0 ≤ biddingTime)
     (hlt : biddingTime < Int.ofNat (EVM.twoPow 256))
     (hno : ¬ UInt256.size ≤
-      (UInt256.ofNat evm.executionEnv.header.timestamp).toNat +
+      (UInt256.ofNat evm.executionEnv.block.time).toNat +
         (EVM.word biddingTime.toNat).toNat) :
     evalExpr? simpleAuctionConfig
       { contract := simpleAuctionContract, locals := simpleAuctionCtorLocals biddingTime beneficiaryAddress }
       evm (u256 (.binary .add now (.var "biddingTime"))) =
         .ok (.int (Int.ofNat
-          (EVM.word ((UInt256.ofNat evm.executionEnv.header.timestamp).toNat +
+          (EVM.word ((UInt256.ofNat evm.executionEnv.block.time).toNat +
             biddingTime.toNat)).toNat)) := by
   have hword := uint256Word_of_nonneg_int_toNat biddingTime h0 hlt
   have hsumlt :
-      (UInt256.ofNat evm.executionEnv.header.timestamp).toNat + biddingTime.toNat <
+      (UInt256.ofNat evm.executionEnv.block.time).toNat + biddingTime.toNat <
         UInt256.size := by
     have hno' := hno
     rw [hword] at hno'
     exact Nat.lt_of_not_ge hno'
   have hInt :
-      Int.ofNat (UInt256.ofNat evm.executionEnv.header.timestamp).toNat + biddingTime =
-        Int.ofNat ((UInt256.ofNat evm.executionEnv.header.timestamp).toNat + biddingTime.toNat) := by
+      Int.ofNat (UInt256.ofNat evm.executionEnv.block.time).toNat + biddingTime =
+        Int.ofNat ((UInt256.ofNat evm.executionEnv.block.time).toNat + biddingTime.toNat) := by
     have hb : biddingTime = Int.ofNat biddingTime.toNat := by
       exact (Int.toNat_of_nonneg h0).symm
     rw [hb]
     exact (Int.natCast_add _ _).symm
   have hsumWord :
-      (EVM.word ((UInt256.ofNat evm.executionEnv.header.timestamp).toNat +
+      (EVM.word ((UInt256.ofNat evm.executionEnv.block.time).toNat +
           biddingTime.toNat)).toNat =
-        (UInt256.ofNat evm.executionEnv.header.timestamp).toNat + biddingTime.toNat := by
+        (UInt256.ofNat evm.executionEnv.block.time).toNat + biddingTime.toNat := by
     exact ulit_toNat' _ hsumlt
   simp only [u256, evalExpr?, now, envValue,
     simpleAuctionCtorLocals_get_biddingTime, EvalResult.ofOption, EvalResult.bind, bind,
@@ -771,18 +768,18 @@ theorem simpleAuctionCtorAssignAuctionEndTime (evm : EVM.State) (biddingTime : I
     (_h0 : 0 ≤ biddingTime)
     (_hlt : biddingTime < Int.ofNat (EVM.twoPow 256))
     (_hno : ¬ UInt256.size ≤
-      (UInt256.ofNat evm.executionEnv.header.timestamp).toNat +
+      (UInt256.ofNat evm.executionEnv.block.time).toNat +
         (EVM.word biddingTime.toNat).toNat) :
     assignStorageRef? simpleAuctionConfig
       { contract := simpleAuctionContract, locals := simpleAuctionCtorLocals biddingTime beneficiaryAddress }
       evm .storage auctionEndTimeRef
       (.int (Int.ofNat
-        (EVM.word ((UInt256.ofNat evm.executionEnv.header.timestamp).toNat +
+        (EVM.word ((UInt256.ofNat evm.executionEnv.block.time).toNat +
           biddingTime.toNat)).toNat)) =
         .ok ({ contract := simpleAuctionContract,
                locals := simpleAuctionCtorLocals biddingTime beneficiaryAddress },
              Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨1⟩
-               (EVM.word ((UInt256.ofNat evm.executionEnv.header.timestamp).toNat +
+               (EVM.word ((UInt256.ofNat evm.executionEnv.block.time).toNat +
                  biddingTime.toNat))) := by
   apply assignStorageRef_storage_scalar (hbackend := rfl) (hleaf := Or.inl ⟨_, rfl⟩) (ty := uint256St)
       (hbase := by
@@ -802,11 +799,10 @@ theorem simpleAuctionCtorAssignAuctionEndTime (evm : EVM.State) (biddingTime : I
         simp [storageTypeAt?, simpleAuctionContract, storageDecls, uint256St])
       (hloc := simpleAuctionConfig_storage_auctionEndTime)
   exact storageLocStore_uint256 evm ⟨1⟩
-    (EVM.word ((UInt256.ofNat evm.executionEnv.header.timestamp).toNat + biddingTime.toNat))
+    (EVM.word ((UInt256.ofNat evm.executionEnv.block.time).toNat + biddingTime.toNat))
 
 theorem simpleAuctionSteleCtorExecReverts_overflow
     {σ : AccountMap}
-    {σ₀ : AccountMap}
     {g : UInt256}
     {A : Substate}
     {I : ExecutionEnv}
@@ -816,13 +812,13 @@ theorem simpleAuctionSteleCtorExecReverts_overflow
     (hlt : biddingTime < Int.ofNat (EVM.twoPow 256))
     (hwv : I.weiValue = ⟨0⟩)
     (hover : UInt256.size ≤
-      (UInt256.ofNat I.header.timestamp).toNat + (EVM.word biddingTime.toNat).toNat)
+      (UInt256.ofNat I.block.time).toNat + (EVM.word biddingTime.toNat).toNat)
     (hperm : I.perm = true) :
     steleCtorExec fork simpleAuctionConfig simpleAuctionContract
       [.int biddingTime, .address beneficiaryAddress]
-      σ σ₀ g A I .reverted := by
+      σ g A I .reverted := by
   refine steleCtorExec.intro
-    (evmState := initState σ σ₀ (Sat256.ofUInt256 g) A I)
+    (evmState := initState σ (Sat256.ofUInt256 g) A I)
     (argsStore := simpleAuctionCtorLocals biddingTime beneficiaryAddress)
     ?_ rfl ?_ ?_
   · rfl
@@ -831,7 +827,7 @@ theorem simpleAuctionSteleCtorExecReverts_overflow
     let frame : Frame :=
       { contract := simpleAuctionContract,
         locals := simpleAuctionCtorLocals biddingTime beneficiaryAddress }
-    let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
+    let evm0 := initState σ (Sat256.ofUInt256 g) A I
     let evm1 := simpleAuctionCtorAfterBeneficiaryState evm0 beneficiaryAddress
     have hlookupBeneficiary :
         (simpleAuctionCtorLocals biddingTime beneficiaryAddress).get? "beneficiaryAddress" =
@@ -849,7 +845,7 @@ theorem simpleAuctionSteleCtorExecReverts_overflow
       (ExecStmt.requireTrue (evalCallvalueEq_true (cfg := simpleAuctionConfig)
       (stele := frame)
       (evm := evm0)
-      (by simpa [initState] using hwv))) ?_
+      (by simpa [initState] using! hwv))) ?_
     refine ExecBlock.consNormal (stele' := frame) (evm' := evm1) ?_ ?_
     · exact ExecStmt.assign
         (hperm := Or.inr (by simpa [evm0, initState] using hperm))
@@ -862,7 +858,7 @@ theorem simpleAuctionSteleCtorExecReverts_overflow
         (by
           unfold evm1 evm0 frame
           exact simpleAuctionCtorAssignBeneficiary
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+            (initState σ (Sat256.ofUInt256 g) A I)
             biddingTime beneficiaryAddress)
     · exact ExecBlock.consRevert
         (ExecStmt.assignExprRevert
@@ -875,7 +871,6 @@ theorem simpleAuctionSteleCtorExecReverts_overflow
 
 theorem simpleAuctionSteleCtorExecReverts_nonpayable
     {σ : AccountMap}
-    {σ₀ : AccountMap}
     {g : UInt256}
     {A : Substate}
     {I : ExecutionEnv}
@@ -884,9 +879,9 @@ theorem simpleAuctionSteleCtorExecReverts_nonpayable
     (hwv : I.weiValue ≠ ⟨0⟩) :
     steleCtorExec fork simpleAuctionConfig simpleAuctionContract
       [.int biddingTime, .address beneficiaryAddress]
-      σ σ₀ g A I .reverted := by
+      σ g A I .reverted := by
   refine steleCtorExec.intro
-    (evmState := initState σ σ₀ (Sat256.ofUInt256 g) A I)
+    (evmState := initState σ (Sat256.ofUInt256 g) A I)
     (argsStore := Std.HashMap.ofList
       (List.zip (simpleAuctionContract.ctor.params.map Param.name)
         [.int biddingTime, .address beneficiaryAddress]))
@@ -900,7 +895,6 @@ theorem simpleAuctionSteleCtorExecReverts_nonpayable
 
 theorem simpleAuctionSteleCtorExecSuccess
     {σ : AccountMap}
-    {σ₀ : AccountMap}
     {g : UInt256}
     {A : Substate}
     {I : ExecutionEnv}
@@ -910,23 +904,23 @@ theorem simpleAuctionSteleCtorExecSuccess
     (hlt : biddingTime < Int.ofNat (EVM.twoPow 256))
     (hwv : I.weiValue = ⟨0⟩)
     (hno : ¬ UInt256.size ≤
-      (UInt256.ofNat I.header.timestamp).toNat + (EVM.word biddingTime.toNat).toNat)
+      (UInt256.ofNat I.block.time).toNat + (EVM.word biddingTime.toNat).toNat)
     (hperm : I.perm = true) :
     steleCtorExec fork simpleAuctionConfig simpleAuctionContract
       [.int biddingTime, .address beneficiaryAddress]
-      σ σ₀ g A I
+      σ g A I
       (.returned
         { contract := simpleAuctionContract,
           locals := simpleAuctionCtorLocals biddingTime beneficiaryAddress }
         (Stele.EVM.storageStore
           (simpleAuctionCtorAfterBeneficiaryState
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+            (initState σ (Sat256.ofUInt256 g) A I)
             beneficiaryAddress)
           I.codeOwner ⟨1⟩
-          (EVM.word ((UInt256.ofNat I.header.timestamp).toNat + biddingTime.toNat)))
+          (EVM.word ((UInt256.ofNat I.block.time).toNat + biddingTime.toNat)))
         none) := by
   refine steleCtorExec.intro
-    (evmState := initState σ σ₀ (Sat256.ofUInt256 g) A I)
+    (evmState := initState σ (Sat256.ofUInt256 g) A I)
     (argsStore := simpleAuctionCtorLocals biddingTime beneficiaryAddress)
     ?_ rfl ?_ ?_
   · rfl
@@ -935,10 +929,10 @@ theorem simpleAuctionSteleCtorExecSuccess
     let frame : Frame :=
       { contract := simpleAuctionContract,
         locals := simpleAuctionCtorLocals biddingTime beneficiaryAddress }
-    let evm0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
+    let evm0 := initState σ (Sat256.ofUInt256 g) A I
     let evm1 := simpleAuctionCtorAfterBeneficiaryState evm0 beneficiaryAddress
     let auctionEndWord : UInt256 :=
-      EVM.word ((UInt256.ofNat I.header.timestamp).toNat + biddingTime.toNat)
+      EVM.word ((UInt256.ofNat I.block.time).toNat + biddingTime.toNat)
     refine ExecBlock.consNormal (stele' := frame) (evm' := evm0)
       (ExecStmt.requireTrue (evalCallvalueEq_true (cfg := simpleAuctionConfig)
         (stele := frame)
@@ -957,7 +951,7 @@ theorem simpleAuctionSteleCtorExecSuccess
         (by
           unfold evm1 evm0 frame
           exact simpleAuctionCtorAssignBeneficiary
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+            (initState σ (Sat256.ofUInt256 g) A I)
             biddingTime beneficiaryAddress)
     · refine ExecBlock.consNormal ?_ ExecBlock.nil
       exact ExecStmt.assign
@@ -968,7 +962,7 @@ theorem simpleAuctionSteleCtorExecSuccess
           simpa [simpleAuctionCtorAfterBeneficiaryState, storageStore_executionEnv, initState]
             using simpleAuctionCtorAuctionEndExprOK
               (simpleAuctionCtorAfterBeneficiaryState
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+                (initState σ (Sat256.ofUInt256 g) A I)
                 beneficiaryAddress)
               biddingTime beneficiaryAddress h0 hlt (by
                 simpa [simpleAuctionCtorAfterBeneficiaryState, storageStore_executionEnv, initState]
@@ -978,7 +972,7 @@ theorem simpleAuctionSteleCtorExecSuccess
           simpa [simpleAuctionCtorAfterBeneficiaryState, storageStore_executionEnv, initState]
             using simpleAuctionCtorAssignAuctionEndTime
               (simpleAuctionCtorAfterBeneficiaryState
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+                (initState σ (Sat256.ofUInt256 g) A I)
                 beneficiaryAddress)
               biddingTime beneficiaryAddress h0 hlt (by
                 simpa [simpleAuctionCtorAfterBeneficiaryState, storageStore_executionEnv, initState]
@@ -986,7 +980,6 @@ theorem simpleAuctionSteleCtorExecSuccess
 
 theorem simpleAuctionConstructorEquiv_nonpayable
     {σ : AccountMap}
-    {σ₀ : AccountMap}
     {g : UInt256}
     {A : Substate}
     {I : ExecutionEnv}
@@ -997,7 +990,7 @@ theorem simpleAuctionConstructorEquiv_nonpayable
     (_hcalldata : I.calldata = .empty)
     (_hperm : I.perm = true)
     (hwv : I.weiValue ≠ ⟨0⟩) :
-    typedConstructorRefinementFor fork simpleAuctionConfig simpleAuctionContract args σ σ₀ g A I (fun _ => simpleAuctionBytecode) := by
+    typedConstructorRefinementFor fork simpleAuctionConfig simpleAuctionContract args σ g A I (fun _ => simpleAuctionBytecode) := by
   rcases simpleAuctionDeployment_shape hdeploy with
     ⟨biddingTime, beneficiaryAddress, hargs, _h0, _hlt, hdeployed⟩
   subst args
@@ -1009,19 +1002,18 @@ theorem simpleAuctionConstructorEquiv_nonpayable
     simp only [tail, bidWordBytes, beneficiaryWordBytes]
     rw [ByteArray.append_assoc]
   have hrd := simpleAuctionInitcodeNonpayableRevert (fork := fork)
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
+    (σ := σ) (A := A) (I := I)
     (g := Sat256.ofUInt256 g) tail hcodeTail hwv
   rcases hrd.xiResult hcodeTail with hOOG | ⟨g', o, hrev⟩
-  · exact typedConstructorRefinementFor.outOfGas (by simpa [Sat256.ofUInt256] using hOOG)
-  · refine typedConstructorRefinementFor.execution (by simpa [Sat256.ofUInt256] using hrev)
+  · exact typedConstructorRefinementFor.outOfGas (by simpa [Sat256.ofUInt256] using! hOOG)
+  · refine typedConstructorRefinementFor.execution (by simpa [Sat256.ofUInt256] using! hrev)
       (simpleAuctionSteleCtorExecReverts_nonpayable
-        (σ := σ) (σ₀ := σ₀) (g := g) (A := A) (I := I)
+        (σ := σ) (g := g) (A := A) (I := I)
         biddingTime beneficiaryAddress hwv) ?_
     exact ctorResultEquiv.revert rfl rfl
 
 theorem simpleAuctionConstructorEquiv_overflow
     {σ : AccountMap}
-    {σ₀ : AccountMap}
     {g : UInt256}
     {A : Substate}
     {I : ExecutionEnv}
@@ -1036,13 +1028,13 @@ theorem simpleAuctionConstructorEquiv_overflow
       biddingTime < Int.ofNat (EVM.twoPow 256) →
       args.head? = some (.int biddingTime) →
       UInt256.size ≤
-        (UInt256.ofNat I.header.timestamp).toNat + (EVM.word biddingTime.toNat).toNat) :
-    typedConstructorRefinementFor fork simpleAuctionConfig simpleAuctionContract args σ σ₀ g A I (fun _ => simpleAuctionBytecode) := by
+        (UInt256.ofNat I.block.time).toNat + (EVM.word biddingTime.toNat).toNat) :
+    typedConstructorRefinementFor fork simpleAuctionConfig simpleAuctionContract args σ g A I (fun _ => simpleAuctionBytecode) := by
   rcases simpleAuctionDeployment_shape hdeploy with
     ⟨biddingTime, beneficiaryAddress, hargs, h0, hlt, hdeployed⟩
   subst args
   have hover : UInt256.size ≤
-      (UInt256.ofNat I.header.timestamp).toNat + (EVM.word biddingTime.toNat).toNat := by
+      (UInt256.ofNat I.block.time).toNat + (EVM.word biddingTime.toNat).toNat := by
     exact hoverShape biddingTime h0 hlt rfl
   have hcodeCtor : I.code =
       simpleAuctionCtorCode (EVM.word biddingTime.toNat) beneficiaryAddress := by
@@ -1050,20 +1042,19 @@ theorem simpleAuctionConstructorEquiv_overflow
     unfold simpleAuctionCtorCode simpleAuctionCtorArgTail
     rw [ByteArray.append_assoc]
   have hrd := simpleAuctionInitcodeOverflowRevert (fork := fork)
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
+    (σ := σ) (A := A) (I := I)
     (g := Sat256.ofUInt256 g) (EVM.word biddingTime.toNat) beneficiaryAddress hcodeCtor
     hperm hwv hover
   rcases hrd.xiResult hcodeCtor with hOOG | ⟨g', o, hrev⟩
-  · exact typedConstructorRefinementFor.outOfGas (by simpa [Sat256.ofUInt256] using hOOG)
-  · refine typedConstructorRefinementFor.execution (by simpa [Sat256.ofUInt256] using hrev)
+  · exact typedConstructorRefinementFor.outOfGas (by simpa [Sat256.ofUInt256] using! hOOG)
+  · refine typedConstructorRefinementFor.execution (by simpa [Sat256.ofUInt256] using! hrev)
       (simpleAuctionSteleCtorExecReverts_overflow (fork := fork) (hperm := by assumption)
-        (σ := σ) (σ₀ := σ₀) (g := g) (A := A) (I := I)
+        (σ := σ) (g := g) (A := A) (I := I)
         biddingTime beneficiaryAddress h0 hlt hwv hover) ?_
     exact ctorResultEquiv.revert rfl rfl
 
 theorem simpleAuctionConstructorEquiv_success
     {σ : AccountMap}
-    {σ₀ : AccountMap}
     {g : UInt256}
     {A : Substate}
     {I : ExecutionEnv}
@@ -1078,13 +1069,13 @@ theorem simpleAuctionConstructorEquiv_success
       biddingTime < Int.ofNat (EVM.twoPow 256) →
       args.head? = some (.int biddingTime) →
       ¬ UInt256.size ≤
-        (UInt256.ofNat I.header.timestamp).toNat + (EVM.word biddingTime.toNat).toNat) :
-    typedConstructorRefinementFor fork simpleAuctionConfig simpleAuctionContract args σ σ₀ g A I (fun _ => simpleAuctionBytecode) := by
+        (UInt256.ofNat I.block.time).toNat + (EVM.word biddingTime.toNat).toNat) :
+    typedConstructorRefinementFor fork simpleAuctionConfig simpleAuctionContract args σ g A I (fun _ => simpleAuctionBytecode) := by
   rcases simpleAuctionDeployment_shape hdeploy with
     ⟨biddingTime, beneficiaryAddress, hargs, h0, hlt, hdeployed⟩
   subst args
   have hno : ¬ UInt256.size ≤
-      (UInt256.ofNat I.header.timestamp).toNat + (EVM.word biddingTime.toNat).toNat := by
+      (UInt256.ofNat I.block.time).toNat + (EVM.word biddingTime.toNat).toNat := by
     exact hnoShape biddingTime h0 hlt rfl
   have hcodeCtor : I.code =
       simpleAuctionCtorCode (EVM.word biddingTime.toNat) beneficiaryAddress := by
@@ -1092,23 +1083,23 @@ theorem simpleAuctionConstructorEquiv_success
     unfold simpleAuctionCtorCode simpleAuctionCtorArgTail
     rw [ByteArray.append_assoc]
   have hrd := simpleAuctionInitcodeSuccess (fork := fork)
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
+    (σ := σ) (A := A) (I := I)
     (g := Sat256.ofUInt256 g) (EVM.word biddingTime.toNat) beneficiaryAddress hcodeCtor
     hperm hwv hno
   rcases hrd with hOOG | ⟨s, hX, hacc⟩
   · exact typedConstructorRefinementFor.outOfGas
       (Xi_error_of_X (g := g) (by
         rw [← hcodeCtor] at hOOG
-        simpa [Sat256.ofUInt256] using hOOG))
+        simpa [Sat256.ofUInt256] using! hOOG))
   · have hsuccess := Xi_success_of_X (g := g) (by
       rw [← hcodeCtor] at hX
-      simpa [Sat256.ofUInt256] using hX)
+      simpa [Sat256.ofUInt256] using! hX)
     let beneficiaryStoreWordEvm : UInt256 :=
       setAddressOffset0Word
         (σ.get? I.codeOwner |>.option ⟨0⟩ (fun ac => ac.storage.getD ⟨0⟩ ⟨0⟩))
         (EVM.word beneficiaryAddress)
     let auctionEndWordEvm : UInt256 :=
-      EVM.word biddingTime.toNat + UInt256.ofNat I.header.timestamp
+      EVM.word biddingTime.toNat + UInt256.ofNat I.block.time
     have hσ' : s.accountMap =
         sstoreAccountMap I.codeOwner
           (sstoreAccountMap I.codeOwner σ ⟨0⟩ beneficiaryStoreWordEvm)
@@ -1117,15 +1108,15 @@ theorem simpleAuctionConstructorEquiv_success
     rw [hσ'] at hsuccess
     refine typedConstructorRefinementFor.execution hsuccess
       (simpleAuctionSteleCtorExecSuccess (fork := fork) (hperm := by assumption)
-        (σ := σ) (σ₀ := σ₀) (g := g) (A := A) (I := I)
+        (σ := σ) (g := g) (A := A) (I := I)
         biddingTime beneficiaryAddress h0 hlt hwv hno) ?_
     refine ctorResultEquiv.success rfl rfl ?_ rfl
     · have hAuctionEnd :
-          EVM.word ((UInt256.ofNat I.header.timestamp).toNat + biddingTime.toNat) =
+          EVM.word ((UInt256.ofNat I.block.time).toNat + biddingTime.toNat) =
             auctionEndWordEvm := by
         unfold auctionEndWordEvm
         exact timestamp_add_duration_word_eq
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+          (initState σ (Sat256.ofUInt256 g) A I)
           biddingTime h0 hlt (by simpa [initState] using hno)
       simp only [storageStore_accountMap, initState, simpleAuctionCtorAfterBeneficiaryState]
       simp only [Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage]
@@ -1135,17 +1126,16 @@ theorem simpleAuctionConstructorEquiv_success
 theorem simpleAuctionConstructorCorrect :
     typedConstructorRefinement simpleAuctionConfig simpleAuctionInitcode simpleAuctionContract
       (fun _ => simpleAuctionBytecode) := by
-  intro fork _hfork σ σ₀ g A I
+  intro fork _hfork σ g A I
       args deployedInitcode hdeploy hcode hcalldata hperm
   rcases simpleAuctionDeployment_shape hdeploy with
     ⟨biddingTime, beneficiaryAddress, hargs, h0, hlt, hdeployed⟩
   subst args
   by_cases hwv : I.weiValue = ⟨0⟩
   · by_cases hover : UInt256.size ≤
-        (UInt256.ofNat I.header.timestamp).toNat + (EVM.word biddingTime.toNat).toNat
+        (UInt256.ofNat I.block.time).toNat + (EVM.word biddingTime.toNat).toNat
     · exact simpleAuctionConstructorEquiv_overflow
-        (σ := σ) (σ₀ := σ₀)
-        (g := g) (A := A) (I := I) (args := [.int biddingTime, .address beneficiaryAddress])
+        (σ := σ)         (g := g) (A := A) (I := I) (args := [.int biddingTime, .address beneficiaryAddress])
         (deployedInitcode := deployedInitcode) hdeploy hcode hcalldata hperm hwv
         (by
           intro biddingTime' _h0' _hlt' hhead
@@ -1155,8 +1145,7 @@ theorem simpleAuctionConstructorCorrect :
           subst biddingTime'
           exact hover)
     · exact simpleAuctionConstructorEquiv_success
-        (σ := σ) (σ₀ := σ₀)
-        (g := g) (A := A) (I := I) (args := [.int biddingTime, .address beneficiaryAddress])
+        (σ := σ)         (g := g) (A := A) (I := I) (args := [.int biddingTime, .address beneficiaryAddress])
         (deployedInitcode := deployedInitcode) hdeploy hcode hcalldata hperm hwv
         (by
           intro biddingTime' _h0' _hlt' hhead
@@ -1166,8 +1155,7 @@ theorem simpleAuctionConstructorCorrect :
           subst biddingTime'
           exact hover)
   · exact simpleAuctionConstructorEquiv_nonpayable
-      (σ := σ) (σ₀ := σ₀)
-      (g := g) (A := A) (I := I) (args := [.int biddingTime, .address beneficiaryAddress])
+      (σ := σ)       (g := g) (A := A) (I := I) (args := [.int biddingTime, .address beneficiaryAddress])
       (deployedInitcode := deployedInitcode) hdeploy hcode hcalldata hperm hwv
 
 /-- The full contract equivalence combines constructor/initcode and runtime equivalence. -/

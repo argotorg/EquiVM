@@ -10,25 +10,25 @@ set_option linter.unusedSimpArgs false
 
 namespace VyperERC20
 
-theorem erc20X_transferFromAfterFromStore {σ σ₀ A I} {g : Sat256}
+theorem erc20X_transferFromAfterFromStore {σ A I} {g : Sat256}
     (hperm : I.perm = true)
-    (hreach : ∃ k C, RD fork vyperERC20Bytecode I g (initState σ σ₀ g A I) ⟨526⟩
+    (hreach : ∃ k C, RD fork vyperERC20Bytecode I g (initState σ g A I) ⟨526⟩
       [transferFromFromSlot I,
         transferFromBalanceDebitWord
-          (transferFromAfterAllowanceState (initState σ σ₀ g A I) I) I,
+          (transferFromAfterAllowanceState (initState σ g A I) I) I,
         transferFromFromSlot I, transferFromSelectorWord]
       (transferFromAfterFromLoadMemI σ I)
       (UInt256.ofNat 5) ByteArray.empty
       (transferFromAccountMapAfterAllowanceI σ I
-        (transferFromAllowanceDebitI σ σ₀ A I g)) k C) :
-    ∃ k C, RD fork vyperERC20Bytecode I g (initState σ σ₀ g A I) ⟨528⟩
+        (transferFromAllowanceDebitI σ A I g)) k C) :
+    ∃ k C, RD fork vyperERC20Bytecode I g (initState σ g A I) ⟨528⟩
       [transferFromSelectorWord]
       (transferFromAfterFromLoadMemI σ I)
       (UInt256.ofNat 5) ByteArray.empty
       (transferFromAccountMapAfterBalanceI σ I
-        (transferFromAllowanceDebitI σ σ₀ A I g)
+        (transferFromAllowanceDebitI σ A I g)
         (transferFromBalanceDebitWord
-          (transferFromAfterAllowanceState (initState σ σ₀ g A I) I) I)) k C := by
+          (transferFromAfterAllowanceState (initState σ g A I) I) I)) k C := by
   obtain ⟨k, C, rd526⟩ := hreach
   obtain ⟨k1, C1, rdAfterStore⟩ := rd526.sstore hperm
     (by vyper_erc20_transferFrom_decode) (by evm_ov)

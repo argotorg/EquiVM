@@ -147,11 +147,11 @@ theorem evalVar (L : Store) (evm : EVM.State) (name : Ident) (v : Value) (h : L.
   rw [h]; rfl
 
 /-- The length of `ids` through the backend, at the initial state. -/
-theorem idsLength_initState {σ σ₀ A I} {g : UInt256} :
+theorem idsLength_initState {σ A I} {g : UInt256} :
     config.storageBackend.length { base := "ids", steps := [] }
-      (.dynamicArray (.elem (.int (.uint ⟨256, by decide⟩)))) (initState σ σ₀ (Sat256.ofUInt256 g) A I) =
+      (.dynamicArray (.elem (.int (.uint ⟨256, by decide⟩)))) (initState σ (Sat256.ofUInt256 g) A I) =
       .ok (solcSlotWordAt (UInt256.ofNat 2) σ I).toNat := by
-  rw [← storageLoad_initState_ofUInt256_solcSlotWordAt (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)
+  rw [← storageLoad_initState_ofUInt256_solcSlotWordAt (σ := σ) (A := A) (I := I) (g := g)
     (UInt256.ofNat 2)]
   exact vyperStorageLength_dynamic (elem := .elem (.int (.uint ⟨256, by decide⟩))) (hcheck := rfl) (hbounds := rfl)
     (hanchor := rfl)

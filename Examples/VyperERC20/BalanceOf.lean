@@ -45,7 +45,7 @@ theorem erc20Decode_balanceOf_ok {I : ExecutionEnv}
         some (balanceOfStore I) := by
   show decodeCalldataWithMode DecodeMode.vyper ["owner"] [addr] I.calldata = _
   simpa [balanceOfStore, balanceOfOwnerValue, balanceOfOwnerWord, addr]
-    using decodeCalldataWithMode_vyper_address_ok (cd := I.calldata) (x := "owner")
+    using! decodeCalldataWithMode_vyper_address_ok (cd := I.calldata) (x := "owner")
       hsz36 hcanon
 
 theorem erc20Decode_balanceOf_none_short {I : ExecutionEnv}
@@ -54,7 +54,7 @@ theorem erc20Decode_balanceOf_none_short {I : ExecutionEnv}
       (transitionSignature ERC20.balanceOfTransition).paramTypes I.calldata = none := by
   show decodeCalldataWithMode DecodeMode.vyper ["owner"] [addr] I.calldata = none
   simpa [addr]
-    using decodeCalldataWithMode_vyper_address_none_short
+    using! decodeCalldataWithMode_vyper_address_none_short
       (cd := I.calldata) (x := "owner") hsz4 hshort
 
 theorem erc20Decode_balanceOf_none_noncanon {I : ExecutionEnv}
@@ -64,7 +64,7 @@ theorem erc20Decode_balanceOf_none_noncanon {I : ExecutionEnv}
       (transitionSignature ERC20.balanceOfTransition).paramTypes I.calldata = none := by
   show decodeCalldataWithMode DecodeMode.vyper ["owner"] [addr] I.calldata = none
   simpa [addr, balanceOfOwnerWord, calldataWord]
-    using decodeCalldataWithMode_vyper_address_none_noncanon
+    using! decodeCalldataWithMode_vyper_address_none_noncanon
       (cd := I.calldata) (x := "owner") hsz36 hnc
 
 theorem erc20BalanceOfBodyReturns (evm : EVM.State) (I : ExecutionEnv)
@@ -158,14 +158,14 @@ theorem balanceOfReturnMem_read96 (owner val : UInt256) :
 macro "vyper_erc20_balance_decode" : tactic =>
   `(tactic| native_decide)
 
-theorem erc20X_balanceOfFromEntry {σ σ₀ A I} {g : Sat256}
+theorem erc20X_balanceOfFromEntry {σ A I} {g : Sat256}
     (hwv : I.weiValue = ⟨0⟩)
     (hsz36 : 36 ≤ I.calldata.size)
     (hsize : I.calldata.size < UInt256.size)
     (hcanon : (balanceOfOwnerWord I).toNat < EVM.addressModulus)
-    (hreach : ∃ k C, RD fork vyperERC20Bytecode I g (initState σ σ₀ g A I) ⟨623⟩
+    (hreach : ∃ k C, RD fork vyperERC20Bytecode I g (initState σ g A I) ⟨623⟩
       [balanceOfSelectorWord] balanceOfDispatchMem (UInt256.ofNat 1) ByteArray.empty σ k C) :
-    RDret fork vyperERC20Bytecode g (initState σ σ₀ g A I) σ
+    RDret fork vyperERC20Bytecode g (initState σ g A I) σ
       (UInt256.toByteArray (balanceOfWord σ I)) := by
   obtain ⟨k, C, rd623⟩ := hreach
   have hslot := balanceOfKeccakSlot I hcanon
@@ -207,7 +207,7 @@ theorem erc20X_balanceOfFromEntry {σ σ₀ A I} {g : Sat256}
     push1 ⟨160⟩,
     shr,
     push2 ⟨801⟩,
-    jumpiNT (by simpa [balanceOfOwnerWord, calldataWord] using hcanonGuard),
+    jumpiNT (by simpa [balanceOfOwnerWord, calldataWord] using! hcanonGuard),
     push1 ⟨64⟩,
     raw mstore 6 (balanceOfOwnerArgMem (balanceOfOwnerWord I)) (UInt256.ofNat 3)
       (by vyper_erc20_balance_decode)
@@ -297,16 +297,15 @@ theorem balanceOfDispatchMem_mload0 :
       = (⟨623⟩ : UInt256) := by
   native_decide
 
-theorem erc20X_balanceOfReach {σ σ₀ A I} {g : Sat256}
+theorem erc20X_balanceOfReach {σ A I} {g : Sat256}
     (hcode : I.code = vyperERC20Bytecode)
     (hsel : ((⟨#[0x70, 0xa0, 0x82, 0x31]⟩ : ByteArray) == I.calldata.extract 0 4) = true) :
-    ∃ k C, RD fork vyperERC20Bytecode I g (initState σ σ₀ g A I) ⟨623⟩
+    ∃ k C, RD fork vyperERC20Bytecode I g (initState σ g A I) ⟨623⟩
       [balanceOfSelectorWord] balanceOfDispatchMem (UInt256.ofNat 1) ByteArray.empty
       σ k C := by
   have hsz := erc20BalanceOfSelector_size hsel
   have hword := balanceOfSelectorWord_of_calldata (I := I) hsz hsel
-  have rd0 := RD.initState (fork := fork) (σ := σ) (σ₀ := σ₀)
-    (A := A) (g := g) hcode
+  have rd0 := RD.initState (fork := fork) (σ := σ)     (A := A) (g := g) hcode
   have rdBeforeCopy0 := evm_run rd0 with [
     push0,
     calldataload,
@@ -338,19 +337,19 @@ theorem erc20X_balanceOfReach {σ σ₀ A I} {g : Sat256}
       (by decide) (by evm_ov)]
   exact ⟨_, _, rdBeforeJump.jump (by vyper_erc20_balance_decode) (by jump_dest) (by evm_ov)⟩
 
-theorem erc20BalanceOfX_shortarg {σ σ₀ A I} {g : Sat256}
+theorem erc20BalanceOfX_shortarg {σ A I} {g : Sat256}
     (hwv : I.weiValue = ⟨0⟩)
     (hsize : I.calldata.size < UInt256.size)
     (hshort : I.calldata.size < 36)
-    (hreach : ∃ k C, RD fork vyperERC20Bytecode I g (initState σ σ₀ g A I) ⟨623⟩
+    (hreach : ∃ k C, RD fork vyperERC20Bytecode I g (initState σ g A I) ⟨623⟩
       [balanceOfSelectorWord] balanceOfDispatchMem (UInt256.ofNat 1) ByteArray.empty
       σ k C) :
-    RDrev fork vyperERC20Bytecode g (initState σ σ₀ g A I) := by
+    RDrev fork vyperERC20Bytecode g (initState σ g A I) := by
   obtain ⟨_, _, rd623⟩ := hreach
   have hsizeGuard := calldataSizeGuardShort (n := I.calldata.size) (m := 36)
     hsize (by norm_num [UInt256.size]) hshort
   have hsizeGuard36 : UInt256.lt (UInt256.ofNat I.calldata.size) ⟨36⟩ = ⟨1⟩ := by
-    simpa using hsizeGuard
+    simpa using! hsizeGuard
   have rd801 := evm_run rd623 with [
     jumpdest,
     raw push4 balanceOfSelectorWord (by vyper_erc20_balance_decode) (by evm_ov),
@@ -365,22 +364,21 @@ theorem erc20BalanceOfX_shortarg {σ σ₀ A I} {g : Sat256}
     or,
     push2 ⟨801⟩,
     jumpiT (by rw [hwv, hsizeGuard36]; decide) (by jump_dest)]
-  exact vyperRuntimeRevert801 (σ := σ) (σ₀ := σ₀)
-    (A := A) (g := g) rd801 rfl (by norm_num)
+  exact vyperRuntimeRevert801 (σ := σ)     (A := A) (g := g) rd801 rfl (by norm_num)
 
-theorem erc20BalanceOfX_noncanon_owner {σ σ₀ A I} {g : Sat256}
+theorem erc20BalanceOfX_noncanon_owner {σ A I} {g : Sat256}
     (hwv : I.weiValue = ⟨0⟩)
     (hsz36 : 36 ≤ I.calldata.size)
     (hsize : I.calldata.size < UInt256.size)
     (hnc : ¬ (balanceOfOwnerWord I).toNat < EVM.addressModulus)
-    (hreach : ∃ k C, RD fork vyperERC20Bytecode I g (initState σ σ₀ g A I) ⟨623⟩
+    (hreach : ∃ k C, RD fork vyperERC20Bytecode I g (initState σ g A I) ⟨623⟩
       [balanceOfSelectorWord] balanceOfDispatchMem (UInt256.ofNat 1) ByteArray.empty
       σ k C) :
-    RDrev fork vyperERC20Bytecode g (initState σ σ₀ g A I) := by
+    RDrev fork vyperERC20Bytecode g (initState σ g A I) := by
   obtain ⟨_, _, rd623⟩ := hreach
   have hsizeGuard := calldataSizeGuardOk (n := I.calldata.size) (m := 36) hsz36 hsize
   have hsizeGuard36 : UInt256.lt (UInt256.ofNat I.calldata.size) ⟨36⟩ = ⟨0⟩ := by
-    simpa using hsizeGuard
+    simpa using! hsizeGuard
   have hcanonGuard : UInt256.shiftRight (balanceOfOwnerWord I) ⟨160⟩ ≠ ⟨0⟩ := by
     intro hzero
     exact hnc (u256_lt_addressModulus_of_shiftRight160_zero (balanceOfOwnerWord I) hzero)
@@ -407,8 +405,7 @@ theorem erc20BalanceOfX_noncanon_owner {σ σ₀ A I} {g : Sat256}
     jumpiT (by
       simp [balanceOfOwnerWord, calldataWord]
       exact hcanonGuard) (by jump_dest)]
-  exact vyperRuntimeRevert801 (σ := σ) (σ₀ := σ₀)
-    (A := A) (g := g) rd801 rfl (by simp only [List.length_cons, List.length_nil]; omega)
+  exact vyperRuntimeRevert801 (σ := σ)     (A := A) (g := g) rd801 rfl (by simp only [List.length_cons, List.length_nil]; omega)
 
 theorem erc20Dispatch_balanceOf {cd : ByteArray}
     (hsel : ((⟨#[0x70, 0xa0, 0x82, 0x31]⟩ : ByteArray) == cd.extract 0 4) = true) :
@@ -428,28 +425,28 @@ theorem erc20Dispatch_balanceOf {cd : ByteArray}
     · rw [selectorOf, vyperERC20TransferFromSelectorBytes, hcd]; decide
 
 theorem erc20BalanceOfBodyCore
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = vyperERC20Bytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsize : I.calldata.size < UInt256.size)
     (hsel : ((⟨#[0x70, 0xa0, 0x82, 0x31]⟩ : ByteArray) == I.calldata.extract 0 4) = true)
     (hreach : ∃ k C, RD fork vyperERC20Bytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨623⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨623⟩
       [balanceOfSelectorWord] balanceOfDispatchMem (UInt256.ofNat 1) ByteArray.empty
       σ k C) :
     runtimeRefinementFor fork vyperERC20Config erc20Contract
-      σ σ₀ g A I := by
+      σ g A I := by
   have hd := erc20Dispatch_balanceOf (cd := I.calldata) hsel
   have hbody :
       ExecTransitionBody fork vyperERC20Config erc20Contract
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+        (initState σ (Sat256.ofUInt256 g) A I)
         (balanceOfStore I)
         ERC20.balanceOfTransition.body
         (.returned { contract := erc20Contract, locals := balanceOfStore I }
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+          (initState σ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (balanceOfWord σ I).toNat))])) := by
     simpa [balanceOfWord, balanceOfSlot, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using erc20BalanceOfBodyReturns
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) I
+      State.lookupAccount] using! erc20BalanceOfBodyReturns
+        (initState σ (Sat256.ofUInt256 g) A I) I
         (by simp only [initState]; exact hwv)
   have hsz4 := erc20BalanceOfSelector_size hsel
   by_cases hsz36 : 36 ≤ I.calldata.size
@@ -460,7 +457,7 @@ theorem erc20BalanceOfBodyCore
             (ERC20.balanceOfTransition.params.map Param.name)
             (transitionSignature ERC20.balanceOfTransition).paramTypes I.calldata =
               some (balanceOfStore I) := by
-        simpa [vyperERC20Config] using hdec0
+        simpa [vyperERC20Config] using! hdec0
       exact (erc20X_balanceOfFromEntry (g := Sat256.ofUInt256 g) hwv hsz36 hsize hcanon hreach)
         |>.reEquivExecutionGen hcode hd hdec hbody (by rfl)
           (returnEquiv_of_encode (Reasoning.Theory.uint256ReturnEncoding (balanceOfWord σ I)))
@@ -469,7 +466,7 @@ theorem erc20BalanceOfBodyCore
           vyperERC20Config.externalABI.decodeCalldata?
             (ERC20.balanceOfTransition.params.map Param.name)
             (transitionSignature ERC20.balanceOfTransition).paramTypes I.calldata = none := by
-        simpa [vyperERC20Config] using hdec0
+        simpa [vyperERC20Config] using! hdec0
       exact (erc20BalanceOfX_noncanon_owner (g := Sat256.ofUInt256 g)
           hwv hsz36 hsize hcanon hreach)
         |>.reEquivDecodingFailed hcode hd hdec
@@ -479,19 +476,19 @@ theorem erc20BalanceOfBodyCore
         vyperERC20Config.externalABI.decodeCalldata?
           (ERC20.balanceOfTransition.params.map Param.name)
           (transitionSignature ERC20.balanceOfTransition).paramTypes I.calldata = none := by
-      simpa [vyperERC20Config] using hdec0
+      simpa [vyperERC20Config] using! hdec0
     exact (erc20BalanceOfX_shortarg (g := Sat256.ofUInt256 g) hwv hsize hshort hreach)
       |>.reEquivDecodingFailed hcode hd hdec
 
 theorem erc20BalanceOfRuntimeSuccess
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = vyperERC20Bytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsize : I.calldata.size < UInt256.size)
     (hsel : ((⟨#[0x70, 0xa0, 0x82, 0x31]⟩ : ByteArray) == I.calldata.extract 0 4) = true) :
     runtimeRefinementFor fork vyperERC20Config erc20Contract
-      σ σ₀ g A I := by
+      σ g A I := by
   exact erc20BalanceOfBodyCore hcode hwv hsize hsel
     (erc20X_balanceOfReach (fork := fork) (σ := σ)
-      (σ₀ := σ₀) (A := A) (g := Sat256.ofUInt256 g) hcode hsel)
+      (A := A) (g := Sat256.ofUInt256 g) hcode hsel)
 
 end VyperERC20

@@ -38,7 +38,7 @@ theorem mintFeeSqrtPrefix
         (.internalCall "sqrt" [u256 (.binary .mul (.var "_reserve0") (.var "_reserve1"))]
           "rootK")
         (.ok (mintFeeAfterRootKFrame reserve0 reserve1 feeTo true kLast rootK) evm) := by
-    simpa [mintFeeAfterRootKFrame, mintFeeAfterRootKStore, resumeAfterInternalCall] using
+    simpa [mintFeeAfterRootKFrame, mintFeeAfterRootKStore, resumeAfterInternalCall] using!
       hrootK
   have hrootKLast' :
       ExecStmt fork config (mintFeeAfterRootKFrame reserve0 reserve1 feeTo true kLast rootK) evm
@@ -46,7 +46,7 @@ theorem mintFeeSqrtPrefix
         (.ok (mintFeeAfterRootKLastFrame reserve0 reserve1 feeTo true kLast rootK rootKLast)
           evm) := by
     simpa [mintFeeAfterRootKLastFrame, mintFeeAfterRootKLastStore, resumeAfterInternalCall]
-      using hrootKLast
+      using! hrootKLast
   exact ⟨rootK, rootKLast,
     ExecBlock.consNormal hrootK' (ExecBlock.consNormal hrootKLast' ExecBlock.nil)⟩
 
@@ -80,7 +80,7 @@ theorem mintFeeSqrtPrefixBounded
         (.internalCall "sqrt" [u256 (.binary .mul (.var "_reserve0") (.var "_reserve1"))]
           "rootK")
         (.ok (mintFeeAfterRootKFrame reserve0 reserve1 feeTo true kLast rootK) evm) := by
-    simpa [mintFeeAfterRootKFrame, mintFeeAfterRootKStore, resumeAfterInternalCall] using
+    simpa [mintFeeAfterRootKFrame, mintFeeAfterRootKStore, resumeAfterInternalCall] using!
       hrootK
   have hrootKLast' :
       ExecStmt fork config (mintFeeAfterRootKFrame reserve0 reserve1 feeTo true kLast rootK) evm
@@ -88,7 +88,7 @@ theorem mintFeeSqrtPrefixBounded
         (.ok (mintFeeAfterRootKLastFrame reserve0 reserve1 feeTo true kLast rootK rootKLast)
           evm) := by
     simpa [mintFeeAfterRootKLastFrame, mintFeeAfterRootKLastStore, resumeAfterInternalCall]
-      using hrootKLast
+      using! hrootKLast
   exact ⟨rootK, rootKLast,
     ExecBlock.consNormal hrootK' (ExecBlock.consNormal hrootKLast' ExecBlock.nil),
     hrootKNonneg, hrootKSize, hrootKLastNonneg, hrootKLastSize⟩
@@ -772,7 +772,7 @@ theorem mintFeeAssignKLastZero
   · simp [evalStorageRef, evalStorageRefSteps, kLastRef, EvalResult.bind, pure, bind]
   · simp [storageTypeAt?, contract, storageDecls, uint256St]
   · rfl
-  · simpa [mintFeeKLastClearedState, uniswapUint256Value, uint256Value] using
+  · simpa [mintFeeKLastClearedState, uniswapUint256Value, uint256Value] using!
       storageLocStore_uint256 evm ⟨11⟩ ⟨0⟩
 
 theorem uniswapMintFeeFunctionBody_feeOff_kLastZero

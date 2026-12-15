@@ -15,7 +15,7 @@ theorem RD.uniswapConstructorTypeHash {g : Sat256} {s0 : State} {I : ExecutionEn
     (rd23 : RD fork uniswapV2PairInitcode I g s0 ⟨23⟩ R solcFreePtrMem ⟨3⟩ ByteArray.empty acc k C)
     (hov : R.length + 9 ≤ 1024) :
     ∃ k' C', RD fork uniswapV2PairInitcode I g s0 ⟨49⟩
-      (constructorTypeHashWord :: ⟨64⟩ :: ⟨128⟩ :: ⟨128⟩ :: ⟨1⟩ :: R)
+      (constructorTypeHashWord :: ⟨64⟩ :: ⟨128⟩ :: ⟨128⟩ :: UInt256.ofNat I.block.chainId :: R)
       constructorTypeInputMem ⟨7⟩ ByteArray.empty acc k' C' := by
   have rd25 := evm_run rd23 with [push1 ⟨64⟩]
   have rd26 := RD.mloadWord rd25 (by native_decide)

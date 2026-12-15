@@ -138,7 +138,9 @@ theorem parseInstr_isSome (b : UInt8) : (parseInstr b).isSome = true := by
 
 private theorem drop_lt_size {c : ByteArray} {pc : Nat} {b : UInt8} {rest : List UInt8}
     (hd : c.data.toList.drop pc = b :: rest) : pc < c.size := by
-  simpa using mt List.drop_eq_nil_iff.mpr (by simp [hd])
+  have h : ¬ c.data.toList.length ≤ pc := mt List.drop_eq_nil_iff.mpr (by simp [hd])
+  simp only [Array.length_toList, not_le] at h
+  exact h
 
 /-- `decode` at offset `pc`, where the code from `pc` on is `b :: rest`. -/
 theorem decode_eq {c : ByteArray} {pc : Nat} {b : UInt8} {rest : List UInt8}

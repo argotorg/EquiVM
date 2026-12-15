@@ -40,14 +40,14 @@ theorem selIs_exclusive {cd a b : ByteArray} (hne : (a == b) = false)
     store (the `callvalue ≠ 0` case of a non-payable function, where decoding may or may not
     succeed). -/
 theorem RDrev.reEquivOfDispatch {cfg : Config} {contract : ContractDecl} {t : TransitionDecl}
-    {immutables : Store} {σ σ₀ A I} {g : Sat256} {code : ByteArray}
+    {immutables : Store} {σ A I} {g : Sat256} {code : ByteArray}
     (hcode : I.code = code) (hd : dispatchMsg contract I.calldata = some t)
-    (hbody : ∀ callargs, ExecTransitionBody fork cfg contract (initState σ σ₀ g A I) callargs t.body
+    (hbody : ∀ callargs, ExecTransitionBody fork cfg contract (initState σ g A I) callargs t.body
       .reverted immutables)
-    (hrev : RDrev fork code g (initState σ σ₀ g A I))
+    (hrev : RDrev fork code g (initState σ g A I))
     (hfallback : contract.fallback = none := by rfl)
     (hreceive : contract.receive = none := by rfl) :
-    runtimeRefinementFor fork cfg contract σ σ₀ g.toUInt256 A I immutables := by
+    runtimeRefinementFor fork cfg contract σ g.toUInt256 A I immutables := by
   by_cases hdec : cfg.externalABI.decodeCalldata? (t.params.map Param.name)
       (transitionSignature t).paramTypes I.calldata = none
   · exact hrev.reEquivDecodingFailed hcode hd hdec hfallback hreceive
@@ -278,7 +278,7 @@ theorem storageLocStore_vyperWord_bool (evm : EVM.State) (slot : UInt256) (b : B
     storageLocStore evm (vyperWordLoc slot .bool) (.bool b) =
       some (Stele.EVM.storageStore evm evm.executionEnv.codeOwner slot b.toUInt256) := by
   unfold storageLocStore storageLocWriteWord vyperWordLoc
-  simp only [valueToWord, bind, Option.bind]
+  simp only [valueToWord, bind, pure, Option.bind]
   have hslen := (EVM.Word.toBytesLEWithSizeProof
     (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)).2
   have hvlen := (EVM.Word.toBytesLEWithSizeProof b.toUInt256).2
@@ -339,7 +339,7 @@ theorem evalExpr_gt_zero {cfg : Config} {stele : Frame} {evm : EVM.State} {e : E
     (ha : evalExpr? cfg stele evm e = .ok (uint256Value a)) :
     evalExpr? cfg stele evm (.binary .gt e (.intLit 0)) = .ok (.bool (decide (0 < a.toNat))) := by
   rw [evalExpr_binary_nonshort (by decide) (by decide), ha, evalExpr?]
-  simp [EvalResult.bind, bind, evalBinaryOp?, uint256Value]
+  simp [EvalResult.bind, bind, pure, evalBinaryOp?, uint256Value]
 
 theorem evalExpr_uint256_add {cfg : Config} {stele : Frame} {evm : EVM.State}
     {lhs rhs : Expr} {a b : UInt256}

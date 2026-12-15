@@ -10,13 +10,13 @@ namespace UniswapV2Pair
 set_option maxRecDepth 2000000 in
 set_option maxHeartbeats 1000000 in
 theorem uniswapMintProportionalRuntimeCases
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     {σFee : AccountMap}
     {mem rdata : ByteArray} {k C : ℕ}
     {totalSupply feeOn amount0 amount1 balance0 balance1 reserve0 reserve1 toWord sel :
       UInt256} {locals : Store} (evm : EVM.State) (recipient : AccountAddress) (fee : Bool)
     (rd3701 : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨3701⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨3701⟩
       [feeOn, ⟨0⟩, amount1, amount0, balance1, balance0, reserve1, reserve0,
         ⟨0⟩, toWord, ⟨861⟩, sel]
       mem feeToStaticcallActiveWords rdata σFee k C)
@@ -47,16 +47,16 @@ theorem uniswapMintProportionalRuntimeCases
     (ExecBlock fork config { contract := contract, locals := locals } evm
         ([mintLiquidityBranchStmt] ++ mintAfterLiquidityTailStmts) .reverted ∧
       (RDrev fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∨
+          (initState σ (Sat256.ofUInt256 g) A I) ∨
         RDinvalid fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I))) ∨
+          (initState σ (Sat256.ofUInt256 g) A I))) ∨
     (∃ liquidity frame' evm' σ',
       ExecBlock fork config { contract := contract, locals := locals } evm
         ([mintLiquidityBranchStmt] ++ mintAfterLiquidityTailStmts) (.returned frame' evm'
           (some [uniswapUint256Value liquidity])) ∧
       σ' = evm'.accountMap ∧
       RDret fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+        (initState σ (Sat256.ofUInt256 g) A I)
         σ' (UInt256.toByteArray liquidity)) := by
   obtain ⟨_, _, rd3762⟩ := uniswapMintRuntimeAfterMintFeeTotalSupplyNonzero rd3701
     htotalSlot htotalNonzero
@@ -77,7 +77,7 @@ theorem uniswapMintProportionalRuntimeCases
     obtain ⟨k3841, C3841, rd3841Raw⟩ := uniswapMintRuntimeProportionalLiquidityEntry rd3762
       hclean0 hclean1 hfit0 hfit1 hr0 hr1
     have rd3841 : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨3841⟩
+        (initState σ (Sat256.ofUInt256 g) A I) ⟨3841⟩
         [totalSupply, feeOn, amount1, amount0, balance1, balance0, reserve1, reserve0,
           liquidity, toWord, ⟨861⟩, sel]
         mem feeToStaticcallActiveWords rdata σFee k3841 C3841 := by

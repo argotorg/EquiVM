@@ -728,19 +728,18 @@ inductive steleExec
     (contract : ContractDecl) /- Spec -/
     (immutables : Store)
     (σ : Ethereum.AccountMap)
-    (σ₀ : Ethereum.AccountMap)
     (g : Ethereum.UInt256)
     (A : Ethereum.Substate)
     (I : Ethereum.ExecutionEnv)
 : ExecResult -> ReturnConvention -> Prop where
   | noMatch :
     dispatchMsg contract I.calldata = .none →
-    steleExec fork conf contract immutables σ σ₀ g A I .noMatch (.abi [])
+    steleExec fork conf contract immutables σ g A I .noMatch (.abi [])
   | decodingFailed :
     selectorDispatchMsg contract I.calldata = .some transition →
     conf.externalABI.decodeCalldata? (transition.params.map Param.name)
       (transitionSignature transition).paramTypes I.calldata = .none →
-    steleExec fork conf contract immutables σ σ₀ g A I .decodingFailed
+    steleExec fork conf contract immutables σ g A I .decodingFailed
       (.abi transition.returnType)
   | intro :
     /- Stele selector transition dispatch. -/
@@ -751,13 +750,12 @@ inductive steleExec
     evmState =
       { (default : EVM.State) with
           accountMap := σ
-          σ₀ := σ₀
           executionEnv := I
           substate := A
           machineState.gasAvailable := .ofUInt256 g
       } →
     ExecTransitionBody fork conf contract evmState callargs transition.body steleRes immutables →
-    steleExec fork conf contract immutables σ σ₀ g A I steleRes
+    steleExec fork conf contract immutables σ g A I steleRes
       (.abi transition.returnType)
   | fallback :
     /- Solidity fallback dispatch has no selector or ABI argument decoding. -/
@@ -769,13 +767,12 @@ inductive steleExec
     evmState =
       { (default : EVM.State) with
           accountMap := σ
-          σ₀ := σ₀
           executionEnv := I
           substate := A
           machineState.gasAvailable := .ofUInt256 g
       } →
     ExecTransitionBody fork conf contract evmState callargs transition.body steleRes immutables →
-    steleExec fork conf contract immutables σ σ₀ g A I steleRes
+    steleExec fork conf contract immutables σ g A I steleRes
       returnConvention
   | receive :
     /- Solidity receive dispatch has no selector or ABI argument decoding. -/
@@ -785,13 +782,12 @@ inductive steleExec
     evmState =
       { (default : EVM.State) with
           accountMap := σ
-          σ₀ := σ₀
           executionEnv := I
           substate := A
           machineState.gasAvailable := .ofUInt256 g
       } →
     ExecTransitionBody fork conf contract evmState ∅ transition.body steleRes immutables →
-    steleExec fork conf contract immutables σ σ₀ g A I steleRes (.abi [])
+    steleExec fork conf contract immutables σ g A I steleRes (.abi [])
 
 /-- Stele constructor execution.  The body starts from the zero immutables; the final frame of a
     `.returned` result holds the immutables the deployed code embeds. -/
@@ -801,7 +797,6 @@ inductive steleCtorExec
     (contract : ContractDecl) /- Spec -/
     (args : List Value)
     (σ : Ethereum.AccountMap)
-    (σ₀ : Ethereum.AccountMap)
     (g : Ethereum.UInt256)
     (A : Ethereum.Substate)
     (I : Ethereum.ExecutionEnv)
@@ -811,7 +806,6 @@ inductive steleCtorExec
     evmState =
       { (default : EVM.State) with
           accountMap := σ
-          σ₀ := σ₀
           executionEnv := I
           substate := A
           machineState.gasAvailable := .ofUInt256 g
@@ -822,6 +816,6 @@ inductive steleCtorExec
     argsStore = Std.HashMap.ofList (List.zip (contract.ctor.params.map Param.name) args) →
     ExecTransitionBody fork conf contract evmState argsStore contract.ctor.body steleRes
       (initialImmutables contract) →
-    steleCtorExec fork conf contract args σ σ₀ g A I steleRes
+    steleCtorExec fork conf contract args σ g A I steleRes
 
 end Stele

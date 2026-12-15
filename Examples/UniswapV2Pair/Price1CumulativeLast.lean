@@ -32,11 +32,11 @@ theorem uniswapPrice1CumulativeLastBodyReturns (evm : EVM.State) (locals : Store
       (by decide) (by rfl)
 
 /-- From `price1CumulativeLast()`'s body entry (pc 1033), bytecode returns slot 10. -/
-theorem uniswapX_price1CumulativeLast {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem uniswapX_price1CumulativeLast {σ A I} {g : Sat256} {sel : UInt256}
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I g
-      (initState σ σ₀ g A I) ⟨1033⟩ [sel]
+      (initState σ g A I) ⟨1033⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDret fork uniswapV2PairBytecode g (initState σ σ₀ g A I) σ
+    RDret fork uniswapV2PairBytecode g (initState σ g A I) σ
       (UInt256.toByteArray (price1CumulativeLastWord σ I)) := by
   exact RD.uniswapWordGetterExternal (entry := ⟨1033⟩) (routine := ⟨3277⟩)
     (slot := ⟨10⟩) hreach uniswap_word_getter_entry_wf uniswap_word_slot_getter_wf
@@ -50,27 +50,27 @@ theorem uniswapDecode_price1CumulativeLast {I : ExecutionEnv} (hsz : 4 ≤ I.cal
 
 /-- `price1CumulativeLast()` body core, parameterized by dispatcher/decode facts. -/
 theorem uniswapPrice1CumulativeLastBodyCore
-    {σ σ₀ A I} {g : UInt256} {sel : UInt256}
+    {σ A I} {g : UInt256} {sel : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hdispatch : dispatchMsg contract I.calldata = some price1CumulativeLastTransition)
     (hdecode :
       config.externalABI.decodeCalldata? (price1CumulativeLastTransition.params.map Param.name)
         (transitionSignature price1CumulativeLastTransition).paramTypes I.calldata = some ∅)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨1033⟩ [sel]
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨1033⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   have hbody :
       ExecTransitionBody fork config contract
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
+        (initState σ (Sat256.ofUInt256 g) A I) ∅
         price1CumulativeLastTransition.body
         (.returned { contract := contract, locals := ∅ }
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+          (initState σ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (price1CumulativeLastWord σ I).toNat))])) := by
     simpa [price1CumulativeLastWord, solcSlotWordAt, solcSlotWord, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+      State.lookupAccount] using!
       uniswapPrice1CumulativeLastBodyReturns
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
+        (initState σ (Sat256.ofUInt256 g) A I) ∅
         (by simp only [initState]; exact hwv) (by simp)
   exact uniswapUint256GetterBodyCore (entry := ⟨1033⟩) (routine := ⟨3277⟩) (slot := ⟨10⟩)
     hcode hdispatch hdecode hreach uniswap_word_getter_entry_wf
@@ -79,11 +79,11 @@ theorem uniswapPrice1CumulativeLastBodyCore
 
 /-- `price1CumulativeLast()` wrapper: selector match supplies decode and reach. -/
 theorem uniswapPrice1CumulativeLastBody
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hsel : selIs I ⟨#[0x5a, 0x3d, 0x54, 0x93]⟩)
     (hdispatch : dispatchMsg contract I.calldata = some price1CumulativeLastTransition) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   have hsz : 4 ≤ I.calldata.size :=
     calldata_size_ge_of_selIs I ⟨#[0x5a, 0x3d, 0x54, 0x93]⟩ rfl hsel
   exact uniswapPrice1CumulativeLastBodyCore hcode hwv hdispatch

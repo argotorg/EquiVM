@@ -18,7 +18,7 @@ set_option maxHeartbeats 20000000
 namespace StringStoreLite
 
 theorem stringStoreLiteClearCurrentLongValid
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = stringStoreLiteBytecode)
     (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
@@ -27,7 +27,7 @@ theorem stringStoreLiteClearCurrentLongValid
     (hvalid : UInt256.sub (UInt256.land (currentLengthHeaderWord σ I) ⟨1⟩)
         (UInt256.lt (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩) ⟨32⟩) ≠ ⟨0⟩) :
     runtimeRefinementFor fork stringStoreLiteConfig stringStoreLiteContract
-      σ σ₀ g A I := by
+      σ g A I := by
   let len := UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩
   have hlen : len = UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩ := rfl
   have hgt31 : UInt256.lt ⟨31⟩ len ≠ ⟨0⟩ :=
@@ -57,12 +57,12 @@ theorem stringStoreLiteClearCurrentLongValid
   have hd := stringStoreLiteDispatch_clearCurrent (cd := I.calldata) hsel'
   have hdec := stringStoreLiteDecode_clearCurrent (I := I) hsz
   have hreach := stringStoreLiteReachClearCurrent (fork := fork)
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := Sat256.ofUInt256 g)
+    (σ := σ) (A := A) (I := I) (g := Sat256.ofUInt256 g)
     hcode hwv hsz hsize hsel
   have hsplit := stringStoreLiteX_clearCurrentLongValidGenerated
     (g := Sat256.ofUInt256 g) (len := len)
     hreach hflag (by simpa [len] using hvalid) hlen hnonzero hgt31
-  let evmStele0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
+  let evmStele0 := initState σ (Sat256.ofUInt256 g) A I
   let evmSteleLen := Stele.EVM.storageStore evmStele0 evmStele0.executionEnv.codeOwner ⟨0⟩ ⟨0⟩
   let evmStele1 := clearSolidityBytesDataWordsFrom evmSteleLen ⟨0⟩ 0 ((len.toNat + 31) / 32)
   have hload :
@@ -111,13 +111,13 @@ theorem stringStoreLiteClearCurrentLongValid
 /-! ## Branch routers -/
 
 theorem stringStoreLiteSetRuntime
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = stringStoreLiteBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hsel : selIs I ⟨#[0x4e, 0xd3, 0x88, 0x5e]⟩)
     (hsz : 4 ≤ I.calldata.size) :
     runtimeRefinementFor fork stringStoreLiteConfig stringStoreLiteContract
-      σ σ₀ g A I := by
+      σ g A I := by
   by_cases hheadShort : I.calldata.size < 36
   · exact stringStoreLiteSetHeadShortRuntime hcode hsize hwv hsel hsz hheadShort
   · by_cases hheadHuge : 2 ^ 255 + 4 ≤ I.calldata.size
@@ -219,8 +219,7 @@ theorem stringStoreLiteSetRuntime
                   exact stringStoreLiteSetValidRuntime hcode hsize hwv hsel
                     hsz36 hhi hoff hlenWord hsizeSign hlenHuge hpayload hlenZero
           · have hrev := stringStoreLiteX_setDecoderSignedStartHigh (fork := fork)
-                (σ := σ) (σ₀ := σ₀)
-                (A := A) (I := I) (g := Sat256.ofUInt256 g)
+                (σ := σ)                 (A := A) (I := I) (g := Sat256.ofUInt256 g)
                 hcode hwv hsz36 hhi hsize hsel hoff hsizeSign
             have hsel' : ((⟨#[0x4e, 0xd3, 0x88, 0x5e]⟩ : ByteArray) ==
                 I.calldata.extract 0 4) = true := by
@@ -232,12 +231,12 @@ theorem stringStoreLiteSetRuntime
               exact reEquiv_decodingFailed hd hdec hrun
 
 theorem stringStoreLiteClearCurrentRuntime
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = stringStoreLiteBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hsel : selIs I ⟨#[0xa6, 0xdf, 0xa2, 0x62]⟩) :
     runtimeRefinementFor fork stringStoreLiteConfig stringStoreLiteContract
-      σ σ₀ g A I := by
+      σ g A I := by
   by_cases hflag : UInt256.land (currentLengthHeaderWord σ I) ⟨1⟩ = ⟨0⟩
   · by_cases hvalid : UInt256.sub (UInt256.land (currentLengthHeaderWord σ I) ⟨1⟩)
         (UInt256.lt
@@ -272,7 +271,7 @@ theorem stringStoreLiteCorrect :
     runtimeRefinement stringStoreLiteConfig stringStoreLiteBytecode
       stringStoreLiteContract := by
   refine runtimeRefinementOn.intro ?_
-  intro fork _hfork σ σ₀ g A I hcode hsize
+  intro fork _hfork σ g A I hcode hsize
   by_cases hwv : I.weiValue = ⟨0⟩
   · by_cases hsz : 4 ≤ I.calldata.size
     · by_cases hselSet : selIs I ⟨#[0x4e, 0xd3, 0x88, 0x5e]⟩

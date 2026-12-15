@@ -59,9 +59,9 @@ def delegateCurrentVoterPackedCurrent (evm : EVM.State) (w : UInt256) : UInt256 
 abbrev delegateCurrentVoterDelegateWordCurrent (evm : EVM.State) (w : UInt256) : UInt256 :=
   UInt256.land (UInt256.div (delegateCurrentVoterPackedCurrent evm w) ⟨256⟩) solcAddrMask
 
-theorem delegateCurrentVoterDelegateWordCurrent_init {σ σ₀ A I} {g : Sat256}
+theorem delegateCurrentVoterDelegateWordCurrent_init {σ A I} {g : Sat256}
     {w : UInt256} :
-    delegateCurrentVoterDelegateWordCurrent (initState σ σ₀ g A I) w =
+    delegateCurrentVoterDelegateWordCurrent (initState σ g A I) w =
       delegateVoterDelegateWord σ I w := by
   rfl
 
@@ -406,12 +406,12 @@ theorem delegateLoopFoundErrorMem3_mload64 (toWord senderWord : UInt256) :
     (delegateLoopFoundErrorMem3_read64 toWord senderWord)
 
 set_option maxHeartbeats 4000000 in
-theorem ballotDelegateX_loopFoundRevert1058 {σ σ₀ A I} {g : Sat256}
+theorem ballotDelegateX_loopFoundRevert1058 {σ A I} {g : Sat256}
     {sel w : UInt256} {R : List UInt256} {k C : ℕ}
-    (h : RD fork ballotBytecode I g (initState σ σ₀ g A I) ⟨1058⟩ R
+    (h : RD fork ballotBytecode I g (initState σ g A I) ⟨1058⟩ R
       (delegateCurrentLoopMem I w) (UInt256.ofNat 3) ByteArray.empty σ k C)
     (hov : R.length + 4 ≤ 1024) :
-    RDrev fork ballotBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork ballotBytecode g (initState σ g A I) := by
   have rd1061 := evm_run h with [
     push1 ⟨64⟩,
     raw mload 0 ⟨128⟩ (UInt256.ofNat 3) (by decide)
@@ -450,14 +450,14 @@ theorem ballotDelegateX_loopFoundRevert1058 {σ σ₀ A I} {g : Sat256}
 
 /-! ### EVM loop segment at pc 972 -/
 
-theorem ballotDelegateX_loopExitFrom972 {σ σ₀ A I} {g : Sat256}
+theorem ballotDelegateX_loopExitFrom972 {σ A I} {g : Sat256}
     {sel w : UInt256}
     (hcanon : w.toNat < EVM.addressModulus)
     (hdelegate : delegateVoterDelegateWord σ I w = ⟨0⟩)
-    (hreach : ∃ k C, RD fork ballotBytecode I g (initState σ σ₀ g A I) ⟨972⟩
+    (hreach : ∃ k C, RD fork ballotBytecode I g (initState σ g A I) ⟨972⟩
       [delegateSenderSlot I, w, ⟨156⟩, sel]
       (delegateHashMem (delegateSourceWord I)) (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    ∃ k C, RD fork ballotBytecode I g (initState σ σ₀ g A I) ⟨1134⟩
+    ∃ k C, RD fork ballotBytecode I g (initState σ g A I) ⟨1134⟩
       [delegateSenderSlot I, w, ⟨156⟩, sel]
       (delegateCurrentLoopMem I w) (UInt256.ofNat 3) ByteArray.empty σ k C := by
   obtain ⟨_, _, rd972⟩ := hreach
@@ -488,13 +488,13 @@ theorem ballotDelegateX_loopExitFrom972 {σ σ₀ A I} {g : Sat256}
     add ]
   obtain ⟨_, _, rd1002₀⟩ := rd995.sload (by decide) (by evm_ov)
   obtain ⟨_, _, rd1002⟩ : ∃ k C, RD fork ballotBytecode I g
-      (initState σ σ₀ g A I) ⟨1002⟩
+      (initState σ g A I) ⟨1002⟩
       [delegateVoterPackedWord σ I w, solcAddrMask, delegateSenderSlot I, w, ⟨156⟩, sel]
       (delegateCurrentLoopMem I w) (UInt256.ofNat 3) ByteArray.empty σ k C := by
     exact ⟨_, _, by
       unfold delegateCurrentLoopMem
       simpa [delegateVoterPackedWord, delegateVoterPackedSlot, solcAddrMask, initState,
-        u256_add_comm] using rd1002₀⟩
+        u256_add_comm] using! rd1002₀⟩
   have rd1005 := evm_run rd1002 with [push2 ⟨256⟩, swap1]
   have rd1006 := RD.div rd1005 (by native_decide) (by norm_num)
   have rd1008 := evm_run rd1006 with [and, iszero]
@@ -509,15 +509,15 @@ theorem ballotDelegateX_loopExitFrom972 {σ σ₀ A I} {g : Sat256}
   rw [hzero] at rd1008'
   exact ⟨_, _, evm_run rd1008' with [push2 ⟨1134⟩, jumpiT (by decide) (by jump_dest)]⟩
 
-theorem ballotDelegateX_loopContinueFrom972 {σ σ₀ A I} {g : Sat256}
+theorem ballotDelegateX_loopContinueFrom972 {σ A I} {g : Sat256}
     {sel w : UInt256}
     (hcanon : w.toNat < EVM.addressModulus)
     (hnext : delegateVoterDelegateWord σ I w ≠ ⟨0⟩)
     (hnotSender : delegateVoterDelegateWord σ I w ≠ delegateSourceWord I)
-    (hreach : ∃ k C, RD fork ballotBytecode I g (initState σ σ₀ g A I) ⟨972⟩
+    (hreach : ∃ k C, RD fork ballotBytecode I g (initState σ g A I) ⟨972⟩
       [delegateSenderSlot I, w, ⟨156⟩, sel]
       (delegateHashMem (delegateSourceWord I)) (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    ∃ k C, RD fork ballotBytecode I g (initState σ σ₀ g A I) ⟨972⟩
+    ∃ k C, RD fork ballotBytecode I g (initState σ g A I) ⟨972⟩
       [delegateSenderSlot I, delegateVoterDelegateWord σ I w, ⟨156⟩, sel]
       (delegateCurrentLoopMem I w) (UInt256.ofNat 3) ByteArray.empty σ k C := by
   obtain ⟨_, _, rd972⟩ := hreach
@@ -548,13 +548,13 @@ theorem ballotDelegateX_loopContinueFrom972 {σ σ₀ A I} {g : Sat256}
     add ]
   obtain ⟨_, _, rd1002₀⟩ := rd995.sload (by decide) (by evm_ov)
   obtain ⟨_, _, rd1002⟩ : ∃ k C, RD fork ballotBytecode I g
-      (initState σ σ₀ g A I) ⟨1002⟩
+      (initState σ g A I) ⟨1002⟩
       [delegateVoterPackedWord σ I w, solcAddrMask, delegateSenderSlot I, w, ⟨156⟩, sel]
       (delegateCurrentLoopMem I w) (UInt256.ofNat 3) ByteArray.empty σ k C := by
     exact ⟨_, _, by
       unfold delegateCurrentLoopMem
       simpa [delegateVoterPackedWord, delegateVoterPackedSlot, solcAddrMask, initState,
-        u256_add_comm] using rd1002₀⟩
+        u256_add_comm] using! rd1002₀⟩
   have rd1005 := evm_run rd1002 with [push2 ⟨256⟩, swap1]
   have rd1006 := RD.div rd1005 (by native_decide) (by norm_num)
   have rd1008 := evm_run rd1006 with [and, iszero]
@@ -595,13 +595,13 @@ theorem ballotDelegateX_loopContinueFrom972 {σ σ₀ A I} {g : Sat256}
     add ]
   obtain ⟨_, _, rd1042₀⟩ := rd1041.sload (by decide) (by evm_ov)
   obtain ⟨_, _, rd1042⟩ : ∃ k C, RD fork ballotBytecode I g
-      (initState σ σ₀ g A I) ⟨1042⟩
+      (initState σ g A I) ⟨1042⟩
       [delegateVoterPackedWord σ I w, delegateSenderSlot I, solcAddrMask, ⟨156⟩, sel]
       (delegateCurrentLoopMem I w) (UInt256.ofNat 3) ByteArray.empty σ k C := by
     exact ⟨_, _, by
       unfold delegateCurrentLoopMem
       simpa [delegateVoterPackedWord, delegateVoterPackedSlot, initState, u256_add_comm]
-        using rd1042₀⟩
+        using! rd1042₀⟩
   have rd1045 := evm_run rd1042 with [push2 ⟨256⟩, swap1]
   have rd1046 := RD.div rd1045 (by native_decide) (by norm_num)
   have rd1054 := evm_run rd1046 with [swap1, swap2, and, swap1, caller, dup3, sub]
@@ -621,15 +621,15 @@ theorem ballotDelegateX_loopContinueFrom972 {σ σ₀ A I} {g : Sat256}
       using rd972next⟩
 
 set_option maxHeartbeats 4000000 in
-theorem ballotDelegateX_loopSenderRevertTailFrom972 {σ σ₀ A I} {g : Sat256}
+theorem ballotDelegateX_loopSenderRevertTailFrom972 {σ A I} {g : Sat256}
     {sel w : UInt256}
     (hcanon : w.toNat < EVM.addressModulus)
     (hnext : delegateVoterDelegateWord σ I w ≠ ⟨0⟩)
     (hcycle : delegateVoterDelegateWord σ I w = delegateSourceWord I)
-    (hreach : ∃ k C, RD fork ballotBytecode I g (initState σ σ₀ g A I) ⟨972⟩
+    (hreach : ∃ k C, RD fork ballotBytecode I g (initState σ g A I) ⟨972⟩
       [delegateSenderSlot I, w, ⟨156⟩, sel]
       (delegateHashMem (delegateSourceWord I)) (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    ∃ R k C, RD fork ballotBytecode I g (initState σ σ₀ g A I) ⟨1058⟩ R
+    ∃ R k C, RD fork ballotBytecode I g (initState σ g A I) ⟨1058⟩ R
       (delegateCurrentLoopMem I w) (UInt256.ofNat 3) ByteArray.empty σ k C ∧
       R.length + 4 ≤ 1024 := by
   obtain ⟨_, _, rd972⟩ := hreach
@@ -660,13 +660,13 @@ theorem ballotDelegateX_loopSenderRevertTailFrom972 {σ σ₀ A I} {g : Sat256}
     add ]
   obtain ⟨_, _, rd1002₀⟩ := rd995.sload (by decide) (by evm_ov)
   obtain ⟨_, _, rd1002⟩ : ∃ k C, RD fork ballotBytecode I g
-      (initState σ σ₀ g A I) ⟨1002⟩
+      (initState σ g A I) ⟨1002⟩
       [delegateVoterPackedWord σ I w, solcAddrMask, delegateSenderSlot I, w, ⟨156⟩, sel]
       (delegateCurrentLoopMem I w) (UInt256.ofNat 3) ByteArray.empty σ k C := by
     exact ⟨_, _, by
       unfold delegateCurrentLoopMem
       simpa [delegateVoterPackedWord, delegateVoterPackedSlot, solcAddrMask, initState,
-        u256_add_comm] using rd1002₀⟩
+        u256_add_comm] using! rd1002₀⟩
   have rd1005 := evm_run rd1002 with [push2 ⟨256⟩, swap1]
   have rd1006 := RD.div rd1005 (by native_decide) (by norm_num)
   have rd1008 := evm_run rd1006 with [and, iszero]
@@ -707,13 +707,13 @@ theorem ballotDelegateX_loopSenderRevertTailFrom972 {σ σ₀ A I} {g : Sat256}
     add ]
   obtain ⟨_, _, rd1042₀⟩ := rd1041.sload (by decide) (by evm_ov)
   obtain ⟨_, _, rd1042⟩ : ∃ k C, RD fork ballotBytecode I g
-      (initState σ σ₀ g A I) ⟨1042⟩
+      (initState σ g A I) ⟨1042⟩
       [delegateVoterPackedWord σ I w, delegateSenderSlot I, solcAddrMask, ⟨156⟩, sel]
       (delegateCurrentLoopMem I w) (UInt256.ofNat 3) ByteArray.empty σ k C := by
     exact ⟨_, _, by
       unfold delegateCurrentLoopMem
       simpa [delegateVoterPackedWord, delegateVoterPackedSlot, initState, u256_add_comm]
-        using rd1042₀⟩
+        using! rd1042₀⟩
   have rd1045 := evm_run rd1042 with [push2 ⟨256⟩, swap1]
   have rd1046 := RD.div rd1045 (by native_decide) (by norm_num)
   have rd1054 := evm_run rd1046 with [swap1, swap2, and, swap1, caller, dup3, sub]
@@ -730,18 +730,18 @@ theorem ballotDelegateX_loopSenderRevertTailFrom972 {σ σ₀ A I} {g : Sat256}
   have rd1058 := evm_run rd1054' with [push2 ⟨1129⟩, jumpiNT (by decide)]
   exact ⟨_, _, _, rd1058, by simp⟩
 
-theorem ballotDelegateX_loopSenderRevertFrom972 {σ σ₀ A I} {g : Sat256}
+theorem ballotDelegateX_loopSenderRevertFrom972 {σ A I} {g : Sat256}
     {sel w : UInt256}
     (hcanon : w.toNat < EVM.addressModulus)
     (hnext : delegateVoterDelegateWord σ I w ≠ ⟨0⟩)
     (hcycle : delegateVoterDelegateWord σ I w = delegateSourceWord I)
-    (hreach : ∃ k C, RD fork ballotBytecode I g (initState σ σ₀ g A I) ⟨972⟩
+    (hreach : ∃ k C, RD fork ballotBytecode I g (initState σ g A I) ⟨972⟩
       [delegateSenderSlot I, w, ⟨156⟩, sel]
       (delegateHashMem (delegateSourceWord I)) (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork ballotBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork ballotBytecode g (initState σ g A I) := by
   obtain ⟨R, k, C, rd1058, hov⟩ :=
     ballotDelegateX_loopSenderRevertTailFrom972
-      (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g) (sel := sel) (w := w)
+      (σ := σ) (A := A) (I := I) (g := g) (sel := sel) (w := w)
       hcanon hnext hcycle hreach
   exact ballotDelegateX_loopFoundRevert1058 (sel := sel) (w := w) rd1058 hov
 
@@ -776,7 +776,7 @@ theorem ballotDelegateBodyReverts_loopSender (evm : EVM.State) (I : ExecutionEnv
                     hnext hcycle
 
 theorem ballotDelegateLoopSenderRevertEquiv
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     {sel : UInt256}
     (hcode : I.code = ballotBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
@@ -789,10 +789,10 @@ theorem ballotDelegateLoopSenderRevertEquiv
     (hnext : delegateVoterDelegateWord σ I (delegateToWord I) ≠ ⟨0⟩)
     (hcycle : delegateVoterDelegateWord σ I (delegateToWord I) = delegateSourceWord I)
     (hreach : ∃ k C, RD fork ballotBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨245⟩ [sel]
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨245⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
     runtimeRefinementFor fork ballotConfig ballotContract
-      σ σ₀ g A I := by
+      σ g A I := by
   have hd := ballotDispatch_delegate (cd := I.calldata) hsel
   have hdec := ballotDecode_delegate_ok (I := I) hsz36 hbig hcanon
   have hweightStele : delegateSenderWeightWord σ I ≠ ⟨0⟩ := hweight
@@ -802,22 +802,22 @@ theorem ballotDelegateLoopSenderRevertEquiv
       delegateVoterDelegateWord σ I (delegateToWord I) = delegateSourceWord I := hcycle
   have hnextCurrent :
       delegateCurrentVoterDelegateWordCurrent
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) (delegateToWord I) ≠
+          (initState σ (Sat256.ofUInt256 g) A I) (delegateToWord I) ≠
         ⟨0⟩ := by
     rw [delegateCurrentVoterDelegateWordCurrent_init]
     exact hnextStele
   have hcycleCurrent :
       delegateCurrentVoterDelegateWordCurrent
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) (delegateToWord I) =
+          (initState σ (Sat256.ofUInt256 g) A I) (delegateToWord I) =
         delegateSourceWord I := by
     rw [delegateCurrentVoterDelegateWordCurrent_init]
     exact hcycleStele
   have hbody := ballotDelegateBodyReverts_loopSender (fork := fork)
-    (initState σ σ₀ (Sat256.ofUInt256 g) A I) I
+    (initState σ (Sat256.ofUInt256 g) A I) I
     (by simp only [initState]; exact hwv)
     (by simp [initState])
     hcanon
-    (by simpa [delegateSenderWeightWord, delegateSenderSlot, initState] using hweightStele)
+    (by simpa [delegateSenderWeightWord, delegateSenderSlot, initState] using! hweightStele)
     (by
       change UInt256.land (delegateSenderPackedWord σ I) ⟨255⟩ = ⟨0⟩
       rw [u256_land_comm (delegateSenderPackedWord σ I) ⟨255⟩]
@@ -826,21 +826,21 @@ theorem ballotDelegateLoopSenderRevertEquiv
     hnextCurrent
     hcycleCurrent
   obtain ⟨_, _, rd972⟩ := ballotDelegateX_afterNotSelf
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := Sat256.ofUInt256 g)
+    (σ := σ) (A := A) (I := I) (g := Sat256.ofUInt256 g)
     (sel := sel) hsz36 hsize hbig hcanon hweight hvoted hnotself hreach
   exact (ballotDelegateX_loopSenderRevertFrom972
-      (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := Sat256.ofUInt256 g)
+      (σ := σ) (A := A) (I := I) (g := Sat256.ofUInt256 g)
       (sel := sel) (w := delegateToWord I) hcanon hnext hcycle ⟨_, _, rd972⟩)
     |>.reEquivExecutionRevert hcode hd hdec hbody
 
 theorem ballotDelegateBodyCoreLoopFrontier
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     {sel : UInt256}
     (hcode : I.code = ballotBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hsel : ((⟨#[0x5c, 0x19, 0xa9, 0x5c]⟩ : ByteArray) == I.calldata.extract 0 4) = true)
     (hreach : ∃ k C, RD fork ballotBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨245⟩ [sel]
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨245⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
     (hcontinue :
       36 ≤ I.calldata.size →
@@ -852,9 +852,9 @@ theorem ballotDelegateBodyCoreLoopFrontier
       delegateVoterDelegateWord σ I (delegateToWord I) ≠ ⟨0⟩ →
       delegateVoterDelegateWord σ I (delegateToWord I) ≠ delegateSourceWord I →
       runtimeRefinementFor fork ballotConfig ballotContract
-        σ σ₀ g A I) :
+        σ g A I) :
     runtimeRefinementFor fork ballotConfig ballotContract
-      σ σ₀ g A I := by
+      σ g A I := by
   refine ballotDelegateBodyCoreFrontier hcode hsize hwv hsel hreach ?_
   intro hsz36 hbig hcanon hweight hvoted hnotself hnext
   by_cases hcycle : delegateVoterDelegateWord σ I (delegateToWord I) = delegateSourceWord I

@@ -782,12 +782,12 @@ def simulate(block: list[Instruction], branch: str | None,
                 0x36: "(UInt256.ofNat ee.calldata.size)",
                 0x38: "(UInt256.ofNat __CODE__.size)",
                 0x3D: "(UInt256.ofNat rdata.size)",
-                0x42: "(UInt256.ofNat ee.header.timestamp)",
-                0x43: "(UInt256.ofNat ee.header.number)",
-                0x44: "ee.header.prevRandao",
-                0x45: "(UInt256.ofNat ee.header.gasLimit)",
-                0x46: "(UInt256.ofNat Ethereum.chainId)",
-                0x48: "(UInt256.ofNat ee.header.baseFeePerGas)",
+                0x42: "(UInt256.ofNat ee.block.time)",
+                0x43: "(UInt256.ofNat ee.block.number)",
+                0x44: "ee.block.prevRandao",
+                0x45: "(UInt256.ofNat ee.block.blockGasLimit)",
+                0x46: "(UInt256.ofNat ee.block.chainId)",
+                0x48: "(UInt256.ofNat ee.block.baseFeePerGas)",
             }[op]
             stack.insert(0, pushed)
             emit(f"  have {after} := {before}.{ins.name} {decode} {ov}", ins.name)

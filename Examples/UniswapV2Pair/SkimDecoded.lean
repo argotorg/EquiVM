@@ -9,7 +9,7 @@ set_option maxRecDepth 2000000
 namespace UniswapV2Pair
 
 theorem uniswapSkimBodyDecoded
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hperm : I.perm = true) (hwv : I.weiValue = ⟨0⟩)
     (hsel : selIs I ⟨#[0xbc, 0x25, 0xcf, 0x77]⟩)
@@ -17,7 +17,7 @@ theorem uniswapSkimBodyDecoded
     (hsz36 : 36 ≤ I.calldata.size)
     (hdecode : config.externalABI.decodeCalldata? (skimTransition.params.map Param.name)
       (transitionSignature skimTransition).paramTypes I.calldata = some (skimStore I)) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   by_cases hlocked :
     (σ.get? I.codeOwner |>.option ⟨0⟩
       (fun acc => acc.storage.getD ⟨12⟩ ⟨0⟩)) ≠ ⟨1⟩
@@ -25,13 +25,13 @@ theorem uniswapSkimBodyDecoded
       calldata_size_ge_of_selIs I ⟨#[0xbc, 0x25, 0xcf, 0x77]⟩ rfl hsel
     have hRuntime :
         RDrev fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) := by
+          (initState σ (Sat256.ofUInt256 g) A I) := by
       have hdecoded :=
         uniswapSkimX_decoded_masked (fork := fork)
-          (σ := σ) (σ₀ := σ₀) (A := A)
+          (σ := σ) (A := A)
           (I := I) (g := Sat256.ofUInt256 g) hsz36 hsize
           (uniswapReachSkimBody (fork := fork)
-            (σ := σ) (σ₀ := σ₀) (A := A)
+            (σ := σ) (A := A)
             (I := I) (g := Sat256.ofUInt256 g) hcode hwv hsz4 hsize hsel)
       exact uniswapSkimX_locked (g := Sat256.ofUInt256 g)
         (toWord := skimToMaskedWord I) hlocked hdecoded
@@ -50,15 +50,15 @@ theorem uniswapSkimBodyDecoded
         ⟨0⟩
     · have hRuntime :
           RDrev fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I) := by
+            (initState σ (Sat256.ofUInt256 g) A I) := by
         have hsz4 : 4 ≤ I.calldata.size :=
           calldata_size_ge_of_selIs I ⟨#[0xbc, 0x25, 0xcf, 0x77]⟩ rfl hsel
         have hdecoded :=
           uniswapSkimX_decoded_masked (fork := fork)
-            (σ := σ) (σ₀ := σ₀) (A := A)
+            (σ := σ) (A := A)
             (I := I) (g := Sat256.ofUInt256 g) hsz36 hsize
             (uniswapReachSkimBody (fork := fork)
-              (σ := σ) (σ₀ := σ₀) (A := A)
+              (σ := σ) (A := A)
               (I := I) (g := Sat256.ofUInt256 g) hcode hwv hsz4 hsize hsel)
         have hLock :=
           uniswapSkimRuntimeLockEntered
@@ -78,12 +78,10 @@ theorem uniswapSkimBodyDecoded
           calldata_size_ge_of_selIs I ⟨#[0xbc, 0x25, 0xcf, 0x77]⟩ rfl hsel
         have hdecoded :=
           uniswapSkimX_decoded_masked (fork := fork)
-            (σ := σ) (σ₀ := σ₀)
-            (A := A) (I := I) (g := Sat256.ofUInt256 g)
+            (σ := σ) (A := A) (I := I) (g := Sat256.ofUInt256 g)
             hsz36 hsize
             (uniswapReachSkimBody (fork := fork)
-              (σ := σ) (σ₀ := σ₀)
-              (A := A) (I := I) (g := Sat256.ofUInt256 g)
+              (σ := σ) (A := A) (I := I) (g := Sat256.ofUInt256 g)
               hcode hwv hsz4 hsize hsel)
         have hLock :=
           uniswapSkimRuntimeLockEntered
@@ -97,8 +95,7 @@ theorem uniswapSkimBodyDecoded
         obtain ⟨σ_made, z_made, o_made, A_in_made, callGas_made,
             _kMade, _CMade, hΘMade, rd5273, hoSizeMade⟩ :=
           uniswapSkimRuntimeFirstBalanceOfStaticcallMade
-            (σ := σ) (σ₀ := σ₀)
-            (A := A) (I := I) (g := g) (toWord := skimToMaskedWord I)
+            (σ := σ) (A := A) (I := I) (g := g) (toWord := skimToMaskedWord I)
             rd5272 hdepth
         obtain ⟨σ', z, o, A_in, callGas, hΘ, hrev, hrevShort, hrevLong,
             hoSize⟩ :=
@@ -107,13 +104,13 @@ theorem uniswapSkimBodyDecoded
               (A_in := A_in_made) (callGas := callGas_made)
               hΘMade rd5273 hoSizeMade
               (by simp only [List.length_cons, List.length_nil]; omega)
-        obtain ⟨evm0S, hcallAll, hPostAccounts0, hσ0, henv0⟩ :=
+        obtain ⟨evm0S, hcallAll, hPostAccounts0, henv0⟩ :=
           uniswapSkimFirstBalanceTypedCall_source
             (σ := σ)
-             (σ₀ := σ₀) (A := A) (I := I) (g := g)
+             (A := A) (I := I) (g := g)
             (σ' := σ') (z := z) (o := o)
             (A_in := A_in) (callGas := callGas) hdepth hΘ
-        let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
+        let evmS := initState σ (Sat256.ofUInt256 g) A I
         have hunlockedStele :
             Stele.EVM.storageLoad evmS evmS.executionEnv.codeOwner ⟨12⟩ = ⟨1⟩ := by
           simpa [evmS, initState, Stele.EVM.storageLoad, State.lookupAccount,
@@ -175,7 +172,7 @@ theorem uniswapSkimBodyDecoded
             by_cases hlt0 : balance0.toNat < reserve0E.toNat
             · obtain ⟨k5314, C5314, rd5314⟩ := hrevLong hzTrue ho32
               have rd5314' : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-                  (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨5314⟩
+                  (initState σ (Sat256.ofUInt256 g) A I) ⟨5314⟩
                   (balance0 :: reserve0E :: ⟨5325⟩ :: skimToMaskedWord I ::
                     UInt256.land solcAddrMask
                       (solcSlotWordAt ⟨6⟩
@@ -196,7 +193,7 @@ theorem uniswapSkimBodyDecoded
                 RD.uniswapSkimFirstExcessToSub rd5314'
                   (by simp only [List.length_cons, List.length_nil]; omega)
               have rd6879' : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-                  (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨6879⟩
+                  (initState σ (Sat256.ofUInt256 g) A I) ⟨6879⟩
                   (reserve0E :: balance0 :: ⟨5325⟩ :: skimToMaskedWord I ::
                     UInt256.land solcAddrMask
                       (solcSlotWordAt ⟨6⟩
@@ -241,7 +238,7 @@ theorem uniswapSkimBodyDecoded
             · have hle0 : reserve0E.toNat ≤ balance0.toNat := not_lt.mp hlt0
               obtain ⟨k5314, C5314, rd5314⟩ := hrevLong hzTrue ho32
               have rd5314' : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-                  (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨5314⟩
+                  (initState σ (Sat256.ofUInt256 g) A I) ⟨5314⟩
                   (balance0 :: reserve0E :: ⟨5325⟩ :: skimToMaskedWord I ::
                     UInt256.land solcAddrMask
                       (solcSlotWordAt ⟨6⟩
@@ -262,7 +259,7 @@ theorem uniswapSkimBodyDecoded
                 RD.uniswapSkimFirstExcessToSub rd5314'
                   (by simp only [List.length_cons, List.length_nil]; omega)
               have rd6879' : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-                  (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨6879⟩
+                  (initState σ (Sat256.ofUInt256 g) A I) ⟨6879⟩
                   (reserve0E :: balance0 :: ⟨5325⟩ :: skimToMaskedWord I ::
                     UInt256.land solcAddrMask
                       (solcSlotWordAt ⟨6⟩
@@ -308,7 +305,6 @@ theorem uniswapSkimBodyDecoded
               let evm0E : EVM.State :=
                 { evm0S with
                   accountMap := σ'
-                  σ₀ := σ₀
                   executionEnv := I }
               obtain ⟨g1Ret, A1E, hΘsafeEq⟩ := hΘsafe0
               have hcallE : callViaEVM fork evm0E
@@ -323,7 +319,7 @@ theorem uniswapSkimBodyDecoded
                   wordOfInt_zero.symm ?_ rfl ?_ ?_
                 · refine ⟨callGas1, A_in1, ?_⟩
                   simpa [evm0E, token0CleanE, token0WordE, safeData0, safeValue0, hperm,
-                    accountAddress_roundtrip] using hΘsafeEq
+                    accountAddress_roundtrip] using! hΘsafeEq
                 · show (⟨0⟩ : UInt256) ≤ _
                   exact Fin.zero_le _
                 · intro hdepthEq
@@ -335,7 +331,6 @@ theorem uniswapSkimBodyDecoded
                 callViaEVM_sameInputs
                   (evm_evm := evm0E) (evm_stele := evm0S) hcallE
                   (by simpa [evm0E] using hPostAccounts0)
-                  (by simp [evm0E, hσ0])
                   (by simp [evm0E, henv0, uniswapLockEnteredState,
                     uniswapUnlockedState, initState, storageStore_executionEnv])
               let evm1S : EVM.State :=
@@ -403,7 +398,7 @@ theorem uniswapSkimBodyDecoded
                     hunlockedStele hguard0 hcall0 hdec0 henoughSource hdata0
                     htransferFalse
                 have rd6595False : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-                    (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨6595⟩
+                    (initState σ (Sat256.ofUInt256 g) A I) ⟨6595⟩
                     (⟨0⟩ :: ⟨360⟩ :: UInt256.land token0CleanE solcAddrMask ::
                       ⟨96⟩ :: ⟨0⟩ :: safeValue0 :: skimToMaskedWord I :: token0CleanE ::
                       ⟨5330⟩ ::
@@ -483,7 +478,7 @@ theorem uniswapSkimBodyDecoded
                       u256_land_comm]
                   rw [hclean, haddr]
                 have rd6595True : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-                    (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨6595⟩
+                    (initState σ (Sat256.ofUInt256 g) A I) ⟨6595⟩
                     (⟨1⟩ :: ⟨360⟩ :: UInt256.land token0CleanE solcAddrMask ::
                       ⟨96⟩ :: ⟨0⟩ :: safeValue0 :: skimToMaskedWord I :: token0CleanE ::
                       ⟨5330⟩ :: token1CleanE :: token0CleanE :: skimToMaskedWord I ::
@@ -564,16 +559,14 @@ theorem uniswapSkimBodyDecoded
                     have henv1 : evm1S.executionEnv = I := by
                       simpa [evm1S, evmS, uniswapLockEnteredState, uniswapUnlockedState,
                         initState, storageStore_executionEnv] using henv0
-                    obtain ⟨evm2S, hcall1Raw, hPost2, hσ2, henv2⟩ :=
+                    obtain ⟨evm2S, hcall1Raw, hPost2, henv2⟩ :=
                       uniswapSkimSecondBalanceTypedCall_source
-                        (σ1 := σ1) (σ₀ := σ₀)
-                        (I := I) (evm1S := evm1S)
+                        (σ1 := σ1) (I := I) (evm1S := evm1S)
                         (σ2 := σ2) (z2 := z2) (out2 := out2)
                         (A_in2 := A_in2) (callGas2 := callGas2)
                         (o := o) (toWord := skimToMaskedWord I) (value := safeValue0)
                         (token1 := token1CleanE)
-                        hPostTransferAccounts1
-                        (by simp [evm1S, hσ0]) henv1 hdepth ho32 hoSize hΘ2
+                        hPostTransferAccounts1 henv1 hdepth ho32 hoSize hΘ2
                     have htarget1E :
                         AccountAddress.ofUInt256 (UInt256.land token1CleanE solcAddrMask) =
                           EVM.address
@@ -672,7 +665,7 @@ theorem uniswapSkimBodyDecoded
                             rd5291 ho32 hoSize ho32_2 hout2Size
                             (by simp only [List.length_cons, List.length_nil]; omega)
                         have rd5314' : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-                            (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+                            (initState σ (Sat256.ofUInt256 g) A I)
                             ⟨5314⟩
                             (balance1 :: reserve1E :: ⟨5325⟩ :: skimToMaskedWord I ::
                               token1CleanE :: ⟨5433⟩ ::
@@ -688,7 +681,7 @@ theorem uniswapSkimBodyDecoded
                             RD.uniswapSkimFirstExcessToSub rd5314'
                               (by simp only [List.length_cons, List.length_nil]; omega)
                           have rd6879' : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-                              (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+                              (initState σ (Sat256.ofUInt256 g) A I)
                               ⟨6879⟩
                               (reserve1E :: balance1 :: ⟨5325⟩ :: skimToMaskedWord I ::
                                 token1CleanE :: ⟨5433⟩ ::
@@ -737,7 +730,7 @@ theorem uniswapSkimBodyDecoded
                             RD.uniswapSkimFirstExcessToSub rd5314'
                               (by simp only [List.length_cons, List.length_nil]; omega)
                           have rd6879' : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-                              (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+                              (initState σ (Sat256.ofUInt256 g) A I)
                               ⟨6879⟩
                               (reserve1E :: balance1 :: ⟨5325⟩ :: skimToMaskedWord I ::
                                 token1CleanE :: ⟨5433⟩ ::
@@ -769,7 +762,7 @@ theorem uniswapSkimBodyDecoded
                                 ho32 hoSize ho32_2 hout2Size
                             simpa [safeData1, safeValue1] using hencoded
                           have rd6370' : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-                              (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+                              (initState σ (Sat256.ofUInt256 g) A I)
                               ⟨6370⟩
                               (safeValue1 :: skimToMaskedWord I :: token1CleanE :: ⟨5433⟩ ::
                                 token1CleanE :: token0CleanE :: skimToMaskedWord I ::
@@ -786,7 +779,6 @@ theorem uniswapSkimBodyDecoded
                           let evm2E : EVM.State :=
                             { evm2S with
                               accountMap := σ2
-                              σ₀ := σ₀
                               executionEnv := I }
                           obtain ⟨g3Ret, A3E, hΘsafeEq1⟩ := hΘsafe1
                           have hcallE1 : callViaEVM fork evm2E
@@ -802,7 +794,7 @@ theorem uniswapSkimBodyDecoded
                               wordOfInt_zero.symm ?_ rfl ?_ ?_
                             · refine ⟨callGas3, A_in3, ?_⟩
                               simpa [evm2E, safeData1, safeValue1, hperm,
-                                accountAddress_roundtrip] using hΘsafeEq1
+                                accountAddress_roundtrip] using! hΘsafeEq1
                             · show (⟨0⟩ : UInt256) ≤ _
                               exact Fin.zero_le _
                             · intro hdepthEq
@@ -816,7 +808,6 @@ theorem uniswapSkimBodyDecoded
                               (evm_evm := evm2E) (evm_stele := evm2S)
                               hcallE1
                               (by simpa [evm2E] using hPost2)
-                              (by simp [evm2E, hσ2])
                               (by simp [evm2E, henv2, henv1])
                           let evm3S : EVM.State :=
                             { evm2S with
@@ -853,7 +844,7 @@ theorem uniswapSkimBodyDecoded
                           have hfinish :
                               ∀ {mem outRet : ByteArray} {aw : UInt256} {kR CR : ℕ},
                                 RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-                                  (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+                                  (initState σ (Sat256.ofUInt256 g) A I)
                                   ⟨5433⟩
                                   (token1CleanE :: token0CleanE :: skimToMaskedWord I ::
                                     ⟨570⟩ :: uniswapSelWord I :: [])
@@ -871,7 +862,7 @@ theorem uniswapSkimBodyDecoded
                                         skimSecondSafeTransferStore evmS evm0S evm2S I
                                           balance0 balance1 }
                                     evm3S) →
-                                runtimeRefinementFor fork config contract σ σ₀
+                                runtimeRefinementFor fork config contract σ
                                   g A I := by
                             intro mem outRet aw kR CR rd5433 hsafe1
                             have rdRet :=
@@ -918,7 +909,7 @@ theorem uniswapSkimBodyDecoded
                                 htransfer1False
                             have rd6595False : RD fork uniswapV2PairBytecode I
                                 (Sat256.ofUInt256 g)
-                                (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+                                (initState σ (Sat256.ofUInt256 g) A I)
                                 ⟨6595⟩
                                 (⟨0⟩ :: ⟨524⟩ ::
                                   UInt256.land token1CleanE solcAddrMask :: ⟨96⟩ :: ⟨0⟩ ::
@@ -959,7 +950,7 @@ theorem uniswapSkimBodyDecoded
                               simpa [hz3True] using htransfer1
                             have rd6595True : RD fork uniswapV2PairBytecode I
                                 (Sat256.ofUInt256 g)
-                                (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+                                (initState σ (Sat256.ofUInt256 g) A I)
                                 ⟨6595⟩
                                 (⟨1⟩ :: ⟨524⟩ ::
                                   UInt256.land token1CleanE solcAddrMask :: ⟨96⟩ :: ⟨0⟩ ::
@@ -1230,19 +1221,17 @@ theorem uniswapSkimBodyDecoded
                           simpa [evm1S] using hPostTransferAccounts0
                         have hout1Small : out1.size < 2 ^ 138 := by
                           exact Theta_returnData_size_lt_2pow138_of_eq
-                            (blob := I.blobVersionedHashes) (σ := σ') (σ₀ := evm0E.σ₀) (A := A_in1)
+                            (tx := I.tx) (σ := σ') (A := A_in1)
                             (s := AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val))
-                            (o := I.sender)
                             (r := AccountAddress.ofUInt256
                               (UInt256.land token0CleanE solcAddrMask))
                             (c := toExecute fork σ'
                               (AccountAddress.ofUInt256
                                 (UInt256.land token0CleanE solcAddrMask)))
-                            (g := callGas1) (p := UInt256.ofNat I.gasPrice)
-                            (v := ⟨0⟩) (v' := ⟨0⟩) (d := safeData0)
-                            (e := I.depth + 1) (H := I.header)
-                            (blocks := I.blocks) (w := I.perm)
-                            (by simpa [evm0E, safeData0, safeValue0, hperm] using hΘsafeEq)
+                            (g := callGas1) (v := ⟨0⟩) (v' := ⟨0⟩) (d := safeData0)
+                            (e := I.depth + 1) (H := I.block)
+                            (w := I.perm)
+                            (by simpa [evm0E, safeData0, safeValue0, hperm] using! hΘsafeEq)
                             (by
                               exact Ethereum.EVM.ByteArray.readWithPadding_size_le_maxReturnDataSizeByGas
                                 _ _ _ (by norm_num [Ethereum.EVM.maxReturnDataSizeByGas,
@@ -1290,16 +1279,14 @@ theorem uniswapSkimBodyDecoded
                             simpa [evm1S, evmS, uniswapLockEnteredState,
                               uniswapUnlockedState, initState, storageStore_executionEnv]
                               using henv0
-                          obtain ⟨evm2S, hcall1Raw, hPost2, hσ2, henv2⟩ :=
+                          obtain ⟨evm2S, hcall1Raw, hPost2, henv2⟩ :=
                             uniswapSkimSecondBalanceTypedCall_source_dynamic
-                              (σ1 := σ1) (σ₀ := σ₀)
-                              (I := I) (evm1S := evm1S)
+                              (σ1 := σ1) (I := I) (evm1S := evm1S)
                               (σ2 := σ2) (z2 := z2) (out2 := out2)
                               (A_in2 := A_in2) (callGas2 := callGas2)
                               (o := o) (out1 := out1) (toWord := skimToMaskedWord I)
                               (value := safeValue0) (token1 := token1CleanE)
-                              hPostTransferAccounts1
-                              (by simp [evm1S, hσ0]) henv1 hdepth ho32 hoSize
+                              hPostTransferAccounts1 henv1 hdepth ho32 hoSize
                               hout1Empty hout1Sign hΘ2
                           have htarget1E :
                               AccountAddress.ofUInt256
@@ -1410,7 +1397,7 @@ theorem uniswapSkimBodyDecoded
                                 skimSecondBalanceDynamicStaticcallWords_mload64_ptr_same
                                   out1 hout1Sign
                               have rd5314' : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-                                  (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+                                  (initState σ (Sat256.ofUInt256 g) A I)
                                   ⟨5314⟩
                                   (balance1 :: reserve1E :: ⟨5325⟩ :: skimToMaskedWord I ::
                                     token1CleanE :: ⟨5433⟩ ::
@@ -1452,7 +1439,7 @@ theorem uniswapSkimBodyDecoded
                                   RD.uniswapSkimFirstExcessToSub rd5314'
                                     (by simp only [List.length_cons, List.length_nil]; omega)
                                 have rd6879' : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-                                    (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+                                    (initState σ (Sat256.ofUInt256 g) A I)
                                     ⟨6879⟩
                                     (reserve1E :: balance1 :: ⟨5325⟩ :: skimToMaskedWord I ::
                                       token1CleanE :: ⟨5433⟩ ::
@@ -1488,7 +1475,7 @@ theorem uniswapSkimBodyDecoded
                                       hout1Sign ho32_2 hout2Size
                                   simpa [safeData1, safeValue1] using hencoded
                                 have rd6370' : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-                                    (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+                                    (initState σ (Sat256.ofUInt256 g) A I)
                                     ⟨6370⟩
                                     (safeValue1 :: skimToMaskedWord I :: token1CleanE :: ⟨5433⟩ ::
                                       token1CleanE :: token0CleanE :: skimToMaskedWord I ::
@@ -1507,26 +1494,23 @@ theorem uniswapSkimBodyDecoded
                                 let evm2E : EVM.State :=
                                   { evm2S with
                                     accountMap := σ2
-                                    σ₀ := σ₀
                                     executionEnv := I }
                                 obtain ⟨g3Ret, A3E, hΘsafeEq1⟩ := hΘsafe1
                                 have hout3Small : out3.size < 2 ^ 138 := by
                                   exact Theta_returnData_size_lt_2pow138_of_eq
-                                    (blob := I.blobVersionedHashes) (σ := σ2) (σ₀ := evm2E.σ₀) (A := A_in3)
+                                    (tx := I.tx) (σ := σ2) (A := A_in3)
                                     (s := AccountAddress.ofUInt256
                                       (UInt256.ofNat I.codeOwner.val))
-                                    (o := I.sender)
-                                    (r := AccountAddress.ofUInt256
+                                      (r := AccountAddress.ofUInt256
                                       (UInt256.land token1CleanE solcAddrMask))
                                     (c := toExecute fork σ2
                                       (AccountAddress.ofUInt256
                                         (UInt256.land token1CleanE solcAddrMask)))
-                                    (g := callGas3) (p := UInt256.ofNat I.gasPrice)
-                                    (v := ⟨0⟩) (v' := ⟨0⟩) (d := safeData1)
-                                    (e := I.depth + 1) (H := I.header)
-                                    (blocks := I.blocks) (w := I.perm)
+                                    (g := callGas3) (v := ⟨0⟩) (v' := ⟨0⟩) (d := safeData1)
+                                    (e := I.depth + 1) (H := I.block)
+                                    (w := I.perm)
                                     (by
-                                      simpa [evm2E, safeData1, safeValue1, hperm] using
+                                      simpa [evm2E, safeData1, safeValue1, hperm] using!
                                         hΘsafeEq1)
                                     (by
                                       exact
@@ -1546,7 +1530,7 @@ theorem uniswapSkimBodyDecoded
                                     wordOfInt_zero.symm ?_ rfl ?_ ?_
                                   · refine ⟨callGas3, A_in3, ?_⟩
                                     simpa [evm2E, safeData1, safeValue1, hperm,
-                                      accountAddress_roundtrip] using hΘsafeEq1
+                                      accountAddress_roundtrip] using! hΘsafeEq1
                                   · show (⟨0⟩ : UInt256) ≤ _
                                     exact Fin.zero_le _
                                   · intro hdepthEq
@@ -1560,7 +1544,6 @@ theorem uniswapSkimBodyDecoded
                                     (evm_evm := evm2E) (evm_stele := evm2S)
                                     hcallE1
                                     (by simpa [evm2E] using hPost2)
-                                    (by simp [evm2E, hσ2])
                                     (by simp [evm2E, henv2, henv1])
                                 let evm3S : EVM.State :=
                                   { evm2S with
@@ -1599,7 +1582,7 @@ theorem uniswapSkimBodyDecoded
                                 have hfinish :
                                     ∀ {mem outRet : ByteArray} {aw : UInt256} {kR CR : ℕ},
                                       RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-                                        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+                                        (initState σ (Sat256.ofUInt256 g) A I)
                                         ⟨5433⟩
                                         (token1CleanE :: token0CleanE :: skimToMaskedWord I ::
                                           ⟨570⟩ :: uniswapSelWord I :: [])
@@ -1618,7 +1601,7 @@ theorem uniswapSkimBodyDecoded
                                                 balance0 balance1 }
                                           evm3S) →
                                       runtimeRefinementFor fork config contract σ
-                                        σ₀ g A I := by
+                                        g A I := by
                                   intro mem outRet aw kR CR rd5433 hsafe1
                                   have rdRet :=
                                     RD.uniswapSkimAfterSecondSafeTransferToReturn rd5433 hperm
@@ -1664,7 +1647,7 @@ theorem uniswapSkimBodyDecoded
                                       htransfer1False
                                   have rd6595False : RD fork uniswapV2PairBytecode I
                                       (Sat256.ofUInt256 g)
-                                      (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+                                      (initState σ (Sat256.ofUInt256 g) A I)
                                       ⟨6595⟩
                                       (⟨0⟩ :: skimSecondSafeTransferDynamicRetEnd out1 ::
                                         UInt256.land token1CleanE solcAddrMask :: ⟨96⟩ :: ⟨0⟩ ::
@@ -1702,7 +1685,7 @@ theorem uniswapSkimBodyDecoded
                                     simpa [hz3True] using htransfer1
                                   have rd6595True : RD fork uniswapV2PairBytecode I
                                       (Sat256.ofUInt256 g)
-                                      (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+                                      (initState σ (Sat256.ofUInt256 g) A I)
                                       ⟨6595⟩
                                       (⟨1⟩ :: skimSecondSafeTransferDynamicRetEnd out1 ::
                                         UInt256.land token1CleanE solcAddrMask :: ⟨96⟩ :: ⟨0⟩ ::
@@ -1895,16 +1878,15 @@ theorem uniswapSkimBodyDecoded
         have hdepth1024 : I.depth = 1024 := Fin.ext (by have := I.depth.isLt; omega)
         have hRuntime :
             RDrev fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
-              (initState σ σ₀ (Sat256.ofUInt256 g) A I) := by
+              (initState σ (Sat256.ofUInt256 g) A I) := by
           have hsz4 : 4 ≤ I.calldata.size :=
             calldata_size_ge_of_selIs I ⟨#[0xbc, 0x25, 0xcf, 0x77]⟩ rfl hsel
           have hdecoded :=
             uniswapSkimX_decoded_masked (fork := fork)
-              (σ := σ) (σ₀ := σ₀) (A := A)
+              (σ := σ) (A := A)
               (I := I) (g := Sat256.ofUInt256 g) hsz36 hsize
               (uniswapReachSkimBody (fork := fork)
-                (σ := σ) (σ₀ := σ₀)
-                (A := A) (I := I) (g := Sat256.ofUInt256 g)
+                (σ := σ) (A := A) (I := I) (g := Sat256.ofUInt256 g)
                 hcode hwv hsz4 hsize hsel)
           have hLock :=
             uniswapSkimRuntimeLockEntered

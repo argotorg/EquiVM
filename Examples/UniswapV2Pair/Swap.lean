@@ -27,12 +27,12 @@ set_option maxHeartbeats 2000000
 namespace UniswapV2Pair
 
 theorem uniswapSwapBody
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hperm : I.perm = true) (hwv : I.weiValue = ⟨0⟩)
     (hsel : selIs I ⟨#[0x02, 0x2c, 0x0d, 0x9f]⟩)
     (hdispatch : dispatchMsg contract I.calldata = some swapTransition) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   by_cases hsz132 : 132 ≤ I.calldata.size
   · by_cases hoff : solcLegacyMaxU32 < swapDataOffset I
     · exact uniswapSwapBodyDecodeFailed_offsetHuge hcode hsize hwv hsel hsz132 hoff
@@ -46,9 +46,9 @@ theorem uniswapSwapBody
           · have hpayloadLe := swapPayloadPresent_le (I := I) hlenWord hpayload
             have hsz4 : 4 ≤ I.calldata.size := by omega
             obtain ⟨_, _, rd1475⟩ := uniswapSwapDecodeRuntimeOk hsize hsz132 hoff hlenWord hlenHuge hpayloadLe
-              (uniswapReachSwapBody (fork := fork) (σ := σ) (σ₀ := σ₀) (A := A)
+              (uniswapReachSwapBody (fork := fork) (σ := σ) (A := A)
                 (g := Sat256.ofUInt256 g) hcode hwv hsz4 hsize hsel)
-            let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
+            let evmS := initState σ (Sat256.ofUInt256 g) A I
             have hstorage : Stele.EVM.storageLoad evmS evmS.executionEnv.codeOwner ⟨12⟩ =
                 (σ.get? I.codeOwner |>.option ⟨0⟩ (fun acc => acc.storage.getD ⟨12⟩ ⟨0⟩)) := by
               rfl
@@ -146,14 +146,12 @@ theorem uniswapSwapBody
                     rcases uniswapSwapTransfersAnyDepthCases evmL (uniswapAddressAtSlot evmL ⟨6⟩)
                         (uniswapAddressAtSlot evmL ⟨7⟩) (AccountAddress.ofNat (swapToWord I).toNat)
                         rd1870 hpost heL
-                        (by simp only [evmL, uniswapLockEnteredState, uniswapUnlockedState,
-                          storageStore_σ0, evmS, initState])
                         (caller := { contract := contract, locals := swapTokenStore evmL I })
                         rfl ht0 ht1 hto ha0 ha1 htarget0 htarget1 hrecipient hperm
                         safeTransferMemoryReady_initial (by native_decide)
                         (by simp only [List.length_cons, List.length_nil]; omega) with
                       ⟨htransfers, rdRev⟩ | ⟨evmT, σT, memT, awT, ptrT, dataT, kT, CT,
-                        htransfers, haT, hsT, heT, hreadyT, hcapT, rd1904⟩
+                        htransfers, haT, heT, hreadyT, hcapT, rd1904⟩
                     · exact rdRev.reEquivExecutionRevert hcode hdispatch
                         (uniswapDecode_swap_ok hsz132 hoff hlenWord hlenHuge hpayload)
                         (uniswapSwapBodyReverts_transfers evmS evmL I _ hrecipientSource htransfers)
@@ -164,7 +162,7 @@ theorem uniswapSwapBody
                           AccountAddress.ofUInt256 (UInt256.land solcAddrMask (swapToMaskedWord I)) := by
                         rw [← hrecipient, accountAddress_roundtrip, address_of_val]
                       have hlenB : swapDataSize I ≤ 4294967296 := by
-                        simpa only [solcLegacyMaxU32] using Nat.le_of_not_gt hlenHuge
+                        simpa only [solcLegacyMaxU32] using! Nat.le_of_not_gt hlenHuge
                       have hcallbackData : (swapRuntimePayloadPtr I).toNat + (swapDataSizeWord I).toNat ≤ I.calldata.size := by
                         rw [(swapRuntimeWords_eq hoff).2]
                         exact hpayloadLe
@@ -177,11 +175,11 @@ theorem uniswapSwapBody
                         change swapDataSize I + 196 < 2 ^ 64
                         omega
                       rcases uniswapSwapCallbackCases evmT (AccountAddress.ofNat (swapToWord I).toNat)
-                          rd1904 haT heT hsT htoT ha0T ha1T hbytesT htargetCb
+                          rd1904 haT heT htoT ha0T ha1T hbytesT htargetCb
                           hreadyT hcallbackData hcallbackFit hcallbackSmall hperm
                           (by simp only [List.length_cons, List.length_nil]; omega) with
                         ⟨hcallback, rdRev⟩ | ⟨evmCb, σCb, memCb, awCb, dataCb, kCb, CCb,
-                          hcallback, haCb, hsCb, heCb, hmCb, hgapCb, hawCb, hloCb, hreadCb, rd2091⟩
+                          hcallback, haCb, heCb, hmCb, hgapCb, hawCb, hloCb, hreadCb, rd2091⟩
                       · exact rdRev.reEquivExecutionRevert hcode hdispatch
                           (uniswapDecode_swap_ok hsz132 hoff hlenWord hlenHuge hpayload)
                           (uniswapSwapBodyReverts_callback evmS evmT I _ htransferPrefix hcallback)
@@ -206,13 +204,13 @@ theorem uniswapSwapBody
                                 optionalSafeTransferFrame]
                               split_ifs <;> rfl)
                             evmCb (uniswapAddressAtSlot evmL ⟨6⟩)
-                            (uniswapAddressAtSlot evmL ⟨7⟩) rd2091 haCb heCb hsCb
+                            (uniswapAddressAtSlot evmL ⟨7⟩) rd2091 haCb heCb
                             (by rw [swapAfterCallbackFrame_contract, swapAfterTransfersFrame_contract])
                             ht0Cb ht1Cb htarget0 htarget1 hmCb hgapCb
                             (by have := hreadyT.ptrLo; omega) hawCb hloCb (by omega) hreadCb
                             (by simp only [List.length_cons, List.length_nil]; omega) with
                           ⟨hbalances, rdRev⟩ | ⟨evmB, σB, memB, awB, dataB, balance0, balance1, kB, CB,
-                            hbalances, haB, hsB, heB, hmB, hgapB, hawB, hloB, hreadB, rd2331⟩
+                            hbalances, haB, heB, hmB, hgapB, hawB, hloB, hreadB, rd2331⟩
                         · exact rdRev.reEquivExecutionRevert hcode hdispatch
                             (uniswapDecode_swap_ok hsz132 hoff hlenWord hlenHuge hpayload)
                             (uniswapSwapBodyReverts_balances evmS evmCb I _ hcallbackPrefix hbalances)
@@ -332,12 +330,12 @@ theorem uniswapSwapBody
 
 /-- `swap` with any call permission; a static call halts at the lock-entry `SSTORE`. -/
 theorem uniswapSwapBodyAnyPerm
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hsel : selIs I ⟨#[0x02, 0x2c, 0x0d, 0x9f]⟩)
     (hdispatch : dispatchMsg contract I.calldata = some swapTransition) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   by_cases hperm : I.perm = true
   · exact uniswapSwapBody hcode hsize hperm hwv hsel hdispatch
   replace hperm : I.perm = false := by simpa using hperm
@@ -355,9 +353,9 @@ theorem uniswapSwapBodyAnyPerm
             have hsz4 : 4 ≤ I.calldata.size := by omega
             obtain ⟨_, _, rd1475⟩ := uniswapSwapDecodeRuntimeOk hsize hsz132 hoff hlenWord
               hlenHuge hpayloadLe
-              (uniswapReachSwapBody (fork := fork) (σ := σ) (σ₀ := σ₀) (A := A)
+              (uniswapReachSwapBody (fork := fork) (σ := σ) (A := A)
                 (g := Sat256.ofUInt256 g) hcode hwv hsz4 hsize hsel)
-            let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
+            let evmS := initState σ (Sat256.ofUInt256 g) A I
             have hstorage : Stele.EVM.storageLoad evmS evmS.executionEnv.codeOwner ⟨12⟩ =
                 (σ.get? I.codeOwner |>.option ⟨0⟩
                   (fun acc => acc.storage.getD ⟨12⟩ ⟨0⟩)) := by

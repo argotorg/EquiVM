@@ -899,7 +899,7 @@ theorem safeTransferRuntimeCallMem2_read292_68
   have h := safeTransferDynamicCallMem2_calldata (base := base) ⟨128⟩ toWord value
     (by omega) (by change 128 - base.size < USize.size; rw [hbase]; exact lt_usize 0 (by omega))
     (by change base.size ≤ 128 + 132; omega) (by native_decide)
-  simpa only [safeTransferDynamicCallMem2_default] using h
+  simpa only [safeTransferDynamicCallMem2_default] using! h
 
 theorem safeTransferRuntimeCallMem2_mload64
     {base : ByteArray} (toWord value : UInt256)
@@ -934,13 +934,13 @@ theorem RD.uniswapSafeTransferEntryToCallMade {g : Sat256} {s0 : State}
       (k' C' : ℕ),
       (∃ (g'' : UInt256) (A' : Substate),
         (σ', g'', A', z, out) =
-          Ethereum.EVM.Θ fork σ s0.σ₀ A_in
-            (AccountAddress.ofUInt256 (UInt256.ofNat ee.codeOwner)) ee.sender
+          Ethereum.EVM.Θ fork σ A_in
+            (AccountAddress.ofUInt256 (UInt256.ofNat ee.codeOwner))
             (AccountAddress.ofUInt256 (UInt256.land token solcAddrMask))
             (toExecute fork σ (AccountAddress.ofUInt256 (UInt256.land token solcAddrMask)))
-            callGas (UInt256.ofNat ee.gasPrice) ⟨0⟩ ⟨0⟩
+            callGas ⟨0⟩ ⟨0⟩
             ((safeTransferRuntimeCallMem2 base toWord value).readWithPadding 292 68)
-            (ee.depth + 1) ee.header ee.blobVersionedHashes ee.blocks ee.perm)
+            (ee.depth + 1) ee.block ee.tx ee.perm)
       ∧ RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨6595⟩
           ((if z then ⟨1⟩ else ⟨0⟩) :: ⟨360⟩ ::
             UInt256.land token solcAddrMask :: ⟨96⟩ :: ⟨0⟩ ::
@@ -953,8 +953,8 @@ theorem RD.uniswapSafeTransferEntryToCallMade {g : Sat256} {s0 : State}
       (by omega) (by change 128 - base.size < USize.size; rw [hbase]; exact lt_usize 0 (by omega))
       (by decide) (by change base.size ≤ 128 + 228; omega) (by native_decide) (by native_decide) hdepth hR
   refine ⟨σ', z, out, A_in, callGas, ⟨0⟩, k', C', ?_, ?_, houtSize⟩
-  · simpa only [safeTransferDynamicCallMem2_default] using hΘ
-  · simpa only [safeTransferDynamicCallMem2_default, safeTransferDynamicCallWords2_default] using rd6595
+  · simpa only [safeTransferDynamicCallMem2_default] using! hΘ
+  · simpa only [safeTransferDynamicCallMem2_default, safeTransferDynamicCallWords2_default] using! rd6595
 
 def safeTransferRuntimeReturnDataRounded (out : ByteArray) : UInt256 :=
   UInt256.land (UInt256.ofNat out.size + ⟨63⟩) (UInt256.lnot ⟨31⟩)

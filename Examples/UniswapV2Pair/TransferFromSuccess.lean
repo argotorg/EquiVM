@@ -23,29 +23,29 @@ are left as separate slices, matching the incremental style used by the surround
 -/
 set_option maxHeartbeats 3000000 in
 theorem uniswapTransferFromBodyCoreOk_maxAllowance
-    {σ σ₀ A I} {g : UInt256} {sel : UInt256}
+    {σ A I} {g : UInt256} {sel : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hperm : I.perm = true) (hwv : I.weiValue = ⟨0⟩)
     (hsz100 : 100 ≤ I.calldata.size)
     (hcanonFrom : (transferFromFromWord I).toNat < EVM.addressModulus)
     (hcanonTo : (transferFromToWord I).toNat < EVM.addressModulus)
     (hmax : (transferFromCurrentAllowanceWord
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) I).toNat = UInt256.size - 1)
+      (initState σ (Sat256.ofUInt256 g) A I) I).toNat = UInt256.size - 1)
     (hbalance : (transferFromValueWord I).toNat ≤
       (transferFromFromBalanceWord
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) I).toNat)
+        (initState σ (Sat256.ofUInt256 g) A I) I).toNat)
     (hfit : transferFromNewToNatMax
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) I < UInt256.size)
+      (initState σ (Sat256.ofUInt256 g) A I) I < UInt256.size)
     (hdispatch : dispatchMsg contract I.calldata = some transferFromTransition)
     (hdecode :
       config.externalABI.decodeCalldata? (transferFromTransition.params.map Param.name)
         (transitionSignature transferFromTransition).paramTypes I.calldata = some (transferFromStore I))
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨879⟩ [sel]
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨879⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
-  let evmE := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
+    runtimeRefinementFor fork config contract σ g A I := by
+  let evmE := initState σ (Sat256.ofUInt256 g) A I
+  let evmS := initState σ (Sat256.ofUInt256 g) A I
   have hmaxS : (transferFromCurrentAllowanceWord evmS I).toNat = UInt256.size - 1 := by
     simpa [evmE, evmS] using hmax
   have hbalanceS :
@@ -91,7 +91,7 @@ theorem uniswapTransferFromBodyCoreOk_maxAllowance
 /-- Canonical max-allowance `transferFrom(address,address,uint256)` refinement slice, packaged
 from selector dispatch through the body core. -/
 theorem uniswapTransferFromBodyOk_maxAllowance
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hperm : I.perm = true) (hwv : I.weiValue = ⟨0⟩)
     (hsel : selIs I ⟨#[0x23, 0xb8, 0x72, 0xdd]⟩)
@@ -99,15 +99,15 @@ theorem uniswapTransferFromBodyOk_maxAllowance
     (hcanonFrom : (transferFromFromWord I).toNat < EVM.addressModulus)
     (hcanonTo : (transferFromToWord I).toNat < EVM.addressModulus)
     (hmax : (transferFromCurrentAllowanceWord
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) I).toNat =
+      (initState σ (Sat256.ofUInt256 g) A I) I).toNat =
         UInt256.size - 1)
     (hbalance : (transferFromValueWord I).toNat ≤
       (transferFromFromBalanceWord
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) I).toNat)
+        (initState σ (Sat256.ofUInt256 g) A I) I).toNat)
     (hfit : transferFromNewToNatMax
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) I < UInt256.size)
+      (initState σ (Sat256.ofUInt256 g) A I) I < UInt256.size)
     (hdispatch : dispatchMsg contract I.calldata = some transferFromTransition) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   have hsz4 : 4 ≤ I.calldata.size :=
     calldata_size_ge_of_selIs I ⟨#[0x23, 0xb8, 0x72, 0xdd]⟩ rfl hsel
   exact uniswapTransferFromBodyCoreOk_maxAllowance hcode hsize hperm hwv hsz100

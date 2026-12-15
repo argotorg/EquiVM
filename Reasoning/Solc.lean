@@ -1402,7 +1402,7 @@ theorem memExpRevertZeroOff (s : State) {len : UInt256} {t : List UInt256}
     identical for every solc contract) as a **producer of the `RD` invariant** (compositional):
     `initState → RD … ⟨8⟩ [isZero(callvalue), callvalue]` so a dispatcher fold can chain straight off
     it. -/
-theorem solcGuardPrologueRD {σ σ₀ A I} {g : Sat256} {code : ByteArray}
+theorem solcGuardPrologueRD {σ A I} {g : Sat256} {code : ByteArray}
     (hcode : I.code = code)
     (hd0 : decode code ⟨0⟩ = some (.Push .PUSH1, some (⟨128⟩, 1)))
     (hd2 : decode code ⟨2⟩ = some (.Push .PUSH1, some (⟨64⟩, 1)))
@@ -1410,10 +1410,10 @@ theorem solcGuardPrologueRD {σ σ₀ A I} {g : Sat256} {code : ByteArray}
     (hd5 : decode code ⟨5⟩ = some (.CALLVALUE, .none))
     (hd6 : decode code ⟨6⟩ = some (.DUP1, .none))
     (hd7 : decode code ⟨7⟩ = some (.ISZERO, .none)) :
-    RD fork code I g (initState σ σ₀ g A I) ⟨8⟩
+    RD fork code I g (initState σ g A I) ⟨8⟩
         [UInt256.isZero I.weiValue, I.weiValue] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
         σ 6 26 := by
-  set s0 := initState σ σ₀ g A I with hs0
+  set s0 := initState σ g A I with hs0
   have hee0 : s0.executionEnv = I := by rw [hs0]; simp [initState]
   have hcode0 : s0.executionEnv.code = code := by rw [hee0]; exact hcode
   have hpc0 : s0.machineState.pc = ⟨0⟩ := by rw [hs0]; simp [initState]; rfl
@@ -1426,7 +1426,7 @@ theorem solcGuardPrologueRD {σ σ₀ A I} {g : Sat256} {code : ByteArray}
   have hX0 : X fork (g.toNat + 1) (D_J code 0) s0 = X fork (g.toNat + 1 - 0) (D_J code 0) s0 := rfl
   -- PUSH1 0x80 · PUSH1 0x40 · MSTORE (install free pointer) · CALLVALUE · DUP1 · ISZERO ⇒ pc 8
   exact RD.startWith (rdata := ByteArray.empty) hcode0 hpc0 hstk0 hgas0 (by omega) (by omega) hX0
-        hmem0 haw0 hrdata0 hacc0 hee0 rfl
+        hmem0 haw0 hrdata0 hacc0 hee0
       |>.push1 ⟨128⟩ hd0 (by decide)
       |>.push1 ⟨64⟩ hd2 (by decide)
       |>.mstore 9 solcFreePtrMem (UInt256.ofNat 3) hd4
@@ -1555,7 +1555,7 @@ theorem RD.solcInternalCallSetup3 {code : ByteArray} {g : Sat256} {s0 : State}
 theorem fromBytes'_take20_wordLE_solcAddrMask (w : UInt256) :
     fromBytes' ((EVM.Word.toBytesLEWithSizeProof w).1.take 20) =
       (UInt256.land w solcAddrMask).toNat := by
-  simpa [solcAddrMask] using
+  simpa [solcAddrMask] using!
     fromBytes'_take_wordLE_land_mask w 20 (by decide)
 
 set_option maxHeartbeats 1000000 in
@@ -1804,9 +1804,9 @@ theorem RD.solcExternalStaticArgsLenOk {σ : AccountMap} {I : ExecutionEnv}
   exact ⟨_, _, rd17.jumpiT hd17 hjumpCond hdecoded (by evm_ov)⟩
 
 set_option maxHeartbeats 1000000 in
-theorem RD.solcOneAddressExternalLenOk {σ σ₀ A I} {g : Sat256}
+theorem RD.solcOneAddressExternalLenOk {σ A I} {g : Sat256}
     {code : ByteArray} {sel entry ret decoded : UInt256}
-    (hreach : ∃ k C, RD fork code I g (initState σ σ₀ g A I) entry [sel]
+    (hreach : ∃ k C, RD fork code I g (initState σ g A I) entry [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
     (hd0 : decode code entry = some (.JUMPDEST, .none))
     (hd1 : decode code (entry + ⟨1⟩) = some (.Push .PUSH2, some (ret, 2)))
@@ -1853,12 +1853,12 @@ theorem RD.solcOneAddressExternalLenOk {σ σ₀ A I} {g : Sat256}
         some (.JUMPI, .none))
     (hdecoded : (D_J code 0).contains decoded = true)
     (hsz36 : 36 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size) :
-    ∃ k C, RD fork code I g (initState σ σ₀ g A I) decoded
+    ∃ k C, RD fork code I g (initState σ g A I) decoded
       (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩ :: ⟨4⟩ :: ret :: [sel])
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   have hlt :
       UInt256.lt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨32⟩ = ⟨0⟩ := by
-    exact solcDecodeLenCheckOkUnsigned (by simpa using hsz36) hsize
+    exact solcDecodeLenCheckOkUnsigned (by simpa using! hsz36) hsize
   exact RD.solcExternalStaticArgsLenOk hreach hd0 hd1 hd4 hd6 hd7 hd8 hd9 hd11 hd12
     hd13 hd14 hd17 hdecoded hlt
 
@@ -1922,7 +1922,7 @@ theorem RD.solcOneAddressExternalMaskAndJumpMasked {code : ByteArray} {g : Sat25
   have rd15 := rd12.push2 routine hd12 (by evm_ov)
   exact ⟨_, _, by
     simpa [calldataWord, show (⟨4⟩ : UInt256).toNat = 4 from by decide, solcAddrMask]
-      using rd15.jump hd15 hroutine (by evm_ov)⟩
+      using! rd15.jump hd15 hroutine (by evm_ov)⟩
 
 set_option maxHeartbeats 1000000 in
 theorem RD.solcOneAddressExternalMaskAndJump {code : ByteArray} {g : Sat256} {s0 : State}
@@ -1982,9 +1982,9 @@ theorem RD.solcOneAddressExternalMaskAndJump {code : ByteArray} {g : Sat256} {s0
   exact ⟨k', C', by simpa [hmask] using h'⟩
 
 set_option maxHeartbeats 1000000 in
-theorem RD.solcTwoAddressExternalLenOk {σ σ₀ A I} {g : Sat256}
+theorem RD.solcTwoAddressExternalLenOk {σ A I} {g : Sat256}
     {code : ByteArray} {sel entry ret decoded : UInt256}
-    (hreach : ∃ k C, RD fork code I g (initState σ σ₀ g A I) entry [sel]
+    (hreach : ∃ k C, RD fork code I g (initState σ g A I) entry [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
     (hd0 : decode code entry = some (.JUMPDEST, .none))
     (hd1 : decode code (entry + ⟨1⟩) = some (.Push .PUSH2, some (ret, 2)))
@@ -2031,19 +2031,19 @@ theorem RD.solcTwoAddressExternalLenOk {σ σ₀ A I} {g : Sat256}
         some (.JUMPI, .none))
     (hdecoded : (D_J code 0).contains decoded = true)
     (hsz68 : 68 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size) :
-    ∃ k C, RD fork code I g (initState σ σ₀ g A I) decoded
+    ∃ k C, RD fork code I g (initState σ g A I) decoded
       (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩ :: ⟨4⟩ :: ret :: [sel])
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   have hlt :
       UInt256.lt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨64⟩ = ⟨0⟩ := by
-    exact solcDecodeLenCheckOkUnsigned (by simpa using hsz68) hsize
+    exact solcDecodeLenCheckOkUnsigned (by simpa using! hsz68) hsize
   exact RD.solcExternalStaticArgsLenOk hreach hd0 hd1 hd4 hd6 hd7 hd8 hd9 hd11 hd12
     hd13 hd14 hd17 hdecoded hlt
 
 set_option maxHeartbeats 1000000 in
-theorem RD.solcExternalStaticArgsShortReverts {σ σ₀ A I} {g : Sat256}
+theorem RD.solcExternalStaticArgsShortReverts {σ A I} {g : Sat256}
     {code : ByteArray} {sel entry ret decoded need : UInt256}
-    (hreach : ∃ k C, RD fork code I g (initState σ σ₀ g A I) entry [sel]
+    (hreach : ∃ k C, RD fork code I g (initState σ g A I) entry [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
     (hd0 : decode code entry = some (.JUMPDEST, .none))
     (hd1 : decode code (entry + ⟨1⟩) = some (.Push .PUSH2, some (ret, 2)))
@@ -2106,7 +2106,7 @@ theorem RD.solcExternalStaticArgsShortReverts {σ σ₀ A I} {g : Sat256}
             UInt256.ofNat 2 + ⟨1⟩) =
         some (.REVERT, .none))
     (hlt : UInt256.lt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) need = ⟨1⟩) :
-    RDrev fork code g (initState σ σ₀ g A I) := by
+    RDrev fork code g (initState σ g A I) := by
   obtain ⟨_, _, rdEntry⟩ := hreach
   have rd1 := rdEntry.jumpdest hd0 (by simp only [List.length_singleton]; omega)
   have rd4 := rd1.push2 ret hd1 (by evm_ov)
@@ -3006,14 +3006,14 @@ open Ethereum Ethereum.EVM Reasoning.Theory
   ∧ decode code pNext = some (.DUP2, .none)
   ∧ decode code (pNext + ⟨1⟩) = some (.JUMP, .none)
 
-theorem RD.solcGetterThunk {code : ByteArray} {σ σ₀ A I} {g : Sat256}
+theorem RD.solcGetterThunk {code : ByteArray} {σ A I} {g : Sat256}
     {sel : UInt256} {entry returnPc routine : UInt256}
-    (hreach : ∃ k C, RD fork code I g (Reasoning.Theory.initState σ σ₀ g A I)
+    (hreach : ∃ k C, RD fork code I g (Reasoning.Theory.initState σ g A I)
       entry [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
     (hentry : solcGetterEntryWf code entry returnPc routine)
     (hroutine : (D_J code 0).contains routine = true) :
-    ∃ k C, RD fork code I g (Reasoning.Theory.initState σ σ₀ g A I) routine
+    ∃ k C, RD fork code I g (Reasoning.Theory.initState σ g A I) routine
       (returnPc :: [sel]) solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   obtain ⟨_, _, rdEntry⟩ := hreach
   rcases hentry with ⟨hd0, hd1, hd4, hd7⟩
@@ -3385,7 +3385,7 @@ theorem RD.solcSingleMappingStoreDebitMemSplit {code : ByteArray} {g : Sat256} {
   refine Or.inl ⟨hperm, ?_⟩
   obtain ⟨_, _, rdOut⟩ := rdBeforeStore.sstore hperm hd30
     (by simp only [List.length_cons]; omega)
-  exact ⟨_, _, by simpa [solcSingleMappingStoreDebitOutPc] using rdOut⟩
+  exact ⟨_, _, by simpa [solcSingleMappingStoreDebitOutPc] using! rdOut⟩
 
 theorem RD.solcSingleMappingStoreDebitMem {code : ByteArray} {g : Sat256} {s0 : State}
     {ee : ExecutionEnv} {k C : ℕ} {pc baseSlot newValue value aux key ret : UInt256}
@@ -3564,7 +3564,7 @@ theorem RD.solcSingleMappingStoreCreditMemSplit {code : ByteArray} {g : Sat256} 
   refine Or.inl ⟨hperm, ?_⟩
   obtain ⟨_, _, rdOut⟩ := rdBeforeStore.sstore hperm hd33
     (by simp only [List.length_cons]; omega)
-  exact ⟨_, _, by simpa [solcSingleMappingStoreCreditOutPc] using rdOut⟩
+  exact ⟨_, _, by simpa [solcSingleMappingStoreCreditOutPc] using! rdOut⟩
 
 theorem RD.solcSingleMappingStoreCreditMem {code : ByteArray} {g : Sat256} {s0 : State}
     {ee : ExecutionEnv} {k C : ℕ} {pc baseSlot newValue value key aux ret : UInt256}
@@ -3715,7 +3715,7 @@ theorem RD.solcNestedMappingStoreInnerHash {code : ByteArray} {g : Sat256} {s0 :
     raw dup1 hd26 (by evm_ov),
     raw dup4 hd27 (by evm_ov)]
   exact ⟨_, _, by
-    simpa [solcNestedMappingStoreInnerHashOutPc] using
+    simpa [solcNestedMappingStoreInnerHashOutPc] using!
       rdInnerHashPrefix.keccak256 0 (solcMappingSlot baseSlot owner)
         (UInt256.ofNat 3) hd28 mem_cost hslot (by native_decide) (by evm_ov)⟩
 
@@ -6346,16 +6346,16 @@ theorem RD.solcReturnBoolFromMem {code : ByteArray} {g : Sat256} {s0 : State}
         exact hread128)
       (by evm_ov)]
 
-theorem RD.solcAddressGetterExternal {code : ByteArray} {σ σ₀ A I}
+theorem RD.solcAddressGetterExternal {code : ByteArray} {σ A I}
     {g : Sat256} {sel entry routine slot returnPc : UInt256}
-    (hreach : ∃ k C, RD fork code I g (Reasoning.Theory.initState σ σ₀ g A I)
+    (hreach : ∃ k C, RD fork code I g (Reasoning.Theory.initState σ g A I)
       entry [sel] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
     (hentry : solcGetterEntryWf code entry returnPc routine)
     (hgetter : solcAddressSlotGetterWf code routine slot)
     (hroutine : (D_J code 0).contains routine = true)
     (hret : (D_J code 0).contains returnPc = true)
     (hreturn : solcReturnAddressFromMemWf code returnPc) :
-    RDret fork code g (Reasoning.Theory.initState σ σ₀ g A I) σ
+    RDret fork code g (Reasoning.Theory.initState σ g A I) σ
       (UInt256.toByteArray
         (UInt256.land (solcSlotWord σ I slot) solcAddrMask)) := by
   obtain ⟨_, _, rdRoutine⟩ := RD.solcGetterThunk hreach hentry hroutine
@@ -6374,21 +6374,21 @@ theorem RD.solcAddressGetterExternal {code : ByteArray} {σ σ₀ A I}
         UInt256.land (solcSlotWord σ I slot) solcAddrMask := by
     rw [u256_land_comm solcAddrMask (solcSlotWord σ I slot)]
     exact solcAddrMask_clean (solcAddrMask_result_canonical (solcSlotWord σ I slot))
-  change RDret fork code g (Reasoning.Theory.initState σ σ₀ g A I) σ
+  change RDret fork code g (Reasoning.Theory.initState σ g A I) σ
     (UInt256.toByteArray
       (UInt256.land (UInt256.land solcAddrMask (solcSlotWord σ I slot)) solcAddrMask)) at hrd
   simpa only [hclean] using hrd
 
-theorem RD.solcWordGetterExternal {code : ByteArray} {σ σ₀ A I}
+theorem RD.solcWordGetterExternal {code : ByteArray} {σ A I}
     {g : Sat256} {sel entry routine slot returnPc : UInt256}
-    (hreach : ∃ k C, RD fork code I g (Reasoning.Theory.initState σ σ₀ g A I)
+    (hreach : ∃ k C, RD fork code I g (Reasoning.Theory.initState σ g A I)
       entry [sel] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
     (hentry : solcGetterEntryWf code entry returnPc routine)
     (hgetter : solcWordSlotGetterWf code routine slot)
     (hroutine : (D_J code 0).contains routine = true)
     (hret : (D_J code 0).contains returnPc = true)
     (hreturn : solcReturnWordFromMemWf code returnPc) :
-    RDret fork code g (Reasoning.Theory.initState σ σ₀ g A I) σ
+    RDret fork code g (Reasoning.Theory.initState σ g A I) σ
       (UInt256.toByteArray (solcSlotWord σ I slot)) := by
   obtain ⟨_, _, rdRoutine⟩ := RD.solcGetterThunk hreach hentry hroutine
   obtain ⟨_, _, rdReturn⟩ := RD.solcWordSlotGetter (slot := slot) (R := [sel])
@@ -6400,17 +6400,17 @@ theorem RD.solcWordGetterExternal {code : ByteArray} {σ σ₀ A I}
     (solcReturnMem_read128 (solcSlotWord σ I slot))
     (by simp only [List.length_singleton]; omega)
 
-theorem RD.solcWordConstGetterExternal {code : ByteArray} {σ σ₀ A I}
+theorem RD.solcWordConstGetterExternal {code : ByteArray} {σ A I}
     {g : Sat256} {sel entry routine returnPc val : UInt256} {width : Nat}
     {op : Operation.POp}
-    (hreach : ∃ k C, RD fork code I g (Reasoning.Theory.initState σ σ₀ g A I)
+    (hreach : ∃ k C, RD fork code I g (Reasoning.Theory.initState σ g A I)
       entry [sel] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
     (hentry : solcGetterEntryWf code entry returnPc routine)
     (hgetter : solcConstGetterWf code routine val width op)
     (hroutine : (D_J code 0).contains routine = true)
     (hret : (D_J code 0).contains returnPc = true)
     (hreturn : solcReturnWordFromMemWf code returnPc) :
-    RDret fork code g (Reasoning.Theory.initState σ σ₀ g A I) σ
+    RDret fork code g (Reasoning.Theory.initState σ g A I) σ
       (UInt256.toByteArray val) := by
   obtain ⟨_, _, rdRoutine⟩ := RD.solcGetterThunk hreach hentry hroutine
   obtain ⟨_, _, rdReturn⟩ := RD.solcConstGetter (val := val) (width := width)
@@ -6423,17 +6423,17 @@ theorem RD.solcWordConstGetterExternal {code : ByteArray} {σ σ₀ A I}
     (solcReturnMem_read128 val)
     (by simp only [List.length_singleton]; omega)
 
-theorem RD.solcUint8ConstGetterExternal {code : ByteArray} {σ σ₀ A I}
+theorem RD.solcUint8ConstGetterExternal {code : ByteArray} {σ A I}
     {g : Sat256} {sel entry routine returnPc val : UInt256} {width : Nat}
     {op : Operation.POp}
-    (hreach : ∃ k C, RD fork code I g (Reasoning.Theory.initState σ σ₀ g A I)
+    (hreach : ∃ k C, RD fork code I g (Reasoning.Theory.initState σ g A I)
       entry [sel] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
     (hentry : solcGetterEntryWf code entry returnPc routine)
     (hgetter : solcConstGetterWf code routine val width op)
     (hroutine : (D_J code 0).contains routine = true)
     (hret : (D_J code 0).contains returnPc = true)
     (hreturn : solcReturnUint8FromMemWf code returnPc) :
-    RDret fork code g (Reasoning.Theory.initState σ σ₀ g A I) σ
+    RDret fork code g (Reasoning.Theory.initState σ g A I) σ
       (UInt256.toByteArray (UInt256.land val ⟨255⟩)) := by
   obtain ⟨_, _, rdRoutine⟩ := RD.solcGetterThunk hreach hentry hroutine
   obtain ⟨_, _, rdReturn⟩ := RD.solcConstGetter (val := val) (width := width)
@@ -6550,7 +6550,7 @@ theorem RD.solcUint256ReturnWordDecodeOk {code : ByteArray} {ee : ExecutionEnv}
   have rdPush64 := RD.push1 rdPop2 ⟨64⟩ hPush64 (by omega)
   have rdMload64 := RD.mload 0 ⟨128⟩ aw rdPush64 hMload64
     (by
-      have hM : M aw ⟨64⟩ ⟨32⟩ = aw := by simpa [M] using hMload64Aw
+      have hM : M aw ⟨64⟩ ⟨32⟩ = aw := by simpa [M] using! hMload64Aw
       simp only [hM, Nat.sub_self])
     hMload64Value
     hMload64Aw
@@ -6578,7 +6578,7 @@ theorem RD.solcUint256ReturnWordDecodeOk {code : ByteArray} {ee : ExecutionEnv}
   have rdPopLen := RD.pop rdJumpdest hPopLen (by simp only [List.length_cons]; omega)
   have rdMload128 := RD.mload 0 retWord aw rdPopLen hMload128
     (by
-      have hM : M aw ⟨128⟩ ⟨32⟩ = aw := by simpa [M] using hMload128Aw
+      have hM : M aw ⟨128⟩ ⟨32⟩ = aw := by simpa [M] using! hMload128Aw
       simp only [hM, Nat.sub_self])
     hMload128Value
     hMload128Aw
@@ -6664,7 +6664,7 @@ theorem RD.solcUint256ReturnWordDecodeShortReverts {code : ByteArray} {ee : Exec
   have rdPush64 := RD.push1 rdPop2 ⟨64⟩ hPush64 (by omega)
   have rdMload64 := RD.mload 0 ⟨128⟩ aw rdPush64 hMload64
     (by
-      have hM : M aw ⟨64⟩ ⟨32⟩ = aw := by simpa [M] using hMload64Aw
+      have hM : M aw ⟨64⟩ ⟨32⟩ = aw := by simpa [M] using! hMload64Aw
       simp only [hM, Nat.sub_self])
     hMload64Value
     hMload64Aw
@@ -6974,11 +6974,11 @@ theorem RD.solcStaticcall {code : ByteArray} {ee : ExecutionEnv} {g : Sat256}
     ∃ (σ' : AccountMap)
       (z : Bool) (o : ByteArray) (A_in : Substate) (callGas : UInt256) (k' C' : ℕ),
       (∃ (g'' : UInt256) (A' : Substate),
-        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork σ s0.σ₀ A_in
-          (AccountAddress.ofUInt256 (UInt256.ofNat ee.codeOwner)) ee.sender
+        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork σ A_in
+          (AccountAddress.ofUInt256 (UInt256.ofNat ee.codeOwner))
           (AccountAddress.ofUInt256 target) (toExecute fork σ (AccountAddress.ofUInt256 target))
-          callGas (UInt256.ofNat ee.gasPrice) ⟨0⟩ ⟨0⟩
-          (mem.readWithPadding inOffset.toNat inSize.toNat) (ee.depth + 1) ee.header ee.blobVersionedHashes ee.blocks false)
+          callGas ⟨0⟩ ⟨0⟩
+          (mem.readWithPadding inOffset.toNat inSize.toNat) (ee.depth + 1) ee.block ee.tx false)
       ∧ RD fork code ee g s0 (pc + ⟨1⟩) ((if z then ⟨1⟩ else ⟨0⟩) :: t)
           (o.write 0 mem outOffset.toNat (min outSize (UInt256.ofNat o.size)).toNat)
           (UInt256.ofNat (MachineState.M (MachineState.M aw.toNat inOffset.toNat inSize.toNat)
@@ -6986,11 +6986,11 @@ theorem RD.solcStaticcall {code : ByteArray} {ee : ExecutionEnv} {g : Sat256}
           o σ' k' C'
       ∧ o.size < UInt256.size := by
   unfold RD at h
-  rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hworld⟩
+  rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee⟩
   · exact ⟨_, _, _, default, ⟨0⟩, k, C, ⟨_, _, rfl⟩,
       (by unfold RD; exact Or.inl hoog),
       (by
-        exact Theta_returnData_size_lt _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ false
+        exact Theta_returnData_size_lt _ _ _ _ _ _ _ _ _ _ _ _ false
           (Reasoning.Reach.readWithPadding_size_lt_uint256_of_word _ inOffset inSize))⟩
   · have hd : decode s.executionEnv.code s.machineState.pc = some (.STATICCALL, .none) := by
       rw [hcode, hpc]; exact hdec
@@ -7015,7 +7015,7 @@ theorem RD.solcStaticcall {code : ByteArray} {ee : ExecutionEnv} {g : Sat256}
     · exact ⟨_, _, _, default, ⟨0⟩, k, C, ⟨_, _, rfl⟩,
         (by unfold RD; exact Or.inl hXP),
         (by
-          exact Theta_returnData_size_lt _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ false
+          exact Theta_returnData_size_lt _ _ _ _ _ _ _ _ _ _ _ _ false
             (Reasoning.Reach.readWithPadding_size_lt_uint256_of_word _ inOffset inSize))⟩
     · rename_i hP
       set mc := memoryExpansionCost s Operation.STATICCALL with hmc
@@ -7038,32 +7038,26 @@ theorem RD.solcStaticcall {code : ByteArray} {ee : ExecutionEnv} {g : Sat256}
       set cg := UInt256.ofNat G with hcg
       set ce := Cextra fork (AccountAddress.ofUInt256 target) (AccountAddress.ofUInt256 target)
         (⟨0⟩ : UInt256) s.accountMap s.substate with hce
-      set θs := Θ fork s.accountMap s.σ₀
+      set θs := Θ fork s.accountMap
         (Ethereum.EVM.callSubstate fork s.accountMap (AccountAddress.ofUInt256 target) s.substate)
-        (AccountAddress.ofUInt256 (UInt256.ofNat ↑s.executionEnv.codeOwner))
-        s.executionEnv.sender (AccountAddress.ofUInt256 target)
-        (toExecute fork s.accountMap (AccountAddress.ofUInt256 target)) cg
-        (UInt256.ofNat s.executionEnv.gasPrice) (⟨0⟩ : UInt256) (⟨0⟩ : UInt256)
+        (AccountAddress.ofUInt256 (UInt256.ofNat ↑s.executionEnv.codeOwner)) (AccountAddress.ofUInt256 target)
+        (toExecute fork s.accountMap (AccountAddress.ofUInt256 target)) cg (⟨0⟩ : UInt256) (⟨0⟩ : UInt256)
         (s.machineState.memory.readWithPadding inOffset.toNat inSize.toNat)
-        (s.executionEnv.depth + 1) s.executionEnv.header s.executionEnv.blobVersionedHashes
-        s.executionEnv.blocks false with hθs
+        (s.executionEnv.depth + 1) s.executionEnv.block s.executionEnv.tx false with hθs
       set gv := (s.machineState.gasAvailable.subNat mc).subNat (gc - θs.2.1.toNat)
         with hgv
       have hσ : s.accountMap = σ := hacc
-      have hw1 : s.σ₀ = s0.σ₀ := hworld
       have hPle : mc + gc ≤ s.machineState.gasAvailable.toNat := Nat.le_of_not_lt hP
       have hmcle : mc ≤ s.machineState.gasAvailable.toNat := by omega
       have hretle : θs.2.1.toNat ≤ cg.toNat := by
         rw [hθs]
-        exact Theta_returnedGas_le s.accountMap s.σ₀
+        exact Theta_returnedGas_le s.accountMap
           (Ethereum.EVM.callSubstate fork s.accountMap (AccountAddress.ofUInt256 target) s.substate)
-          (AccountAddress.ofUInt256 (UInt256.ofNat ↑s.executionEnv.codeOwner))
-          s.executionEnv.sender (AccountAddress.ofUInt256 target)
+          (AccountAddress.ofUInt256 (UInt256.ofNat ↑s.executionEnv.codeOwner)) (AccountAddress.ofUInt256 target)
           (toExecute fork s.accountMap (AccountAddress.ofUInt256 target)) cg
-          (UInt256.ofNat s.executionEnv.gasPrice) (⟨0⟩ : UInt256) (⟨0⟩ : UInt256)
+          (⟨0⟩ : UInt256) (⟨0⟩ : UInt256)
           (s.machineState.memory.readWithPadding inOffset.toNat inSize.toNat)
-          (s.executionEnv.depth + 1) s.executionEnv.header s.executionEnv.blobVersionedHashes
-          s.executionEnv.blocks false
+          (s.executionEnv.depth + 1) s.executionEnv.block s.executionEnv.tx false
       have hcgle : cg.toNat ≤ G := by
         have h : cg.toNat = G % UInt256.size := by rw [hcg]; rfl
         rw [h]; exact Nat.mod_le _ _
@@ -7094,9 +7088,9 @@ theorem RD.solcStaticcall {code : ByteArray} {ee : ExecutionEnv} {g : Sat256}
       refine ⟨θs.1, θs.2.2.2.1, θs.2.2.2.2,
         (Ethereum.EVM.callSubstate fork s.accountMap (AccountAddress.ofUInt256 target) s.substate), cg, k + 1,
         C + callCharge, ⟨θs.2.1, θs.2.2.1, ?_⟩, ?_, ?_⟩
-      · rw [← hee, ← hσ, ← hmem, ← hw1, ← hθs]
+      · rw [← hee, ← hσ, ← hmem, ← hθs]
       · unfold RD
-        refine Or.inr ⟨_, hXP, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+        refine Or.inr ⟨_, hXP, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
         · exact hcode
         · rw [hpc]
         · cases θs.2.2.2.1 <;> rfl
@@ -7111,18 +7105,15 @@ theorem RD.solcStaticcall {code : ByteArray} {ee : ExecutionEnv} {g : Sat256}
         · rfl
         · rfl
         · exact hee
-        · exact hworld
       · rw [hθs]
         exact Ethereum.EVM.theta_projection_output_size_lt_uint256
-          s.accountMap s.σ₀
+          s.accountMap
           (Ethereum.EVM.callSubstate fork s.accountMap (AccountAddress.ofUInt256 target) s.substate)
-          (AccountAddress.ofUInt256 (UInt256.ofNat ↑s.executionEnv.codeOwner))
-          s.executionEnv.sender (AccountAddress.ofUInt256 target)
+          (AccountAddress.ofUInt256 (UInt256.ofNat ↑s.executionEnv.codeOwner)) (AccountAddress.ofUInt256 target)
           (toExecute fork s.accountMap (AccountAddress.ofUInt256 target))
           (s.machineState.memory.readWithPadding inOffset.toNat inSize.toNat)
-          cg (UInt256.ofNat s.executionEnv.gasPrice) (⟨0⟩ : UInt256) (⟨0⟩ : UInt256)
-          (s.executionEnv.depth + 1) s.executionEnv.header s.executionEnv.blobVersionedHashes
-          s.executionEnv.blocks false
+          cg (⟨0⟩ : UInt256) (⟨0⟩ : UInt256)
+          (s.executionEnv.depth + 1) s.executionEnv.block s.executionEnv.tx false
           (Reasoning.Reach.readWithPadding_size_lt_uint256_of_word _ inOffset inSize)
 
 /-- Generic `STATICCALL` depth-limit `RD` combinator. -/
@@ -7144,8 +7135,7 @@ theorem RD.solcStaticcallDepthLimit {code : ByteArray} {ee : ExecutionEnv} {g : 
           outOffset.toNat outSize.toNat))
         ByteArray.empty σ k' C' := by
   unfold RD at h
-  rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee,
-    hworld⟩
+  rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee⟩
   · exact ⟨k, C, by unfold RD; exact Or.inl hoog⟩
   · have hd : decode s.executionEnv.code s.machineState.pc = some (.STATICCALL, .none) := by
       rw [hcode, hpc]; exact hdec
@@ -7225,7 +7215,7 @@ theorem RD.solcStaticcallDepthLimit {code : ByteArray} {ee : ExecutionEnv} {g : 
       rw [show g.toNat - k = g.toNat + 1 - (k + 1) from by omega] at hXP
       refine ⟨k + 1, C + callCharge, ?_⟩
       unfold RD
-      refine Or.inr ⟨_, hXP, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+      refine Or.inr ⟨_, hXP, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
       · exact hcode
       · rw [hpc]
       · rfl
@@ -7240,7 +7230,6 @@ theorem RD.solcStaticcallDepthLimit {code : ByteArray} {ee : ExecutionEnv} {g : 
       · rfl
       · simp [hσ]
       · exact hee
-      · exact hworld
 
 /-! ## Inlined solc address decoder
 
@@ -7490,9 +7479,9 @@ macro "solc_dispatch_prefix" : tactic =>
 
 /-- **Callvalue-zero guard.**  From the prologue cursor (`cv = 0`): take the guard `JUMPI` to its
     `JUMPDEST` and `POP` the call value, reaching the dispatcher body at `ctgt + 2` with empty stack. -/
-theorem solcGuardCallvalueZero {σ σ₀ A I} {g : Sat256} {code : ByteArray}
+theorem solcGuardCallvalueZero {σ A I} {g : Sat256} {code : ByteArray}
     {ctgt : UInt256} {wC : ℕ} {opC : Operation.POp} {k0 C0 : ℕ}
-    (h : RD fork code I g (initState σ σ₀ g A I) ⟨8⟩
+    (h : RD fork code I g (initState σ g A I) ⟨8⟩
           [UInt256.isZero I.weiValue, I.weiValue] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
           σ k0 C0)
     (hwv : I.weiValue = ⟨0⟩) (hopC : opC ≠ .PUSH0)
@@ -7501,7 +7490,7 @@ theorem solcGuardCallvalueZero {σ σ₀ A I} {g : Sat256} {code : ByteArray}
     (hjmpdest : decode code ctgt = some (.JUMPDEST, .none))
     (hpop : decode code (ctgt + ⟨1⟩) = some (.POP, .none))
     (hjd : (D_J code 0).contains ctgt = true) :
-    ∃ k C, RD fork code I g (initState σ σ₀ g A I) (ctgt + ⟨1⟩ + ⟨1⟩)
+    ∃ k C, RD fork code I g (initState σ g A I) (ctgt + ⟨1⟩ + ⟨1⟩)
           [] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C :=
   ⟨_, _, h.pushConst ctgt hopC hpushC (by simp only [List.length]; omega)
     |>.jumpiT hjumpi (by rw [hwv]; decide) hjd (by simp only [List.length]; omega)
@@ -7510,9 +7499,9 @@ theorem solcGuardCallvalueZero {σ σ₀ A I} {g : Sat256} {code : ByteArray}
 
 /-- **Callvalue-nonzero revert.**  `cv ≠ 0` ⇒ the guard `JUMPI` is not taken and falls into the
     `revert(0,0)` stub — the whole run reverts. -/
-theorem solcGuardCallvalueNonzeroRevert {σ σ₀ A I} {g : Sat256} {code : ByteArray}
+theorem solcGuardCallvalueNonzeroRevert {σ A I} {g : Sat256} {code : ByteArray}
     {ctgt : UInt256} {wC : ℕ} {opC : Operation.POp} {k0 C0 : ℕ}
-    (h : RD fork code I g (initState σ σ₀ g A I) ⟨8⟩
+    (h : RD fork code I g (initState σ g A I) ⟨8⟩
           [UInt256.isZero I.weiValue, I.weiValue] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
           σ k0 C0)
     (hwv : I.weiValue ≠ ⟨0⟩) (hopC : opC ≠ .PUSH0)
@@ -7521,7 +7510,7 @@ theorem solcGuardCallvalueNonzeroRevert {σ σ₀ A I} {g : Sat256} {code : Byte
     (hr0 : decode code (⟨8⟩ + UInt256.ofNat wC.succ + ⟨1⟩) = some (.PUSH0, .none))
     (hr1 : decode code (⟨8⟩ + UInt256.ofNat wC.succ + ⟨1⟩ + ⟨1⟩) = some (.PUSH0, .none))
     (hr2 : decode code (⟨8⟩ + UInt256.ofNat wC.succ + ⟨1⟩ + ⟨1⟩ + ⟨1⟩) = some (.REVERT, .none)) :
-    RDrev fork code g (initState σ σ₀ g A I) :=
+    RDrev fork code g (initState σ g A I) :=
   (h.pushConst ctgt hopC hpushC (by simp only [List.length]; omega)
     |>.jumpiNT hjumpi (isZero_eq_zero_of_ne hwv) (by simp only [List.length]; omega)).revertStub
     hr0 hr1 hr2 (by simp only [List.length]; omega)
@@ -7529,9 +7518,9 @@ theorem solcGuardCallvalueNonzeroRevert {σ σ₀ A I} {g : Sat256} {code : Byte
 /-- **Short-calldata revert.**  From the dispatcher body (post-`POP`, empty stack) with
     `calldatasize < 4`: `PUSH1 4; CALLDATASIZE; LT` is `1`, so the size `JUMPI` jumps to the
     `revert(0,0)` stub.  Width-generic in the revert-target push. -/
-theorem solcCalldataShortRevert {σ σ₀ A I} {g : Sat256} {code : ByteArray}
+theorem solcCalldataShortRevert {σ A I} {g : Sat256} {code : ByteArray}
     {bodyPc rtgt : UInt256} {wR : ℕ} {opR : Operation.POp} {k0 C0 : ℕ}
-    (h : RD fork code I g (initState σ σ₀ g A I) bodyPc [] solcFreePtrMem (UInt256.ofNat 3)
+    (h : RD fork code I g (initState σ g A I) bodyPc [] solcFreePtrMem (UInt256.ofNat 3)
           ByteArray.empty σ k0 C0)
     (hsz : I.calldata.size < 4)
     (hd_p4 : decode code bodyPc = some (.Push .PUSH1, some (⟨4⟩, 1)))
@@ -7545,7 +7534,7 @@ theorem solcCalldataShortRevert {σ σ₀ A I} {g : Sat256} {code : ByteArray}
     (hr0 : decode code (rtgt + ⟨1⟩) = some (.PUSH0, .none))
     (hr1 : decode code (rtgt + ⟨1⟩ + ⟨1⟩) = some (.PUSH0, .none))
     (hr2 : decode code (rtgt + ⟨1⟩ + ⟨1⟩ + ⟨1⟩) = some (.REVERT, .none)) :
-    RDrev fork code g (initState σ σ₀ g A I) :=
+    RDrev fork code g (initState σ g A I) :=
   (h.push1 ⟨4⟩ hd_p4 (by simp only [List.length]; omega)
     |>.calldatasize hd_cds (by simp only [List.length]; omega)
     |>.lt hd_lt (by simp only [List.length]; omega)
@@ -7557,9 +7546,9 @@ theorem solcCalldataShortRevert {σ σ₀ A I} {g : Sat256} {code : ByteArray}
 /-- **Calldata-ok continue** (dual of `solcCalldataShortRevert`).  From the dispatcher body with
     `calldatasize ≥ 4`: `PUSH1 4; CALLDATASIZE; LT` is `0`, so the size `JUMPI` is not taken and
     falls through to the selector load (the `PUSH0` at the returned pc) with an empty stack. -/
-theorem solcCalldataOk {σ σ₀ A I} {g : Sat256} {code : ByteArray}
+theorem solcCalldataOk {σ A I} {g : Sat256} {code : ByteArray}
     {bodyPc selLoadTgt : UInt256} {wR : ℕ} {opR : Operation.POp} {k0 C0 : ℕ}
-    (h : RD fork code I g (initState σ σ₀ g A I) bodyPc [] solcFreePtrMem (UInt256.ofNat 3)
+    (h : RD fork code I g (initState σ g A I) bodyPc [] solcFreePtrMem (UInt256.ofNat 3)
           ByteArray.empty σ k0 C0)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hd_p4 : decode code bodyPc = some (.Push .PUSH1, some (⟨4⟩, 1)))
@@ -7569,7 +7558,7 @@ theorem solcCalldataOk {σ σ₀ A I} {g : Sat256} {code : ByteArray}
     (hd_pR : decode code (bodyPc + UInt256.ofNat 2 + ⟨1⟩ + ⟨1⟩) = some (.Push opR, some (selLoadTgt, wR)))
     (hd_ji : decode code (bodyPc + UInt256.ofNat 2 + ⟨1⟩ + ⟨1⟩ + UInt256.ofNat wR.succ)
               = some (.JUMPI, .none)) :
-    ∃ k C, RD fork code I g (initState σ σ₀ g A I)
+    ∃ k C, RD fork code I g (initState σ g A I)
         (bodyPc + UInt256.ofNat 2 + ⟨1⟩ + ⟨1⟩ + UInt256.ofNat wR.succ + ⟨1⟩)
         [] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C :=
   ⟨_, _, h.push1 ⟨4⟩ hd_p4 (by simp only [List.length]; omega)
@@ -7626,20 +7615,19 @@ theorem solcLegacySelectorLoad {code : ByteArray} {ee : ExecutionEnv} {g : Sat25
 
 This is the shared front half for both linear `EQ` selector chains and solc's one-level binary
 `GT` split dispatcher. -/
-theorem solcDispatchReachSelector {σ σ₀ A I} {g : Sat256} {code : ByteArray}
+theorem solcDispatchReachSelector {σ A I} {g : Sat256} {code : ByteArray}
     {firstPc : UInt256}
     (hcode : I.code = code) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hprefix : solcDispatchPrefixWellFormed code firstPc)
     (hguardJd : (D_J code 0).contains (solcGuardTgt code) = true) :
-    ∃ k C, RD fork code I g (initState σ σ₀ g A I) firstPc
+    ∃ k C, RD fork code I g (initState σ g A I) firstPc
         [solcSelectorWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   obtain ⟨hd0, hd2, hd4, hd5, hd6, hd7,
     hguardOp, hguardPush, hguardJumpi, hguardDest, hguardPop,
     hcdPush4, hcdSize, hcdLt, hcdOp, hcdPushRevert, hcdJumpi,
     hselPush0, hselLoad, hselPush224, hselShr, hfirst⟩ := hprefix
-  have h0 := solcGuardPrologueRD (fork := fork) (σ := σ) (σ₀ := σ₀)
-    (A := A) (g := g) hcode hd0 hd2 hd4 hd5 hd6 hd7
+  have h0 := solcGuardPrologueRD (fork := fork) (σ := σ)     (A := A) (g := g) hcode hd0 hd2 hd4 hd5 hd6 hd7
   obtain ⟨_, _, h1⟩ := solcGuardCallvalueZero
     (ctgt := solcGuardTgt code) (opC := solcGuardTgtOp code) (wC := solcGuardTgtWidth code)
     h0 hwv hguardOp hguardPush hguardJumpi hguardDest hguardPop hguardJd
@@ -7652,7 +7640,7 @@ theorem solcDispatchReachSelector {σ σ₀ A I} {g : Sat256} {code : ByteArray}
   simpa [solcSelectorWord, solcFirstArmPcFromPrefix, solcSelectorLoadPc,
     solcCalldataJumpiPc, solcCalldataRevertPushPc, solcDispatchBodyPc, hfirst] using h3
 
-theorem solcLegacyDispatchReachSelector {σ σ₀ A I} {g : Sat256}
+theorem solcLegacyDispatchReachSelector {σ A I} {g : Sat256}
     {code : ByteArray} {bodyPc loadPc firstPc guardTgt revertTgt : UInt256}
     {guardWidth revertWidth : ℕ} {guardOp revertOp : Operation.POp}
     (hcode : I.code = code) (hwv : I.weiValue = ⟨0⟩)
@@ -7694,11 +7682,10 @@ theorem solcLegacyDispatchReachSelector {σ σ₀ A I} {g : Sat256}
       decode code (loadPc + UInt256.ofNat 2 + ⟨1⟩ + UInt256.ofNat 2) =
         some (.SHR, .none))
     (hfirst : loadPc + UInt256.ofNat 2 + ⟨1⟩ + UInt256.ofNat 2 + ⟨1⟩ = firstPc) :
-    ∃ k C, RD fork code I g (initState σ σ₀ g A I) firstPc
+    ∃ k C, RD fork code I g (initState σ g A I) firstPc
         [solcSelectorWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
         σ k C := by
-  have h0 := solcGuardPrologueRD (fork := fork) (σ := σ) (σ₀ := σ₀)
-    (A := A) (g := g) hcode hd0 hd2 hd4 hd5 hd6 hd7
+  have h0 := solcGuardPrologueRD (fork := fork) (σ := σ)     (A := A) (g := g) hcode hd0 hd2 hd4 hd5 hd6 hd7
   obtain ⟨_, _, h1⟩ := solcGuardCallvalueZero
     (ctgt := guardTgt) (opC := guardOp) (wC := guardWidth)
     h0 hwv hguardOp hguardPush hguardJumpi hguardDest hguardPop hguardJd
@@ -7720,7 +7707,7 @@ theorem solcLegacyDispatchReachSelector {σ σ₀ A I} {g : Sat256}
 The bytecode-shape facts for the prefix are bundled in `solcDispatchPrefixWellFormed`; the selector
 arms remain the existing `RD.dispatchTo` interface so single-arm and multi-arm dispatchers share the
 same lemma. -/
-theorem solcDispatchReachBody {σ σ₀ A I} {g : Sat256} {code : ByteArray}
+theorem solcDispatchReachBody {σ A I} {g : Sat256} {code : ByteArray}
     {firstArmPc bodyPC : UInt256} {i : ℕ}
     (hcode : I.code = code) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
@@ -7734,11 +7721,11 @@ theorem solcDispatchReachBody {σ σ₀ A I} {g : Sat256} {code : ByteArray}
         (UInt256.shiftRight (uInt256OfByteArray (I.calldata.readBytes 0 32)) ⟨224⟩) ≠ ⟨0⟩)
     (hjd : (D_J code 0).contains bodyPC = true)
     (hbody : armTgt code (nthArmPc code firstArmPc i) = bodyPC) :
-    ∃ k C, RD fork code I g (initState σ σ₀ g A I) bodyPC
+    ∃ k C, RD fork code I g (initState σ g A I) bodyPC
         [solcSelectorWord I]
         solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   obtain ⟨_, _, h3'⟩ := solcDispatchReachSelector
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)
+    (σ := σ) (A := A) (I := I) (g := g)
     hcode hwv hsz hsize hprefix hguardJd
   exact RD.dispatchTo bodyPC i h3' hwf heq0 htake (by rw [hbody]; exact hjd) hbody (by simp)
 
@@ -7753,7 +7740,7 @@ inside the selected half.
 /-- Reach a body through the **fall-through/high** half of a one-level binary selector dispatcher.
     The split pc has shape `DUP1; PUSH4 pivot; GT; PUSHk low; JUMPI`, the pivot `GT` is false, and
     the high half begins at the split fall-through pc. -/
-theorem solcBinaryDispatchReachHighBody {σ σ₀ A I} {g : Sat256}
+theorem solcBinaryDispatchReachHighBody {σ A I} {g : Sat256}
     {code : ByteArray} {splitPc bodyPC : UInt256} {i : ℕ}
     (hcode : I.code = code) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
@@ -7773,12 +7760,12 @@ theorem solcBinaryDispatchReachHighBody {σ σ₀ A I} {g : Sat256}
     (hjd : (D_J code 0).contains bodyPC = true)
     (hbody : armTgt code (nthArmPc code (selArmNextPc splitPc (armTgtWidth code splitPc)) i)
         = bodyPC) :
-    ∃ k C, RD fork code I g (initState σ σ₀ g A I) bodyPC
+    ∃ k C, RD fork code I g (initState σ g A I) bodyPC
         [solcSelectorWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   obtain ⟨_, _, hsplitPc⟩ := solcDispatchReachSelector
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)
+    (σ := σ) (A := A) (I := I) (g := g)
     hcode hwv hsz hsize hprefix hguardJd
-  have hfirst : RD fork code I g (initState σ σ₀ g A I)
+  have hfirst : RD fork code I g (initState σ g A I)
       (selArmNextPc splitPc (armTgtWidth code splitPc)) [solcSelectorWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ _ _ :=
     RD.selectorSplitNotTakenAuto hsplitPc hsplit hpivot (by simp)
@@ -7789,7 +7776,7 @@ theorem solcBinaryDispatchReachHighBody {σ σ₀ A I} {g : Sat256}
     split pc has shape `DUP1; PUSH4 pivot; GT; PUSHk lowJumpdest; JUMPI`; after the taken jump, the
     driver steps the low-half `JUMPDEST` and then runs the linear `EQ` chain beginning at
     `armTgt code splitPc + 1`. -/
-theorem solcBinaryDispatchReachLowBody {σ σ₀ A I} {g : Sat256}
+theorem solcBinaryDispatchReachLowBody {σ A I} {g : Sat256}
     {code : ByteArray} {splitPc bodyPC : UInt256} {i : ℕ}
     (hcode : I.code = code) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
@@ -7808,15 +7795,15 @@ theorem solcBinaryDispatchReachLowBody {σ σ₀ A I} {g : Sat256}
         (solcSelectorWord I) ≠ ⟨0⟩)
     (hjd : (D_J code 0).contains bodyPC = true)
     (hbody : armTgt code (nthArmPc code (armTgt code splitPc + ⟨1⟩) i) = bodyPC) :
-    ∃ k C, RD fork code I g (initState σ σ₀ g A I) bodyPC
+    ∃ k C, RD fork code I g (initState σ g A I) bodyPC
         [solcSelectorWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   obtain ⟨_, _, hsplitPc⟩ := solcDispatchReachSelector
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)
+    (σ := σ) (A := A) (I := I) (g := g)
     hcode hwv hsz hsize hprefix hguardJd
-  have hlowJd : RD fork code I g (initState σ σ₀ g A I) (armTgt code splitPc)
+  have hlowJd : RD fork code I g (initState σ g A I) (armTgt code splitPc)
       [solcSelectorWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ _ _ :=
     RD.selectorSplitTakenAuto hsplitPc hsplit hpivot hsplitJd (by simp)
-  have hfirst : RD fork code I g (initState σ σ₀ g A I)
+  have hfirst : RD fork code I g (initState σ g A I)
       (armTgt code splitPc + ⟨1⟩) [solcSelectorWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ _ _ :=
     hlowJd.jumpdest hlowJumpdest (by simp)
@@ -8228,7 +8215,7 @@ theorem addressValueTransport (a : AccountAddress) :
   have hcanon : (EVM.Word.ofNat a.toNat).toNat < EVM.addressModulus := by
     rw [hword]
     change a.toNat < EVM.twoPow 160
-    simp [EVM.twoPow, AccountAddress.size]
+    exact a.isLt
   rw [solcAddrMask_clean hcanon, hword]
 
 theorem shortL1_size (v : UInt256) : (writeWord solcFreePtrMem 64 v).size = 96 := by
@@ -8245,7 +8232,7 @@ theorem sourceWord_canonical (I : ExecutionEnv) :
     (UInt256.ofNat I.source.val).toNat < EVM.addressModulus := by
   rw [ulit_toNat' _ (lt_of_lt_of_le I.source.isLt
     (show AccountAddress.size ≤ UInt256.size from by decide))]
-  simpa [EVM.addressModulus, EVM.twoPow, AccountAddress.size] using I.source.isLt
+  simpa [EVM.addressModulus, EVM.twoPow, AccountAddress.size] using! I.source.isLt
 
 theorem codeOwnerWord_clean (I : ExecutionEnv) :
     UInt256.land (UInt256.ofNat I.codeOwner.val) solcAddrMask = UInt256.ofNat I.codeOwner.val := by

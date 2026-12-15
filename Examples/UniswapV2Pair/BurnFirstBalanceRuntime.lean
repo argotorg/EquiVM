@@ -22,12 +22,12 @@ theorem uniswapBurnRuntimeFirstBalanceOfStaticcallMadeOfTail
       (z : Bool) (o : ByteArray) (A_in : Substate) (callGas : UInt256) (k' C' : ℕ),
       (∃ (g'' : UInt256) (A' : Substate),
         (σ', g'', A', z, o) = Ethereum.EVM.Θ
-          fork σ s0.σ₀ A_in
-          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val)) I.sender
+          fork σ A_in
+          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val))
           (AccountAddress.ofUInt256 target) (toExecute fork σ (AccountAddress.ofUInt256 target))
-          callGas (UInt256.ofNat I.gasPrice) ⟨0⟩ ⟨0⟩
+          callGas ⟨0⟩ ⟨0⟩
           ((balanceOfThisCalldataMem (UInt256.ofNat I.codeOwner.val)).readWithPadding 128 36)
-          (I.depth + 1) I.header I.blobVersionedHashes I.blocks false)
+          (I.depth + 1) I.block I.tx false)
       ∧ RD fork uniswapV2PairBytecode I g s0 ⟨4283⟩
         ((if z then ⟨1⟩ else ⟨0⟩) :: ⟨164⟩ :: balanceOfSelectorWord :: target :: R)
         (balanceOfThisStaticcallMem (UInt256.ofNat I.codeOwner.val) o)
@@ -40,7 +40,7 @@ theorem uniswapBurnRuntimeFirstBalanceOfStaticcallMadeOfTail
     RD.solcStaticcall rd4282 (by native_decide) hdepth
       (by simp only [List.length_cons]; omega)
   exact ⟨σ', z, o, A_in, callGas, k', C', hΘ,
-    by simpa only [balanceOfThisStaticcallMem, balanceOfThisStaticcallActiveWords] using rd4283,
+    by simpa only [balanceOfThisStaticcallMem, balanceOfThisStaticcallActiveWords] using! rd4283,
     hoSize⟩
 
 set_option maxHeartbeats 1000000 in
@@ -59,12 +59,12 @@ theorem uniswapBurnRuntimeFirstBalanceOfResultBranchesOfTail
       (z : Bool) (o : ByteArray) (A_in : Substate) (callGas : UInt256),
       (∃ (g'' : UInt256) (A' : Substate),
         (σ', g'', A', z, o) = Ethereum.EVM.Θ
-          fork σ s0.σ₀ A_in
-          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val)) I.sender
+          fork σ A_in
+          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val))
           (AccountAddress.ofUInt256 target) (toExecute fork σ (AccountAddress.ofUInt256 target))
-          callGas (UInt256.ofNat I.gasPrice) ⟨0⟩ ⟨0⟩
+          callGas ⟨0⟩ ⟨0⟩
           ((balanceOfThisCalldataMem (UInt256.ofNat I.codeOwner.val)).readWithPadding 128 36)
-          (I.depth + 1) I.header I.blobVersionedHashes I.blocks false)
+          (I.depth + 1) I.block I.tx false)
       ∧ (z = false → RDrev fork uniswapV2PairBytecode g s0)
       ∧ (z = true → o.size < 32 → RDrev fork uniswapV2PairBytecode g s0)
       ∧ (z = true → 32 ≤ o.size → ∃ k' C',

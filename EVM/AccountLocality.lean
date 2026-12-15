@@ -41,15 +41,14 @@ variable {fork : Fork}
 
 attribute [-simp] Std.ExtTreeMap.get?_eq_getElem?
 
-variable {σ σ₀ σ' : AccountMap}
+variable {σ σ' : AccountMap}
 variable {A A' : Substate}
 variable {s o r acc pc : AccountAddress}
-variable {g g' p v v' : UInt256}
+variable {g g' v v' : UInt256}
 variable {d i o' : ByteArray}
 variable {e : Fin 1025}
-variable {H : BlockHeader}
-variable {blobVersionedHashes : List ByteArray}
-variable {blocks : ProcessedBlocks}
+variable {H : BlockEnv}
+variable {tx : TransactionEnv}
 variable {w z : Bool}
 variable {ζ : Option ByteArray}
 variable {f n : Nat}
@@ -62,35 +61,34 @@ variable {dmin : ℕ}
 of `acc`'s own code is at depth at least `dmin` and has calldata shorter than `2^256` bytes. -/
 inductive account_change_consistent (dmin : ℕ) (acc : AccountAddress) :
     AccountMap → AccountMap → Prop where
-  | unchanged {σ σ'}:
+  | unchanged {σ σ' : AccountMap} :
     unchanged acc σ σ'
     → account_change_consistent dmin acc σ σ'
 
-  | init_dead {σ σ'}:
+  | init_dead {σ σ' : AccountMap} :
     account_dead σ acc
     → account_change_consistent dmin acc σ σ'
 
-  | call_prelude {σ r s v z}:
+  | call_prelude {σ : AccountMap} {r s : AccountAddress} {v : UInt256} {z : Bool} :
     account_change_consistent dmin acc σ (sendEth r s v z σ)
 
-  | create_prelude {σ a s v z}:
-    account_change_consistent dmin acc σ (sendEthCreate a s v z σ)
+  | create_prelude {σ : AccountMap} {a s : AccountAddress} {v : UInt256} {z : Bool} :
+    a ≠ acc → account_change_consistent dmin acc σ (sendEthCreate a s v z σ)
 
   | by_own_code_from_start
-    {σ σ₀ σ' : AccountMap}
+    {σ σ' : AccountMap}
     {A A' : Substate}
-    {s o : AccountAddress}
-    {g g' p v v' : UInt256}
+    {s : AccountAddress}
+    {g g' v v' : UInt256}
     {d o' : ByteArray}
     {e : Fin 1025}
-    {H : BlockHeader}
-    {blobVersionedHashes : List ByteArray}
-    {blocks : ProcessedBlocks}
+    {H : BlockEnv}
+    {tx : TransactionEnv}
     {w z : Bool} {fork : Fork} :
     dmin ≤ e.val
     → d.size < UInt256.size
-    → Θ fork σ σ₀ A s o acc
-        (toExecute fork σ acc) g p v v' d e H blobVersionedHashes blocks w =
+    → Θ fork σ A s acc
+        (toExecute fork σ acc) g v v' d e H tx w =
       (σ', g', A', z, o')
     → account_change_consistent dmin acc σ σ'
 
@@ -106,13 +104,13 @@ lemma account_change_consistent_mono {d₁ d₂ : ℕ} (h : d₁ ≤ d₂)
   | unchanged hu => exact .unchanged hu
   | init_dead hd => exact .init_dead hd
   | call_prelude => exact .call_prelude
-  | create_prelude => exact .create_prelude
+  | create_prelude ha => exact .create_prelude ha
   | by_own_code_from_start hd hsize hΘ => exact .by_own_code_from_start (Nat.le_trans h hd) hsize hΘ
 
 /-- A larger minimum depth is a stronger statement. -/
 lemma account_changes_consistent_mono {d₁ d₂ : ℕ} (h : d₁ ≤ d₂)
     (hc : account_changes_consistent d₂ acc σ σ') : account_changes_consistent d₁ acc σ σ' :=
-  Relation.ReflTransGen.mono (fun _ _ => account_change_consistent_mono h) hc
+  Relation.ReflTransGen.mono (fun _ _ => account_change_consistent_mono h) _ _ hc
 
 lemma account_changes_consistent_rfl :
     ∀ acc, account_changes_consistent dmin acc σ σ := by
@@ -164,11 +162,11 @@ lemma account_changes_consistent_sendEth_prelude
   exact account_change_consistent.call_prelude
 
 lemma account_changes_consistent_sendEthCreate_prelude
-    (acc a s : AccountAddress) (v : UInt256) (z : Bool) (σ : AccountMap) :
+    (acc a s : AccountAddress) (v : UInt256) (z : Bool) (σ : AccountMap) (ha : a ≠ acc) :
     account_changes_consistent dmin acc σ (sendEthCreate a s v z σ) := by
   simp [account_changes_consistent]
   apply Relation.ReflTransGen.single
-  exact account_change_consistent.create_prelude
+  exact account_change_consistent.create_prelude ha
 
 lemma account_changes_consistent_trans
     (h₁ : account_changes_consistent dmin acc σ σ')
@@ -210,7 +208,7 @@ lemma sendEth_true_get?_some_get?_some_ne
 lemma depth_succ_measure {e : Fin 1025} {n : Nat}
     (hdepth : 1024 - e.val = n + 1) (hlt : e < 1024) :
     1024 - (e + 1).val = n := by
-  have hltVal : e.val < 1024 := by simpa using hlt
+  have hltVal : e.val < 1024 := by simpa using! hlt
   have hval : (e + 1).val = e.val + 1 := by
     rw [Fin.val_add_eq_of_add_lt]
     simp
@@ -222,11 +220,11 @@ lemma account_changes_consistent_of_call_except_recipient_succ_depth
     {gas source recipient t value value' inOffset inSize outOffset outSize x : UInt256}
     {permission : Bool} {evmState state' : State} {acc : AccountAddress}
     (hdepth : 1024 - evmState.executionEnv.depth.val = n + 1)
-    (ihTheta : ∀ fork σ σ₀ A s o r c g p v v' d (e : Fin 1025) H
-        (blobVersionedHashesᵢ : List ByteArray) (blocksᵢ : ProcessedBlocks) w
+    (ihTheta : ∀ fork σ A s r c g v v' d (e : Fin 1025) H
+        (tx : TransactionEnv) w
         σ' g' A' z o',
         1024 - e.val = n →
-          Θ fork σ σ₀ A s o r c g p v v' d e H blobVersionedHashesᵢ blocksᵢ w =
+          Θ fork σ A s r c g v v' d e H tx w =
             (σ', g', A', z, o') →
           acc ≠ r →
           account_changes_consistent dmin acc σ σ')
@@ -241,31 +239,32 @@ lemma account_changes_consistent_of_call_except_recipient_succ_depth
     rcases h with ⟨_, hstate⟩
     rw [← hstate]
     simp
-    let θ := Θ (fork := fork) (blobVersionedHashes := evmState.executionEnv.blobVersionedHashes) (blocks := evmState.executionEnv.blocks)
-      evmState.accountMap evmState.σ₀
+    let θ := Θ (fork := fork)
+      evmState.accountMap
       (callSubstate fork evmState.accountMap (AccountAddress.ofUInt256 t) evmState.substate)
-      (AccountAddress.ofUInt256 source) evmState.executionEnv.sender
+      (AccountAddress.ofUInt256 source)
       (AccountAddress.ofUInt256 recipient)
       (toExecute fork evmState.accountMap (AccountAddress.ofUInt256 t))
       (UInt256.ofNat
         (Ccallgas fork (AccountAddress.ofUInt256 t) (AccountAddress.ofUInt256 recipient)
           value gas evmState.accountMap evmState.machineState evmState.substate))
-      (UInt256.ofNat evmState.executionEnv.gasPrice) value value'
+      value value'
       (evmState.machineState.memory.readWithPadding inOffset.toNat inSize.toNat)
-      (evmState.executionEnv.depth + 1) evmState.executionEnv.header permission
+      (evmState.executionEnv.depth + 1) evmState.executionEnv.block evmState.executionEnv.tx
+      permission
     exact ihTheta
-      _ evmState.accountMap evmState.σ₀
+      _ evmState.accountMap
       (callSubstate fork evmState.accountMap (AccountAddress.ofUInt256 t) evmState.substate)
-      (AccountAddress.ofUInt256 source) evmState.executionEnv.sender
+      (AccountAddress.ofUInt256 source)
       (AccountAddress.ofUInt256 recipient)
       (toExecute fork evmState.accountMap (AccountAddress.ofUInt256 t))
       (UInt256.ofNat
         (Ccallgas fork (AccountAddress.ofUInt256 t) (AccountAddress.ofUInt256 recipient)
           value gas evmState.accountMap evmState.machineState evmState.substate))
-      (UInt256.ofNat evmState.executionEnv.gasPrice) value value'
+      value value'
       (evmState.machineState.memory.readWithPadding inOffset.toNat inSize.toNat)
-      (evmState.executionEnv.depth + 1) evmState.executionEnv.header
-      evmState.executionEnv.blobVersionedHashes evmState.executionEnv.blocks permission
+      (evmState.executionEnv.depth + 1) evmState.executionEnv.block
+      evmState.executionEnv.tx permission
       θ.1 θ.2.1 θ.2.2.1 θ.2.2.2.1 θ.2.2.2.2
       (depth_succ_measure hdepth hcall.2) rfl hacc
   · rcases h with ⟨_, hstate⟩
@@ -327,10 +326,10 @@ lemma account_changes_consistent_of_create_except_owner_succ_depth
     {n : Nat} {value offset size x : UInt256} {salt : Option ByteArray}
     {evmState state' : State} {acc : AccountAddress}
     (hdepth : 1024 - evmState.executionEnv.depth.val = n + 1)
-    (ihLambda : ∀ fork σ σ₀ A s o g p v i (e : Fin 1025) ζ H
-        (blobVersionedHashesᵢ : List ByteArray) (blocksᵢ : ProcessedBlocks) w a σ' g' A' z o',
+    (ihLambda : ∀ fork σ A s g v i (e : Fin 1025) ζ H
+        (tx : TransactionEnv) w a σ' g' A' z o',
         1024 - e.val = n →
-          Lambda fork σ σ₀ A s o g p v i e ζ H blobVersionedHashesᵢ blocksᵢ w =
+          Lambda fork σ A s g v i e ζ H tx w =
             (a, σ', g', A', z, o') →
           account_changes_consistent dmin acc σ σ')
     (hacc : acc ≠ evmState.executionEnv.codeOwner)
@@ -354,14 +353,12 @@ lemma account_changes_consistent_of_create_except_owner_succ_depth
         value ≤ (evmState.accountMap.get? evmState.executionEnv.codeOwner |>.option ⟨0⟩ (·.balance)) ∧
           evmState.executionEnv.depth < 1024 ∧
           (evmState.machineState.memory.readWithPadding offset.toNat size.toNat).size ≤ 49152
-    · let lambdaRes := Lambda fork σStar evmState.σ₀ evmState.substate
-        evmState.executionEnv.codeOwner evmState.executionEnv.sender
-        (UInt256.ofNat (L evmState.machineState.gasAvailable.toNat))
-        (UInt256.ofNat evmState.executionEnv.gasPrice) value
+    · let lambdaRes := Lambda fork σStar evmState.substate
+        evmState.executionEnv.codeOwner
+        (UInt256.ofNat (L evmState.machineState.gasAvailable.toNat)) value
         (evmState.machineState.memory.readWithPadding offset.toNat size.toNat)
         ⟨evmState.executionEnv.depth.val + 1, Nat.succ_lt_succ hCreate.2.1⟩
-        salt evmState.executionEnv.header evmState.executionEnv.blobVersionedHashes
-        evmState.executionEnv.blocks evmState.executionEnv.perm
+        salt evmState.executionEnv.block evmState.executionEnv.tx evmState.executionEnv.perm
       have hpre : account_changes_consistent dmin acc evmState.accountMap σStar :=
         account_changes_consistent_insert_ne acc evmState.executionEnv.codeOwner
           evmState.accountMap {owner with nonce := owner.nonce + ⟨1⟩} hacc
@@ -371,14 +368,14 @@ lemma account_changes_consistent_of_create_except_owner_succ_depth
         simp
         omega
       have hrec : account_changes_consistent dmin acc σStar lambdaRes.2.1 :=
-        ihLambda _ σStar evmState.σ₀ evmState.substate
-          evmState.executionEnv.codeOwner evmState.executionEnv.sender
+        ihLambda _ σStar evmState.substate
+          evmState.executionEnv.codeOwner
           (UInt256.ofNat (L evmState.machineState.gasAvailable.toNat))
-          (UInt256.ofNat evmState.executionEnv.gasPrice) value
+          value
           (evmState.machineState.memory.readWithPadding offset.toNat size.toNat)
           ⟨evmState.executionEnv.depth.val + 1, Nat.succ_lt_succ hCreate.2.1⟩
-          salt evmState.executionEnv.header
-          evmState.executionEnv.blobVersionedHashes evmState.executionEnv.blocks
+          salt evmState.executionEnv.block
+          evmState.executionEnv.tx
           evmState.executionEnv.perm lambdaRes.1 lambdaRes.2.1 lambdaRes.2.2.1 lambdaRes.2.2.2.1
           lambdaRes.2.2.2.2.1 lambdaRes.2.2.2.2.2 hmeasure rfl
       simp [hCreate, bind, Except.bind, pure, Except.pure] at h
@@ -1011,7 +1008,7 @@ lemma step_system_consistent_except_owner_max_depth
                     rw [sendEth_true_get?_some_get?_some_ne
                       target state.executionEnv.codeOwner ownerAcc.balance state.accountMap
                       targetAcc ownerAcc htarget howner hsame] at hpre
-                    simpa using hpre
+                    simpa using! hpre
         · cases howner : state.accountMap.get? state.executionEnv.codeOwner with
           | none =>
               simp [hpop, hcreated, howner] at h
@@ -1052,7 +1049,7 @@ lemma step_system_consistent_except_owner_max_depth
                     rw [sendEth_true_get?_some_get?_some_ne
                       target state.executionEnv.codeOwner ownerAcc.balance state.accountMap
                       targetAcc ownerAcc htarget howner hsame] at hpre
-                    simpa using hpre
+                    simpa using! hpre
 
 set_option maxHeartbeats 1000000 in
 lemma step_system_consistent_except_owner_succ_depth
@@ -1060,19 +1057,19 @@ lemma step_system_consistent_except_owner_succ_depth
     {op : Operation.SOp} {gasCost : Nat} {arg : Option (UInt256 × Nat)}
     {state state' : State} {acc : AccountAddress}
     (hdepth : 1024 - state.executionEnv.depth.val = n + 1)
-    (ihTheta : ∀ fork σ σ₀ A s o r c g p v v' d (e : Fin 1025) H
-        (blobVersionedHashesᵢ : List ByteArray) (blocksᵢ : ProcessedBlocks) w
+    (ihTheta : ∀ fork σ A s r c g v v' d (e : Fin 1025) H
+        (tx : TransactionEnv) w
         σ' g' A' z o',
         1024 - e.val = n →
-          Θ fork σ σ₀ A s o r c g p v v' d e H blobVersionedHashesᵢ blocksᵢ w =
+          Θ fork σ A s r c g v v' d e H tx w =
             (σ', g', A', z, o') →
           acc ≠ r →
           account_changes_consistent dmin acc σ σ')
-    (ihLambda : ∀ fork σ σ₀ A s o g p v i (e : Fin 1025) ζ H
-        (blobVersionedHashesᵢ : List ByteArray) (blocksᵢ : ProcessedBlocks) w
+    (ihLambda : ∀ fork σ A s g v i (e : Fin 1025) ζ H
+        (tx : TransactionEnv) w
         a σ' g' A' z o',
         1024 - e.val = n →
-          Lambda fork σ σ₀ A s o g p v i e ζ H blobVersionedHashesᵢ blocksᵢ w =
+          Lambda fork σ A s g v i e ζ H tx w =
             (a, σ', g', A', z, o') →
           account_changes_consistent dmin acc σ σ')
     (hacc : acc ≠ state.executionEnv.codeOwner)
@@ -1251,7 +1248,7 @@ lemma step_system_consistent_except_owner_succ_depth
                     rw [sendEth_true_get?_some_get?_some_ne
                       target state.executionEnv.codeOwner ownerAcc.balance state.accountMap
                       targetAcc ownerAcc htarget howner hsame] at hpre
-                    simpa using hpre
+                    simpa using! hpre
         · cases howner : state.accountMap.get? state.executionEnv.codeOwner with
           | none =>
               simp [hpop, hcreated, howner] at h
@@ -1292,7 +1289,7 @@ lemma step_system_consistent_except_owner_succ_depth
                     rw [sendEth_true_get?_some_get?_some_ne
                       target state.executionEnv.codeOwner ownerAcc.balance state.accountMap
                       targetAcc ownerAcc htarget howner hsame] at hpre
-                    simpa using hpre
+                    simpa using! hpre
 
 theorem account_changes_consistent_of_Z
     {op : Operation}
@@ -1513,19 +1510,19 @@ theorem account_changes_consistent_except_owner_of_step_succ_depth
     [Fact (dmin + n ≤ 1024)] :
     ∀ gasCost instr state state' acc,
     (1024 - state.executionEnv.depth.val) = n + 1 →
-    (ihTheta : ∀ fork σ σ₀ A s o r c g p v v' d (e : Fin 1025) H
-        (blobVersionedHashesᵢ : List ByteArray) (blocksᵢ : ProcessedBlocks) w
+    (ihTheta : ∀ fork σ A s r c g v v' d (e : Fin 1025) H
+        (tx : TransactionEnv) w
         σ' g' A' z o',
         1024 - e.val = n →
-          Θ fork σ σ₀ A s o r c g p v v' d e H blobVersionedHashesᵢ blocksᵢ w =
+          Θ fork σ A s r c g v v' d e H tx w =
             (σ', g', A', z, o') →
           acc ≠ r →
           account_changes_consistent dmin acc σ σ') →
-    (ihLambda : ∀ fork σ σ₀ A s o g p v i (e : Fin 1025) ζ H
-        (blobVersionedHashesᵢ : List ByteArray) (blocksᵢ : ProcessedBlocks) w
+    (ihLambda : ∀ fork σ A s g v i (e : Fin 1025) ζ H
+        (tx : TransactionEnv) w
         a σ' g' A' z o',
         1024 - e.val = n →
-          Lambda fork σ σ₀ A s o g p v i e ζ H blobVersionedHashesᵢ blocksᵢ w =
+          Lambda fork σ A s g v i e ζ H tx w =
             (a, σ', g', A', z, o') →
           account_changes_consistent dmin acc σ σ') →
     step fork gasCost instr state = .ok state' →
@@ -1639,19 +1636,19 @@ theorem account_changes_consistent_except_owner_of_Xstep_succ_depth
     [Fact (dmin + n ≤ 1024)] :
     ∀ state state' ret acc,
     (1024 - state.executionEnv.depth.val) = n + 1 →
-    (ihTheta : ∀ fork σ σ₀ A s o r c g p v v' d (e : Fin 1025) H
-        (blobVersionedHashesᵢ : List ByteArray) (blocksᵢ : ProcessedBlocks) w
+    (ihTheta : ∀ fork σ A s r c g v v' d (e : Fin 1025) H
+        (tx : TransactionEnv) w
         σ' g' A' z o',
         1024 - e.val = n →
-          Θ fork σ σ₀ A s o r c g p v v' d e H blobVersionedHashesᵢ blocksᵢ w =
+          Θ fork σ A s r c g v v' d e H tx w =
             (σ', g', A', z, o') →
           acc ≠ r →
           account_changes_consistent dmin acc σ σ') →
-    (ihLambda : ∀ fork σ σ₀ A s o g p v i (e : Fin 1025) ζ H
-        (blobVersionedHashesᵢ : List ByteArray) (blocksᵢ : ProcessedBlocks) w
+    (ihLambda : ∀ fork σ A s g v i (e : Fin 1025) ζ H
+        (tx : TransactionEnv) w
         a σ' g' A' z o',
         1024 - e.val = n →
-          Lambda fork σ σ₀ A s o g p v i e ζ H blobVersionedHashesᵢ blocksᵢ w =
+          Lambda fork σ A s g v i e ζ H tx w =
             (a, σ', g', A', z, o') →
           account_changes_consistent dmin acc σ σ') →
     Xstep fork validJumps state = .ok (state', ret) →
@@ -1780,19 +1777,19 @@ theorem account_changes_consistent_except_owner_of_X_succ_depth
     [Fact (dmin + n ≤ 1024)] :
     ∀ state state' o acc,
     (1024 - state.executionEnv.depth.val) = n + 1 →
-    (ihTheta : ∀ fork σ σ₀ A s o r c g p v v' d (e : Fin 1025) H
-        (blobVersionedHashesᵢ : List ByteArray) (blocksᵢ : ProcessedBlocks) w
+    (ihTheta : ∀ fork σ A s r c g v v' d (e : Fin 1025) H
+        (tx : TransactionEnv) w
         σ' g' A' z o',
         1024 - e.val = n →
-          Θ fork σ σ₀ A s o r c g p v v' d e H blobVersionedHashesᵢ blocksᵢ w =
+          Θ fork σ A s r c g v v' d e H tx w =
             (σ', g', A', z, o') →
           acc ≠ r →
           account_changes_consistent dmin acc σ σ') →
-    (ihLambda : ∀ fork σ σ₀ A s o g p v i (e : Fin 1025) ζ H
-        (blobVersionedHashesᵢ : List ByteArray) (blocksᵢ : ProcessedBlocks) w
+    (ihLambda : ∀ fork σ A s g v i (e : Fin 1025) ζ H
+        (tx : TransactionEnv) w
         a σ' g' A' z o',
         1024 - e.val = n →
-          Lambda fork σ σ₀ A s o g p v i e ζ H blobVersionedHashesᵢ blocksᵢ w =
+          Lambda fork σ A s g v i e ζ H tx w =
             (a, σ', g', A', z, o') →
           account_changes_consistent dmin acc σ σ') →
     X fork f validJumps state = .ok (.success state' o) →
@@ -1857,7 +1854,7 @@ theorem account_changes_consistent_except_owner_of_X_succ_depth
 theorem account_changes_consistent_except_owner_of_Xi_max_depth :
     ∀ σ' g' A' o,
     I.depth = 1024 →
-    Ξ fork σ σ₀ g A I = .ok (.success (σ', g', A') o) →
+    Ξ fork σ g A I = .ok (.success (σ', g', A') o) →
     ∀ acc, acc ≠ I.codeOwner →
       account_changes_consistent dmin acc σ σ'
     := by
@@ -1866,7 +1863,6 @@ theorem account_changes_consistent_except_owner_of_Xi_max_depth :
   set freshState : State :=
     { (default : State) with
       accountMap := σ,
-      σ₀ := σ₀,
       executionEnv := I,
       substate := A,
       machineState := { (default : State).machineState with gasAvailable := Sat256.ofUInt256 g } } with hfresh
@@ -1900,22 +1896,22 @@ theorem account_changes_consistent_except_owner_of_Xi_succ_depth
     [Fact (dmin + n ≤ 1024)] :
     ∀ σ' g' A' o acc,
     (1024 - I.depth.val) = n + 1 →
-    (ihTheta : ∀ fork σ σ₀ A s o r c g p v v' d (e : Fin 1025) H
-        (blobVersionedHashesᵢ : List ByteArray) (blocksᵢ : ProcessedBlocks) w
+    (ihTheta : ∀ fork σ A s r c g v v' d (e : Fin 1025) H
+        (tx : TransactionEnv) w
         σ' g' A' z o',
         1024 - e.val = n →
-          Θ fork σ σ₀ A s o r c g p v v' d e H blobVersionedHashesᵢ blocksᵢ w =
+          Θ fork σ A s r c g v v' d e H tx w =
             (σ', g', A', z, o') →
           acc ≠ r →
           account_changes_consistent dmin acc σ σ') →
-    (ihLambda : ∀ fork σ σ₀ A s o g p v i (e : Fin 1025) ζ H
-        (blobVersionedHashesᵢ : List ByteArray) (blocksᵢ : ProcessedBlocks) w
+    (ihLambda : ∀ fork σ A s g v i (e : Fin 1025) ζ H
+        (tx : TransactionEnv) w
         a σ' g' A' z o',
         1024 - e.val = n →
-          Lambda fork σ σ₀ A s o g p v i e ζ H blobVersionedHashesᵢ blocksᵢ w =
+          Lambda fork σ A s g v i e ζ H tx w =
             (a, σ', g', A', z, o') →
           account_changes_consistent dmin acc σ σ') →
-    Ξ fork σ σ₀ g A I = .ok (.success (σ', g', A') o) →
+    Ξ fork σ g A I = .ok (.success (σ', g', A') o) →
     acc ≠ I.codeOwner →
       account_changes_consistent dmin acc σ σ'
     := by
@@ -1924,7 +1920,6 @@ theorem account_changes_consistent_except_owner_of_Xi_succ_depth
   set freshState : State :=
     { (default : State) with
       accountMap := σ,
-      σ₀ := σ₀,
       executionEnv := I,
       substate := A,
       machineState := { (default : State).machineState with gasAvailable := Sat256.ofUInt256 g } } with hfresh
@@ -1973,23 +1968,22 @@ lemma account_changes_consistent_if_empty_or_sendEth_prelude
       exact account_changes_consistent_sendEth_prelude acc r s v true σ
 
 lemma precompiled_Theta_accountMap_eq
-    (σ σ₀ : AccountMap)
+    (σ : AccountMap)
     (A : Substate)
-    (s o r pc : AccountAddress)
-    (g p v v' : UInt256)
+    (s r pc : AccountAddress)
+    (g v v' : UInt256)
     (d : ByteArray)
     (e : Fin 1025)
-    (H : BlockHeader)
-    (blobVersionedHashes : List ByteArray)
-    (blocks : ProcessedBlocks)
+    (H : BlockEnv)
+    (tx : TransactionEnv)
     (w : Bool) :
-    (Θ fork σ σ₀ A s o r
-        (.Precompiled pc) g p v v' d e H blobVersionedHashes blocks w).1 =
+    (Θ fork σ A s r
+        (.Precompiled pc) g v v' d e H tx w).1 =
       (let σ₁ := sendEth r s v true σ
        let I : ExecutionEnv :=
-        { codeOwner := r, sender := o, source := s, weiValue := v', calldata := d,
-          code := default, gasPrice := p.toNat, header := H, depth := e, perm := w,
-          blobVersionedHashes := blobVersionedHashes, blocks := blocks }
+        { codeOwner := r, source := s, weiValue := v', calldata := d,
+          code := default, block := H, depth := e, perm := w,
+          tx := tx }
        let result : AccountMap × UInt256 × Substate × ByteArray :=
         Ξ_PRECOMPILE fork pc σ₁ g A I
        if result.1 == ∅ then σ else result.1) := by
@@ -2006,19 +2000,18 @@ lemma Xstep_invalid : ∀ (s : State),
 
 lemma Xi_invalid_singleton_ne_success
 
-    (σ σ₀ : AccountMap)
+    (σ : AccountMap)
     (g : UInt256)
     (A : Substate)
     (I : ExecutionEnv)
     (result : AccountMap × UInt256 × Substate)
     (out : ByteArray) :
-    Ξ fork σ σ₀ g A { I with code := ⟨#[0xfe]⟩ } ≠
+    Ξ fork σ g A { I with code := ⟨#[0xfe]⟩ } ≠
       Except.ok (ExecutionResult.success result out) := by
   intro hXi
   let freshEvmState : State :=
     { (default : State) with
       accountMap := σ
-      σ₀ := σ₀
       executionEnv := { I with code := ⟨#[0xfe]⟩ }
       substate := A
       machineState.gasAvailable := .ofUInt256 g
@@ -2034,27 +2027,27 @@ lemma Xi_invalid_singleton_ne_success
 
 /-- A run of the one-byte code `0xfe` (the invalid opcode) does not succeed:
 `Xi_invalid_singleton_ne_success` for an environment whose code is already `0xfe`.  If the
-address of a new contract already has a nonce, code or storage, `Lambda` runs this code in place
-of the creation code (EIP-7610), so a creation that succeeds has run its creation code. -/
-theorem Xi_invalid_ne_success {σ σ₀ : AccountMap} {g : UInt256} {A : Substate}
+address of a new contract already has a nonce or code, `Lambda` runs this code in place
+of the creation code (EIP-684), so a creation that succeeds has run its creation code. -/
+theorem Xi_invalid_ne_success {σ : AccountMap} {g : UInt256} {A : Substate}
     {I : ExecutionEnv} (hcode : I.code = ⟨#[0xfe]⟩)
     {res : AccountMap × UInt256 × Substate} {out : ByteArray} :
-    Ξ fork σ σ₀ g A I ≠ .ok (.success res out) := by
-  have h := Xi_invalid_singleton_ne_success (fork := fork) σ σ₀ g A I res out
+    Ξ fork σ g A I ≠ .ok (.success res out) := by
+  have h := Xi_invalid_singleton_ne_success (fork := fork) σ g A I res out
   rw [← hcode] at h
   exact h
 
 theorem account_changes_consistent_except_owner_of_precompiled_Theta :
     ∀ σ' g' A' z o',
-    Θ fork σ σ₀ A s o r
-        (.Precompiled pc) g p v v' d e H blobVersionedHashes blocks w =
+    Θ fork σ A s r
+        (.Precompiled pc) g v v' d e H tx w =
       (σ', g', A', z, o') →
     ∀ acc, acc ≠ r → account_changes_consistent dmin acc σ σ'
     := by
   intros σ' g' A' z o' hTheta acc hacc_ne_r
   have hσ_proj := congrArg (fun x => x.1) hTheta
-  have hσ : (Θ fork σ σ₀ A s o r
-      (.Precompiled pc) g p v v' d e H blobVersionedHashes blocks w).1 = σ' := by
+  have hσ : (Θ fork σ A s r
+      (.Precompiled pc) g v v' d e H tx w).1 = σ' := by
     simpa using hσ_proj
   rw [← hσ]
   rw [precompiled_Theta_accountMap_eq]
@@ -2062,27 +2055,27 @@ theorem account_changes_consistent_except_owner_of_precompiled_Theta :
     (by
       let σ₁ := sendEth r s v true σ
       let I : ExecutionEnv :=
-        { codeOwner := r, sender := o, source := s, weiValue := v', calldata := d,
-          code := default, gasPrice := p.toNat, header := H, depth := e, perm := w,
-          blobVersionedHashes := blobVersionedHashes, blocks := blocks }
+        { codeOwner := r, source := s, weiValue := v', calldata := d,
+          code := default, block := H, depth := e, perm := w,
+          tx := tx }
       simpa [σ₁, I] using precompiled_result_accountMap_empty_or_self pc σ₁ g A I)
 
 
 theorem account_changes_consistent_except_owner_of_Theta_and_Lambda :
     ∀ a c σ' g' A' z o' e,
-    (Θ fork σ σ₀ A s o r c
-        g p v v' d e H blobVersionedHashes blocks w =
+    (Θ fork σ A s r c
+        g v v' d e H tx w =
       (σ', g', A', z, o') →
       ∀ acc, acc ≠ r →
         account_changes_consistent (e.val + 1) acc σ σ') ∧
-    (Lambda fork σ σ₀ A s o g p v i e ζ H blobVersionedHashes blocks w =
+    (Lambda fork σ A s g v i e ζ H tx w =
       (a, σ', g', A', z, o') →
       ∀ acc, account_changes_consistent (e.val + 1) acc σ σ')
     := by
   intros a c σ' g' A' z o' e
   generalize hn : 1024 - e.val = n
-  induction n generalizing fork blobVersionedHashes blocks
-      e σ σ₀ A s o r c g p v v' d i ζ H w
+  induction n generalizing fork tx
+      e σ A s r c g v v' d i ζ H w
       σ' A' g' z o' a with
   | zero =>
       constructor
@@ -2092,9 +2085,9 @@ theorem account_changes_consistent_except_owner_of_Theta_and_Lambda :
         cases hc : c with
         | Precompiled pc =>
             exact account_changes_consistent_except_owner_of_precompiled_Theta
-              (blobVersionedHashes := blobVersionedHashes) (blocks := blocks)
-              (σ := σ) (σ₀ := σ₀) (A := A) (s := s) (o := o) (r := r)
-              (g := g) (p := p) (v := v) (v' := v') (d := d) (e := 1024) (H := H) (w := w)
+              (tx := tx)
+              (σ := σ) (A := A) (s := s) (r := r)
+              (g := g) (v := v) (v' := v') (d := d) (e := 1024) (H := H) (w := w)
               σ' g' A' z o' (by simpa [hc] using hTheta) acc hacc_ne_r
         | Code code =>
             unfold Θ at hTheta
@@ -2121,7 +2114,7 @@ theorem account_changes_consistent_except_owner_of_Theta_and_Lambda :
                   · simp
                 apply account_changes_consistent_trans
                 · exact account_changes_consistent_sendEth_prelude acc r s v true σ
-                · simpa [sendEth] using hXiAcc
+                · simpa [sendEth] using! hXiAcc
       · intro hLambda acc
         by_cases hacc_ne_a : acc ≠ a
         ·
@@ -2150,7 +2143,7 @@ theorem account_changes_consistent_except_owner_of_Theta_and_Lambda :
                 · exact hXi acc (by simpa [← ha] using hacc_ne_a)
                 · simp
               apply account_changes_consistent_trans
-              · exact account_changes_consistent_sendEthCreate_prelude acc a s v true σ
+              · exact account_changes_consistent_sendEthCreate_prelude acc a s v true σ (Ne.symm hacc_ne_a)
               · simp [sendEthCreate]
                 split <;> rename_i hs
                 · apply account_changes_consistent_trans
@@ -2186,43 +2179,7 @@ theorem account_changes_consistent_except_owner_of_Theta_and_Lambda :
                         simp [hfind] at hdead
                     | some ac =>
                         simp [hfind] at hdead hfinal
-                        have hstorage_ne_default : ac.storage ≠ (default : Storage) :=
-                          hdead hfinal.1.2 hfinal.1.1
-                        have hstorage_bne : (ac.storage != ∅) = true := by
-                          simpa [bne, show (default : Storage) = ∅ from rfl] using
-                            hstorage_ne_default
-                        let σStarCollision : AccountMap :=
-                          match Std.ExtTreeMap.get? σ s with
-                          | none => σ
-                          | some senderAcc =>
-                            (Std.ExtTreeMap.insert σ s
-                                  { nonce := senderAcc.nonce, balance := senderAcc.balance - v,
-                                    storage := senderAcc.storage, code := senderAcc.code,
-                                    tstorage := senderAcc.tstorage }).insert
-                              acc
-                              { nonce := ac.nonce + { val := 1 },
-                                balance := v + ac.balance,
-                                storage := ac.storage, code := ac.code, tstorage := ac.tstorage }
-                        exact False.elim
-                          (Xi_invalid_singleton_ne_success
-
-
-                            (σ := σStarCollision)
-                            (σ₀ := σ₀)
-                            (g := g)
-                            (A := A.addAccessedAccount acc)
-                            (I :=
-                              { codeOwner := acc, sender := o, source := s, weiValue := v,
-                                calldata := default, code := { data := #[254] }, gasPrice := p.toNat,
-                                header := H, depth := 1024, perm := w,
-                                blobVersionedHashes := blobVersionedHashes, blocks := blocks })
-                            (result := (σStarStar, gStarStar, AStarStar))
-                            (out := returnedData)
-                            (by
-                              dsimp [σStarCollision]
-                              simpa [Std.ExtTreeMap.getD_eq_getD_getElem?,
-                                ← Std.ExtTreeMap.get?_eq_getElem?, ha, hfind, hfinal.1.1, hfinal.1.2,
-                                hstorage_bne, hstorage_ne_default] using hXi))
+                        exact (hdead hfinal.1.2 hfinal.1.1).elim
   | succ n' ih =>
       haveI : Fact (e.val + 1 + n' ≤ 1024) := ⟨by omega⟩
       constructor
@@ -2230,9 +2187,9 @@ theorem account_changes_consistent_except_owner_of_Theta_and_Lambda :
         cases hc : c with
         | Precompiled pc =>
             exact account_changes_consistent_except_owner_of_precompiled_Theta
-              (blobVersionedHashes := blobVersionedHashes) (blocks := blocks)
-              (σ := σ) (σ₀ := σ₀) (A := A) (s := s) (o := o) (r := r)
-              (g := g) (p := p) (v := v) (v' := v') (d := d) (e := e) (H := H) (w := w)
+              (tx := tx)
+              (σ := σ) (A := A) (s := s) (r := r)
+              (g := g) (v := v) (v' := v') (d := d) (e := e) (H := H) (w := w)
               σ' g' A' z o' (by simpa [hc] using hTheta) acc hacc_ne_r
         | Code code =>
             unfold Θ at hTheta
@@ -2258,29 +2215,25 @@ theorem account_changes_consistent_except_owner_of_Theta_and_Lambda :
                       (dmin := e.val + 1) (n := n') (acc := acc)) at hXi
                   · exact hXi (by simpa using hacc_ne_r)
                   · simpa using hn
-                  · intro forkᵢ σᵢ σ₀ᵢ Aᵢ sᵢ oᵢ rᵢ cᵢ gᵢ pᵢ vᵢ v'ᵢ dᵢ eᵢ Hᵢ
-                      blobVersionedHashesᵢ blocksᵢ wᵢ
+                  · intro forkᵢ σᵢ Aᵢ sᵢ rᵢ cᵢ gᵢ vᵢ v'ᵢ dᵢ eᵢ Hᵢ
+                      txᵢ wᵢ
                       σ'ᵢ g'ᵢ A'ᵢ zᵢ o'ᵢ heᵢ hThetaᵢ hacc_ne_rᵢ
-                    exact account_changes_consistent_mono (by omega) ((ih (fork := forkᵢ) (blobVersionedHashes := blobVersionedHashesᵢ) (blocks := blocksᵢ)
-                      (σ := σᵢ) (σ₀ := σ₀ᵢ)
-                      (A := Aᵢ) (s := sᵢ) (o := oᵢ) (r := rᵢ) (g := gᵢ) (p := pᵢ)
-                      (v := vᵢ) (v' := v'ᵢ) (d := dᵢ) (i := default) (ζ := none)
+                    exact account_changes_consistent_mono (by omega) ((ih (fork := forkᵢ) (tx := txᵢ)
+                      (σ := σᵢ)                       (A := Aᵢ) (s := sᵢ) (r := rᵢ) (g := gᵢ)                       (v := vᵢ) (v' := v'ᵢ) (d := dᵢ) (i := default) (ζ := none)
                       (H := Hᵢ) (w := wᵢ)
                       default cᵢ σ'ᵢ g'ᵢ A'ᵢ zᵢ o'ᵢ eᵢ heᵢ).1
                       hThetaᵢ acc hacc_ne_rᵢ)
-                  · intro forkᵢ σᵢ σ₀ᵢ Aᵢ sᵢ oᵢ gᵢ pᵢ vᵢ iᵢ eᵢ ζᵢ Hᵢ
-                      blobVersionedHashesᵢ blocksᵢ wᵢ
+                  · intro forkᵢ σᵢ Aᵢ sᵢ gᵢ vᵢ iᵢ eᵢ ζᵢ Hᵢ
+                      txᵢ wᵢ
                       aᵢ σ'ᵢ g'ᵢ A'ᵢ zᵢ o'ᵢ heᵢ hLambdaᵢ
-                    exact account_changes_consistent_mono (by omega) ((ih (fork := forkᵢ) (blobVersionedHashes := blobVersionedHashesᵢ) (blocks := blocksᵢ)
-                      (σ := σᵢ) (σ₀ := σ₀ᵢ)
-                      (A := Aᵢ) (s := sᵢ) (o := oᵢ) (r := default) (g := gᵢ) (p := pᵢ)
-                      (v := vᵢ) (v' := default) (d := default) (i := iᵢ) (ζ := ζᵢ)
+                    exact account_changes_consistent_mono (by omega) ((ih (fork := forkᵢ) (tx := txᵢ)
+                      (σ := σᵢ)                       (A := Aᵢ) (s := sᵢ) (r := default) (g := gᵢ)                       (v := vᵢ) (v' := default) (d := default) (i := iᵢ) (ζ := ζᵢ)
                       (H := Hᵢ) (w := wᵢ)
                       aᵢ (toExecute forkᵢ σᵢ default) σ'ᵢ g'ᵢ A'ᵢ zᵢ o'ᵢ eᵢ heᵢ).2
                       hLambdaᵢ acc)
                 apply account_changes_consistent_trans
                 · exact account_changes_consistent_sendEth_prelude acc r s v true σ
-                · simpa [sendEth] using hXiAcc
+                · simpa [sendEth] using! hXiAcc
       · intro hLambda acc
         by_cases hacc_ne_a : acc ≠ a
         · unfold Lambda at hLambda
@@ -2306,28 +2259,24 @@ theorem account_changes_consistent_except_owner_of_Theta_and_Lambda :
                     (dmin := e.val + 1) (n := n') (acc := acc)) at hXi
                 · exact hXi (by simpa [← ha] using hacc_ne_a)
                 · simpa using hn
-                · intro forkᵢ σᵢ σ₀ᵢ Aᵢ sᵢ oᵢ rᵢ cᵢ gᵢ pᵢ vᵢ v'ᵢ dᵢ eᵢ Hᵢ
-                    blobVersionedHashesᵢ blocksᵢ wᵢ
+                · intro forkᵢ σᵢ Aᵢ sᵢ rᵢ cᵢ gᵢ vᵢ v'ᵢ dᵢ eᵢ Hᵢ
+                    txᵢ wᵢ
                     σ'ᵢ g'ᵢ A'ᵢ zᵢ o'ᵢ heᵢ hThetaᵢ hacc_ne_r
-                  exact account_changes_consistent_mono (by omega) ((ih (fork := forkᵢ) (blobVersionedHashes := blobVersionedHashesᵢ) (blocks := blocksᵢ)
-                    (σ := σᵢ) (σ₀ := σ₀ᵢ)
-                    (A := Aᵢ) (s := sᵢ) (o := oᵢ) (r := rᵢ) (g := gᵢ) (p := pᵢ)
-                    (v := vᵢ) (v' := v'ᵢ) (d := dᵢ) (i := default) (ζ := none)
+                  exact account_changes_consistent_mono (by omega) ((ih (fork := forkᵢ) (tx := txᵢ)
+                    (σ := σᵢ)                     (A := Aᵢ) (s := sᵢ) (r := rᵢ) (g := gᵢ)                     (v := vᵢ) (v' := v'ᵢ) (d := dᵢ) (i := default) (ζ := none)
                     (H := Hᵢ) (w := wᵢ)
                     default cᵢ σ'ᵢ g'ᵢ A'ᵢ zᵢ o'ᵢ eᵢ heᵢ).1
                     hThetaᵢ acc hacc_ne_r)
-                · intro forkᵢ σᵢ σ₀ᵢ Aᵢ sᵢ oᵢ gᵢ pᵢ vᵢ iᵢ eᵢ ζᵢ Hᵢ
-                    blobVersionedHashesᵢ blocksᵢ wᵢ
+                · intro forkᵢ σᵢ Aᵢ sᵢ gᵢ vᵢ iᵢ eᵢ ζᵢ Hᵢ
+                    txᵢ wᵢ
                     aᵢ σ'ᵢ g'ᵢ A'ᵢ zᵢ o'ᵢ heᵢ hLambdaᵢ
-                  exact account_changes_consistent_mono (by omega) ((ih (fork := forkᵢ) (blobVersionedHashes := blobVersionedHashesᵢ) (blocks := blocksᵢ)
-                    (σ := σᵢ) (σ₀ := σ₀ᵢ)
-                    (A := Aᵢ) (s := sᵢ) (o := oᵢ) (r := default) (g := gᵢ) (p := pᵢ)
-                    (v := vᵢ) (v' := default) (d := default) (i := iᵢ) (ζ := ζᵢ)
+                  exact account_changes_consistent_mono (by omega) ((ih (fork := forkᵢ) (tx := txᵢ)
+                    (σ := σᵢ)                     (A := Aᵢ) (s := sᵢ) (r := default) (g := gᵢ)                     (v := vᵢ) (v' := default) (d := default) (i := iᵢ) (ζ := ζᵢ)
                     (H := Hᵢ) (w := wᵢ)
                     aᵢ (toExecute forkᵢ σᵢ default) σ'ᵢ g'ᵢ A'ᵢ zᵢ o'ᵢ eᵢ heᵢ).2
                     hLambdaᵢ acc)
               apply account_changes_consistent_trans
-              · exact account_changes_consistent_sendEthCreate_prelude acc a s v true σ
+              · exact account_changes_consistent_sendEthCreate_prelude acc a s v true σ (Ne.symm hacc_ne_a)
               · simp [sendEthCreate]
                 split <;> rename_i hs
                 · apply account_changes_consistent_trans
@@ -2361,59 +2310,23 @@ theorem account_changes_consistent_except_owner_of_Theta_and_Lambda :
                         simp [hfind] at hdead
                     | some ac =>
                         simp [hfind] at hdead hfinal
-                        have hstorage_ne_default : ac.storage ≠ (default : Storage) :=
-                          hdead hfinal.1.2 hfinal.1.1
-                        have hstorage_bne : (ac.storage != ∅) = true := by
-                          simpa [bne, show (default : Storage) = ∅ from rfl] using
-                            hstorage_ne_default
-                        let σStarCollision : AccountMap :=
-                          match Std.ExtTreeMap.get? σ s with
-                          | none => σ
-                          | some senderAcc =>
-                            (Std.ExtTreeMap.insert σ s
-                                  { nonce := senderAcc.nonce, balance := senderAcc.balance - v,
-                                    storage := senderAcc.storage, code := senderAcc.code,
-                                    tstorage := senderAcc.tstorage }).insert
-                              acc
-                              { nonce := ac.nonce + { val := 1 },
-                                balance := v + ac.balance,
-                                storage := ac.storage, code := ac.code, tstorage := ac.tstorage }
-                        exact False.elim
-                          (Xi_invalid_singleton_ne_success
-
-
-                            (σ := σStarCollision)
-                            (σ₀ := σ₀)
-                            (g := g)
-                            (A := A.addAccessedAccount acc)
-                            (I :=
-                              { codeOwner := acc, sender := o, source := s, weiValue := v,
-                                calldata := default, code := { data := #[254] }, gasPrice := p.toNat,
-                                header := H, depth := e, perm := w,
-                                blobVersionedHashes := blobVersionedHashes, blocks := blocks })
-                            (result := (σStarStar, gStarStar, AStarStar))
-                            (out := returnedData)
-                            (by
-                              dsimp [σStarCollision]
-                              simpa [Std.ExtTreeMap.getD_eq_getD_getElem?,
-                                ← Std.ExtTreeMap.get?_eq_getElem?, ha, hfind, hfinal.1.1, hfinal.1.2,
-                                hstorage_bne, hstorage_ne_default] using hXi))
+                        exact (hdead hfinal.1.2 hfinal.1.1).elim
 
 /-- A call at depth `e` changes an account other than its recipient only through own-code runs
 at depth `e + 1` or deeper. -/
 theorem account_changes_consistent_weak_of_Theta :
     ∀ c σ' g' A' z o' e,
-    Θ fork σ σ₀ A s o r c
-        g p v v' d e H blobVersionedHashes blocks w =
+    Θ fork σ A s r c
+        g v v' d e H tx w =
       (σ', g', A', z, o') →
     ∀ acc, acc ≠ r →
       account_changes_consistent (e.val + 1) acc σ σ'
     := by
   intros c σ' g' A' z o' e hTheta acc hacc_ne_r
   exact (account_changes_consistent_except_owner_of_Theta_and_Lambda
-    (blobVersionedHashes := blobVersionedHashes) (blocks := blocks)
-    (σ := σ) (σ₀ := σ₀) (A := A) (s := s) (o := o) (r := r)
-    (g := g) (p := p) (v := v) (v' := v') (d := d) (i := default) (ζ := none)
+    (tx := tx)
+    (σ := σ) (A := A) (s := s) (r := r)
+    (g := g) (v := v) (v' := v') (d := d) (i := default) (ζ := none)
     (H := H) (w := w)
     default c σ' g' A' z o' e).1 hTheta acc hacc_ne_r
 
@@ -2421,15 +2334,15 @@ theorem account_changes_consistent_weak_of_Theta :
 `e + 1` or deeper. -/
 theorem account_changes_consistent_weak_of_Lambda :
     ∀ a σ' g' A' z o' e,
-    Lambda fork σ σ₀ A s o g p v i e ζ H blobVersionedHashes blocks w =
+    Lambda fork σ A s g v i e ζ H tx w =
       (a, σ', g', A', z, o') →
     ∀ acc, account_changes_consistent (e.val + 1) acc σ σ'
     := by
   intros a σ' g' A' z o' e hLambda acc
   exact (account_changes_consistent_except_owner_of_Theta_and_Lambda
-    (blobVersionedHashes := blobVersionedHashes) (blocks := blocks)
-    (σ := σ) (σ₀ := σ₀) (A := A) (s := s) (o := o) (r := default)
-    (g := g) (p := p) (v := v) (v' := default) (d := default) (i := i) (ζ := ζ)
+    (tx := tx)
+    (σ := σ) (A := A) (s := s) (r := default)
+    (g := g) (v := v) (v' := default) (d := default) (i := i) (ζ := ζ)
     (H := H) (w := w)
     a (toExecute fork σ default) σ' g' A' z o' e).2 hLambda acc
 

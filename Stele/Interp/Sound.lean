@@ -38,12 +38,10 @@ theorem thetaCall_call (gas : UInt256) (A_in : Substate) (kind : CallKind)
     (calleePerm : Bool) (evm : EVM.State) :
     ∃ σ' g' A' z o,
       thetaCall fork gas A_in ⟨kind, target, value, calldata, calleePerm⟩ evm = ⟨z, σ', A', o⟩ ∧
-      (σ', g', A', z, o) = Θ fork evm.accountMap evm.σ₀ A_in
-        evm.executionEnv.codeOwner evm.executionEnv.sender target
-        (toExecute fork evm.accountMap target) gas
-        (.ofNat evm.executionEnv.gasPrice) (EVM.wordOfInt value) (EVM.wordOfInt value) calldata
-        (evm.executionEnv.depth + 1) evm.executionEnv.header evm.executionEnv.blobVersionedHashes
-        evm.executionEnv.blocks calleePerm := by
+      (σ', g', A', z, o) = Θ fork evm.accountMap A_in
+        evm.executionEnv.codeOwner target
+        (toExecute fork evm.accountMap target) gas (EVM.wordOfInt value) (EVM.wordOfInt value) calldata
+        (evm.executionEnv.depth + 1) evm.executionEnv.block evm.executionEnv.tx calleePerm := by
   cases kind
   case delegatecall => exact absurd rfl hk
   all_goals
@@ -56,12 +54,10 @@ theorem thetaCall_delegatecall (gas : UInt256) (A_in : Substate) (target : EVM.A
     (calldata : ByteArray) (calleePerm : Bool) (evm : EVM.State) :
     ∃ σ' g' A' z o,
       thetaCall fork gas A_in ⟨.delegatecall, target, 0, calldata, calleePerm⟩ evm = ⟨z, σ', A', o⟩ ∧
-      (σ', g', A', z, o) = Θ fork evm.accountMap evm.σ₀ A_in
-        evm.executionEnv.source evm.executionEnv.sender evm.executionEnv.codeOwner
-        (toExecute fork evm.accountMap target) gas
-        (.ofNat evm.executionEnv.gasPrice) ⟨0⟩ evm.executionEnv.weiValue calldata
-        (evm.executionEnv.depth + 1) evm.executionEnv.header evm.executionEnv.blobVersionedHashes
-        evm.executionEnv.blocks evm.executionEnv.perm := by
+      (σ', g', A', z, o) = Θ fork evm.accountMap A_in
+        evm.executionEnv.source evm.executionEnv.codeOwner
+        (toExecute fork evm.accountMap target) gas ⟨0⟩ evm.executionEnv.weiValue calldata
+        (evm.executionEnv.depth + 1) evm.executionEnv.block evm.executionEnv.tx evm.executionEnv.perm := by
   unfold thetaCall
   dsimp only
   exact ⟨_, _, _, _, _, rfl, rfl⟩
@@ -74,11 +70,9 @@ theorem lambdaCreate_spec (gas : UInt256) (A_in : Substate) (value : Int) (initC
       (addr, σ', g', A', z, o) = Lambda fork
         (evm.accountMap.insert evm.executionEnv.codeOwner
           { (evm.accountMap.get? evm.executionEnv.codeOwner |>.getD default) with
-              nonce := (evm.accountMap.get? evm.executionEnv.codeOwner |>.getD default).nonce + ⟨1⟩ })
-        evm.σ₀ A_in evm.executionEnv.codeOwner evm.executionEnv.sender gas
-        (.ofNat evm.executionEnv.gasPrice) (EVM.wordOfInt value) initCode
-        (evm.executionEnv.depth + 1) salt evm.executionEnv.header
-        evm.executionEnv.blobVersionedHashes evm.executionEnv.blocks evm.executionEnv.perm := by
+              nonce := (evm.accountMap.get? evm.executionEnv.codeOwner |>.getD default).nonce + ⟨1⟩ }) A_in evm.executionEnv.codeOwner gas (EVM.wordOfInt value) initCode
+        (evm.executionEnv.depth + 1) salt evm.executionEnv.block
+        evm.executionEnv.tx evm.executionEnv.perm := by
   unfold lambdaCreate
   dsimp only
   exact ⟨_, _, _, _, _, _, rfl, rfl⟩
@@ -654,17 +648,17 @@ theorem execFuncBody_sound {o : Oracle Ω} (hs : o.Sound fork) {fuel : Nat} {ω 
 /-! ## Messages -/
 
 theorem steleExecRun_sound {o : Oracle Ω} (hs : o.Sound fork) {fuel : Nat} {ω ω' : Ω} {cfg : Config}
-    {contract : ContractDecl} {immutables : Store} {σ σ₀ : AccountMap} {g : UInt256}
+    {contract : ContractDecl} {immutables : Store} {σ : AccountMap} {g : UInt256}
     {A : Substate} {I : ExecutionEnv} {r : ExecResult} {rc : ReturnConvention}
-    (h : steleExecRun fork fuel o ω cfg contract immutables σ σ₀ g A I = (.ran (.result r) rc, ω')) :
-    steleExec fork cfg contract immutables σ σ₀ g A I r rc := by
+    (h : steleExecRun fork fuel o ω cfg contract immutables σ g A I = (.ran (.result r) rc, ω')) :
+    steleExec fork cfg contract immutables σ g A I r rc := by
   unfold steleExecRun at h
   dsimp only at h
   split at h
   · next transition hsel =>
     split at h
     · next callargs hdec =>
-      generalize hbody : execTransitionBody fork fuel o ω cfg contract (initialState σ σ₀ g A I)
+      generalize hbody : execTransitionBody fork fuel o ω cfg contract (initialState σ g A I)
         callargs transition.body immutables = p at h
       obtain ⟨oc, ω₀⟩ := p
       cases h
@@ -677,7 +671,7 @@ theorem steleExecRun_sound {o : Oracle Ω} (hs : o.Sound fork) {fuel : Nat} {ω 
     · next transition hrecv =>
       split at h
       · next hshape =>
-        generalize hbody : execTransitionBody fork fuel o ω cfg contract (initialState σ σ₀ g A I)
+        generalize hbody : execTransitionBody fork fuel o ω cfg contract (initialState σ g A I)
           ∅ transition.body immutables = p at h
         obtain ⟨oc, ω₀⟩ := p
         cases h
@@ -689,7 +683,7 @@ theorem steleExecRun_sound {o : Oracle Ω} (hs : o.Sound fork) {fuel : Nat} {ω 
       · next transition hfb =>
         split at h
         · next callargs rc₀ hargs hrc =>
-          generalize hbody : execTransitionBody fork fuel o ω cfg contract (initialState σ σ₀ g A I)
+          generalize hbody : execTransitionBody fork fuel o ω cfg contract (initialState σ g A I)
             callargs transition.body immutables = p at h
           obtain ⟨oc, ω₀⟩ := p
           cases h
@@ -700,10 +694,10 @@ theorem steleExecRun_sound {o : Oracle Ω} (hs : o.Sound fork) {fuel : Nat} {ω 
         exact steleExec.noMatch (by simp [dispatchMsg, hsel, hrecv, hfb])
 
 theorem steleCtorExecRun_sound {o : Oracle Ω} (hs : o.Sound fork) {fuel : Nat} {ω ω' : Ω}
-    {cfg : Config} {contract : ContractDecl} {args : List Value} {σ σ₀ : AccountMap}
+    {cfg : Config} {contract : ContractDecl} {args : List Value} {σ : AccountMap}
     {g : UInt256} {A : Substate} {I : ExecutionEnv} {r : ExecResult}
-    (h : steleCtorExecRun fork fuel o ω cfg contract args σ σ₀ g A I = some (.result r, ω')) :
-    steleCtorExec fork cfg contract args σ σ₀ g A I r := by
+    (h : steleCtorExecRun fork fuel o ω cfg contract args σ g A I = some (.result r, ω')) :
+    steleCtorExec fork cfg contract args σ g A I r := by
   unfold steleCtorExecRun at h
   split at h
   · next hlen =>

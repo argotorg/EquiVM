@@ -243,7 +243,7 @@ theorem execStmt_sqrtLoopTerminates_runtime
   intro hstepInv
   intro fuel
   induction fuel using Nat.strong_induction_on with
-  | h fuel ih =>
+  | ind fuel ih =>
       intro locals x z k C hzFuel hP hxPos hzNonneg hxSize hzSize hyLocal hxLocal hzLocal
         rd8067
       by_cases hlt : x < z
@@ -439,7 +439,7 @@ theorem uniswapSqrtFunctionCallRuntimeSuccessIntBounded
       have rdRet :
           RD fork uniswapV2PairBytecode ee g s0 ret (UInt256.ofNat 0 :: R)
             mem aw rdata acc k' C' := by
-        simpa [hyZero] using rdRetRaw
+        simpa [hyZero] using! rdRetRaw
       refine ⟨0, k', C', hstmt, by omega, ?_, rdRet⟩
       norm_num [UInt256.size]
     · have hyNatNe : y.toNat ≠ 0 := by
@@ -453,7 +453,7 @@ theorem uniswapSqrtFunctionCallRuntimeSuccessIntBounded
       have rdRet :
           RD fork uniswapV2PairBytecode ee g s0 ret (UInt256.ofNat 1 :: R)
             mem aw rdata acc k' C' := by
-        simpa [hyZero] using rdRetRaw
+        simpa [hyZero] using! rdRetRaw
       refine ⟨1, k', C', hstmt, by omega, ?_, rdRet⟩
       norm_num [UInt256.size]
   · have hlarge : 3 < y.toNat := by omega
@@ -507,7 +507,7 @@ theorem uniswapSqrtFunctionCallRuntimeSuccessIntBoundedInput
       have rdRet :
           RD fork uniswapV2PairBytecode ee g s0 ret (UInt256.ofNat 0 :: R)
             mem aw rdata acc k' C' := by
-        simpa [hyZero] using rdRetRaw
+        simpa [hyZero] using! rdRetRaw
       refine ⟨0, k', C', hstmt, by omega, ?_, ?_, rdRet⟩
       · norm_num [UInt256.size]
       · rw [hyZero]
@@ -523,7 +523,7 @@ theorem uniswapSqrtFunctionCallRuntimeSuccessIntBoundedInput
       have rdRet :
           RD fork uniswapV2PairBytecode ee g s0 ret (UInt256.ofNat 1 :: R)
             mem aw rdata acc k' C' := by
-        simpa [hyZero] using rdRetRaw
+        simpa [hyZero] using! rdRetRaw
       refine ⟨1, k', C', hstmt, by omega, ?_, ?_, rdRet⟩
       · norm_num [UInt256.size]
       · omega
@@ -604,7 +604,7 @@ theorem mintFeeSqrtPrefixRuntimeBoundedInputOfTail
         (.internalCall "sqrt" [u256 (.binary .mul (.var "_reserve0") (.var "_reserve1"))]
           "rootK")
         (.ok (mintFeeAfterRootKFrame reserve0 reserve1 feeTo true kLast rootK) evm) := by
-    simpa [mintFeeAfterRootKFrame, mintFeeAfterRootKStore, resumeAfterInternalCall] using
+    simpa [mintFeeAfterRootKFrame, mintFeeAfterRootKStore, resumeAfterInternalCall] using!
       hrootK
   obtain ⟨kEntry, CEntry, rdSecondEntry⟩ :
       ∃ kEntry CEntry,
@@ -633,7 +633,7 @@ theorem mintFeeSqrtPrefixRuntimeBoundedInputOfTail
         (.ok (mintFeeAfterRootKLastFrame reserve0 reserve1 feeTo true kLast rootK rootKLast)
           evm) := by
     simpa [mintFeeAfterRootKLastFrame, mintFeeAfterRootKLastStore,
-      resumeAfterInternalCall] using hrootKLast
+      resumeAfterInternalCall] using! hrootKLast
   exact ⟨rootK, rootKLast, k2, C2,
     ExecBlock.consNormal hrootK' (ExecBlock.consNormal hrootKLast' ExecBlock.nil),
     hrootKNonneg, hrootKSize, hrootKBound, hrootKLastNonneg, hrootKLastSize, rd7899⟩
@@ -768,7 +768,7 @@ theorem mintFeeSqrtPrefixRuntimeProductZero
         rfl hprodSmall
         (evalExprs_mintFee_reserveProductArg evm reserve0 reserve1 feeTo true kLast hfit)
     simpa [mintFeeAfterRootKFrame, mintFeeAfterRootKStore, resumeAfterInternalCall,
-      sqrtFunctionSmallResultValue, hyZero] using hstmt
+      sqrtFunctionSmallResultValue, hyZero] using! hstmt
   obtain ⟨k7886, C7886, rd7886Raw⟩ := uniswapSqrtRuntimeSmallReturns rdFirst
     hprodSmall (by jump_dest) (by simp only [List.length_cons, List.length_nil]; omega)
   have rd7886 : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
@@ -807,7 +807,7 @@ theorem mintFeeSqrtPrefixRuntimeProductZero
         (.ok (mintFeeAfterRootKLastFrame reserve0 reserve1 feeTo true kLast (0 : Int)
           rootKLast) evm) := by
     simpa [mintFeeAfterRootKLastFrame, mintFeeAfterRootKLastStore,
-      resumeAfterInternalCall] using hrootKLast
+      resumeAfterInternalCall] using! hrootKLast
   exact ⟨rootKLast, k2, C2,
     ExecBlock.consNormal hrootK (ExecBlock.consNormal hrootKLast' ExecBlock.nil),
     hrootKLastNonneg, hrootKLastSize, by simpa using rd7899⟩

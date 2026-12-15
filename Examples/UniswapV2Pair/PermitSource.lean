@@ -387,27 +387,27 @@ theorem evalExpr_permit_afterStructHash_domainSeparator_at
   simp only [evalExpr?, EvalResult.ofOption]
   rw [permitAfterStructHashStore_domainSeparator]
 
-theorem permitDomainSeparatorLoadedWord_initState {σ σ₀ A I} {g : Sat256} :
-    permitDomainSeparatorLoadedWord (initState σ σ₀ g A I) =
+theorem permitDomainSeparatorLoadedWord_initState {σ A I} {g : Sat256} :
+    permitDomainSeparatorLoadedWord (initState σ g A I) =
       permitDomainSeparatorWord σ I := by
   simpa [permitDomainSeparatorLoadedWord, permitDomainSeparatorWord, initState] using
     (codeOwnerStorageWord_initState (σ := σ)
-      (σ₀ := σ₀) (A := A) (I := I) (g := g) (slot := ⟨3⟩))
+      (A := A) (I := I) (g := g) (slot := ⟨3⟩))
 
-theorem permitNonceLoadedWord_initState_for_hash {σ σ₀ A I} {g : Sat256} :
-    permitNonceLoadedWord (initState σ σ₀ g A I) I = permitNonceWord σ I := by
+theorem permitNonceLoadedWord_initState_for_hash {σ A I} {g : Sat256} :
+    permitNonceLoadedWord (initState σ g A I) I = permitNonceWord σ I := by
   unfold permitNonceLoadedWord permitNonceWord
   rw [permitNonceStorageSlot_eq_mapSlot_masked]
   simpa [initState] using
     (codeOwnerStorageWord_initState (σ := σ)
-      (σ₀ := σ₀) (A := A) (I := I) (g := g)
+      (A := A) (I := I) (g := g)
       (slot := mapSlot (permitOwnerMaskedWord I) ⟨4⟩))
 
-theorem evalPackedArgs_permit_structHash_at {σ σ₀ A I} {g : Sat256}
+theorem evalPackedArgs_permit_structHash_at {σ A I} {g : Sat256}
     (cur : EVM.State) :
     evalPackedArgs? config
       { contract := contract,
-        locals := permitAfterNonceLoadStore (initState σ σ₀ g A I) I }
+        locals := permitAfterNonceLoadStore (initState σ g A I) I }
       cur
       [ (bytes32, permitTypehashExpr),
         (uint256, addressAsUint256 (.var "owner")),
@@ -438,7 +438,7 @@ theorem evalPackedArgs_permit_structHash_at {σ σ₀ A I} {g : Sat256}
             ((permitNonceWord σ I).toByteArray.toList ++
               (permitDeadlineWord I).toByteArray.toList))) ?_ ?_ ?_
     · exact evalExpr_permit_afterNonce_owner_uint256_at _ cur I
-    · simpa [word_toBytesBE_eq_toByteArray_toList] using
+    · simpa [word_toBytesBE_eq_toByteArray_toList] using!
         encodePacked_uint256 (permitOwnerMaskedWord I)
     · refine evalPackedArgs_cons
         (v := .int (Int.ofNat (permitSpenderMaskedWord I).toNat))
@@ -448,7 +448,7 @@ theorem evalPackedArgs_permit_structHash_at {σ σ₀ A I} {g : Sat256}
             ((permitNonceWord σ I).toByteArray.toList ++
               (permitDeadlineWord I).toByteArray.toList)) ?_ ?_ ?_
       · exact evalExpr_permit_afterNonce_spender_uint256_at _ cur I
-      · simpa [word_toBytesBE_eq_toByteArray_toList] using
+      · simpa [word_toBytesBE_eq_toByteArray_toList] using!
           encodePacked_uint256 (permitSpenderMaskedWord I)
       · refine evalPackedArgs_cons
           (v := .int (Int.ofNat (permitValueWord I).toNat))
@@ -457,7 +457,7 @@ theorem evalPackedArgs_permit_structHash_at {σ σ₀ A I} {g : Sat256}
             (permitNonceWord σ I).toByteArray.toList ++
               (permitDeadlineWord I).toByteArray.toList) ?_ ?_ ?_
         · exact evalExpr_permit_afterNonce_value_at _ cur I
-        · simpa [word_toBytesBE_eq_toByteArray_toList] using
+        · simpa [word_toBytesBE_eq_toByteArray_toList] using!
             encodePacked_uint256 (permitValueWord I)
         · refine evalPackedArgs_cons
             (v := .int (Int.ofNat (permitNonceWord σ I).toNat))
@@ -465,19 +465,19 @@ theorem evalPackedArgs_permit_structHash_at {σ σ₀ A I} {g : Sat256}
             (tailBytes := (permitDeadlineWord I).toByteArray.toList) ?_ ?_ ?_
           · rw [evalExpr_permit_afterNonce_nonce_at]
             simp [permitNonceLoadedValue, permitNonceLoadedWord_initState_for_hash]
-          · simpa [word_toBytesBE_eq_toByteArray_toList] using
+          · simpa [word_toBytesBE_eq_toByteArray_toList] using!
               encodePacked_uint256 (permitNonceWord σ I)
           · exact evalPackedArgs_single
               (evalExpr_permit_afterNonce_deadline_at _ cur I)
               (by
-                simpa [word_toBytesBE_eq_toByteArray_toList] using
+                simpa [word_toBytesBE_eq_toByteArray_toList] using!
                   encodePacked_uint256 (permitDeadlineWord I))
 
-theorem evalExpr_permit_structHash_at {σ σ₀ A I} {g : Sat256}
+theorem evalExpr_permit_structHash_at {σ A I} {g : Sat256}
     (cur : EVM.State) :
     evalExpr? config
       { contract := contract,
-        locals := permitAfterNonceLoadStore (initState σ σ₀ g A I) I }
+        locals := permitAfterNonceLoadStore (initState σ g A I) I }
       cur permitStructHashExpr = .ok (permitStructHashValue σ I) := by
   rw [permitStructHashExpr, evalExpr?, evalExpr?]
   simp only [evalPackedArgs_permit_structHash_at cur, EvalResult.bind, bind,
@@ -487,16 +487,16 @@ theorem evalExpr_permit_structHash_at {σ σ₀ A I} {g : Sat256}
   rw [keccakSlot_eq, toBytesBE_keccak_uInt256OfByteArray]
   rfl
 
-theorem evalExpr_permit_domainSeparator_afterNonce_at {σ σ₀ A I} {g : Sat256}
+theorem evalExpr_permit_domainSeparator_afterNonce_at {σ A I} {g : Sat256}
     (hne : (⟨3⟩ : UInt256) ≠ mapSlot (permitOwnerMaskedWord I) ⟨4⟩) :
     evalExpr? config
       { contract := contract,
-        locals := permitAfterStructHashStore (initState σ σ₀ g A I) I
+        locals := permitAfterStructHashStore (initState σ g A I) I
           (permitStructHashValue σ I) }
-      (permitAfterNonceState (initState σ σ₀ g A I) I)
+      (permitAfterNonceState (initState σ g A I) I)
       (.storage domainSeparatorRef) =
         .ok (wordBytes32Value (permitDomainSeparatorWord σ I)) := by
-  let evmS := initState σ σ₀ g A I
+  let evmS := initState σ g A I
   let evmNonceS := permitAfterNonceState evmS I
   have hbase :
       (permitAfterStructHashStore evmS I (permitStructHashValue σ I)).get?
@@ -521,9 +521,9 @@ theorem evalExpr_permit_domainSeparator_afterNonce_at {σ σ₀ A I} {g : Sat256
   have hloadInit :
       Stele.EVM.storageLoad evmS evmS.executionEnv.codeOwner ⟨3⟩ =
         permitDomainSeparatorWord σ I := by
-    simpa [evmS, permitDomainSeparatorWord] using
+    simpa [evmS, permitDomainSeparatorWord] using!
       (codeOwnerStorageWord_initState (σ := σ)
-        (σ₀ := σ₀) (A := A) (I := I) (g := g) (slot := ⟨3⟩))
+        (A := A) (I := I) (g := g) (slot := ⟨3⟩))
   have hloadNonce :
       Stele.EVM.storageLoad evmNonceS evmNonceS.executionEnv.codeOwner ⟨3⟩ =
         permitDomainSeparatorWord σ I := by
@@ -581,12 +581,12 @@ theorem evalPackedArgs_permit_digest_at {base cur : EVM.State} {σ I}
       (head := (permitDomainSeparatorWord σ I).toByteArray.toList)
       (tailBytes := (permitStructHashWord σ I).toByteArray.toList) ?_ ?_ ?_
     · exact hdomain
-    · simpa [word_toBytesBE_eq_toByteArray_toList] using
+    · simpa [word_toBytesBE_eq_toByteArray_toList] using!
         encodePacked_bytes32 (permitDomainSeparatorWord σ I)
     · exact evalPackedArgs_single
         (evalExpr_permit_afterStructHash_structHash_at base cur I (permitStructHashValue σ I))
         (by
-          simpa [word_toBytesBE_eq_toByteArray_toList] using
+          simpa [word_toBytesBE_eq_toByteArray_toList] using!
             encodePacked_bytes32 (permitStructHashWord σ I))
 
 theorem evalExpr_permit_digest_at {base cur : EVM.State} {σ I}
@@ -607,12 +607,12 @@ theorem evalExpr_permit_digest_at {base cur : EVM.State} {σ I}
   rw [keccakSlot_eq, toBytesBE_keccak_uInt256OfByteArray]
   rfl
 
-theorem evalExpr_permit_digest_afterNonce_at {σ σ₀ A I} {g : Sat256} :
+theorem evalExpr_permit_digest_afterNonce_at {σ A I} {g : Sat256} :
     evalExpr? config
       { contract := contract,
-        locals := permitAfterStructHashStore (initState σ σ₀ g A I) I
+        locals := permitAfterStructHashStore (initState σ g A I) I
           (permitStructHashValue σ I) }
-      (permitAfterNonceState (initState σ σ₀ g A I) I)
+      (permitAfterNonceState (initState σ g A I) I)
       permitDigestExpr = .ok (permitDigestValue σ I) := by
   exact evalExpr_permit_digest_at (by
     rw [evalExpr_permit_afterStructHash_domainSeparator_at]
@@ -1257,7 +1257,7 @@ theorem evalExpr_permit_nonce_next (evm : EVM.State) (I : ExecutionEnv) :
         .ok (permitNonceNextLoadedValue evm I) := by
   have hone : (⟨1⟩ : UInt256).toNat = 1 := by native_decide
   unfold wrapU256 permitNonceNextLoadedValue permitNonceNextLoadedWord permitNonceLoadedWord
-  simp only [evalExpr?, EvalResult.ofOption, EvalResult.bind, bind]
+  simp only [evalExpr?, EvalResult.ofOption, EvalResult.bind, bind, pure]
   rw [permitAfterNonceLoadStore_nonce]
   simp only [evalBinaryOp?]
   rw [uadd_toNat, hone]
@@ -1279,27 +1279,27 @@ theorem permitAssignNonce (evm : EVM.State) (I : ExecutionEnv) :
       (evm := evm) (evm' := permitAfterNonceState evm I)
       (loc := wordLoc (permitNonceStorageSlot I))
       (hloc := storageLayout_permit_nonce I)
-      (hstore := by simpa [permitNonceNextLoadedValue, permitAfterNonceState] using
+      (hstore := by simpa [permitNonceNextLoadedValue, permitAfterNonceState] using!
         (storageLocStore_uint256 evm (permitNonceStorageSlot I)
           (permitNonceNextLoadedWord evm I)))]
   rfl
 
-theorem permitNonceLoadedWord_initState {σ σ₀ A I} {g : Sat256} :
-    permitNonceLoadedWord (initState σ σ₀ g A I) I = permitNonceWord σ I := by
+theorem permitNonceLoadedWord_initState {σ A I} {g : Sat256} :
+    permitNonceLoadedWord (initState σ g A I) I = permitNonceWord σ I := by
   unfold permitNonceLoadedWord permitNonceWord
   rw [permitNonceStorageSlot_eq_mapSlot_masked]
   simpa [initState] using
     (codeOwnerStorageWord_initState (σ := σ)
-      (σ₀ := σ₀) (A := A) (I := I) (g := g)
+      (A := A) (I := I) (g := g)
       (slot := mapSlot (permitOwnerMaskedWord I) ⟨4⟩))
 
-theorem permitNonceNextLoadedWord_initState {σ σ₀ A I} {g : Sat256} :
-    permitNonceNextLoadedWord (initState σ σ₀ g A I) I =
+theorem permitNonceNextLoadedWord_initState {σ A I} {g : Sat256} :
+    permitNonceNextLoadedWord (initState σ g A I) I =
       permitNonceNextWord σ I := by
   simp [permitNonceNextLoadedWord, permitNonceNextWord, permitNonceLoadedWord_initState]
 
-theorem permitAfterNonceState_init_accountMap {σ σ₀ A I} {g : Sat256} :
-    (permitAfterNonceState (initState σ σ₀ g A I) I).accountMap =
+theorem permitAfterNonceState_init_accountMap {σ A I} {g : Sat256} :
+    (permitAfterNonceState (initState σ g A I) I).accountMap =
       permitAfterNonceAccountMap σ I := by
   unfold permitAfterNonceState permitAfterNonceAccountMap
   rw [storageStore_accountMap]
@@ -1314,15 +1314,15 @@ theorem permitAfterNonceAccountMap_equiv {σ I} :
 
 theorem evalExpr_permit_deadline_ge_now_false (evm : EVM.State) (I : ExecutionEnv)
     (hexpired : (permitDeadlineWord I).toNat <
-      (UInt256.ofNat evm.executionEnv.header.timestamp).toNat) :
+      (UInt256.ofNat evm.executionEnv.block.time).toNat) :
     evalExpr? config { contract := contract, locals := permitStore I } evm
       (.binary .ge (.var "deadline") now) = .ok (.bool false) := by
   have hltInt :
       Int.ofNat (permitDeadlineWord I).toNat <
-        Int.ofNat (UInt256.ofNat evm.executionEnv.header.timestamp).toNat := by
+        Int.ofNat (UInt256.ofNat evm.executionEnv.block.time).toNat := by
     exact Int.ofNat_lt.mpr hexpired
   have hnot :
-      ¬ Int.ofNat (UInt256.ofNat evm.executionEnv.header.timestamp).toNat ≤
+      ¬ Int.ofNat (UInt256.ofNat evm.executionEnv.block.time).toNat ≤
         Int.ofNat (permitDeadlineWord I).toNat :=
     not_le_of_gt hltInt
   simp only [evalExpr?, EvalResult.ofOption, EvalResult.bind, bind]
@@ -1331,15 +1331,15 @@ theorem evalExpr_permit_deadline_ge_now_false (evm : EVM.State) (I : ExecutionEn
 
 theorem evalExpr_permit_deadline_ge_now_true (evm : EVM.State) (I : ExecutionEnv)
     (hnotExpired : ¬ (permitDeadlineWord I).toNat <
-      (UInt256.ofNat evm.executionEnv.header.timestamp).toNat) :
+      (UInt256.ofNat evm.executionEnv.block.time).toNat) :
     evalExpr? config { contract := contract, locals := permitStore I } evm
       (.binary .ge (.var "deadline") now) = .ok (.bool true) := by
   have hleNat :
-      (UInt256.ofNat evm.executionEnv.header.timestamp).toNat ≤
+      (UInt256.ofNat evm.executionEnv.block.time).toNat ≤
         (permitDeadlineWord I).toNat := by
     omega
   have hleInt :
-      Int.ofNat (UInt256.ofNat evm.executionEnv.header.timestamp).toNat ≤
+      Int.ofNat (UInt256.ofNat evm.executionEnv.block.time).toNat ≤
         Int.ofNat (permitDeadlineWord I).toNat :=
     Int.ofNat_le.mpr hleNat
   simp only [evalExpr?, EvalResult.ofOption, EvalResult.bind, bind]

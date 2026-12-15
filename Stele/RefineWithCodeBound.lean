@@ -7,14 +7,14 @@ namespace Stele
     The deployment encoder and the execution/result relation are unchanged. -/
 def typedConstructorRefinementWithCodeBoundOn (forks : ForkSet) (cfg : Config)
     (initcode : ByteArray) (contract : ContractDecl) (runtimeCodeOf : Store → ByteArray) : Prop :=
-  ∀ (fork : Ethereum.Fork), forks fork → ∀ (σ σ₀ : Ethereum.AccountMap) (g : Ethereum.UInt256)
+  ∀ (fork : Ethereum.Fork), forks fork → ∀ (σ : Ethereum.AccountMap) (g : Ethereum.UInt256)
     (A : Ethereum.Substate) (I : Ethereum.ExecutionEnv) (args : List Value) (deployedInitcode : ByteArray),
     cfg.selfDeployment initcode args = .some deployedInitcode →
     I.code = deployedInitcode →
     I.calldata = .empty →
     I.perm = true →
     I.code.size < Ethereum.UInt256.size →
-    typedConstructorRefinementFor fork cfg contract args σ σ₀ g A I runtimeCodeOf
+    typedConstructorRefinementFor fork cfg contract args σ g A I runtimeCodeOf
 
 /-- `typedConstructorRefinementWithCodeBoundOn` at every supported fork. -/
 abbrev typedConstructorRefinementWithCodeBound (cfg : Config) (initcode : ByteArray)
@@ -28,14 +28,14 @@ inductive contractRefinementWFWithCodeBoundOn (forks : ForkSet) (wf : StorageWF)
     (gasBound : GasBound) (cfg : Config) (initcode : ByteArray) (contract : ContractDecl) :
     Prop where
   | intro (runtimeCodeOf : Store → ByteArray) :
-    (∀ (fork : Ethereum.Fork), forks fork → ∀ (σ σ₀ : Ethereum.AccountMap) (g : Ethereum.UInt256)
+    (∀ (fork : Ethereum.Fork), forks fork → ∀ (σ : Ethereum.AccountMap) (g : Ethereum.UInt256)
       (A : Ethereum.Substate) (I : Ethereum.ExecutionEnv) (args : List Value) (deployedInitcode : ByteArray),
       cfg.selfDeployment initcode args = .some deployedInitcode →
       I.code = deployedInitcode →
       I.calldata = .empty →
       I.perm = true →
       I.code.size < Ethereum.UInt256.size →
-      deploymentRefinement forks fork wf gasBound cfg contract args σ σ₀ g A I runtimeCodeOf) →
+      deploymentRefinement forks fork wf gasBound cfg contract args σ g A I runtimeCodeOf) →
     contractRefinementWFWithCodeBoundOn forks wf gasBound cfg initcode contract
 
 /-- `contractRefinementWFWithCodeBoundOn` at every supported fork. -/
@@ -48,8 +48,8 @@ theorem typedConstructorRefinement.withCodeBound {forks : ForkSet} {cfg : Config
     {initcode : ByteArray} {contract : ContractDecl} {runtimeCodeOf : Store → ByteArray}
     (h : typedConstructorRefinementOn forks cfg initcode contract runtimeCodeOf) :
     typedConstructorRefinementWithCodeBoundOn forks cfg initcode contract runtimeCodeOf :=
-  fun fork hfork σ σ₀ g A I args d hdeploy hcode hcalldata hperm _ =>
-    h fork hfork σ σ₀ g A I args d hdeploy hcode hcalldata hperm
+  fun fork hfork σ g A I args d hdeploy hcode hcalldata hperm _ =>
+    h fork hfork σ g A I args d hdeploy hcode hcalldata hperm
 
 /-- An existing whole-contract proof also applies on the smaller deployment domain. -/
 theorem contractRefinementWF.withCodeBound {forks : ForkSet} {wf : StorageWF}
@@ -58,8 +58,8 @@ theorem contractRefinementWF.withCodeBound {forks : ForkSet} {wf : StorageWF}
     contractRefinementWFWithCodeBoundOn forks wf gasBound cfg initcode contract := by
   cases h with
   | intro runtimeCodeOf h =>
-    exact .intro runtimeCodeOf fun fork hfork σ σ₀ g A I args d hdeploy hcode hcalldata hperm _ =>
-      h fork hfork σ σ₀ g A I args d hdeploy hcode hcalldata hperm
+    exact .intro runtimeCodeOf fun fork hfork σ g A I args d hdeploy hcode hcalldata hperm _ =>
+      h fork hfork σ g A I args d hdeploy hcode hcalldata hperm
 
 /-- Assemble a constructor proof under the initcode-size bound and the usual runtime proof. -/
 theorem contractRefinementWFWithCodeBound.of_runtime {forks : ForkSet} {wf : StorageWF}
@@ -70,7 +70,7 @@ theorem contractRefinementWFWithCodeBound.of_runtime {forks : ForkSet} {wf : Sto
       runtimeRefinementWithWFOn forks wf gasBound cfg (runtimeCodeOf imms) contract
         (restrictImmutables contract imms)) :
     contractRefinementWFWithCodeBoundOn forks wf gasBound cfg initcode contract :=
-  .intro runtimeCodeOf fun fork hfork σ σ₀ g A I args d hdeploy hcode hcalldata hperm hsize =>
-    (hctor fork hfork σ σ₀ g A I args d hdeploy hcode hcalldata hperm hsize).toDeployment hrt
+  .intro runtimeCodeOf fun fork hfork σ g A I args d hdeploy hcode hcalldata hperm hsize =>
+    (hctor fork hfork σ g A I args d hdeploy hcode hcalldata hperm hsize).toDeployment hrt
 
 end Stele

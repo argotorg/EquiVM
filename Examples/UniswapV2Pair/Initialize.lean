@@ -228,7 +228,7 @@ theorem initializeAssignToken0 (evm : EVM.State) (I : ExecutionEnv) :
       storageLocStore evm (addrLoc ⟨6⟩) (initializeToken0Value I) =
         some (initializeToken0State evm I) := by
     rw [initializeToken0Value_masked I]
-    simpa [initializeToken0State] using
+    simpa [initializeToken0State] using!
       storageLocStore_address_offset0 evm ⟨6⟩ (initializeToken0MaskedWord I)
         (initializeToken0MaskedWord_canonical I)
   exact assignStorageRef_storage_scalar_value (cfg := config) (hbackend := rfl)
@@ -255,7 +255,7 @@ theorem initializeAssignToken1 (evm : EVM.State) (I : ExecutionEnv) :
           (initializeToken1Value I) =
         some (initializePostState evm I) := by
     rw [initializeToken1Value_masked I]
-    simpa [initializePostState] using
+    simpa [initializePostState] using!
       storageLocStore_address_offset0 (initializeToken0State evm I) ⟨7⟩
         (initializeToken1MaskedWord I) (initializeToken1MaskedWord_canonical I)
   exact assignStorageRef_storage_scalar_value (cfg := config) (hbackend := rfl)
@@ -272,7 +272,7 @@ theorem uniswapDecode_initialize_ok {I : ExecutionEnv}
       (transitionSignature initializeTransition).paramTypes I.calldata =
         some (initializeStore I) := by
   simpa [initializeTransition, initializeStore, initializeToken0Value, initializeToken1Value,
-    initializeToken0Word, initializeToken1Word, calldataWord] using
+    initializeToken0Word, initializeToken1Word, calldataWord] using!
     (decodeCalldata_legacyAddress_legacyAddress_ok (cd := I.calldata) (x := "_token0")
       (y := "_token1") hsz68)
 
@@ -281,7 +281,7 @@ theorem uniswapDecode_initialize_none_short {I : ExecutionEnv}
     config.externalABI.decodeCalldata? (initializeTransition.params.map Param.name)
       (transitionSignature initializeTransition).paramTypes I.calldata = none := by
   show config.externalABI.decodeCalldata? ["_token0", "_token1"] [legacyAddr, legacyAddr] I.calldata = none
-  simpa using decodeCalldata_legacyAddress_legacyAddress_none_short
+  simpa using! decodeCalldata_legacyAddress_legacyAddress_none_short
     (cd := I.calldata) (x := "_token0") (y := "_token1") hsz4 hshort
 
 theorem uniswapInitializeBodyReturns (evm : EVM.State) (I : ExecutionEnv)
@@ -391,12 +391,12 @@ theorem RD.uniswapInitializeForbiddenRevert {g : Sat256} {s0 : State} {ee : Exec
 
 /-- The optimized external wrapper for `initialize(address,address)` accepts canonical calldata and
     jumps to the initialize routine at pc 3139 with continuation pc 570. -/
-theorem uniswapInitializeX_decoded {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem uniswapInitializeX_decoded {σ A I} {g : Sat256} {sel : UInt256}
     (hsz68 : 68 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I g
-      (initState σ σ₀ g A I) ⟨979⟩ [sel]
+      (initState σ g A I) ⟨979⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I) ⟨3139⟩
+    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ g A I) ⟨3139⟩
       [initializeToken1MaskedWord I, initializeToken0MaskedWord I, ⟨570⟩, sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   obtain ⟨_, _, rd1001⟩ := RD.uniswapTwoAddressExternalLenOk
@@ -415,40 +415,40 @@ theorem uniswapInitializeX_decoded {σ σ₀ A I} {g : Sat256} {sel : UInt256}
 This covers calldata with a selector present but fewer than two ABI words. The dispatcher-level
 `calldatasize < 4` branch remains in `Correct.lean`.
 -/
-theorem uniswapInitializeX_shortarg {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem uniswapInitializeX_shortarg {σ A I} {g : Sat256} {sel : UInt256}
     (hsz4 : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hshort : I.calldata.size < 68)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I g
-      (initState σ σ₀ g A I) ⟨979⟩ [sel]
+      (initState σ g A I) ⟨979⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork uniswapV2PairBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork uniswapV2PairBytecode g (initState σ g A I) := by
   exact RD.uniswapTwoAddressExternalShort
     (entry := ⟨979⟩) (ret := ⟨570⟩) (routine := ⟨3139⟩)
     hreach uniswap_two_address_external_entry_wf hsz4 hsize hshort
 
-theorem uniswapX_initialize_split {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem uniswapX_initialize_split {σ A I} {g : Sat256} {sel : UInt256}
     (hsz68 : 68 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hfactory :
       UInt256.land (initializeFactoryWord σ I) solcAddrMask = uniswapSourceWord I)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I g
-      (initState σ σ₀ g A I) ⟨979⟩ [sel]
+      (initState σ g A I) ⟨979⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
     (I.perm = true ∧
-    RDret fork uniswapV2PairBytecode g (initState σ σ₀ g A I)
+    RDret fork uniswapV2PairBytecode g (initState σ g A I)
       (initializePostMap σ I) ByteArray.empty) ∨
-      (I.perm = false ∧ RDstatic fork uniswapV2PairBytecode g (initState σ σ₀ g A I)) := by
+      (I.perm = false ∧ RDstatic fork uniswapV2PairBytecode g (initState σ g A I)) := by
   obtain ⟨_, _, rd3139⟩ := uniswapInitializeX_decoded (g := g)
     hsz68 hsize hreach
   have rd3142 := evm_run rd3139 with [jumpdest, push1 ⟨5⟩]
   obtain ⟨_, _, rd3143₀⟩ := rd3142.sload (by decide) (by evm_ov)
   obtain ⟨_, _, rd3143⟩ : ∃ k C, RD fork uniswapV2PairBytecode I g
-      (initState σ σ₀ g A I) ⟨3143⟩
+      (initState σ g A I) ⟨3143⟩
       [initializeFactoryWord σ I, initializeToken1MaskedWord I, initializeToken0MaskedWord I,
         ⟨570⟩, sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
     exact ⟨_, _, by
       simpa [initializeFactoryWord, solcSlotWordAt, solcSlotWord, initState, Stele.EVM.storageLoad,
-        State.lookupAccount] using rd3143₀⟩
+        State.lookupAccount] using! rd3143₀⟩
   have rd3154₀ := evm_run rd3143 with [
     push1 ⟨1⟩, push1 ⟨1⟩, push1 ⟨160⟩, shl, sub, and, caller, eq, push2 ⟨3225⟩]
   have rd3154 := rd3154₀
@@ -469,13 +469,13 @@ theorem uniswapX_initialize_split {σ σ₀ A I} {g : Sat256} {sel : UInt256}
   have rd3229 := evm_run rd3225 with [jumpdest, push1 ⟨6⟩, dup1]
   obtain ⟨_, _, rd3230₀⟩ := rd3229.sload (by decide) (by evm_ov)
   obtain ⟨_, _, rd3230⟩ : ∃ k C, RD fork uniswapV2PairBytecode I g
-      (initState σ σ₀ g A I) ⟨3230⟩
+      (initState σ g A I) ⟨3230⟩
       [initializeToken0OldWord σ I, ⟨6⟩, initializeToken1MaskedWord I,
         initializeToken0MaskedWord I, ⟨570⟩, sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
     exact ⟨_, _, by
       simpa [initializeToken0OldWord, solcSlotWordAt, solcSlotWord, initState, Stele.EVM.storageLoad,
-        State.lookupAccount] using rd3230₀⟩
+        State.lookupAccount] using! rd3230₀⟩
   have rd3256₀ := evm_run rd3230 with [
     push1 ⟨1⟩, push1 ⟨1⟩, push1 ⟨160⟩, shl, sub, swap4, dup5, and,
     push1 ⟨1⟩, push1 ⟨1⟩, push1 ⟨160⟩, shl, sub, not, swap2, dup3, and, or,
@@ -498,20 +498,20 @@ theorem uniswapX_initialize_split {σ σ₀ A I} {g : Sat256} {sel : UInt256}
   refine Or.inl ⟨hperm, ?_⟩
   obtain ⟨_, _, rd3257₀⟩ := rd3256.sstore hperm (by decide) (by evm_ov)
   obtain ⟨_, _, rd3257⟩ : ∃ k C, RD fork uniswapV2PairBytecode I g
-      (initState σ σ₀ g A I) ⟨3257⟩
+      (initState σ g A I) ⟨3257⟩
       [UInt256.lnot solcAddrMask, initializeToken1MaskedWord I, solcAddrMask, ⟨570⟩, sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty (initializeToken0Map σ I) k C := by
-    exact ⟨_, _, by simpa [initializeToken0Map] using rd3257₀⟩
+    exact ⟨_, _, by simpa [initializeToken0Map] using! rd3257₀⟩
   have rd3260 := evm_run rd3257 with [push1 ⟨7⟩, dup1]
   obtain ⟨_, _, rd3261₀⟩ := rd3260.sload (by decide) (by evm_ov)
   obtain ⟨_, _, rd3261⟩ : ∃ k C, RD fork uniswapV2PairBytecode I g
-      (initState σ σ₀ g A I) ⟨3261⟩
+      (initState σ g A I) ⟨3261⟩
       [initializeToken1OldWord σ I, ⟨7⟩, UInt256.lnot solcAddrMask,
         initializeToken1MaskedWord I, solcAddrMask, ⟨570⟩, sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty (initializeToken0Map σ I) k C := by
     exact ⟨_, _, by
       simpa [initializeToken1OldWord, solcSlotWordAt, solcSlotWord, initState, Stele.EVM.storageLoad,
-        State.lookupAccount] using rd3261₀⟩
+        State.lookupAccount] using! rd3261₀⟩
   have rd3268₀ := evm_run rd3261 with [swap3, swap1, swap4, and, swap2, and, or, swap1]
   have hset1 :
       UInt256.lor
@@ -524,9 +524,9 @@ theorem uniswapX_initialize_split {σ σ₀ A I} {g : Sat256} {sel : UInt256}
   rw [hset1] at rd3269
   obtain ⟨_, _, rd3270₀⟩ := rd3269.sstore hperm (by decide) (by evm_ov)
   obtain ⟨_, _, rd3270⟩ : ∃ k C, RD fork uniswapV2PairBytecode I g
-      (initState σ σ₀ g A I) ⟨3270⟩ [⟨570⟩, sel]
+      (initState σ g A I) ⟨3270⟩ [⟨570⟩, sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty (initializePostMap σ I) k C := by
-    exact ⟨_, _, by simpa [initializePostMap] using rd3270₀⟩
+    exact ⟨_, _, by simpa [initializePostMap] using! rd3270₀⟩
   have rd570 := evm_run rd3270 with [jump (by jump_dest), jumpdest]
   exact rd570.stop (by decide) (by evm_ov)
 
@@ -535,51 +535,51 @@ theorem uniswapX_initialize_split {σ σ₀ A I} {g : Sat256} {sel : UInt256}
 This proves the exact success slice: canonical calldata, `msg.sender == factory`, and writable
 storage.  The forbidden-sender revert string is left for a later revert-slice proof.
 -/
-theorem uniswapX_initialize_success {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem uniswapX_initialize_success {σ A I} {g : Sat256} {sel : UInt256}
     (hperm : I.perm = true)
     (hsz68 : 68 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hfactory :
       UInt256.land (initializeFactoryWord σ I) solcAddrMask = uniswapSourceWord I)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I g
-      (initState σ σ₀ g A I) ⟨979⟩ [sel]
+      (initState σ g A I) ⟨979⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDret fork uniswapV2PairBytecode g (initState σ σ₀ g A I)
+    RDret fork uniswapV2PairBytecode g (initState σ g A I)
       (initializePostMap σ I) ByteArray.empty :=
   permSplit_true hperm (uniswapX_initialize_split hsz68 hsize hfactory hreach)
 
 /-- EVM path for `initialize(address,address)` in a static call: halts at the `token0`
     `SSTORE`. -/
-theorem uniswapX_initialize_static {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem uniswapX_initialize_static {σ A I} {g : Sat256} {sel : UInt256}
     (hperm : I.perm = false)
     (hsz68 : 68 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hfactory :
       UInt256.land (initializeFactoryWord σ I) solcAddrMask = uniswapSourceWord I)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I g
-      (initState σ σ₀ g A I) ⟨979⟩ [sel]
+      (initState σ g A I) ⟨979⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDstatic fork uniswapV2PairBytecode g (initState σ σ₀ g A I) :=
+    RDstatic fork uniswapV2PairBytecode g (initState σ g A I) :=
   permSplit_false hperm (uniswapX_initialize_split hsz68 hsize hfactory hreach)
 
-theorem uniswapX_initialize_forbidden {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem uniswapX_initialize_forbidden {σ A I} {g : Sat256} {sel : UInt256}
     (hsz68 : 68 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hfactory :
       UInt256.land (initializeFactoryWord σ I) solcAddrMask ≠ uniswapSourceWord I)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I g
-      (initState σ σ₀ g A I) ⟨979⟩ [sel]
+      (initState σ g A I) ⟨979⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork uniswapV2PairBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork uniswapV2PairBytecode g (initState σ g A I) := by
   obtain ⟨_, _, rd3139⟩ := uniswapInitializeX_decoded (g := g)
     hsz68 hsize hreach
   have rd3142 := evm_run rd3139 with [jumpdest, push1 ⟨5⟩]
   obtain ⟨_, _, rd3143₀⟩ := rd3142.sload (by decide) (by evm_ov)
   obtain ⟨_, _, rd3143⟩ : ∃ k C, RD fork uniswapV2PairBytecode I g
-      (initState σ σ₀ g A I) ⟨3143⟩
+      (initState σ g A I) ⟨3143⟩
       [initializeFactoryWord σ I, initializeToken1MaskedWord I, initializeToken0MaskedWord I,
         ⟨570⟩, sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
     exact ⟨_, _, by
       simpa [initializeFactoryWord, solcSlotWordAt, solcSlotWord, initState, Stele.EVM.storageLoad,
-        State.lookupAccount] using rd3143₀⟩
+        State.lookupAccount] using! rd3143₀⟩
   have rd3154₀ := evm_run rd3143 with [
     push1 ⟨1⟩, push1 ⟨1⟩, push1 ⟨160⟩, shl, sub, and, caller, eq, push2 ⟨3225⟩]
   have rd3154 := rd3154₀
@@ -608,7 +608,7 @@ The forbidden-sender revert string is intentionally left to a later revert-slice
 -/
 set_option maxHeartbeats 2000000 in
 theorem uniswapInitializeBodyCoreOk
-    {σ σ₀ A I} {g : UInt256} {sel : UInt256}
+    {σ A I} {g : UInt256} {sel : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hperm : I.perm = true) (hwv : I.weiValue = ⟨0⟩)
     (hsz68 : 68 ≤ I.calldata.size)
@@ -620,15 +620,15 @@ theorem uniswapInitializeBodyCoreOk
         (transitionSignature initializeTransition).paramTypes I.calldata =
           some (initializeStore I))
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨979⟩ [sel]
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨979⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
-  let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
+    runtimeRefinementFor fork config contract σ g A I := by
+  let evmS := initState σ (Sat256.ofUInt256 g) A I
   have hfactoryS :
       UInt256.land (Stele.EVM.storageLoad evmS evmS.executionEnv.codeOwner ⟨5⟩)
           solcAddrMask =
         uniswapSourceWord evmS.executionEnv := by
-    simpa [evmS, initState, initializeFactoryWord, solcSlotWordAt, solcSlotWord] using hfactory
+    simpa [evmS, initState, initializeFactoryWord, solcSlotWordAt, solcSlotWord] using! hfactory
   have hbody :
       ExecTransitionBody fork config contract evmS (initializeStore I) initializeTransition.body
         (.returned { contract := contract, locals := initializeStore I }
@@ -648,7 +648,7 @@ theorem uniswapInitializeBodyCoreOk
       hAccountsPost (returnEquiv.fallthrough rfl rfl (by native_decide))
 
 theorem uniswapInitializeBodyCoreRevert_forbidden
-    {σ σ₀ A I} {g : UInt256} {sel : UInt256}
+    {σ A I} {g : UInt256} {sel : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hsz68 : 68 ≤ I.calldata.size)
@@ -660,15 +660,15 @@ theorem uniswapInitializeBodyCoreRevert_forbidden
         (transitionSignature initializeTransition).paramTypes I.calldata =
           some (initializeStore I))
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨979⟩ [sel]
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨979⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
-  let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
+    runtimeRefinementFor fork config contract σ g A I := by
+  let evmS := initState σ (Sat256.ofUInt256 g) A I
   have hfactoryS :
       UInt256.land (Stele.EVM.storageLoad evmS evmS.executionEnv.codeOwner ⟨5⟩)
           solcAddrMask ≠
         uniswapSourceWord evmS.executionEnv := by
-    simpa [evmS, initState, initializeFactoryWord, solcSlotWordAt, solcSlotWord] using hfactory
+    simpa [evmS, initState, initializeFactoryWord, solcSlotWordAt, solcSlotWord] using! hfactory
   have hbody :
       ExecTransitionBody fork config contract evmS (initializeStore I) initializeTransition.body
         .reverted := by
@@ -685,14 +685,14 @@ bytecode masks address words and uses an unsigned length check, while the curren
 rejects those cases before execution.
 -/
 theorem uniswapInitializeBodyCoreDecodeFailed_short
-    {σ σ₀ A I} {g : UInt256} {sel : UInt256}
+    {σ A I} {g : UInt256} {sel : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hsz4 : 4 ≤ I.calldata.size) (hshort : I.calldata.size < 68)
     (hdispatch : dispatchMsg contract I.calldata = some initializeTransition)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨979⟩ [sel]
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨979⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   have hdec := uniswapDecode_initialize_none_short (I := I) hsz4 hshort
   exact (uniswapInitializeX_shortarg (g := Sat256.ofUInt256 g)
       hsz4 hsize hshort hreach)
@@ -701,7 +701,7 @@ theorem uniswapInitializeBodyCoreDecodeFailed_short
 /-- Success `initialize(address,address)` refinement slice, packaged from selector
 dispatch through the body core. -/
 theorem uniswapInitializeBodyOk
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hperm : I.perm = true) (hwv : I.weiValue = ⟨0⟩)
     (hsel : selIs I ⟨#[0x48, 0x5c, 0xc9, 0x55]⟩)
@@ -709,7 +709,7 @@ theorem uniswapInitializeBodyOk
     (hfactory :
       UInt256.land (initializeFactoryWord σ I) solcAddrMask = uniswapSourceWord I)
     (hdispatch : dispatchMsg contract I.calldata = some initializeTransition) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   have hsz4 : 4 ≤ I.calldata.size :=
     calldata_size_ge_of_selIs I ⟨#[0x48, 0x5c, 0xc9, 0x55]⟩ rfl hsel
   exact uniswapInitializeBodyCoreOk hcode hsize hperm hwv hsz68
@@ -720,24 +720,24 @@ theorem uniswapInitializeBodyOk
 /-- Short-calldata decode-failure `initialize(address,address)` refinement slice, packaged from
 selector dispatch through the body core. -/
 theorem uniswapInitializeBodyDecodeFailed_short
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hsel : selIs I ⟨#[0x48, 0x5c, 0xc9, 0x55]⟩)
     (hshort : I.calldata.size < 68)
     (hdispatch : dispatchMsg contract I.calldata = some initializeTransition) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   have hsz4 : 4 ≤ I.calldata.size :=
     calldata_size_ge_of_selIs I ⟨#[0x48, 0x5c, 0xc9, 0x55]⟩ rfl hsel
   exact uniswapInitializeBodyCoreDecodeFailed_short hcode hsize hsz4 hshort hdispatch
     (uniswapReachInitializeBody (g := Sat256.ofUInt256 g) hcode hwv hsz4 hsize hsel)
 
 theorem uniswapInitializeBody
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hperm : I.perm = true) (hwv : I.weiValue = ⟨0⟩)
     (hsel : selIs I ⟨#[0x48, 0x5c, 0xc9, 0x55]⟩)
     (hdispatch : dispatchMsg contract I.calldata = some initializeTransition) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   by_cases hsz68 : 68 ≤ I.calldata.size
   · by_cases hfactory :
       UInt256.land (initializeFactoryWord σ I) solcAddrMask = uniswapSourceWord I
@@ -752,27 +752,27 @@ theorem uniswapInitializeBody
 
 /-- `initialize` with any call permission; a static call halts at the `token0` `SSTORE`. -/
 theorem uniswapInitializeBodyAnyPerm
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hsel : selIs I ⟨#[0x48, 0x5c, 0xc9, 0x55]⟩)
     (hdispatch : dispatchMsg contract I.calldata = some initializeTransition) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   by_cases hperm : I.perm = true
   · exact uniswapInitializeBody hcode hsize hperm hwv hsel hdispatch
   replace hperm : I.perm = false := by simpa using hperm
   by_cases hsz68 : 68 ≤ I.calldata.size
-  · have hreach := uniswapReachInitializeBody (fork := fork) (σ := σ) (σ₀ := σ₀) (A := A)
+  · have hreach := uniswapReachInitializeBody (fork := fork) (σ := σ) (A := A)
       (g := Sat256.ofUInt256 g) hcode hwv
       (calldata_size_ge_of_selIs I ⟨#[0x48, 0x5c, 0xc9, 0x55]⟩ rfl hsel) hsize hsel
     by_cases hfactory :
       UInt256.land (initializeFactoryWord σ I) solcAddrMask = uniswapSourceWord I
-    · let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
+    · let evmS := initState σ (Sat256.ofUInt256 g) A I
       have hfactoryS :
           UInt256.land (Stele.EVM.storageLoad evmS evmS.executionEnv.codeOwner ⟨5⟩)
               solcAddrMask =
             uniswapSourceWord evmS.executionEnv := by
-        simpa [evmS, initState, initializeFactoryWord, solcSlotWordAt] using hfactory
+        simpa [evmS, initState, initializeFactoryWord, solcSlotWordAt] using! hfactory
       exact (uniswapX_initialize_static hperm hsz68 hsize hfactory hreach)
         |>.reEquivStaticHalt hcode hdispatch (uniswapDecode_initialize_ok hsz68)
           (uniswapInitializeBodyStatic evmS I (by simp only [evmS, initState]; exact hwv)

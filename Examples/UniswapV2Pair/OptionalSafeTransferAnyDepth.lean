@@ -17,7 +17,6 @@ theorem uniswapOptionalSafeTransferAnyDepthCases
       (value ≠ ⟨0⟩ ∧ ∃ k C, RD fork uniswapV2PairBytecode I g s0 ⟨6370⟩
         (value :: toWord :: tokenWord :: ret :: R) mem aw rdata σ k C))
     (hAccounts : σ = evm.accountMap) (henv : evm.executionEnv = I)
-    (hσ0 : evm.σ₀ = s0.σ₀)
     (hcaller : caller.contract = contract)
     (hcond : evalExpr? config caller evm condition = .ok (.bool (decide (0 < value.toNat))))
     (hargs : evalExprs? config caller evm [tokenExpr, toExpr, valueExpr] = .ok (safeTransferArgs token recipient value))
@@ -32,17 +31,17 @@ theorem uniswapOptionalSafeTransferAnyDepthCases
     (∃ evm' σ' mem' aw' ptr' data' k' C',
       ExecStmt fork config caller evm (.ite condition [.internalCall "_safeTransfer" [tokenExpr, toExpr, valueExpr] retVar] [])
         (.ok (optionalSafeTransferFrame caller retVar value) evm') ∧
-      σ' = evm'.accountMap ∧ evm'.σ₀ = s0.σ₀ ∧ evm'.executionEnv = I ∧
+      σ' = evm'.accountMap ∧ evm'.executionEnv = I ∧
       SafeTransferMemoryReady mem' aw' ptr' ∧ ptr'.toNat ≤ ptr.toNat + 2 ^ 138 + 227 ∧
       RD fork uniswapV2PairBytecode I g s0 ret R mem' aw' data' σ' k' C') := by
   by_cases hdepth : I.depth.val < 1024
   · exact uniswapOptionalSafeTransferCases evm token recipient hentry hAccounts henv
-      hσ0 hcaller hcond hargs htoken hrecipient hdepth hperm hready hptrCap hret hov
+      hcaller hcond hargs htoken hrecipient hdepth hperm hready hptrCap hret hov
   · have hd : I.depth = 1024 := Fin.ext (by have := I.depth.isLt; omega)
     rcases hentry with ⟨hz, k, C, rdRet⟩ | ⟨hnz, k, C, rd6370⟩
-    · have hc : evalExpr? config caller evm condition = .ok (.bool false) := by simpa only [hz] using hcond
+    · have hc : evalExpr? config caller evm condition = .ok (.bool false) := by simpa only [hz] using! hcond
       exact Or.inr ⟨evm, σ, mem, aw, ptr, rdata, k, C, optionalSafeTransferSkip hz hc,
-        hAccounts, hσ0, henv, hready, by omega, rdRet⟩
+        hAccounts, henv, hready, by omega, rdRet⟩
     · have hpos : 0 < value.toNat := Nat.pos_of_ne_zero (fun h ↦ hnz (uint256_toNat_eq_zero h))
       have hc : evalExpr? config caller evm condition = .ok (.bool true) := by
         simpa only [decide_eq_true hpos] using hcond

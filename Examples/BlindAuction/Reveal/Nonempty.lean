@@ -471,12 +471,12 @@ theorem scratch_blindAuctionRevealX_callMade_fromCall_general {I} {g : Sat256}
     ∃ (σ' : AccountMap)
       (z : Bool) (o : ByteArray) (A_in : Substate) (callGas : UInt256) (k' C' : ℕ),
       (∃ (g'' : UInt256) (A' : Substate),
-        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork σ s0.σ₀ A_in
-          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner)) I.sender
+        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork σ A_in
+          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner))
           (AccountAddress.ofUInt256 (revealScratchSenderWord I))
           (toExecute fork σ (AccountAddress.ofUInt256 (revealScratchSenderWord I)))
-          callGas (UInt256.ofNat I.gasPrice) refund refund
-          ByteArray.empty (I.depth + 1) I.header I.blobVersionedHashes I.blocks I.perm)
+          callGas refund refund
+          ByteArray.empty (I.depth + 1) I.block I.tx I.perm)
       ∧ o.size < UInt256.size
       ∧ RD fork blindAuctionBytecode I g s0 ⟨1350⟩
           [(if z then ⟨1⟩ else ⟨0⟩), freePtr, refund, revealScratchSenderWord I,
@@ -805,7 +805,7 @@ theorem scratch_blindAuctionRevealX_loopBody_toElemSlot_curLen {I} {g : Sat256}
         rw [show (⟨64⟩ : UInt256).toNat = 64 by native_decide]
         rw [haw64]
         simp)
-      (by simpa [mem2, mem1, revealScratchSenderWord] using hbaseHash) haw64
+      (by simpa [mem2, mem1, revealScratchSenderWord] using! hbaseHash) haw64
       (by evm_ov),
     dup1]
   obtain ⟨_, _, rd1039₀⟩ := rd1033.sload (by decide) (by evm_ov)
@@ -813,7 +813,7 @@ theorem scratch_blindAuctionRevealX_loopBody_toElemSlot_curLen {I} {g : Sat256}
       [curLen, revealScratchBidsLengthSlot I, ⟨0⟩, i, refund, len, revealEnd, biddingEnd,
         secretsLen, secretsEnd, fakesLen, fakesEnd, valuesLen, valuesEnd, ⟨276⟩, sel]
       mem2 aw rdata acc k' C' := by
-    exact ⟨_, _, by simpa only [hlenLoad] using rd1039₀⟩
+    exact ⟨_, _, by simpa only [hlenLoad] using! rd1039₀⟩
   have hlt : UInt256.lt i curLen = ⟨1⟩ := ult_one hbound
   have rd1047₀ := evm_run rd1039 with [dup4, swap1, dup2, lt]
   have rd1047 := rd1047₀
@@ -837,7 +837,7 @@ theorem scratch_blindAuctionRevealX_loopBody_toElemSlot_curLen {I} {g : Sat256}
         rw [show (⟨32⟩ : UInt256).toNat = 32 by native_decide]
         rw [haw0]
         simp)
-      (by simpa [mem3, mem2, mem1, revealScratchSenderWord] using hdataHash) haw0
+      (by simpa [mem3, mem2, mem1, revealScratchSenderWord] using! hdataHash) haw0
       (by evm_ov)]
   have hslot :
       UInt256.mul ⟨2⟩ i +
@@ -910,7 +910,7 @@ theorem scratch_blindAuctionRevealX_loopBody_bounds_revert {I} {g : Sat256}
         rw [show (⟨64⟩ : UInt256).toNat = 64 by native_decide]
         rw [activeWords_keccak64_of_ge3 haw]
         simp)
-      (by simpa [mem2, mem1, revealScratchSenderWord] using hbaseHash)
+      (by simpa [mem2, mem1, revealScratchSenderWord] using! hbaseHash)
       (activeWords_keccak64_of_ge3 haw)
       (by evm_ov),
     dup1]
@@ -919,7 +919,7 @@ theorem scratch_blindAuctionRevealX_loopBody_bounds_revert {I} {g : Sat256}
       [curLen, revealScratchBidsLengthSlot I, ⟨0⟩, i, refund, len, revealEnd, biddingEnd,
         secretsLen, secretsEnd, fakesLen, fakesEnd, valuesLen, valuesEnd, ⟨276⟩, sel]
       mem2 aw rdata acc k' C' := by
-    exact ⟨_, _, by simpa only [hlenLoad] using rd1039₀⟩
+    exact ⟨_, _, by simpa only [hlenLoad] using! rd1039₀⟩
   have hlt : UInt256.lt i curLen = ⟨0⟩ := ult_zero hbound
   have rd1047₀ := evm_run rd1039 with [dup4, swap1, dup2, lt]
   have rd1047 := rd1047₀
@@ -2425,9 +2425,9 @@ theorem scratch_blindAuctionRevealBodyReverts_fromLoopRevertOfLocals
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hafter :
       (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩).toNat <
-        (UInt256.ofNat evm.executionEnv.header.timestamp).toNat)
+        (UInt256.ofNat evm.executionEnv.block.time).toNat)
     (hbefore :
-      (UInt256.ofNat evm.executionEnv.header.timestamp).toNat <
+      (UInt256.ofNat evm.executionEnv.block.time).toNat <
         (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩).toNat)
     (hbidding : callargs.get? biddingEndRef.base = none)
     (hreveal : callargs.get? revealEndRef.base = none)
@@ -2522,9 +2522,9 @@ theorem scratch_blindAuctionRevealBodyStatic_fromLoopStaticOfLocals
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hafter :
       (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨1⟩).toNat <
-        (UInt256.ofNat evm.executionEnv.header.timestamp).toNat)
+        (UInt256.ofNat evm.executionEnv.block.time).toNat)
     (hbefore :
-      (UInt256.ofNat evm.executionEnv.header.timestamp).toNat <
+      (UInt256.ofNat evm.executionEnv.block.time).toNat <
         (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨2⟩).toNat)
     (hbidding : callargs.get? biddingEndRef.base = none)
     (hreveal : callargs.get? revealEndRef.base = none)

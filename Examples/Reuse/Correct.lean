@@ -132,7 +132,7 @@ theorem cMatches {I : ExecutionEnv} (i : ℕ) (hi : i < 2) (hsz : 4 ≤ I.callda
     interval_cases i <;> decide
 
 /-- Generic dispatcher driver: reaches the selected external wrapper body. -/
-theorem cReachBody {σ σ₀ A I} {g : Sat256} (i : ℕ) (hi1 : i ≤ 1)
+theorem cReachBody {σ A I} {g : Sat256} (i : ℕ) (hi1 : i ≤ 1)
     (bodyPC : UInt256)
     (hcode : I.code = cBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
@@ -143,7 +143,7 @@ theorem cReachBody {σ σ₀ A I} {g : Sat256} (i : ℕ) (hi1 : i ≤ 1)
         (cSelWord I) ≠ ⟨0⟩)
     (hjd : (D_J cBytecode 0).contains bodyPC = true)
     (hbody : armTgt cBytecode (nthArmPc cBytecode cFirstArmPc i) = bodyPC) :
-    ∃ k C, RD fork cBytecode I g (initState σ σ₀ g A I) bodyPC
+    ∃ k C, RD fork cBytecode I g (initState σ g A I) bodyPC
         [cSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   exact solcDispatchReachBody
     (firstArmPc := cFirstArmPc) (bodyPC := bodyPC) (i := i)
@@ -197,9 +197,9 @@ theorem cBodyReverts_nonPayable (t : TransitionDecl) (ht : t ∈ Reuse.cContract
   simp [Reuse.cContract] at ht
   rcases ht with rfl | rfl <;> exact bodyReverts_nonPayable h
 
-theorem cX_callvalue_ne {σ σ₀ A I} {g : Sat256}
+theorem cX_callvalue_ne {σ A I} {g : Sat256}
     (hcode : I.code = cBytecode) (hwv : I.weiValue ≠ ⟨0⟩) :
-    RDrev fork cBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork cBytecode g (initState σ g A I) := by
   exact solcGuardCallvalueNonzeroRevert
     (ctgt := solcGuardTgt cBytecode) (opC := solcGuardTgtOp cBytecode)
     (wC := solcGuardTgtWidth cBytecode)
@@ -207,11 +207,10 @@ theorem cX_callvalue_ne {σ σ₀ A I} {g : Sat256}
       (by decide) (by decide))
     hwv (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
 
-theorem cX_short {σ σ₀ A I} {g : Sat256}
+theorem cX_short {σ A I} {g : Sat256}
     (hcode : I.code = cBytecode) (hwv : I.weiValue = ⟨0⟩) (hsz : I.calldata.size < 4) :
-    RDrev fork cBytecode g (initState σ σ₀ g A I) := by
-  have h0 := solcGuardPrologueRD (fork := fork) (σ := σ) (σ₀ := σ₀)
-    (A := A) (g := g) hcode (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+    RDrev fork cBytecode g (initState σ g A I) := by
+  have h0 := solcGuardPrologueRD (fork := fork) (σ := σ)     (A := A) (g := g) hcode (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
   obtain ⟨_, _, h1⟩ := solcGuardCallvalueZero
     (ctgt := solcGuardTgt cBytecode) (opC := solcGuardTgtOp cBytecode)
     (wC := solcGuardTgtWidth cBytecode) h0 hwv
@@ -225,19 +224,18 @@ theorem cX_short {σ σ₀ A I} {g : Sat256}
     (by decide) (by jump_dest) (by decide) (by decide) (by decide)
 
 /-- With calldata long enough for a selector but no selector match, the dispatcher reverts. -/
-theorem cX_noMatch {σ σ₀ A I} {g : Sat256}
+theorem cX_noMatch {σ A I} {g : Sat256}
     (hcode : I.code = cBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hnm : ∀ i, i < 2 → (cSelBytes i == I.calldata.extract 0 4) = false) :
-    RDrev fork cBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork cBytecode g (initState σ g A I) := by
   have heq0 : ∀ j, j < 2 →
       UInt256.eq (armSelNat cBytecode (nthArmPc cBytecode cFirstArmPc j))
         (cSelWord I) = ⟨0⟩ := by
     intro j hj
     rw [cArmEq I hsz j hj, hnm j hj]
     rfl
-  have h0 := solcGuardPrologueRD (fork := fork) (σ := σ) (σ₀ := σ₀)
-    (A := A) (g := g) hcode (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+  have h0 := solcGuardPrologueRD (fork := fork) (σ := σ)     (A := A) (g := g) hcode (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
   obtain ⟨_, _, h1⟩ := solcGuardCallvalueZero
     (ctgt := solcGuardTgt cBytecode) (opC := solcGuardTgtOp cBytecode)
     (wC := solcGuardTgtWidth cBytecode) h0 hwv
@@ -249,18 +247,18 @@ theorem cX_noMatch {σ σ₀ A I} {g : Sat256}
     (wR := solcCalldataRevertTgtWidth cBytecode)
     h1 hsz hsize (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
   obtain ⟨k3, C3, h3⟩ := solcSelectorLoad h2 (by decide) (by decide) (by decide) (by decide) (by simp)
-  have h4 : RD fork cBytecode I g (initState σ σ₀ g A I) cFirstArmPc
+  have h4 : RD fork cBytecode I g (initState σ g A I) cFirstArmPc
       [cSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k3 C3 := by
     simpa [cFirstArmPc, cSelWord, solcFirstArmPcFromPrefix, solcSelectorLoadPc,
-      solcCalldataJumpiPc, solcCalldataRevertPushPc, solcDispatchBodyPc] using h3
+      solcCalldataJumpiPc, solcCalldataRevertPushPc, solcDispatchBodyPc] using! h3
   have h5 := h4
     |>.selectorArmNotTakenAuto (cArmsWellFormed 0 (by omega)) (heq0 0 (by omega)) (by simp)
     |>.selectorArmNotTakenAuto (cArmsWellFormed 1 (by omega)) (heq0 1 (by omega)) (by simp)
-  have h48 : ∃ k C, RD fork cBytecode I g (initState σ σ₀ g A I) ⟨48⟩
+  have h48 : ∃ k C, RD fork cBytecode I g (initState σ g A I) ⟨48⟩
       [cSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
     refine ⟨k3 + 5 + 5, C3 + 22 + 22, ?_⟩
     simpa [cFirstArmPc, nthArmPc, selArmNextPc, armTgtWidth, selArmJumpiPc,
-      selArmPushTgtPc, selArmEqPc, selArmPush4Pc] using h5
+      selArmPushTgtPc, selArmEqPc, selArmPush4Pc] using! h5
   obtain ⟨_, _, h48rd⟩ := h48
   exact evm_run h48rd with [
     jumpdest, raw revertStub (by decide) (by decide) (by decide) (by evm_ov) ]
@@ -272,7 +270,7 @@ theorem cDecode_f_ok {I : ExecutionEnv}
         (transitionSignature Reuse.fTransition).paramTypes I.calldata = some (cArgStore I) := by
   show decodeCalldata ["v"] [Reuse.uint256] I.calldata = _
   simpa [Reuse.uint256, abiUInt256, cArgStore, cArgValue, cArgWord, calldataWord]
-    using decodeCalldata_uint256_ok (cd := I.calldata) (x := "v") hsz36 hbig
+    using! decodeCalldata_uint256_ok (cd := I.calldata) (x := "v") hsz36 hbig
 
 /-- Calldata decode for `g(uint256)` succeeds when the one word argument is present. -/
 theorem cDecode_g_ok {I : ExecutionEnv}
@@ -281,7 +279,7 @@ theorem cDecode_g_ok {I : ExecutionEnv}
         (transitionSignature Reuse.gTransition).paramTypes I.calldata = some (cArgStore I) := by
   show decodeCalldata ["v"] [Reuse.uint256] I.calldata = _
   simpa [Reuse.uint256, abiUInt256, cArgStore, cArgValue, cArgWord, calldataWord]
-    using decodeCalldata_uint256_ok (cd := I.calldata) (x := "v") hsz36 hbig
+    using! decodeCalldata_uint256_ok (cd := I.calldata) (x := "v") hsz36 hbig
 
 /-- `f(uint256)` calldata decode fails when the argument word is incomplete. -/
 theorem cDecode_f_none_short {I : ExecutionEnv} (hshort : I.calldata.size < 36) :
@@ -289,7 +287,7 @@ theorem cDecode_f_none_short {I : ExecutionEnv} (hshort : I.calldata.size < 36) 
         (transitionSignature Reuse.fTransition).paramTypes I.calldata = none := by
   show decodeCalldata ["v"] [Reuse.uint256] I.calldata = none
   simpa [Reuse.uint256, abiUInt256]
-    using decodeCalldata_uint256_none_short (cd := I.calldata) (x := "v") hshort
+    using! decodeCalldata_uint256_none_short (cd := I.calldata) (x := "v") hshort
 
 /-- `g(uint256)` calldata decode fails when the argument word is incomplete. -/
 theorem cDecode_g_none_short {I : ExecutionEnv} (hshort : I.calldata.size < 36) :
@@ -297,7 +295,7 @@ theorem cDecode_g_none_short {I : ExecutionEnv} (hshort : I.calldata.size < 36) 
         (transitionSignature Reuse.gTransition).paramTypes I.calldata = none := by
   show decodeCalldata ["v"] [Reuse.uint256] I.calldata = none
   simpa [Reuse.uint256, abiUInt256]
-    using decodeCalldata_uint256_none_short (cd := I.calldata) (x := "v") hshort
+    using! decodeCalldata_uint256_none_short (cd := I.calldata) (x := "v") hshort
 
 /-- `f(uint256)` calldata decode fails on the huge-size branch matching solc's signed check. -/
 theorem cDecode_f_none_huge {I : ExecutionEnv} (hbig : 2 ^ 255 + 4 ≤ I.calldata.size) :
@@ -305,7 +303,7 @@ theorem cDecode_f_none_huge {I : ExecutionEnv} (hbig : 2 ^ 255 + 4 ≤ I.calldat
         (transitionSignature Reuse.fTransition).paramTypes I.calldata = none := by
   show decodeCalldata ["v"] [Reuse.uint256] I.calldata = none
   simpa [Reuse.uint256, abiUInt256]
-    using decodeCalldata_uint256_none_huge (cd := I.calldata) (x := "v") hbig
+    using! decodeCalldata_uint256_none_huge (cd := I.calldata) (x := "v") hbig
 
 /-- `g(uint256)` calldata decode fails on the huge-size branch matching solc's signed check. -/
 theorem cDecode_g_none_huge {I : ExecutionEnv} (hbig : 2 ^ 255 + 4 ≤ I.calldata.size) :
@@ -313,7 +311,7 @@ theorem cDecode_g_none_huge {I : ExecutionEnv} (hbig : 2 ^ 255 + 4 ≤ I.calldat
         (transitionSignature Reuse.gTransition).paramTypes I.calldata = none := by
   show decodeCalldata ["v"] [Reuse.uint256] I.calldata = none
   simpa [Reuse.uint256, abiUInt256]
-    using decodeCalldata_uint256_none_huge (cd := I.calldata) (x := "v") hbig
+    using! decodeCalldata_uint256_none_huge (cd := I.calldata) (x := "v") hbig
 
 namespace Reasoning.Theory
 
@@ -538,18 +536,17 @@ theorem RD.cDecodeUint256_revert {g : Sat256} {s0 : State} {ee : ExecutionEnv} {
 end Reasoning.Reach
 
 /-- External `f(uint256)` wrapper: dispatch and decode, then jump into the shared `f` routine. -/
-theorem cX_f_to102 {σ σ₀ A I} {g : Sat256}
+theorem cX_f_to102 {σ A I} {g : Sat256}
     (hcode : I.code = cBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz36 : 36 ≤ I.calldata.size) (hsz255 : I.calldata.size < 2 ^ 255 + 4)
     (hsize : I.calldata.size < UInt256.size)
     (hmatch : (cSelBytes 0 == I.calldata.extract 0 4) = true) :
-    ∃ k C, RD fork cBytecode I g (initState σ σ₀ g A I) ⟨102⟩
+    ∃ k C, RD fork cBytecode I g (initState σ g A I) ⟨102⟩
         [cArgWord I, ⟨67⟩, cSelWord I] solcFreePtrMem (UInt256.ofNat 3)
         ByteArray.empty σ k C := by
   obtain ⟨heq0, htake⟩ := cMatches 0 (by omega) (by omega) hmatch
   obtain ⟨k, C, rd52⟩ :=
-    cReachBody (fork := fork) (σ := σ) (σ₀ := σ₀)
-      (A := A) (I := I) (g := g) 0 (by omega) ⟨52⟩ hcode hwv (by omega)
+    cReachBody (fork := fork) (σ := σ)       (A := A) (I := I) (g := g) 0 (by omega) ⟨52⟩ hcode hwv (by omega)
       hsize heq0 htake (by jump_dest) (by decide)
   have rd139 := evm_run rd52 with [
     jumpdest, push1 ⟨67⟩, push1 ⟨63⟩, calldatasize, push1 ⟨4⟩, push1 ⟨139⟩,
@@ -562,19 +559,18 @@ theorem cX_f_to102 {σ σ₀ A I} {g : Sat256}
     jumpdest, push1 ⟨102⟩, jump (by jump_dest) ]⟩
 
 /-- External `g(uint256)` wrapper: dispatch and decode, then jump to `g`'s body at pc 127. -/
-theorem cX_g_to127 {σ σ₀ A I} {g : Sat256}
+theorem cX_g_to127 {σ A I} {g : Sat256}
     (hcode : I.code = cBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz36 : 36 ≤ I.calldata.size) (hsz255 : I.calldata.size < 2 ^ 255 + 4)
     (hsize : I.calldata.size < UInt256.size)
     (_hfmiss : (cSelBytes 0 == I.calldata.extract 0 4) = false)
     (hgmatch : (cSelBytes 1 == I.calldata.extract 0 4) = true) :
-    ∃ k C, RD fork cBytecode I g (initState σ σ₀ g A I) ⟨127⟩
+    ∃ k C, RD fork cBytecode I g (initState σ g A I) ⟨127⟩
         [cArgWord I, ⟨100⟩, cSelWord I] solcFreePtrMem (UInt256.ofNat 3)
         ByteArray.empty σ k C := by
   obtain ⟨heq0, htake⟩ := cMatches 1 (by omega) (by omega) hgmatch
   obtain ⟨k, C, rd85⟩ :=
-    cReachBody (fork := fork) (σ := σ) (σ₀ := σ₀)
-      (A := A) (I := I) (g := g) 1 (by omega) ⟨85⟩ hcode hwv (by omega)
+    cReachBody (fork := fork) (σ := σ)       (A := A) (I := I) (g := g) 1 (by omega) ⟨85⟩ hcode hwv (by omega)
       hsize heq0 htake (by jump_dest) (by decide)
   have rd139 := evm_run rd85 with [
     jumpdest, push1 ⟨100⟩, push1 ⟨96⟩, calldatasize, push1 ⟨4⟩, push1 ⟨139⟩,
@@ -587,54 +583,54 @@ theorem cX_g_to127 {σ σ₀ A I} {g : Sat256}
     jumpdest, push1 ⟨127⟩, jump (by jump_dest) ]⟩
 
 /-- `g`'s body performs an internal jump into the same shared `f` routine at pc 102. -/
-theorem cX_g_internalCall_to102 {σ σ₀ A I} {g : Sat256} {k C : ℕ}
-    (rd127 : RD fork cBytecode I g (initState σ σ₀ g A I) ⟨127⟩
+theorem cX_g_internalCall_to102 {σ A I} {g : Sat256} {k C : ℕ}
+    (rd127 : RD fork cBytecode I g (initState σ g A I) ⟨127⟩
         [cArgWord I, ⟨100⟩, cSelWord I] solcFreePtrMem (UInt256.ofNat 3)
         ByteArray.empty σ k C) :
-    ∃ k' C', RD fork cBytecode I g (initState σ σ₀ g A I) ⟨102⟩
+    ∃ k' C', RD fork cBytecode I g (initState σ g A I) ⟨102⟩
         [cArgWord I, ⟨134⟩, cArgWord I, ⟨100⟩, cSelWord I] solcFreePtrMem
         (UInt256.ofNat 3) ByteArray.empty σ k' C' := by
   exact ⟨_, _, evm_run rd127 with [
     jumpdest, push1 ⟨134⟩, dup2, push1 ⟨102⟩, jump (by jump_dest) ]⟩
 
 /-- External `f(uint256)` happy path: decode, run the shared routine, encode one word. -/
-theorem cX_f_success {σ σ₀ A I} {g : Sat256}
+theorem cX_f_success {σ A I} {g : Sat256}
     (hcode : I.code = cBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz36 : 36 ≤ I.calldata.size) (hsz255 : I.calldata.size < 2 ^ 255 + 4)
     (hsize : I.calldata.size < UInt256.size)
     (hmatch : (cSelBytes 0 == I.calldata.extract 0 4) = true)
     (hbound : 2 * (cArgWord I).toNat + 1 < UInt256.size) :
-    RDret fork cBytecode g (initState σ σ₀ g A I) σ
+    RDret fork cBytecode g (initState σ g A I) σ
       (UInt256.toByteArray (cFResultWord I)) := by
   obtain ⟨_, _, rd102⟩ := cX_f_to102 (g := g) hcode hwv hsz36 hsz255 hsize hmatch
   obtain ⟨_, _, rd67⟩ := RD.cFRoutine rd102 hbound (by jump_dest) (by evm_ov)
   exact RD.cEncodeReturn rd67 (by evm_ov)
 
 /-- External `f(uint256)` overflow path: the shared routine panics. -/
-theorem cX_f_overflow {σ σ₀ A I} {g : Sat256}
+theorem cX_f_overflow {σ A I} {g : Sat256}
     (hcode : I.code = cBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz36 : 36 ≤ I.calldata.size) (hsz255 : I.calldata.size < 2 ^ 255 + 4)
     (hsize : I.calldata.size < UInt256.size)
     (hmatch : (cSelBytes 0 == I.calldata.extract 0 4) = true)
     (hover : UInt256.size ≤ 2 * (cArgWord I).toNat + 1) :
-    RDrev fork cBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork cBytecode g (initState σ g A I) := by
   obtain ⟨_, _, rd102⟩ := cX_f_to102 (g := g) hcode hwv hsz36 hsz255 hsize hmatch
   exact RD.cFRoutine_overflow rd102 hover (by evm_ov)
 
 /-- External `g(uint256)` happy path: reuse `f`'s routine and store its result in slot 0.  With
     write permission the run returns; in static mode it halts at that `SSTORE`. -/
-theorem cX_g_success {σ σ₀ A I} {g : Sat256}
+theorem cX_g_success {σ A I} {g : Sat256}
     (hcode : I.code = cBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz36 : 36 ≤ I.calldata.size) (hsz255 : I.calldata.size < 2 ^ 255 + 4)
     (hsize : I.calldata.size < UInt256.size)
     (hfmiss : (cSelBytes 0 == I.calldata.extract 0 4) = false)
     (hgmatch : (cSelBytes 1 == I.calldata.extract 0 4) = true)
     (hbound : 2 * (cArgWord I).toNat + 1 < UInt256.size) :
-    (I.perm = true ∧ RDret fork cBytecode g (initState σ σ₀ g A I)
+    (I.perm = true ∧ RDret fork cBytecode g (initState σ g A I)
       (sstoreAccountMap I.codeOwner σ ⟨0⟩ (cFResultWord I)) ByteArray.empty)
-    ∨ (I.perm = false ∧ RDstatic fork cBytecode g (initState σ σ₀ g A I)) := by
+    ∨ (I.perm = false ∧ RDstatic fork cBytecode g (initState σ g A I)) := by
   obtain ⟨_, _, rd127⟩ :=
-    cX_g_to127 (fork := fork) (σ := σ) (σ₀ := σ₀) (A := A) (g := g)
+    cX_g_to127 (fork := fork) (σ := σ) (A := A) (g := g)
       hcode hwv hsz36 hsz255 hsize hfmiss hgmatch
   obtain ⟨_, _, rd102⟩ := cX_g_internalCall_to102 (fork := fork) rd127
   obtain ⟨_, _, rd134⟩ := RD.cFRoutine (fork := fork) rd102 hbound (by jump_dest) (by evm_ov)
@@ -647,16 +643,16 @@ theorem cX_g_success {σ σ₀ A I} {g : Sat256}
     exact Or.inr ⟨hpf, RD.sstoreStatic rd136 hpf (by decide) (by evm_ov)⟩
 
 /-- External `g(uint256)` overflow path: the internal call to `f` panics before storage writes. -/
-theorem cX_g_overflow {σ σ₀ A I} {g : Sat256}
+theorem cX_g_overflow {σ A I} {g : Sat256}
     (hcode : I.code = cBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz36 : 36 ≤ I.calldata.size) (hsz255 : I.calldata.size < 2 ^ 255 + 4)
     (hsize : I.calldata.size < UInt256.size)
     (hfmiss : (cSelBytes 0 == I.calldata.extract 0 4) = false)
     (hgmatch : (cSelBytes 1 == I.calldata.extract 0 4) = true)
     (hover : UInt256.size ≤ 2 * (cArgWord I).toNat + 1) :
-    RDrev fork cBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork cBytecode g (initState σ g A I) := by
   obtain ⟨_, _, rd127⟩ :=
-    cX_g_to127 (σ := σ) (σ₀ := σ₀) (A := A) (g := g)
+    cX_g_to127 (σ := σ) (A := A) (g := g)
       hcode hwv hsz36 hsz255 hsize hfmiss hgmatch
   obtain ⟨_, _, rd102⟩ := cX_g_internalCall_to102 rd127
   exact RD.cFRoutine_overflow rd102 hover (by evm_ov)
@@ -664,16 +660,15 @@ theorem cX_g_overflow {σ σ₀ A I} {g : Sat256}
 /-! ## Decode-failure traces -/
 
 /-- External `f(uint256)`: selector matched, but the `uint256` word is incomplete. -/
-theorem cX_f_shortarg {σ σ₀ A I} {g : Sat256}
+theorem cX_f_shortarg {σ A I} {g : Sat256}
     (hcode : I.code = cBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz4 : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hshort : I.calldata.size < 36)
     (hmatch : (cSelBytes 0 == I.calldata.extract 0 4) = true) :
-    RDrev fork cBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork cBytecode g (initState σ g A I) := by
   obtain ⟨heq0, htake⟩ := cMatches 0 (by omega) hsz4 hmatch
   obtain ⟨_, _, rd52⟩ :=
-    cReachBody (fork := fork) (σ := σ) (σ₀ := σ₀)
-      (A := A) (I := I) (g := g) 0 (by omega) ⟨52⟩ hcode hwv hsz4
+    cReachBody (fork := fork) (σ := σ)       (A := A) (I := I) (g := g) 0 (by omega) ⟨52⟩ hcode hwv hsz4
       hsize heq0 htake (by jump_dest) (by decide)
   have rd139 := evm_run rd52 with [
     jumpdest, push1 ⟨67⟩, push1 ⟨63⟩, calldatasize, push1 ⟨4⟩, push1 ⟨139⟩,
@@ -684,16 +679,15 @@ theorem cX_f_shortarg {σ σ₀ A I} {g : Sat256}
   exact RD.cDecodeUint256_revert rd139 hsltval (by evm_ov)
 
 /-- External `f(uint256)`: selector matched, but solc's signed length check rejects huge calldata. -/
-theorem cX_f_hugearg {σ σ₀ A I} {g : Sat256}
+theorem cX_f_hugearg {σ A I} {g : Sat256}
     (hcode : I.code = cBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz4 : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hbig : 2 ^ 255 + 4 ≤ I.calldata.size)
     (hmatch : (cSelBytes 0 == I.calldata.extract 0 4) = true) :
-    RDrev fork cBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork cBytecode g (initState σ g A I) := by
   obtain ⟨heq0, htake⟩ := cMatches 0 (by omega) hsz4 hmatch
   obtain ⟨_, _, rd52⟩ :=
-    cReachBody (fork := fork) (σ := σ) (σ₀ := σ₀)
-      (A := A) (I := I) (g := g) 0 (by omega) ⟨52⟩ hcode hwv hsz4
+    cReachBody (fork := fork) (σ := σ)       (A := A) (I := I) (g := g) 0 (by omega) ⟨52⟩ hcode hwv hsz4
       hsize heq0 htake (by jump_dest) (by decide)
   have rd139 := evm_run rd52 with [
     jumpdest, push1 ⟨67⟩, push1 ⟨63⟩, calldatasize, push1 ⟨4⟩, push1 ⟨139⟩,
@@ -704,17 +698,16 @@ theorem cX_f_hugearg {σ σ₀ A I} {g : Sat256}
   exact RD.cDecodeUint256_revert rd139 hsltval (by evm_ov)
 
 /-- External `g(uint256)`: selector matched, but the `uint256` word is incomplete. -/
-theorem cX_g_shortarg {σ σ₀ A I} {g : Sat256}
+theorem cX_g_shortarg {σ A I} {g : Sat256}
     (hcode : I.code = cBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz4 : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hshort : I.calldata.size < 36)
     (_hfmiss : (cSelBytes 0 == I.calldata.extract 0 4) = false)
     (hgmatch : (cSelBytes 1 == I.calldata.extract 0 4) = true) :
-    RDrev fork cBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork cBytecode g (initState σ g A I) := by
   obtain ⟨heq0, htake⟩ := cMatches 1 (by omega) hsz4 hgmatch
   obtain ⟨_, _, rd85⟩ :=
-    cReachBody (fork := fork) (σ := σ) (σ₀ := σ₀)
-      (A := A) (I := I) (g := g) 1 (by omega) ⟨85⟩ hcode hwv hsz4
+    cReachBody (fork := fork) (σ := σ)       (A := A) (I := I) (g := g) 1 (by omega) ⟨85⟩ hcode hwv hsz4
       hsize heq0 htake (by jump_dest) (by decide)
   have rd139 := evm_run rd85 with [
     jumpdest, push1 ⟨100⟩, push1 ⟨96⟩, calldatasize, push1 ⟨4⟩, push1 ⟨139⟩,
@@ -725,17 +718,16 @@ theorem cX_g_shortarg {σ σ₀ A I} {g : Sat256}
   exact RD.cDecodeUint256_revert rd139 hsltval (by evm_ov)
 
 /-- External `g(uint256)`: selector matched, but solc's signed length check rejects huge calldata. -/
-theorem cX_g_hugearg {σ σ₀ A I} {g : Sat256}
+theorem cX_g_hugearg {σ A I} {g : Sat256}
     (hcode : I.code = cBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz4 : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hbig : 2 ^ 255 + 4 ≤ I.calldata.size)
     (_hfmiss : (cSelBytes 0 == I.calldata.extract 0 4) = false)
     (hgmatch : (cSelBytes 1 == I.calldata.extract 0 4) = true) :
-    RDrev fork cBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork cBytecode g (initState σ g A I) := by
   obtain ⟨heq0, htake⟩ := cMatches 1 (by omega) hsz4 hgmatch
   obtain ⟨_, _, rd85⟩ :=
-    cReachBody (fork := fork) (σ := σ) (σ₀ := σ₀)
-      (A := A) (I := I) (g := g) 1 (by omega) ⟨85⟩ hcode hwv hsz4
+    cReachBody (fork := fork) (σ := σ)       (A := A) (I := I) (g := g) 1 (by omega) ⟨85⟩ hcode hwv hsz4
       hsize heq0 htake (by jump_dest) (by decide)
   have rd139 := evm_run rd85 with [
     jumpdest, push1 ⟨100⟩, push1 ⟨96⟩, calldatasize, push1 ⟨4⟩, push1 ⟨139⟩,
@@ -959,12 +951,12 @@ theorem cUint256ReturnEncoding (I : ExecutionEnv) :
 /-! ## Top-level revert obligations -/
 
 /-- No selector matches: the EVM falls through to the no-match revert and Stele does not dispatch. -/
-theorem cNoDispatch {σ σ₀ A I} {g : UInt256}
+theorem cNoDispatch {σ A I} {g : UInt256}
     (hcode : I.code = cBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hnm : ∀ i, i < 2 → (cSelBytes i == I.calldata.extract 0 4) = false) :
     runtimeRefinementFor fork cConfig Reuse.cContract
-      σ σ₀ g A I := by
+      σ g A I := by
   by_cases hsz : 4 ≤ I.calldata.size
   · exact (cX_noMatch (g := Sat256.ofUInt256 g) hcode hwv hsz hsize hnm).reEquivNoDispatch
       hcode (cDispatch_none_nomatch hnm)
@@ -973,19 +965,19 @@ theorem cNoDispatch {σ σ₀ A I} {g : UInt256}
       (cDispatch_none_short hshort)
 
 /-- Calldata shorter than a selector: the size guard reverts before dispatch. -/
-theorem cShortRevert {σ σ₀ A I} {g : UInt256}
+theorem cShortRevert {σ A I} {g : UInt256}
     (hcode : I.code = cBytecode) (_hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hsz : I.calldata.size < 4) :
     runtimeRefinementFor fork cConfig Reuse.cContract
-      σ σ₀ g A I := by
+      σ g A I := by
   exact (cX_short (g := Sat256.ofUInt256 g) hcode hwv hsz).reEquivNoDispatch hcode
     (cDispatch_none_short hsz)
 
 /-- Non-zero callvalue: both Stele transition bodies and the bytecode revert as non-payable. -/
-theorem cNonPayable {σ σ₀ A I} {g : UInt256}
+theorem cNonPayable {σ A I} {g : UInt256}
     (hcode : I.code = cBytecode) (hwv : I.weiValue ≠ ⟨0⟩) :
     runtimeRefinementFor fork cConfig Reuse.cContract
-      σ σ₀ g A I := by
+      σ g A I := by
   exact (cX_callvalue_ne (g := Sat256.ofUInt256 g) hcode hwv).reEquivElim hcode
     fun _ _ hrev => by
       by_cases hdisp : dispatchMsg Reuse.cContract I.calldata = none
@@ -1000,16 +992,16 @@ theorem cNonPayable {σ σ₀ A I} {g : UInt256}
         · obtain ⟨callargs, hca⟩ := Option.ne_none_iff_exists'.mp hdec
           exact reEquiv_execution ht hca
             (cBodyReverts_nonPayable t htmem
-              (initState σ σ₀ (Sat256.ofUInt256 g) A I) callargs
+              (initState σ (Sat256.ofUInt256 g) A I) callargs
               (by simp only [initState]; exact hwv))
             (by rw [hrev]; exact execResultsEquiv.revert rfl rfl)
 
 /-- Runtime equivalence when the global non-payable guard accepts the call. -/
-theorem cReEquiv_callvalueZero {σ σ₀ A I} {g : UInt256}
+theorem cReEquiv_callvalueZero {σ A I} {g : UInt256}
     (hcode : I.code = cBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) :
     runtimeRefinementFor fork cConfig Reuse.cContract
-      σ σ₀ g A I := by
+      σ g A I := by
   by_cases hselShort : I.calldata.size < 4
   · exact cShortRevert hcode hsize hwv hselShort
   · have hsz4 : 4 ≤ I.calldata.size := by omega
@@ -1020,14 +1012,14 @@ theorem cReEquiv_callvalueZero {σ σ₀ A I} {g : UInt256}
         · have hdec := cDecode_f_ok (I := I) hsz36 hbig
           by_cases hbound : 2 * (cArgWord I).toNat + 1 < UInt256.size
           · have hbody := cFBodyReturns (fork := fork)
-              (initState σ σ₀ (Sat256.ofUInt256 g) A I) I
+              (initState σ (Sat256.ofUInt256 g) A I) I
               (by simp only [initState]; exact hwv) hbound
             exact (cX_f_success (g := Sat256.ofUInt256 g) hcode hwv hsz36 hbig hsize hf
                 hbound).reEquivExecution hcode hd hdec hbody
               (returnEquiv_of_encode (cUint256ReturnEncoding I))
           · have hover : UInt256.size ≤ 2 * (cArgWord I).toNat + 1 := by omega
             have hbody := cFBodyReverts_overflow (fork := fork)
-              (initState σ σ₀ (Sat256.ofUInt256 g) A I) I
+              (initState σ (Sat256.ofUInt256 g) A I) I
               (by simp only [initState]; exact hwv) hover
             exact (cX_f_overflow (g := Sat256.ofUInt256 g) hcode hwv hsz36 hbig hsize hf
                 hover).reEquivExecutionRevert hcode hd hdec hbody
@@ -1048,7 +1040,7 @@ theorem cReEquiv_callvalueZero {σ σ₀ A I} {g : UInt256}
             by_cases hbound : 2 * (cArgWord I).toNat + 1 < UInt256.size
             · by_cases hperm : I.perm = true
               · have hbody := cGBodyReturns (fork := fork) (hperm := hperm)
-                  (initState σ σ₀ (Sat256.ofUInt256 g) A I) I
+                  (initState σ (Sat256.ofUInt256 g) A I) I
                   (by simp only [initState]; exact hwv) hbound
                 exact (permSplit_true hperm (cX_g_success (g := Sat256.ofUInt256 g) hcode hwv
                     hsz36 hbig hsize hf hg hbound)).reEquivExecutionGen hcode hd hdec hbody
@@ -1056,14 +1048,14 @@ theorem cReEquiv_callvalueZero {σ σ₀ A I} {g : UInt256}
                   (returnEquiv.fallthrough rfl rfl (by native_decide))
               · have hpf : I.perm = false := by simpa using hperm
                 have hbody := cGBodyStatic (fork := fork)
-                  (initState σ σ₀ (Sat256.ofUInt256 g) A I) I
+                  (initState σ (Sat256.ofUInt256 g) A I) I
                   (by simp only [initState]; exact hwv) hbound
                   (by simp only [initState]; exact hpf)
                 exact (permSplit_false hpf (cX_g_success (g := Sat256.ofUInt256 g) hcode hwv
                     hsz36 hbig hsize hf hg hbound)).reEquivStaticHalt hcode hd hdec hbody
             · have hover : UInt256.size ≤ 2 * (cArgWord I).toNat + 1 := by omega
               have hbody := cGBodyReverts_overflow (fork := fork)
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I) I
+                (initState σ (Sat256.ofUInt256 g) A I) I
                 (by simp only [initState]; exact hwv) hover
               exact (cX_g_overflow (g := Sat256.ofUInt256 g) hcode hwv hsz36 hbig hsize
                   hf hg hover).reEquivExecutionRevert hcode hd hdec hbody
@@ -1085,7 +1077,7 @@ theorem cReEquiv_callvalueZero {σ σ₀ A I} {g : UInt256}
 
 /-- **Correctness of `C`.** -/
 theorem cCorrect : runtimeRefinement cConfig cBytecode Reuse.cContract := by
-  refine ⟨fun fork _hfork σ σ₀ g A I hcode hsize => ?_⟩
+  refine ⟨fun fork _hfork σ g A I hcode hsize => ?_⟩
   by_cases hwv : I.weiValue = ⟨0⟩
   · exact cReEquiv_callvalueZero hcode hsize hwv
   · exact cNonPayable hcode hwv
@@ -1138,12 +1130,12 @@ theorem cFinal_read :
   exact cInitcode_runtime_window
 
 set_option maxHeartbeats 400000 in
-theorem cInitcodeRun {σ σ₀ A I} {g : Sat256}
+theorem cInitcodeRun {σ A I} {g : Sat256}
     (hcode : I.code = cInitcode) :
     RDret fork cInitcode g
-      (initState σ σ₀ g A I) σ
+      (initState σ g A I) σ
       cBytecode := by
-  set s0 := initState σ σ₀ g A I with hs0
+  set s0 := initState σ g A I with hs0
   have rd0 :
       RD fork cInitcode I g s0 ⟨0⟩ [] ByteArray.empty (UInt256.ofNat 0) ByteArray.empty
         σ 0 0 := by

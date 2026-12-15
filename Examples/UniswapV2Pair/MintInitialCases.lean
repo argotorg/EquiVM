@@ -826,7 +826,7 @@ theorem uniswapMintInitialFeeOnReturn_kLastZero
 
 set_option maxHeartbeats 1000000 in
 theorem uniswapMintInitialAfterMintFeeRootUnderflowRevertCase
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     {σFee : AccountMap}
     {evm0S evm1S evmAfter : EVM.State}
     {out0 out1 mem rdata : ByteArray} {k C : ℕ}
@@ -838,8 +838,8 @@ theorem uniswapMintInitialAfterMintFeeRootUnderflowRevertCase
     (hwv : I.weiValue = ⟨0⟩)
     (hunlockedStele :
       Stele.EVM.storageLoad
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
+          (initState σ (Sat256.ofUInt256 g) A I)
+          (initState σ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
           ⟨12⟩ =
         ⟨1⟩)
     (hguard0 :
@@ -848,9 +848,9 @@ theorem uniswapMintInitialAfterMintFeeRootUnderflowRevertCase
           locals :=
             mintReserveStore
               (uniswapLockEnteredState
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I)) I }
+                (initState σ (Sat256.ofUInt256 g) A I)) I }
         (uniswapLockEnteredState
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I))
+          (initState σ (Sat256.ofUInt256 g) A I))
         (.binary .gt (.extCodeSize (.storage token0Ref)) (.intLit 0)) = .ok (.bool true))
     (hguard1 :
       evalExpr? config
@@ -858,21 +858,21 @@ theorem uniswapMintInitialAfterMintFeeRootUnderflowRevertCase
           locals :=
             (mintReserveStore
                 (uniswapLockEnteredState
-                  (initState σ σ₀ (Sat256.ofUInt256 g) A I)) I).insert
+                  (initState σ (Sat256.ofUInt256 g) A I)) I).insert
               "balance0" (uniswapUint256Value balance0) }
         evm0S (.binary .gt (.extCodeSize (.storage token1Ref)) (.intLit 0)) =
           .ok (.bool true))
     (hcall0 : typedCallViaEVM fork config
       (uniswapLockEnteredState
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I))
+        (initState σ (Sat256.ofUInt256 g) A I))
       (EVM.address
         (uniswapAddressAtSlot
           (uniswapLockEnteredState
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I)) ⟨6⟩))
+            (initState σ (Sat256.ofUInt256 g) A I)) ⟨6⟩))
       "balanceOf" 0
       [.address
         (uniswapLockEnteredState
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)).executionEnv.codeOwner]
+          (initState σ (Sat256.ofUInt256 g) A I)).executionEnv.codeOwner]
       (true, evm0S, out0) false)
     (hdec0 :
       config.externalABI.decode? "balanceOf" out0 = some [uniswapUint256Value balance0])
@@ -884,12 +884,12 @@ theorem uniswapMintInitialAfterMintFeeRootUnderflowRevertCase
     (henough0 :
       (uniswapReserve0Word
         (uniswapLockEnteredState
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I))).toNat ≤
+          (initState σ (Sat256.ofUInt256 g) A I))).toNat ≤
           balance0.toNat)
     (henough1 :
       (uniswapReserve1Word
         (uniswapLockEnteredState
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I))).toNat ≤
+          (initState σ (Sat256.ofUInt256 g) A I))).toNat ≤
           balance1.toNat)
     (hfee :
       ExecStmt fork config
@@ -897,7 +897,7 @@ theorem uniswapMintInitialAfterMintFeeRootUnderflowRevertCase
           locals :=
             mintAmountStore
               (uniswapLockEnteredState
-                (initState σ σ₀ (Sat256.ofUInt256 g) A I)) I balance0
+                (initState σ (Sat256.ofUInt256 g) A I)) I balance0
               balance1 }
         evm1S (.internalCall "_mintFee" [.var "_reserve0", .var "_reserve1"] "feeOn")
         (.ok { contract := contract, locals := nextLocals } evmAfter))
@@ -921,7 +921,7 @@ theorem uniswapMintInitialAfterMintFeeRootUnderflowRevertCase
             "rootLiquidity" (some [.int rootLiquidity]))
           evmAfter))
     (rd2531 : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨2531⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨2531⟩
       [UInt256.ofNat rootLiquidity.toNat, ⟨1000⟩, ⟨3742⟩, ⟨0⟩, feeOn, amount1,
         amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩, toWord, ⟨861⟩, sel]
       mem feeToStaticcallActiveWords rdata σFee k C)
@@ -930,8 +930,8 @@ theorem uniswapMintInitialAfterMintFeeRootUnderflowRevertCase
     (hmem : mem.size = 164)
     (hmem64 : mem.readWithPadding 64 32 = UInt256.toByteArray ⟨128⟩)
     (hperm : I.perm = true) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
-  let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
+    runtimeRefinementFor fork config contract σ g A I := by
+  let evmS := initState σ (Sat256.ofUInt256 g) A I
   have hbody :
       ExecTransitionBody fork config contract evmS (mintStore I) mintTransition.body .reverted := by
     exact ExecFuncBody.execBlockRevert
@@ -950,14 +950,14 @@ theorem uniswapMintInitialAfterMintFeeRootUnderflowRevertCase
     exact hrootNatLt
   have rdRev :
       RDrev fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) :=
+        (initState σ (Sat256.ofUInt256 g) A I) :=
     uniswapMintRuntimeInitialLiquidityAfterRootUnderflowReverts
       (root := UInt256.ofNat rootLiquidity.toNat) rd2531 hrootLtWord hmem hmem64
   exact rdRev.reEquivExecutionRevert hcode hdispatch (uniswapDecode_mint_ok hsz36) hbody
 
 set_option maxHeartbeats 1000000 in
 theorem uniswapMintFinishInitialFeeOff
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     {σFee : AccountMap}
     {evmAfter : EVM.State}
     {mem rdata : ByteArray} {k C : ℕ}
@@ -969,7 +969,7 @@ theorem uniswapMintFinishInitialFeeOff
     (hsz36 : 36 ≤ I.calldata.size)
     (hbody :
       ExecTransitionBody fork config contract
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+        (initState σ (Sat256.ofUInt256 g) A I)
         (mintStore I) mintTransition.body
         (.returned frame
           (uniswapLockExitedState
@@ -981,7 +981,7 @@ theorem uniswapMintFinishInitialFeeOff
               balance0 balance1))
           (some [uniswapUint256Value liquidity])))
     (rd2531 : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨2531⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨2531⟩
       [root, ⟨1000⟩, ⟨3742⟩, ⟨0⟩, feeOn, amount1, amount0, balance1, balance0,
         reserve1, reserve0, ⟨0⟩, toWord, ⟨861⟩, sel]
       mem feeToStaticcallActiveWords rdata σFee k C)
@@ -1080,7 +1080,7 @@ theorem uniswapMintFinishInitialFeeOff
     (hfeeOff : feeOn = ⟨0⟩)
     (hmem : mem.size = 164)
     (hmem64 : mem.readWithPadding 64 32 = UInt256.toByteArray ⟨128⟩) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   let minimumMem :=
     uniswapInternalMintLogMem (⟨1000⟩ : UInt256)
       (uniswapInternalMintBalanceHashMem ⟨0⟩
@@ -1157,7 +1157,7 @@ theorem uniswapMintFinishInitialFeeOff
       henvMint] using hs
   have rdRet :
       RDret fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+        (initState σ (Sat256.ofUInt256 g) A I)
         (sstoreAccountMap I.codeOwner σPacked ⟨12⟩ (⟨1⟩ : UInt256))
         (UInt256.toByteArray liquidity) := by
     simpa [minimumMem, σAfterMinimum, σAfterMint, packed, σPacked] using
@@ -1167,11 +1167,11 @@ theorem uniswapMintFinishInitialFeeOff
         hmem hmem64
   exact rdRet.reEquivExecutionGen
     hcode hdispatch (uniswapDecode_mint_ok hsz36) hbody hAccountsRet
-    (returnEquiv_of_encode (by simpa [uint256] using uint256ReturnEncoding liquidity))
+    (returnEquiv_of_encode (by simpa [uint256] using! uint256ReturnEncoding liquidity))
 
 set_option maxHeartbeats 1000000 in
 theorem uniswapMintFinishInitialFeeOn
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     {σFee : AccountMap}
     {evmAfter : EVM.State}
     {mem rdata : ByteArray} {k C : ℕ}
@@ -1183,7 +1183,7 @@ theorem uniswapMintFinishInitialFeeOn
     (hsz36 : 36 ≤ I.calldata.size)
     (hbody :
       ExecTransitionBody fork config contract
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+        (initState σ (Sat256.ofUInt256 g) A I)
         (mintStore I) mintTransition.body
         (.returned frame
           (uniswapLockExitedState
@@ -1196,7 +1196,7 @@ theorem uniswapMintFinishInitialFeeOn
                 balance0 balance1)))
           (some [uniswapUint256Value liquidity])))
     (rd2531 : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨2531⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨2531⟩
       [root, ⟨1000⟩, ⟨3742⟩, ⟨0⟩, feeOn, amount1, amount0, balance1, balance0,
         reserve1, reserve0, ⟨0⟩, toWord, ⟨861⟩, sel]
       mem feeToStaticcallActiveWords rdata σFee k C)
@@ -1326,7 +1326,7 @@ theorem uniswapMintFinishInitialFeeOn
             reserve112Mask).toNat < UInt256.size)
     (hmem : mem.size = 164)
     (hmem64 : mem.readWithPadding 64 32 = UInt256.toByteArray ⟨128⟩) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   let minimumMem :=
     uniswapInternalMintLogMem (⟨1000⟩ : UInt256)
       (uniswapInternalMintBalanceHashMem ⟨0⟩
@@ -1440,7 +1440,7 @@ theorem uniswapMintFinishInitialFeeOn
       storageStore_executionEnv, mintKLastUpdatedState, henvSync] using hs
   have rdRet :
       RDret fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+        (initState σ (Sat256.ofUInt256 g) A I)
         (sstoreAccountMap I.codeOwner
           (sstoreAccountMap I.codeOwner σPacked ⟨11⟩ kLastWord) ⟨12⟩ (⟨1⟩ : UInt256))
         (UInt256.toByteArray liquidity) := by
@@ -1451,6 +1451,6 @@ theorem uniswapMintFinishInitialFeeOn
         hfeeOn hfitKLast hmem hmem64
   exact rdRet.reEquivExecutionGen
     hcode hdispatch (uniswapDecode_mint_ok hsz36) hbody hAccountsRet
-    (returnEquiv_of_encode (by simpa [uint256] using uint256ReturnEncoding liquidity))
+    (returnEquiv_of_encode (by simpa [uint256] using! uint256ReturnEncoding liquidity))
 
 end UniswapV2Pair

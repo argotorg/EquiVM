@@ -225,19 +225,18 @@ theorem ballotPivotNotTaken {I : ExecutionEnv} (i : ℕ) (hi : i < 4)
     rw [hword]; decide
 
 /-- Standard solc prologue/guards/selector-load, stopping at Ballot's pivot split. -/
-theorem ballotReachSplit {σ σ₀ A I} {g : Sat256}
+theorem ballotReachSplit {σ A I} {g : Sat256}
     (hcode : I.code = ballotBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size) :
-    ∃ k C, RD fork ballotBytecode I g (initState σ σ₀ g A I) ballotSplitPc
+    ∃ k C, RD fork ballotBytecode I g (initState σ g A I) ballotSplitPc
         [ballotSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   have hprefix : solcDispatchPrefixWellFormed ballotBytecode ballotSplitPc := by
     solc_dispatch_prefix
   simpa [ballotSelWord, solcSelectorWord] using
-    (solcDispatchReachSelector (fork := fork) (σ := σ) (σ₀ := σ₀)
-      (A := A) (I := I) (g := g) hcode hwv hsz hsize hprefix (by jump_dest))
+    (solcDispatchReachSelector (fork := fork) (σ := σ)       (A := A) (I := I) (g := g) hcode hwv hsz hsize hprefix (by jump_dest))
 
 /-- Reach a body in Ballot's high selector half. -/
-theorem ballotReachHighBody {σ σ₀ A I} {g : Sat256}
+theorem ballotReachHighBody {σ A I} {g : Sat256}
     (i : ℕ) (hi : i ≤ 3) (bodyPC : UInt256)
     (hcode : I.code = ballotBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
@@ -251,35 +250,35 @@ theorem ballotReachHighBody {σ σ₀ A I} {g : Sat256}
         (ballotSelWord I) ≠ ⟨0⟩)
     (hjd : (D_J ballotBytecode 0).contains bodyPC = true)
     (hbody : armTgt ballotBytecode (nthArmPc ballotBytecode ballotHighFirstArmPc i) = bodyPC) :
-    ∃ k C, RD fork ballotBytecode I g (initState σ σ₀ g A I) bodyPC
+    ∃ k C, RD fork ballotBytecode I g (initState σ g A I) bodyPC
         [ballotSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   have hprefix : solcDispatchPrefixWellFormed ballotBytecode ballotSplitPc := by
     solc_dispatch_prefix
   simpa [ballotSelWord, solcSelectorWord] using
     (solcBinaryDispatchReachHighBody
-      (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)
+      (σ := σ) (A := A) (I := I) (g := g)
       (code := ballotBytecode) (splitPc := ballotSplitPc) (bodyPC := bodyPC) (i := i)
       hcode hwv hsz hsize hprefix (by jump_dest) ballotSplitWellFormed
       (by simpa [ballotSelWord, solcSelectorWord] using hpivot)
       (fun j hj => by
         simpa [ballotHighFirstArmPc, ballotSplitPc, selArmNextPc, armTgtWidth,
-          selArmJumpiPc, selArmPushTgtPc, selArmEqPc, selArmPush4Pc] using
+          selArmJumpiPc, selArmPushTgtPc, selArmEqPc, selArmPush4Pc] using!
           ballotHighArmsWellFormed j (le_trans hj hi))
       (fun j hj => by
         simpa [ballotSelWord, solcSelectorWord, ballotHighFirstArmPc, ballotSplitPc,
           selArmNextPc, armTgtWidth, selArmJumpiPc, selArmPushTgtPc, selArmEqPc,
-          selArmPush4Pc] using heq0 j hj)
+          selArmPush4Pc] using! heq0 j hj)
       (by
         simpa [ballotSelWord, solcSelectorWord, ballotHighFirstArmPc, ballotSplitPc,
           selArmNextPc, armTgtWidth, selArmJumpiPc, selArmPushTgtPc, selArmEqPc,
-          selArmPush4Pc] using htake)
+          selArmPush4Pc] using! htake)
       hjd
       (by
         simpa [ballotHighFirstArmPc, ballotSplitPc, selArmNextPc, armTgtWidth,
-          selArmJumpiPc, selArmPushTgtPc, selArmEqPc, selArmPush4Pc] using hbody))
+          selArmJumpiPc, selArmPushTgtPc, selArmEqPc, selArmPush4Pc] using! hbody))
 
 /-- Reach a body in Ballot's low selector half. -/
-theorem ballotReachLowBody {σ σ₀ A I} {g : Sat256}
+theorem ballotReachLowBody {σ A I} {g : Sat256}
     (i : ℕ) (hi : i ≤ 3) (bodyPC : UInt256)
     (hcode : I.code = ballotBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
@@ -293,121 +292,121 @@ theorem ballotReachLowBody {σ σ₀ A I} {g : Sat256}
         (ballotSelWord I) ≠ ⟨0⟩)
     (hjd : (D_J ballotBytecode 0).contains bodyPC = true)
     (hbody : armTgt ballotBytecode (nthArmPc ballotBytecode ballotLowFirstArmPc i) = bodyPC) :
-    ∃ k C, RD fork ballotBytecode I g (initState σ σ₀ g A I) bodyPC
+    ∃ k C, RD fork ballotBytecode I g (initState σ g A I) bodyPC
         [ballotSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   have hprefix : solcDispatchPrefixWellFormed ballotBytecode ballotSplitPc := by
     solc_dispatch_prefix
   simpa [ballotSelWord, solcSelectorWord] using
     (solcBinaryDispatchReachLowBody
-      (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)
+      (σ := σ) (A := A) (I := I) (g := g)
       (code := ballotBytecode) (splitPc := ballotSplitPc) (bodyPC := bodyPC) (i := i)
       hcode hwv hsz hsize hprefix (by jump_dest) ballotSplitWellFormed
       (by simpa [ballotSelWord, solcSelectorWord] using hpivot) (by jump_dest) (by decide)
       (fun j hj => by
         simpa [ballotLowFirstArmPc, ballotLowJumpdestPc, ballotSplitPc, armTgt, pushAt,
-          selArmPushTgtPc, selArmEqPc, selArmPush4Pc] using
+          selArmPushTgtPc, selArmEqPc, selArmPush4Pc] using!
           ballotLowArmsWellFormed j (le_trans hj hi))
       (fun j hj => by
         simpa [ballotSelWord, solcSelectorWord, ballotLowFirstArmPc, ballotLowJumpdestPc,
-          ballotSplitPc, armTgt, pushAt, selArmPushTgtPc, selArmEqPc, selArmPush4Pc] using
+          ballotSplitPc, armTgt, pushAt, selArmPushTgtPc, selArmEqPc, selArmPush4Pc] using!
           heq0 j hj)
       (by
         simpa [ballotSelWord, solcSelectorWord, ballotLowFirstArmPc, ballotLowJumpdestPc,
-          ballotSplitPc, armTgt, pushAt, selArmPushTgtPc, selArmEqPc, selArmPush4Pc] using htake)
+          ballotSplitPc, armTgt, pushAt, selArmPushTgtPc, selArmEqPc, selArmPush4Pc] using! htake)
       hjd
       (by
         simpa [ballotLowFirstArmPc, ballotLowJumpdestPc, ballotSplitPc, armTgt, pushAt,
-          selArmPushTgtPc, selArmEqPc, selArmPush4Pc] using hbody))
+          selArmPushTgtPc, selArmEqPc, selArmPush4Pc] using! hbody))
 
 /-! ## Per-function body obligations (one `…BodyCore` per `Examples/Ballot/<Fn>.lean`, TODO) -/
 
 /-- `vote(uint256)` body (pc 137) refines its transition. -/
-theorem ballotVoteBody {σ σ₀ A I} {g : UInt256}
+theorem ballotVoteBody {σ A I} {g : UInt256}
     (hcode : I.code = ballotBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hsel : selIs I ⟨#[0x01, 0x21, 0xb9, 0x3f]⟩)
     (hreach : ∃ k C, RD fork ballotBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨137⟩ [ballotSelWord I]
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨137⟩ [ballotSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
     runtimeRefinementFor fork ballotConfig ballotContract
-      σ σ₀ g A I := by
+      σ g A I := by
   exact ballotVoteBodyCore hcode hsize hwv hsel hreach
 
 /-- `proposals(uint256)` getter body (pc 158) refines its transition. -/
-theorem ballotProposalsBody {σ σ₀ A I} {g : UInt256}
+theorem ballotProposalsBody {σ A I} {g : UInt256}
     (hcode : I.code = ballotBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hsel : selIs I ⟨#[0x01, 0x3c, 0xf0, 0x8b]⟩)
     (hreach : ∃ k C, RD fork ballotBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨158⟩ [ballotSelWord I]
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨158⟩ [ballotSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
     runtimeRefinementFor fork ballotConfig ballotContract
-      σ σ₀ g A I := by
+      σ g A I := by
   exact ballotProposalsBodyCore hcode hsize hwv hsel hreach
 
 /-- `chairperson()` getter body (pc 203) refines its transition. -/
-theorem ballotChairpersonBody {σ σ₀ A I} {g : UInt256}
+theorem ballotChairpersonBody {σ A I} {g : UInt256}
     (hcode : I.code = ballotBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hsel : selIs I ⟨#[0x2e, 0x41, 0x76, 0xcf]⟩)
     (hreach : ∃ k C, RD fork ballotBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨203⟩ [ballotSelWord I]
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨203⟩ [ballotSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
     runtimeRefinementFor fork ballotConfig ballotContract
-      σ σ₀ g A I := by
+      σ g A I := by
   exact ballotChairpersonBodyCore hcode hwv hsel hreach
 
 /-- `delegate(address)` body (pc 245) refines its transition. -/
-theorem ballotDelegateBody {σ σ₀ A I} {g : UInt256}
+theorem ballotDelegateBody {σ A I} {g : UInt256}
     (hcode : I.code = ballotBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hsel : selIs I ⟨#[0x5c, 0x19, 0xa9, 0x5c]⟩)
     (hreach : ∃ k C, RD fork ballotBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨245⟩ [ballotSelWord I]
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨245⟩ [ballotSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
     runtimeRefinementFor fork ballotConfig ballotContract
-      σ σ₀ g A I := by
+      σ g A I := by
   exact ballotDelegateBodyCoreComplete hcode hsize hwv hsel hreach
 
 /-- `winningProposal()` body (pc 264) refines its transition.  `public`, so this body is the shared
     routine reused by `winnerName`'s internal call (the `Reuse` pattern). -/
-theorem ballotWinningProposalBody {σ σ₀ A I} {g : UInt256}
+theorem ballotWinningProposalBody {σ A I} {g : UInt256}
     (hcode : I.code = ballotBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hsel : selIs I ⟨#[0x60, 0x9f, 0xf1, 0xbd]⟩)
     (hreach : ∃ k C, RD fork ballotBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨264⟩ [ballotSelWord I]
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨264⟩ [ballotSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
     runtimeRefinementFor fork ballotConfig ballotContract
-      σ σ₀ g A I := by
+      σ g A I := by
   exact ballotWinningProposalBodyCore hcode hsize hwv hsel hreach
 
 /-- `giveRightToVote(address)` body (pc 286) refines its transition. -/
-theorem ballotGiveRightToVoteBody {σ σ₀ A I} {g : UInt256}
+theorem ballotGiveRightToVoteBody {σ A I} {g : UInt256}
     (hcode : I.code = ballotBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hsel : selIs I ⟨#[0x9e, 0x7b, 0x8d, 0x61]⟩)
     (hreach : ∃ k C, RD fork ballotBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨286⟩ [ballotSelWord I]
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨286⟩ [ballotSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
     runtimeRefinementFor fork ballotConfig ballotContract
-      σ σ₀ g A I := by
+      σ g A I := by
   exact ballotGiveRightToVoteBodyCore hcode hsize hwv hsel hreach
 
 /-- `voters(address)` getter body (pc 305) refines its transition. -/
-theorem ballotVotersBody {σ σ₀ A I} {g : UInt256}
+theorem ballotVotersBody {σ A I} {g : UInt256}
     (hcode : I.code = ballotBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hsel : selIs I ⟨#[0xa3, 0xec, 0x13, 0x8d]⟩)
     (hreach : ∃ k C, RD fork ballotBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨305⟩ [ballotSelWord I]
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨305⟩ [ballotSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
     runtimeRefinementFor fork ballotConfig ballotContract
-      σ σ₀ g A I := by
+      σ g A I := by
   exact ballotVotersBodyCore hcode hsize hwv hsel hreach
 
 /-- `winnerName()` body (pc 417) refines its transition (calls `winningProposal` internally). -/
-theorem ballotWinnerNameBody {σ σ₀ A I} {g : UInt256}
+theorem ballotWinnerNameBody {σ A I} {g : UInt256}
     (hcode : I.code = ballotBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hsel : selIs I ⟨#[0xe2, 0xba, 0x53, 0xf0]⟩)
     (hreach : ∃ k C, RD fork ballotBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨417⟩ [ballotSelWord I]
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨417⟩ [ballotSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
     runtimeRefinementFor fork ballotConfig ballotContract
-      σ σ₀ g A I := by
+      σ g A I := by
   exact ballotWinnerNameBodyCore hcode hsize hwv hsel hreach
 
 /-! ## Revert obligations -/
@@ -460,9 +459,9 @@ theorem ballotBodyReverts_nonPayable (t : TransitionDecl) (ht : t ∈ ballotCont
     exact bodyReverts_nonPayable h
 
 /-- EVM non-payable guard reverts when `callvalue ≠ 0`. -/
-theorem ballotX_callvalue_ne {σ σ₀ A I} {g : Sat256}
+theorem ballotX_callvalue_ne {σ A I} {g : Sat256}
     (hcode : I.code = ballotBytecode) (hwv : I.weiValue ≠ ⟨0⟩) :
-    RDrev fork ballotBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork ballotBytecode g (initState σ g A I) := by
   exact solcGuardCallvalueNonzeroRevert
     (ctgt := solcGuardTgt ballotBytecode) (opC := solcGuardTgtOp ballotBytecode)
     (wC := solcGuardTgtWidth ballotBytecode)
@@ -471,11 +470,10 @@ theorem ballotX_callvalue_ne {σ σ₀ A I} {g : Sat256}
     hwv (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
 
 /-- EVM calldata-size guard reverts when calldata is shorter than a selector. -/
-theorem ballotX_short {σ σ₀ A I} {g : Sat256}
+theorem ballotX_short {σ A I} {g : Sat256}
     (hcode : I.code = ballotBytecode) (hwv : I.weiValue = ⟨0⟩) (hsz : I.calldata.size < 4) :
-    RDrev fork ballotBytecode g (initState σ σ₀ g A I) := by
-  have h0 := solcGuardPrologueRD (fork := fork) (σ := σ) (σ₀ := σ₀)
-    (A := A) (g := g) hcode (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+    RDrev fork ballotBytecode g (initState σ g A I) := by
+  have h0 := solcGuardPrologueRD (fork := fork) (σ := σ)     (A := A) (g := g) hcode (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
   obtain ⟨_, _, h1⟩ := solcGuardCallvalueZero
     (ctgt := solcGuardTgt ballotBytecode) (opC := solcGuardTgtOp ballotBytecode)
     (wC := solcGuardTgtWidth ballotBytecode) h0 hwv
@@ -489,11 +487,11 @@ theorem ballotX_short {σ σ₀ A I} {g : Sat256}
     (by decide) (by jump_dest) (by decide) (by decide) (by decide)
 
 /-- With enough calldata for a selector but no selector match, Ballot's dispatcher reverts. -/
-theorem ballotX_noMatch {σ σ₀ A I} {g : Sat256}
+theorem ballotX_noMatch {σ A I} {g : Sat256}
     (hcode : I.code = ballotBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hnm : ∀ i, i < 8 → (ballotSelBytes i == I.calldata.extract 0 4) = false) :
-    RDrev fork ballotBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork ballotBytecode g (initState σ g A I) := by
   have heqLow0 : ∀ j, j < 4 →
       UInt256.eq
         (armSelNat ballotBytecode (nthArmPc ballotBytecode ballotLowFirstArmPc j))
@@ -509,7 +507,7 @@ theorem ballotX_noMatch {σ σ₀ A I} {g : Sat256}
     rw [ballotHighArmEq I hsz j hj, hnm (j + 4) (by omega)]
     rfl
   obtain ⟨kS, CS, hsplit⟩ := ballotReachSplit (fork := fork)
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g) hcode hwv hsz hsize
+    (σ := σ) (A := A) (I := I) (g := g) hcode hwv hsz hsize
   by_cases hpivot : UInt256.gt (armSelNat ballotBytecode ballotSplitPc) (ballotSelWord I) = ⟨0⟩
   · have h41 := RD.selectorSplitNotTakenAuto (fork := fork) hsplit ballotSplitWellFormed hpivot (by simp)
     have h85 := h41
@@ -521,11 +519,11 @@ theorem ballotX_noMatch {σ σ₀ A I} {g : Sat256}
           (heqHigh0 2 (by omega)) (by simp)
       |>.selectorArmNotTakenAuto (ballotHighArmsWellFormed 3 (by omega))
           (heqHigh0 3 (by omega)) (by simp)
-    have h85' : ∃ k C, RD fork ballotBytecode I g (initState σ σ₀ g A I) ⟨85⟩
+    have h85' : ∃ k C, RD fork ballotBytecode I g (initState σ g A I) ⟨85⟩
         [ballotSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
       refine ⟨kS + 5 + 5 + 5 + 5 + 5, CS + 22 + 22 + 22 + 22 + 22, ?_⟩
       simpa [ballotHighFirstArmPc, ballotSplitPc, nthArmPc, selArmNextPc, armTgtWidth,
-        selArmJumpiPc, selArmPushTgtPc, selArmEqPc, selArmPush4Pc] using h85
+        selArmJumpiPc, selArmPushTgtPc, selArmEqPc, selArmPush4Pc] using! h85
     obtain ⟨_, _, h85rd⟩ := h85'
     exact h85rd.revertStub (by decide) (by decide) (by decide) (by simp)
   · have h88 := RD.selectorSplitTakenAuto hsplit ballotSplitWellFormed hpivot (by jump_dest) (by simp)
@@ -539,21 +537,21 @@ theorem ballotX_noMatch {σ σ₀ A I} {g : Sat256}
           (heqLow0 2 (by omega)) (by simp)
       |>.selectorArmNotTakenAuto (ballotLowArmsWellFormed 3 (by omega))
           (heqLow0 3 (by omega)) (by simp)
-    have h133' : ∃ k C, RD fork ballotBytecode I g (initState σ σ₀ g A I) ⟨133⟩
+    have h133' : ∃ k C, RD fork ballotBytecode I g (initState σ g A I) ⟨133⟩
         [ballotSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
       refine ⟨kS + 5 + 1 + 5 + 5 + 5 + 5, CS + 22 + 1 + 22 + 22 + 22 + 22, ?_⟩
       simpa [ballotLowFirstArmPc, ballotLowJumpdestPc, ballotSplitPc, nthArmPc, selArmNextPc,
         armTgtWidth, armTgt, pushAt, selArmJumpiPc, selArmPushTgtPc, selArmEqPc,
-        selArmPush4Pc] using h133
+        selArmPush4Pc] using! h133
     obtain ⟨_, _, h133rd⟩ := h133'
     have h134 := h133rd.jumpdest (by decide) (by simp)
     exact h134.revertStub (by decide) (by decide) (by decide) (by simp)
 
 /-- `callvalue ≠ 0` ⇒ both sides revert (non-payable global guard). -/
-theorem ballotNonPayable {σ σ₀ A I} {g : UInt256}
+theorem ballotNonPayable {σ A I} {g : UInt256}
     (hcode : I.code = ballotBytecode) (hwv : I.weiValue ≠ ⟨0⟩) :
     runtimeRefinementFor fork ballotConfig ballotContract
-      σ σ₀ g A I := by
+      σ g A I := by
   exact (ballotX_callvalue_ne (g := Sat256.ofUInt256 g) hcode hwv).reEquivElim hcode
     fun _ _ hrev => by
       by_cases hdisp : dispatchMsg ballotContract I.calldata = none
@@ -568,26 +566,26 @@ theorem ballotNonPayable {σ σ₀ A I} {g : UInt256}
         · obtain ⟨callargs, hca⟩ := Option.ne_none_iff_exists'.mp hdec
           exact reEquiv_execution ht hca
             (ballotBodyReverts_nonPayable t htmem
-              (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+              (initState σ (Sat256.ofUInt256 g) A I)
               callargs (by simp only [initState]; exact hwv))
             (by rw [hrev]; exact execResultsEquiv.revert rfl rfl)
 
 /-- Calldata shorter than a selector (`size < 4`) ⇒ the size guard reverts before dispatch. -/
-theorem ballotShortRevert {σ σ₀ A I} {g : UInt256}
+theorem ballotShortRevert {σ A I} {g : UInt256}
     (hcode : I.code = ballotBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hsz : I.calldata.size < 4) :
     runtimeRefinementFor fork ballotConfig ballotContract
-      σ σ₀ g A I := by
+      σ g A I := by
   exact (ballotX_short (g := Sat256.ofUInt256 g) hcode hwv hsz).reEquivNoDispatch hcode
     (ballotDispatch_none_short hsz)
 
 /-- `size ≥ 4` but no selector matches ⇒ `dispatchMsg = none` and the EVM falls through to revert. -/
-theorem ballotNoDispatch {σ σ₀ A I} {g : UInt256}
+theorem ballotNoDispatch {σ A I} {g : UInt256}
     (hcode : I.code = ballotBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hnm : ∀ i, i < 8 → (ballotSelBytes i == I.calldata.extract 0 4) = false) :
     runtimeRefinementFor fork ballotConfig ballotContract
-      σ σ₀ g A I := by
+      σ g A I := by
   by_cases hsz : 4 ≤ I.calldata.size
   · exact (ballotX_noMatch (g := Sat256.ofUInt256 g) hcode hwv hsz hsize hnm).reEquivNoDispatch
       hcode (ballotDispatch_none_nomatch hnm)
@@ -600,7 +598,7 @@ theorem ballotNoDispatch {σ σ₀ A I} {g : UInt256}
 /-- The deployed Ballot runtime bytecode refines the Stele specification, for every initial state. -/
 theorem ballotCorrect :
     runtimeRefinement ballotConfig ballotBytecode ballotContract := by
-  refine ⟨fun fork _hfork σ σ₀ g A I hcode hsize => ?_⟩
+  refine ⟨fun fork _hfork σ g A I hcode hsize => ?_⟩
   by_cases hwv : I.weiValue = ⟨0⟩
   · by_cases hsz : 4 ≤ I.calldata.size
     · -- callvalue = 0, size ≥ 4: dispatch on the selector

@@ -32,26 +32,26 @@ abbrev pStore (I : ExecutionEnv) : Store := (∅ : Store).insert "sharesOut" (ui
 theorem pDecode_ok {I : ExecutionEnv} (hsz36 : 36 ≤ I.calldata.size) :
     config.externalABI.decodeCalldata? (previewUnwrapTransition.params.map Param.name)
       (transitionSignature previewUnwrapTransition).paramTypes I.calldata = some (pStore I) := by
-  simpa [config, contract, Syntax.contractSyntax, previewUnwrapTransition, pStore, argWord_eq] using
+  simpa [config, contract, Syntax.contractSyntax, previewUnwrapTransition, pStore, argWord_eq] using!
     decodeMode_uint256_ok "sharesOut" I.calldata hsz36
 
 theorem pDecode_short {I : ExecutionEnv} (hsz : 4 ≤ I.calldata.size) (hshort : I.calldata.size < 36) :
     config.externalABI.decodeCalldata? (previewUnwrapTransition.params.map Param.name)
       (transitionSignature previewUnwrapTransition).paramTypes I.calldata = none := by
-  simpa [config, contract, Syntax.contractSyntax, previewUnwrapTransition] using
+  simpa [config, contract, Syntax.contractSyntax, previewUnwrapTransition] using!
     decodeMode_uint256_none_short "sharesOut" I.calldata hsz hshort
 
 /-- `previewUnwrap(uint256)`: the theorem `Correct.lean` routes selector 3 to. -/
-theorem wrapperPreviewUnwrapBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit : immutablesFit contract imms)
+theorem wrapperPreviewUnwrapBody {σ A I} {g : UInt256} (imms : Store) (hfit : immutablesFit contract imms)
     (hwf : storageWF σ I)
     (hcode : I.code = immutableLayout.deployed wrapperBytecode imms) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I (wrapperSelBytes 3)) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I (restrictImmutables contract imms) := by
+    runtimeRefinementFor fork config contract σ g A I (restrictImmutables contract imms) := by
   have hsz : 4 ≤ I.calldata.size := calldata_size_ge_of_selIs I (wrapperSelBytes 3) rfl hsel
   have hcode' : I.code = wrapperBytecode ++ immutableLayout.suffixWords (wordsOf imms) := by
     rw [hcode, deployed_of_fit hfit]
   obtain ⟨a, hget⟩ := token_of_fit hfit
-  obtain ⟨_, _, rd⟩ := wrapperReachPreviewUnwrapBody (σ := σ) (σ₀ := σ₀) (A := A) (g := Sat256.ofUInt256 g) hcode' hsz hsize hsel
+  obtain ⟨_, _, rd⟩ := wrapperReachPreviewUnwrapBody (σ := σ) (A := A) (g := Sat256.ofUInt256 g) hcode' hsz hsize hsel
   have hd : dispatchMsg contract I.calldata = some previewUnwrapTransition :=
     wrapperDispatch_previewUnwrap (selIs_exclusive (by native_decide) hsel) (selIs_exclusive (by native_decide) hsel)
       (selIs_exclusive (by native_decide) hsel) hsel
@@ -70,10 +70,10 @@ theorem wrapperPreviewUnwrapBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hf
       (fun _ => by rw [previewUnwrapBody_eq]; exact bodyReverts_nonPayable (by simpa [initState] using hwv)) rd2
   have rd1 := wrapperBlocks.wrapper_block_1498_fallthrough (by simp) (guard_ok hwv hsz36 hsize) rd
   have hdec := pDecode_ok (I := I) hsz36
-  have hcv : evalExpr? config (frame imms (pStore I)) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+  have hcv : evalExpr? config (frame imms (pStore I)) (initState σ (Sat256.ofUInt256 g) A I)
       (.binary .eq (.env .callvalue) (.intLit 0)) = .ok (.bool true) :=
     evalCallvalueEq_true (by simpa [initState] using hwv)
-  have hts : evalExpr? config (frame imms (pStore I)) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+  have hts : evalExpr? config (frame imms (pStore I)) (initState σ (Sat256.ofUInt256 g) A I)
       (.binary .eq (.storage tsRef) (.intLit 0)) = .ok (.bool (decide ((solcSlotWordAt (UInt256.ofNat 2) σ I).toNat = 0))) := by
     rw [evalExpr_eq_zero_word (evalTsRead imms _ _ (by simp)), storageLoad_initState_ofUInt256_solcSlotWordAt]
   by_cases hts0 : solcSlotWordAt (UInt256.ofNat 2) σ I = ⟨0⟩
@@ -86,21 +86,21 @@ theorem wrapperPreviewUnwrapBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hf
     rw [ulit_toNat' 64 (by decide), ulit_toNat' 32 (by decide),
       toByteArray_write_read_back_of_gap _ (wrapperDispatchMem 6) 64
         (by rw [dispatchMem_size 6 (by decide)]; exact lt_usize _ (by decide))] at rd4
-    have h0 : evalExpr? config (frame imms (pStore I)) (initState σ σ₀ (Sat256.ofUInt256 g) A I) (.intLit 0) =
+    have h0 : evalExpr? config (frame imms (pStore I)) (initState σ (Sat256.ofUInt256 g) A I) (.intLit 0) =
         .ok (uint256Value ⟨0⟩) := by
-      have h := evalExpr_intLit_word (cfg := config) (stele := frame imms (pStore I)) (initState σ σ₀ (Sat256.ofUInt256 g) A I) 0 (by decide)
+      have h := evalExpr_intLit_word (cfg := config) (stele := frame imms (pStore I)) (initState σ (Sat256.ofUInt256 g) A I) 0 (by decide)
       rw [show UInt256.ofNat 0 = (⟨0⟩ : UInt256) from by decide] at h
       exact h
-    have hbody : ExecTransitionBody fork config contract (initState σ σ₀ (Sat256.ofUInt256 g) A I) (pStore I)
+    have hbody : ExecTransitionBody fork config contract (initState σ (Sat256.ofUInt256 g) A I) (pStore I)
         previewUnwrapTransition.body
-        (.returned (frame imms (pStore I)) (initState σ σ₀ (Sat256.ofUInt256 g) A I) (some [uint256Value ⟨0⟩]))
+        (.returned (frame imms (pStore I)) (initState σ (Sat256.ofUInt256 g) A I) (some [uint256Value ⟨0⟩]))
         (restrictImmutables contract imms) := by
       rw [previewUnwrapBody_eq]
       exact ExecFuncBody.execBlockRet (ExecBlock.consNormal (ExecStmt.requireTrue hcv)
         (ExecBlock.consReturn (ExecStmt.iteTrue (by rw [hts, hts0]; rfl)
           (ExecBlock.consReturn (ExecStmt.return (evalExprs?_singleton h0))))))
     exact rd4.reEquivExecution hcode' hd hdec hbody (returnEquiv_of_encode (uint256ReturnEncoding _))
-  have hiteF : evalExpr? config (frame imms (pStore I)) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+  have hiteF : evalExpr? config (frame imms (pStore I)) (initState σ (Sat256.ofUInt256 g) A I)
       (.binary .eq (.storage tsRef) (.intLit 0)) = .ok (.bool false) := by
     rw [hts, decide_eq_false (fun h => hts0 (u256_inj (by rw [h]; rfl)))]
   obtain ⟨_, _, rd2⟩ := wrapperBlocks.wrapper_block_1508_taken (by simp) (by rw [slotWord_eq]; exact fun h => hts0 h)
@@ -120,11 +120,11 @@ theorem wrapperPreviewUnwrapBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hf
   rw [ofUInt256_ofNat_eq_address] at hcall
   have rd5 := RD.normalizePC (pc' := UInt256.ofNat 1560) rd4 (by native_decide)
   set L1 : Store := (pStore I).insert "__a0" (.address a) with hL1
-  have hrecv : evalExpr? config (frame imms L1) (initState σ σ₀ (Sat256.ofUInt256 g) A I) (.var "__a0") = .ok (.address a) :=
+  have hrecv : evalExpr? config (frame imms L1) (initState σ (Sat256.ofUInt256 g) A I) (.var "__a0") = .ok (.address a) :=
     evalVar imms _ _ "__a0" _ (by rw [hL1]; exact store_get_self _ _ _)
-  have heth : evalExpr? config (frame imms L1) (initState σ σ₀ (Sat256.ofUInt256 g) A I) (.intLit 0) = .ok (.int 0) := by
+  have heth : evalExpr? config (frame imms L1) (initState σ (Sat256.ofUInt256 g) A I) (.intLit 0) = .ok (.int 0) := by
     rw [evalExpr?]; rfl
-  have hargs : evalExprs? config (frame imms L1) (initState σ σ₀ (Sat256.ofUInt256 g) A I) [.env .this] =
+  have hargs : evalExprs? config (frame imms L1) (initState σ (Sat256.ofUInt256 g) A I) [.env .this] =
       .ok [.address I.codeOwner] := by
     rw [evalExprs?, evalThis, evalExprs?]; rfl
   cases z with
@@ -175,9 +175,9 @@ theorem wrapperPreviewUnwrapBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hf
     set L2 : Store := L1.insert "held" (uint256Value hw) with hL2
     have hdecode : config.externalABI.decode? "balanceOf" out = some [uint256Value hw] := by
       rw [decode_balanceOf, decodeReturn_uint256_ok out h32 (by omega), hhw]; rfl
-    have hcallS : ExecStmt fork config (frame imms L1) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+    have hcallS : ExecStmt fork config (frame imms L1) (initState σ (Sat256.ofUInt256 g) A I)
         (.externalCall (.var "__a0") "balanceOf" (.intLit 0) [.env .this] "held" false) (.ok (frame imms L2) evm') :=
-      @ExecStmt.externalCallSuccess (hperm := Or.inl rfl) fork config 0 (frame imms L1) (initState σ σ₀ (Sat256.ofUInt256 g) A I) (.var "__a0") a
+      @ExecStmt.externalCallSuccess (hperm := Or.inl rfl) fork config 0 (frame imms L1) (initState σ (Sat256.ofUInt256 g) A I) (.var "__a0") a
         (.intLit 0) [.env .this] [.address I.codeOwner] "balanceOf" evm' out false [uint256Value hw] "held"
         hrecv heth hargs hcall hdecode
     have hso : ∀ evm, evalExpr? config (frame imms L2) evm (.var "sharesOut") = .ok (uint256Value (argWord I)) := fun evm =>
@@ -240,7 +240,7 @@ theorem wrapperPreviewUnwrapBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hf
     have rd11 := wrapperBlocks.wrapper_block_1637 (by simp) rd10
     rw [ulit_toNat' 96 (by decide), ulit_toNat' 32 (by decide),
       toByteArray_write_read_back_of_gap _ _ 96 (by rw [hM2size]; exact lt_usize _ (by decide))] at rd11
-    have hbody : ExecTransitionBody fork config contract (initState σ σ₀ (Sat256.ofUInt256 g) A I) (pStore I)
+    have hbody : ExecTransitionBody fork config contract (initState σ (Sat256.ofUInt256 g) A I) (pStore I)
         previewUnwrapTransition.body
         (.returned (frame imms L2) evm'
           (some [uint256Value (UInt256.div (UInt256.mul (argWord I) hw) (solcSlotWordAt (UInt256.ofNat 2) σ' I))]))

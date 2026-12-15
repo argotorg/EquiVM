@@ -23,7 +23,6 @@ theorem uniswapSwapBalancesCases
       (token1 :: token0 :: scratch1 :: scratch0 :: reserve1 :: reserve0 :: dataLen :: dataPtr ::
         toWord :: amount1Out :: amount0Out :: R) mem aw rdata σ k C)
     (ha : σ = evm.accountMap) (he : evm.executionEnv = I)
-    (hs : evm.σ₀ = s0.σ₀)
     (hcaller : caller.contract = contract)
     (ht0 : caller.locals.get? "_token0" = some (.address token0Addr))
     (ht1 : caller.locals.get? "_token1" = some (.address token1Addr))
@@ -38,7 +37,7 @@ theorem uniswapSwapBalancesCases
     ∃ evm' σ' mem' aw' out balance0 balance1 k' C',
       ExecBlock fork config caller evm swapBalanceStmts
         (.ok (swapAfterBalancesFrame caller balance0 balance1) evm') ∧
-      σ' = evm'.accountMap ∧ evm'.σ₀ = s0.σ₀ ∧ evm'.executionEnv = I ∧
+      σ' = evm'.accountMap ∧ evm'.executionEnv = I ∧
       96 ≤ mem'.size ∧ ptr.toNat - mem'.size < USize.size ∧ aw'.toNat * 32 < UInt256.size ∧
       96 ≤ aw'.toNat * 32 ∧ mem'.readWithPadding 64 32 = ptr.toByteArray ∧
       RD fork uniswapV2PairBytecode I g s0 ⟨2331⟩
@@ -54,9 +53,9 @@ theorem uniswapSwapBalancesCases
       .ok (.address token0Addr) := by
     simp only [evalExpr?, EvalResult.ofOption, ht0]
   rcases uniswapPairBalanceCallRuntimeAnyDepthCases (site := .swap0) evm token0Addr locals
-      "_token0" "balance0" rd2149 ha he hs hr0 htarget0 hin hgap hlo haw hfit hread
+      "_token0" "balance0" rd2149 ha he hr0 htarget0 hin hgap hlo haw hfit hread
       (by simp only [List.length_cons]; omega) with
-    ⟨hfirst, rdRev⟩ | ⟨evm0, σ0, out0, k0, C0, hfirst, ha0, hs0, he0,
+    ⟨hfirst, rdRev⟩ | ⟨evm0, σ0, out0, k0, C0, hfirst, ha0, he0,
       hout0, hout0hi, rd2206⟩
   · exact Or.inl ⟨execBlock_append_term hfirst (by intro f e h; cases h), rdRev⟩
   · obtain ⟨hin0, hgap0, haw0, hawLo0, hread0⟩ := balanceDynamicReturnMem_invariants aw ptr
@@ -70,9 +69,9 @@ theorem uniswapSwapBalancesCases
       simp only [evalExpr?, store_get_ne _ _ (by decide : ("balance0" == "_token1") = false),
         EvalResult.ofOption, ht1]
     rcases uniswapPairBalanceCallRuntimeAnyDepthCases (site := .swap1) evm0 token1Addr _
-        "_token1" "balance1" rd2267 ha0 he0 hs0 hr1 htarget1 hin0 hgap0 hlo haw0
+        "_token1" "balance1" rd2267 ha0 he0 hr1 htarget1 hin0 hgap0 hlo haw0
         hfit hread0 (by simp only [List.length_cons]; omega) with
-      ⟨hsecond, rdRev⟩ | ⟨evm1, σ1, out1, k1, C1, hsecond, ha1, hs1, he1,
+      ⟨hsecond, rdRev⟩ | ⟨evm1, σ1, out1, k1, C1, hsecond, ha1, he1,
         hout1, hout1hi, rd2324⟩
     · exact Or.inl ⟨execBlock_append hfirst hsecond, rdRev⟩
     · obtain ⟨hin1, hgap1, haw1, hawLo1, hread1⟩ := balanceDynamicReturnMem_invariants
@@ -80,6 +79,6 @@ theorem uniswapSwapBalancesCases
         hin0 hlo hgap0 hfit haw0 hread0 hout1hi
       obtain ⟨_, _, rd2331⟩ := RD.uniswapSwapBalancesExit rd2324 (by omega)
       exact Or.inr ⟨evm1, σ1, _, _, out1, _, _, _, _, execBlock_append hfirst hsecond,
-        ha1, hs1, he1, hin1, hgap1, haw1, hawLo1, hread1, rd2331⟩
+        ha1, he1, hin1, hgap1, haw1, hawLo1, hread1, rd2331⟩
 
 end UniswapV2Pair

@@ -35,11 +35,11 @@ theorem uniswapSwapCallbackCallMade
     (hcover : ptr.toNat + len.toNat ≤ aw.toNat * 32) (hov : R.length + 12 ≤ 1024) :
     ∃ σ' z out A_in callGas k' C',
       (∃ (g'' : UInt256) (A' : Substate),
-        (σ', g'', A', z, out) = Ethereum.EVM.Θ fork σ s0.σ₀ A_in
-          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val)) I.sender
+        (σ', g'', A', z, out) = Ethereum.EVM.Θ fork σ A_in
+          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val))
           (AccountAddress.ofUInt256 target) (toExecute fork σ (AccountAddress.ofUInt256 target))
-          callGas (UInt256.ofNat I.gasPrice) ⟨0⟩ ⟨0⟩ (mem.readWithPadding ptr.toNat len.toNat)
-          (I.depth + 1) I.header I.blobVersionedHashes I.blocks I.perm) ∧
+          callGas ⟨0⟩ ⟨0⟩ (mem.readWithPadding ptr.toNat len.toNat)
+          (I.depth + 1) I.block I.tx I.perm) ∧
       RD fork uniswapV2PairBytecode I g s0 ⟨2070⟩
         ((if z then ⟨1⟩ else ⟨0⟩) :: endPtr :: selector :: target :: R) mem aw out σ' k' C' ∧
       out.size < UInt256.size := by

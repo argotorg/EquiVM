@@ -21,13 +21,13 @@ theorem RD.uniswapSafeTransferDynamicEntryToCallMade
       (A_in : Substate) (callGas : UInt256) (k' C' : Nat),
       (∃ (g'' : UInt256) (A' : Substate),
         (σ', g'', A', z, out) =
-          Ethereum.EVM.Θ fork σ s0.σ₀ A_in
-            (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner)) I.sender
+          Ethereum.EVM.Θ fork σ A_in
+            (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner))
             (AccountAddress.ofUInt256 (UInt256.land token solcAddrMask))
             (toExecute fork σ (AccountAddress.ofUInt256 (UInt256.land token solcAddrMask)))
-            callGas (UInt256.ofNat I.gasPrice) ⟨0⟩ ⟨0⟩
+            callGas ⟨0⟩ ⟨0⟩
             ((safeTransferDynamicCallMem2 base ptr toWord value).readWithPadding (ptr.toNat + 164) 68)
-            (I.depth + 1) I.header I.blobVersionedHashes I.blocks I.perm) ∧
+            (I.depth + 1) I.block I.tx I.perm) ∧
       RD fork uniswapV2PairBytecode I g s0 ⟨6595⟩
         ((if z then ⟨1⟩ else ⟨0⟩) :: (ptr + ⟨232⟩) :: UInt256.land token solcAddrMask :: ⟨96⟩ :: ⟨0⟩ ::
           value :: toWord :: token :: ret :: R)
@@ -55,7 +55,7 @@ theorem RD.uniswapSafeTransferDynamicEntryToCallMade
     simp only [min, hle, ↓reduceIte]
     rfl
   refine ⟨σ', z, out, A_in, callGas, k', C', ?_, ?_, houtSize⟩
-  · simpa only [hp164] using hΘ
+  · simpa only [hp164] using! hΘ
   · rw [hlen, byteArray_write_len_zero, hawCall] at rd6595
     exact rd6595
 
@@ -75,13 +75,13 @@ theorem RD.uniswapSafeTransferDynamicEntryToCallMadeBounded
       (A_in : Substate) (callGas : UInt256) (k' C' : Nat),
       (∃ (g'' : UInt256) (A' : Substate),
         (σ', g'', A', z, out) =
-          Ethereum.EVM.Θ fork σ s0.σ₀ A_in
-            (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner)) I.sender
+          Ethereum.EVM.Θ fork σ A_in
+            (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner))
             (AccountAddress.ofUInt256 (UInt256.land token solcAddrMask))
             (toExecute fork σ (AccountAddress.ofUInt256 (UInt256.land token solcAddrMask)))
-            callGas (UInt256.ofNat I.gasPrice) ⟨0⟩ ⟨0⟩
+            callGas ⟨0⟩ ⟨0⟩
             ((transferCalldataMem (UInt256.land solcAddrMask toWord) value).readWithPadding 128 68)
-            (I.depth + 1) I.header I.blobVersionedHashes I.blocks I.perm) ∧
+            (I.depth + 1) I.block I.tx I.perm) ∧
       RD fork uniswapV2PairBytecode I g s0 ⟨6595⟩
         ((if z then ⟨1⟩ else ⟨0⟩) :: (ptr + ⟨232⟩) :: UInt256.land token solcAddrMask :: ⟨96⟩ :: ⟨0⟩ ::
           value :: toWord :: token :: ret :: R)
@@ -96,13 +96,13 @@ theorem RD.uniswapSafeTransferDynamicEntryToCallMadeBounded
       (by rw [transferCalldataMem_size]), ByteArray.size_extract, transferCalldataMem_size]
     omega
   have hout : out.size < 2 ^ 138 := by
-    exact Theta_returnData_size_lt_2pow138_of_eq σ s0.σ₀ A_in
-      (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val)) I.sender
+    exact Theta_returnData_size_lt_2pow138_of_eq σ A_in
+      (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val))
       (AccountAddress.ofUInt256 (UInt256.land token solcAddrMask))
       (toExecute fork σ (AccountAddress.ofUInt256 (UInt256.land token solcAddrMask)))
-      callGas (UInt256.ofNat I.gasPrice) ⟨0⟩ ⟨0⟩
+      callGas ⟨0⟩ ⟨0⟩
       ((transferCalldataMem (UInt256.land solcAddrMask toWord) value).readWithPadding 128 68)
-      (I.depth + 1) I.header I.blobVersionedHashes I.blocks I.perm hcall
+      (I.depth + 1) I.block I.tx I.perm hcall
       (by rw [hdataSize]; native_decide)
   exact ⟨σ', z, out, A_in, callGas, k', C', ⟨g'', A', hcall⟩, rd6595, hout⟩
 

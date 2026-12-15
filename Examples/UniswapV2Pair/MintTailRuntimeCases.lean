@@ -11,13 +11,13 @@ namespace UniswapV2Pair
 set_option maxRecDepth 2000000 in
 set_option maxHeartbeats 1000000 in
 theorem uniswapMintTailRuntimeCases
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     {σFee : AccountMap}
     {mem rdata : ByteArray} {k C : ℕ}
     {totalSupply feeOn amount0 amount1 balance0 balance1 reserve0 reserve1 liquidity toWord sel :
       UInt256} {locals : Store} (evm : EVM.State) (recipient : AccountAddress) (fee : Bool)
     (rd3841 : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨3841⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨3841⟩
       [totalSupply, feeOn, amount1, amount0, balance1, balance0, reserve1, reserve0,
         liquidity, toWord, ⟨861⟩, sel]
       mem feeToStaticcallActiveWords rdata σFee k C)
@@ -44,14 +44,14 @@ theorem uniswapMintTailRuntimeCases
     (ExecBlock fork config { contract := contract, locals := locals } evm
         mintAfterLiquidityTailStmts .reverted ∧
       RDrev fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I)) ∨
+        (initState σ (Sat256.ofUInt256 g) A I)) ∨
     (∃ frame' evm' σ',
       ExecBlock fork config { contract := contract, locals := locals } evm
         mintAfterLiquidityTailStmts (.returned frame' evm'
           (some [uniswapUint256Value liquidity])) ∧
       σ' = evm'.accountMap ∧
       RDret fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+        (initState σ (Sat256.ofUInt256 g) A I)
         σ' (UInt256.toByteArray liquidity)) := by
   rcases uniswapMintTailMintCases evm recipient rd3841 hAccounts henv hrecipient hto hliq
       hperm hmem hmem64 with hrev | ⟨_, _, hprefix, hMintAccounts, rd3914, hmemM, hmemM64⟩
@@ -73,7 +73,7 @@ theorem uniswapMintTailRuntimeCases
       rd3926, hmemUpd, hmemUpd64⟩
   · refine Or.inl ⟨?_, rdRev⟩
     simpa only [mintAfterLiquidityTailStmts, updateReservesStmtsWith, List.append_assoc,
-      List.cons_append, List.nil_append] using
+      List.cons_append, List.nil_append] using!
       execBlock_append hprefix (ExecBlock.consRevert (stmts :=
         [.ite (.var "feeOn")
           [.assign .storage kLastRef

@@ -10,25 +10,25 @@ set_option linter.unusedSimpArgs false
 
 namespace VyperERC20
 
-theorem erc20X_transferFromAfterFromLoadSlot {σ σ₀ A I} {g : Sat256}
+theorem erc20X_transferFromAfterFromLoadSlot {σ A I} {g : Sat256}
     (hcanonFrom : (transferFromFromWord I).toNat < EVM.addressModulus)
-    (hreach : ∃ k C, RD fork vyperERC20Bytecode I g (initState σ σ₀ g A I) ⟨502⟩
+    (hreach : ∃ k C, RD fork vyperERC20Bytecode I g (initState σ g A I) ⟨502⟩
       [transferFromSelectorWord]
       (wordAt0Mem ⟨0⟩
         (wordAt32Mem (transferFromFromWord I) (transferFromAllowanceScratchMemI σ I)))
       (UInt256.ofNat 5) ByteArray.empty
       (transferFromAccountMapAfterAllowanceI σ I
-        (transferFromAllowanceDebitI σ σ₀ A I g)) k C) :
-    ∃ k C, RD fork vyperERC20Bytecode I g (initState σ σ₀ g A I) ⟨508⟩
+        (transferFromAllowanceDebitI σ A I g)) k C) :
+    ∃ k C, RD fork vyperERC20Bytecode I g (initState σ g A I) ⟨508⟩
       [transferFromFromBalanceRawAfterAllowance σ I
-          (transferFromAllowanceDebitI σ σ₀ A I g),
+          (transferFromAllowanceDebitI σ A I g),
         transferFromFromSlot I, transferFromSelectorWord]
       (transferFromAfterFromLoadMemI σ I)
       (UInt256.ofNat 5) ByteArray.empty
       (transferFromAccountMapAfterAllowanceI σ I
-        (transferFromAllowanceDebitI σ σ₀ A I g)) k C := by
+        (transferFromAllowanceDebitI σ A I g)) k C := by
   obtain ⟨k, C, rd502⟩ := hreach
-  let evm0 := initState σ σ₀ g A I
+  let evm0 := initState σ g A I
   let evm1 := transferFromAfterAllowanceState evm0 I
   have hread0_64 :
       ((wordAt0Mem ⟨0⟩
@@ -51,11 +51,11 @@ theorem erc20X_transferFromAfterFromLoadSlot {σ σ₀ A I} {g : Sat256}
     exact keccakSlot_eq _
   have hfromLoadRaw :
       transferFromFromBalanceRawAfterAllowance σ I
-          (transferFromAllowanceDebitI σ σ₀ A I g) =
+          (transferFromAllowanceDebitI σ A I g) =
         transferFromFromBalanceWord evm1 I := by
-    simpa [evm0, evm1] using
+    simpa [evm0, evm1] using!
       (transferFromFromBalanceRawAfterAllowance_initState
-        (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g))
+        (σ := σ) (A := A) (I := I) (g := g))
   have hpc508 :
       (⟨502⟩ : UInt256) + UInt256.ofNat 2 + ⟨1⟩ + ⟨1⟩ + ⟨1⟩ + ⟨1⟩ =
         (⟨508⟩ : UInt256) := by
@@ -70,6 +70,6 @@ theorem erc20X_transferFromAfterFromLoadSlot {σ σ₀ A I} {g : Sat256}
   obtain ⟨k1, C1, rd508⟩ := rd507.sload
     (by vyper_erc20_transferFrom_decode) (by evm_ov)
   exact ⟨_, _, by
-    simpa [evm0, evm1, hpc508, hfromLoadRaw.symm, transferFromAfterFromLoadMemI] using rd508⟩
+    simpa [evm0, evm1, hpc508, hfromLoadRaw.symm, transferFromAfterFromLoadMemI] using! rd508⟩
 
 end VyperERC20

@@ -18,7 +18,6 @@ theorem uniswapPairBalanceCallRuntimeCases
       (balanceDynamicCalldataMem base ptr (UInt256.ofNat I.codeOwner.val))
       (balanceDynamicCalldataWords aw ptr) rdata σ k C)
     (ha : σ = evm.accountMap) (he : evm.executionEnv = I)
-    (hs : evm.σ₀ = s0.σ₀)
     (hreceiver : evalExpr? config { contract := contract, locals := locals } evm (.var var) = .ok (.address token))
     (htoken : token = AccountAddress.ofUInt256 target) (hdepth : I.depth.val < 1024)
     (hin : 96 ≤ base.size) (hgap : ptr.toNat - base.size < USize.size) (hlo : 96 ≤ ptr.toNat)
@@ -30,7 +29,7 @@ theorem uniswapPairBalanceCallRuntimeCases
       ExecBlock fork config { contract := contract, locals := locals } evm (balanceOfThisStmts (.var var) retVar)
         (.ok { contract := contract, locals := locals.insert retVar (uniswapUint256Value
           (UInt256.ofNat (fromByteArrayBigEndian (out.extract 0 32)))) } evm') ∧
-      σ' = evm'.accountMap ∧ evm'.σ₀ = s0.σ₀ ∧ evm'.executionEnv = I ∧
+      σ' = evm'.accountMap ∧ evm'.executionEnv = I ∧
       32 ≤ out.size ∧ out.size < UInt256.size ∧
       RD fork uniswapV2PairBytecode I g s0 (site.pc + ⟨57⟩)
         (UInt256.ofNat (fromByteArrayBigEndian (out.extract 0 32)) :: R)
@@ -41,15 +40,15 @@ theorem uniswapPairBalanceCallRuntimeCases
   by_cases hcode : extCodeSizeWord σ target = ⟨0⟩
   · refine Or.inl ⟨?_, RD.uniswapPairBalanceNoCodeReverts rd hcode (by simp only [List.length_cons]; omega)⟩
     exact checkedExternalCallVarNoCode (retVar := retVar) (name := "balanceOf")
-      (sendVal := 0) (args := [this]) (perm := false) (by simpa only [hcode] using hguard)
+      (sendVal := 0) (args := [this]) (perm := false) (by simpa only [hcode] using! hguard)
   · have hpositive : 0 < (extCodeSizeWord σ target).toNat :=
       Nat.pos_of_ne_zero (fun hz => hcode (uint256_toNat_eq_zero hz))
     simp only [hpositive, decide_true] at hguard
     obtain ⟨σ', z, out, A_in, callGas, k', C', hTheta, rdResult, hout⟩ :=
       RD.uniswapPairBalanceCallMade rd hcode hdepth hgap haw hfit hov
-    obtain ⟨evm', hcallRaw, ha', he', hs'⟩ :=
+    obtain ⟨evm', hcallRaw, ha', he'⟩ :=
       uniswapBalanceTypedCallFromState_source (evm1S := evm) (inOff := ⟨128⟩)
-        ha hs he hdepth (balanceOfThisCalldataMem_encode I.codeOwner) hTheta
+        ha he hdepth (balanceOfThisCalldataMem_encode I.codeOwner) hTheta
     have hcall : typedCallViaEVM fork config evm (EVM.address token) "balanceOf" 0
         [.address evm.executionEnv.codeOwner] (z, evm', out) false := by
       rw [address_of_val, htoken]
@@ -66,7 +65,7 @@ theorem uniswapPairBalanceCallRuntimeCases
           simpa [uniswapExternalABI, uint256, uint256Int, abiUInt256] using
             decodeReturnValueWithMode_legacy_uint256_none_short (returndata := out) hshort
         exact checkedExternalCallDecodeRevert (hperm := Or.inl rfl) (retVar := retVar) hguard hreceiver hargs hcall hdec
-    · refine Or.inr ⟨evm', σ', out, kr, Cr, ?_, ha'.symm, hs'.trans hs, he'.trans he, ho32, hout, rdRet⟩
+    · refine Or.inr ⟨evm', σ', out, kr, Cr, ?_, ha'.symm, he'.trans he, ho32, hout, rdRet⟩
       exact checkedExternalCallSuccess (hperm := Or.inl rfl) (value := [uniswapUint256Value
         (UInt256.ofNat (fromByteArrayBigEndian (out.extract 0 32)))])
         (retVar := retVar) hguard hreceiver hargs (by simpa only [hz] using hcall) (uniswapBalanceOfDecode_ok ho32)

@@ -10,19 +10,19 @@ set_option linter.unusedSimpArgs false
 
 namespace VyperERC20
 
-theorem erc20X_transferFromAllowanceStoreAfterOuterKeyReady {σ σ₀ A I} {g : Sat256}
-    (hreach : ∃ k C, RD fork vyperERC20Bytecode I g (initState σ σ₀ g A I) ⟨479⟩
+theorem erc20X_transferFromAllowanceStoreAfterOuterKeyReady {σ A I} {g : Sat256}
+    (hreach : ∃ k C, RD fork vyperERC20Bytecode I g (initState σ g A I) ⟨479⟩
       [transferFromAllowanceInnerSlotI I,
-        transferFromAllowanceDebitI σ σ₀ A I g,
+        transferFromAllowanceDebitI σ A I g,
         transferFromSelectorWord]
       (transferFromAllowanceInnerScratchMemI σ I)
       (UInt256.ofNat 5) ByteArray.empty
       σ k C) :
-    ∃ k C, RD fork vyperERC20Bytecode I g (initState σ σ₀ g A I) ⟨483⟩
+    ∃ k C, RD fork vyperERC20Bytecode I g (initState σ g A I) ⟨483⟩
       [⟨32⟩, approveOwnerWord I,
         transferFromAllowanceInnerSlotI I,
         transferFromAllowanceInnerSlotI I,
-        transferFromAllowanceDebitI σ σ₀ A I g,
+        transferFromAllowanceDebitI σ A I g,
         transferFromSelectorWord]
       (transferFromAllowanceInnerScratchMemI σ I)
       (UInt256.ofNat 5) ByteArray.empty

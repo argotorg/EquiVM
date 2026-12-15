@@ -311,7 +311,7 @@ theorem grantRoleAssignTarget (evm : EVM.State) (I : ExecutionEnv)
           storageLayout_hasRole (grantRoleRoleKey I) (grantRoleAccountKey I))
       (hleaf := Or.inl ⟨_, rfl⟩)
       (hstore := by
-        simpa [boolLoc, boolOffset0Loc, grantRoleSetTrueWord] using
+        simpa [boolLoc, boolOffset0Loc, grantRoleSetTrueWord] using!
           storageLocStore_bool_true_offset0 evm (grantRoleTargetSlot I))
 
 theorem accessControlGrantRoleBodyReturns_write (evm : EVM.State) (I : ExecutionEnv)
@@ -466,11 +466,11 @@ theorem accessControlDecode_grantRole_none_noncanon_account {I : ExecutionEnv}
     using decodeCalldata_bytes32_address_none_noncanon (cd := I.calldata) (x := "role")
       (y := "account") hsz68 hbig hncAccount
 
-theorem accessControlGrantRoleX_toDecoder {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem accessControlGrantRoleX_toDecoder {σ A I} {g : Sat256} {sel : UInt256}
     (hreach : ∃ k C, RD fork accessControlBenchBytecode I g
-      (initState σ σ₀ g A I) ⟨214⟩ [sel]
+      (initState σ g A I) ⟨214⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    ∃ k C, RD fork accessControlBenchBytecode I g (initState σ σ₀ g A I) ⟨922⟩
+    ∃ k C, RD fork accessControlBenchBytecode I g (initState σ g A I) ⟨922⟩
         [⟨4⟩, UInt256.ofNat I.calldata.size, ⟨228⟩, ⟨233⟩, sel]
         solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   obtain ⟨_, _, rd⟩ := hreach
@@ -478,14 +478,14 @@ theorem accessControlGrantRoleX_toDecoder {σ σ₀ A I} {g : Sat256} {sel : UIn
     jumpdest, push2 ⟨233⟩, push2 ⟨228⟩, calldatasize, push1 ⟨4⟩,
     push2 ⟨922⟩, jump (by jump_dest) ]⟩
 
-theorem accessControlGrantRoleX_decoded {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem accessControlGrantRoleX_decoded {σ A I} {g : Sat256} {sel : UInt256}
     (hsz68 : 68 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hszhi : I.calldata.size < 2 ^ 255 + 4)
     (hcanonAccount : (grantRoleAccountWord I).toNat < EVM.addressModulus)
     (hreach : ∃ k C, RD fork accessControlBenchBytecode I g
-      (initState σ σ₀ g A I) ⟨214⟩ [sel]
+      (initState σ g A I) ⟨214⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    ∃ k C, RD fork accessControlBenchBytecode I g (initState σ σ₀ g A I) ⟨353⟩
+    ∃ k C, RD fork accessControlBenchBytecode I g (initState σ g A I) ⟨353⟩
         [grantRoleAccountWord I, grantRoleRoleWord I, ⟨233⟩, sel]
         solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   have hslt : UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨64⟩ = ⟨0⟩ :=
@@ -494,7 +494,7 @@ theorem accessControlGrantRoleX_decoded {σ σ₀ A I} {g : Sat256} {sel : UInt2
       (UInt256.land (grantRoleAccountWord I) solcAddrMask) = ⟨1⟩ :=
     solcAddrCanon_eq hcanonAccount
   obtain ⟨_, _, rd922⟩ := accessControlGrantRoleX_toDecoder
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel) hreach
+    (σ := σ) (A := A) (g := g) (sel := sel) hreach
   have hmask : UInt256.sub (UInt256.shiftLeft (⟨1⟩ : UInt256) ⟨160⟩) ⟨1⟩ =
       solcAddrMask := by
     decide
@@ -510,58 +510,58 @@ theorem accessControlGrantRoleX_decoded {σ σ₀ A I} {g : Sat256} {sel : UInt2
           (UInt256.land
             (uInt256OfByteArray (I.calldata.readBytes ((⟨4⟩ : UInt256) + ⟨32⟩).toNat 32))
             solcAddrMask) = ⟨1⟩ := by
-        simpa [grantRoleAccountWord, calldataWord] using hclean
+        simpa [grantRoleAccountWord, calldataWord] using! hclean
       rw [hc]
       decide) (by jump_dest),
     jumpdest, dup1, swap2, pop, pop, swap3, pop, swap3, swap1, pop, jump (by jump_dest),
     jumpdest, push2 ⟨353⟩, jump (by jump_dest) ]⟩
 
-theorem accessControlGrantRoleX_shortarg {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem accessControlGrantRoleX_shortarg {σ A I} {g : Sat256} {sel : UInt256}
     (hsz4 : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hshort : I.calldata.size < 68)
     (hreach : ∃ k C, RD fork accessControlBenchBytecode I g
-      (initState σ σ₀ g A I) ⟨214⟩ [sel]
+      (initState σ g A I) ⟨214⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork accessControlBenchBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork accessControlBenchBytecode g (initState σ g A I) := by
   have hslt : UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨64⟩ = ⟨1⟩ :=
     solcDecodeLenCheckShort_4_64 hsz4 hshort hsize
   obtain ⟨_, _, rd922⟩ := accessControlGrantRoleX_toDecoder
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel) hreach
+    (σ := σ) (A := A) (g := g) (sel := sel) hreach
   exact evm_run rd922 with [
     jumpdest, push0, push0, push1 ⟨64⟩, dup4, dup6, sub, slt, iszero,
     push2 ⟨939⟩, jumpiNT (by rw [hslt]; decide),
     raw revertStub (by decide) (by decide) (by decide) (by evm_ov) ]
 
-theorem accessControlGrantRoleX_hugearg {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem accessControlGrantRoleX_hugearg {σ A I} {g : Sat256} {sel : UInt256}
     (_hsz4 : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hbig : 2 ^ 255 + 4 ≤ I.calldata.size)
     (hreach : ∃ k C, RD fork accessControlBenchBytecode I g
-      (initState σ σ₀ g A I) ⟨214⟩ [sel]
+      (initState σ g A I) ⟨214⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork accessControlBenchBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork accessControlBenchBytecode g (initState σ g A I) := by
   have hslt : UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨64⟩ = ⟨1⟩ :=
     solcDecodeLenCheckHuge_4_64 hbig hsize
   obtain ⟨_, _, rd922⟩ := accessControlGrantRoleX_toDecoder
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel) hreach
+    (σ := σ) (A := A) (g := g) (sel := sel) hreach
   exact evm_run rd922 with [
     jumpdest, push0, push0, push1 ⟨64⟩, dup4, dup6, sub, slt, iszero,
     push2 ⟨939⟩, jumpiNT (by rw [hslt]; decide),
     raw revertStub (by decide) (by decide) (by decide) (by evm_ov) ]
 
-theorem accessControlGrantRoleX_noncanon_account {σ σ₀ A I} {g : Sat256}
+theorem accessControlGrantRoleX_noncanon_account {σ A I} {g : Sat256}
     {sel : UInt256}
     (hsz68 : 68 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hszhi : I.calldata.size < 2 ^ 255 + 4)
     (hnc : UInt256.eq (grantRoleAccountWord I)
       (UInt256.land (grantRoleAccountWord I) solcAddrMask) = ⟨0⟩)
     (hreach : ∃ k C, RD fork accessControlBenchBytecode I g
-      (initState σ σ₀ g A I) ⟨214⟩ [sel]
+      (initState σ g A I) ⟨214⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork accessControlBenchBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork accessControlBenchBytecode g (initState σ g A I) := by
   have hslt : UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨64⟩ = ⟨0⟩ :=
     solcDecodeLenCheckOk_4_64 hsz68 hszhi hsize
   obtain ⟨_, _, rd922⟩ := accessControlGrantRoleX_toDecoder
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel) hreach
+    (σ := σ) (A := A) (g := g) (sel := sel) hreach
   have hmask : UInt256.sub (UInt256.shiftLeft (⟨1⟩ : UInt256) ⟨160⟩) ⟨1⟩ =
       solcAddrMask := by
     decide
@@ -572,7 +572,7 @@ theorem accessControlGrantRoleX_noncanon_account {σ σ₀ A I} {g : Sat256}
     calldataload, push1 ⟨1⟩, push1 ⟨1⟩, push1 ⟨160⟩, shl, sub, dup2, and,
     dup2, eq, push2 ⟨968⟩, jumpiNT (by
       rw [hmask]
-      simpa [grantRoleAccountWord, calldataWord] using hnc),
+      simpa [grantRoleAccountWord, calldataWord] using! hnc),
     raw revertStub (by decide) (by decide) (by decide) (by evm_ov) ]
 
 def grantRoleStorageWordAt (σ : AccountMap) (owner : AccountAddress) (slot : UInt256) : UInt256 :=
@@ -692,14 +692,14 @@ theorem grantRoleAdminHasRoleKeccakSlotFrom (adminRole account : UInt256) (mem :
           (.address (AccountAddress.ofNat account.toNat)) := by
   exact revokeRoleAdminHasRoleKeccakSlotFrom adminRole account mem hmem hcanonAccount
 
-theorem accessControlGrantRoleX_adminLoaded {σ σ₀ A I} {g : Sat256}
+theorem accessControlGrantRoleX_adminLoaded {σ A I} {g : Sat256}
     {sel : UInt256}
     (hsz68 : 68 ≤ I.calldata.size)
     (hreach : ∃ k C, RD fork accessControlBenchBytecode I g
-      (initState σ σ₀ g A I) ⟨353⟩
+      (initState σ g A I) ⟨353⟩
       [grantRoleAccountWord I, grantRoleRoleWord I, ⟨233⟩, sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    ∃ k C, RD fork accessControlBenchBytecode I g (initState σ σ₀ g A I) ⟨527⟩
+    ∃ k C, RD fork accessControlBenchBytecode I g (initState σ g A I) ⟨527⟩
       [grantRoleAdminStorageWord σ I, ⟨379⟩, grantRoleAdminStorageWord σ I,
         grantRoleAccountWord I, grantRoleRoleWord I, ⟨233⟩, sel]
       (revokeRoleBaseHashMem (grantRoleRoleWord I)) (UInt256.ofNat 3) ByteArray.empty
@@ -722,29 +722,29 @@ theorem accessControlGrantRoleX_adminLoaded {σ σ₀ A I} {g : Sat256}
     push1 ⟨1⟩, add]
   obtain ⟨_, _, rd371₀⟩ := rd370pre.sload (by decide) (by evm_ov)
   have rd371 :
-      ∃ k C, RD fork accessControlBenchBytecode I g (initState σ σ₀ g A I) ⟨371⟩
+      ∃ k C, RD fork accessControlBenchBytecode I g (initState σ g A I) ⟨371⟩
         [grantRoleAdminStorageWord σ I, grantRoleAccountWord I, grantRoleRoleWord I,
           ⟨233⟩, sel]
         (revokeRoleBaseHashMem (grantRoleRoleWord I)) (UInt256.ofNat 3) ByteArray.empty
         σ k C := by
     exact ⟨_, _, by
       simpa [grantRoleAdminStorageWord, grantRoleStorageWordAt, grantRoleAdminSlot_evm I hsz68,
-        u256_add_comm] using rd371₀⟩
+        u256_add_comm] using! rd371₀⟩
   obtain ⟨_, _, rd371⟩ := rd371
   exact ⟨_, _, evm_run rd371 with [
     push2 ⟨379⟩, dup2, push2 ⟨527⟩, jump (by jump_dest) ]⟩
 
-theorem accessControlGrantRoleX_onlyRole_ok {σ σ₀ A I} {g : Sat256}
+theorem accessControlGrantRoleX_onlyRole_ok {σ A I} {g : Sat256}
     {sel : UInt256}
     (hadmin :
       UInt256.land (grantRoleAdminHasRoleStorageWord σ I) ⟨255⟩ ≠ ⟨0⟩)
     (hreach : ∃ k C, RD fork accessControlBenchBytecode I g
-      (initState σ σ₀ g A I) ⟨527⟩
+      (initState σ g A I) ⟨527⟩
       [grantRoleAdminStorageWord σ I, ⟨379⟩, grantRoleAdminStorageWord σ I,
         grantRoleAccountWord I, grantRoleRoleWord I, ⟨233⟩, sel]
       (revokeRoleBaseHashMem (grantRoleRoleWord I)) (UInt256.ofNat 3) ByteArray.empty
       σ k C) :
-    ∃ k C, RD fork accessControlBenchBytecode I g (initState σ σ₀ g A I) ⟨379⟩
+    ∃ k C, RD fork accessControlBenchBytecode I g (initState σ g A I) ⟨379⟩
       [grantRoleAdminStorageWord σ I, grantRoleAccountWord I, grantRoleRoleWord I,
         ⟨233⟩, sel]
       (revokeRoleHasRoleSlotHashMemFrom (grantRoleAdminStorageWord σ I)
@@ -756,7 +756,7 @@ theorem accessControlGrantRoleX_onlyRole_ok {σ σ₀ A I} {g : Sat256}
   have rd451 := evm_run rd788 with [
     jumpdest, push2 ⟨798⟩, dup3, dup3, push2 ⟨451⟩, jump (by jump_dest) ]
   have rd451' :
-      ∃ k C, RD fork accessControlBenchBytecode I g (initState σ σ₀ g A I) ⟨451⟩
+      ∃ k C, RD fork accessControlBenchBytecode I g (initState σ g A I) ⟨451⟩
         [grantRoleSourceWord I, grantRoleAdminStorageWord σ I, ⟨798⟩,
           grantRoleSourceWord I, grantRoleAdminStorageWord σ I, ⟨537⟩,
           grantRoleAdminStorageWord σ I, ⟨379⟩, grantRoleAdminStorageWord σ I,
@@ -768,7 +768,7 @@ theorem accessControlGrantRoleX_onlyRole_ok {σ σ₀ A I} {g : Sat256}
     (grantRoleSourceWord I) (revokeRoleBaseHashMem (grantRoleRoleWord I))
     (revokeRoleBaseHashMem_size _) (grantRoleSourceWord_canonical I)
   obtain ⟨_, _, rd798₀⟩ := accessControlX_hasRole_internal
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
+    (σ := σ) (A := A) (I := I)
     (g := g) (role := grantRoleAdminStorageWord σ I)
     (account := grantRoleSourceWord I) (ret := ⟨798⟩)
     (mem0 := revokeRoleBaseHashMem (grantRoleRoleWord I))
@@ -778,7 +778,7 @@ theorem accessControlGrantRoleX_onlyRole_ok {σ σ₀ A I} {g : Sat256}
     (revokeRoleBaseHashMem_size _) (revokeRoleBaseHashMem_read64 _)
     (grantRoleSourceWord_canonical I) (by jump_dest) (by simp) hslot rd451'
   have rd798 :
-      ∃ k C, RD fork accessControlBenchBytecode I g (initState σ σ₀ g A I) ⟨798⟩
+      ∃ k C, RD fork accessControlBenchBytecode I g (initState σ g A I) ⟨798⟩
         (UInt256.land (grantRoleAdminHasRoleStorageWord σ I) ⟨255⟩ ::
           grantRoleSourceWord I :: grantRoleAdminStorageWord σ I :: ⟨537⟩ ::
           grantRoleAdminStorageWord σ I :: ⟨379⟩ :: grantRoleAdminStorageWord σ I ::
@@ -797,17 +797,17 @@ theorem accessControlGrantRoleX_onlyRole_ok {σ σ₀ A I} {g : Sat256}
   exact ⟨_, _, evm_run rd537 with [
     jumpdest, pop, jump (by jump_dest) ]⟩
 
-theorem accessControlGrantRoleX_onlyRole_revert {σ σ₀ A I} {g : Sat256}
+theorem accessControlGrantRoleX_onlyRole_revert {σ A I} {g : Sat256}
     {sel : UInt256}
     (hadmin :
       UInt256.land (grantRoleAdminHasRoleStorageWord σ I) ⟨255⟩ = ⟨0⟩)
     (hreach : ∃ k C, RD fork accessControlBenchBytecode I g
-      (initState σ σ₀ g A I) ⟨527⟩
+      (initState σ g A I) ⟨527⟩
       [grantRoleAdminStorageWord σ I, ⟨379⟩, grantRoleAdminStorageWord σ I,
         grantRoleAccountWord I, grantRoleRoleWord I, ⟨233⟩, sel]
       (revokeRoleBaseHashMem (grantRoleRoleWord I)) (UInt256.ofNat 3) ByteArray.empty
       σ k C) :
-    RDrev fork accessControlBenchBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork accessControlBenchBytecode g (initState σ g A I) := by
   obtain ⟨_, _, rd527⟩ := hreach
   have rd788 := evm_run rd527 with [
     jumpdest, push2 ⟨537⟩, dup2, caller, push2 ⟨788⟩, jump (by jump_dest) ]
@@ -818,7 +818,7 @@ theorem accessControlGrantRoleX_onlyRole_revert {σ σ₀ A I} {g : Sat256}
     revokeRoleHasRoleSlotHashMemFrom (grantRoleAdminStorageWord σ I)
       (grantRoleSourceWord I) memAdminBase
   have rd451' :
-      ∃ k C, RD fork accessControlBenchBytecode I g (initState σ σ₀ g A I) ⟨451⟩
+      ∃ k C, RD fork accessControlBenchBytecode I g (initState σ g A I) ⟨451⟩
         [grantRoleSourceWord I, grantRoleAdminStorageWord σ I, ⟨798⟩,
           grantRoleSourceWord I, grantRoleAdminStorageWord σ I, ⟨537⟩,
           grantRoleAdminStorageWord σ I, ⟨379⟩, grantRoleAdminStorageWord σ I,
@@ -829,7 +829,7 @@ theorem accessControlGrantRoleX_onlyRole_revert {σ σ₀ A I} {g : Sat256}
     (grantRoleSourceWord I) memAdminBase
     (revokeRoleBaseHashMem_size _) (grantRoleSourceWord_canonical I)
   obtain ⟨_, _, rd798₀⟩ := accessControlX_hasRole_internal
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
+    (σ := σ) (A := A) (I := I)
     (g := g) (role := grantRoleAdminStorageWord σ I)
     (account := grantRoleSourceWord I) (ret := ⟨798⟩)
     (mem0 := memAdminBase)
@@ -839,7 +839,7 @@ theorem accessControlGrantRoleX_onlyRole_revert {σ σ₀ A I} {g : Sat256}
     (revokeRoleBaseHashMem_size _) (revokeRoleBaseHashMem_read64 _)
     (grantRoleSourceWord_canonical I) (by jump_dest) (by simp) hslot rd451'
   have rd798 :
-      ∃ k C, RD fork accessControlBenchBytecode I g (initState σ σ₀ g A I) ⟨798⟩
+      ∃ k C, RD fork accessControlBenchBytecode I g (initState σ g A I) ⟨798⟩
         (UInt256.land (grantRoleAdminHasRoleStorageWord σ I) ⟨255⟩ ::
           grantRoleSourceWord I :: grantRoleAdminStorageWord σ I :: ⟨537⟩ ::
           grantRoleAdminStorageWord σ I :: ⟨379⟩ :: grantRoleAdminStorageWord σ I ::
@@ -914,19 +914,19 @@ theorem accessControlGrantRoleX_onlyRole_revert {σ σ₀ A I} {g : Sat256}
 def grantRoleGrantedTopic : UInt256 :=
   ⟨21498167346302451094516930465084812798900530214793017313261708129848854408973⟩
 
-theorem accessControlGrantRoleX_grant_noop {σ σ₀ A I} {g : Sat256}
+theorem accessControlGrantRoleX_grant_noop {σ A I} {g : Sat256}
     {sel : UInt256}
     (hsz68 : 68 ≤ I.calldata.size)
     (hcanonAccount : (grantRoleAccountWord I).toNat < EVM.addressModulus)
     (htarget : UInt256.land (grantRoleTargetStorageWord σ I) ⟨255⟩ ≠ ⟨0⟩)
     (hreach : ∃ k C, RD fork accessControlBenchBytecode I g
-      (initState σ σ₀ g A I) ⟨379⟩
+      (initState σ g A I) ⟨379⟩
       [grantRoleAdminStorageWord σ I, grantRoleAccountWord I, grantRoleRoleWord I,
         ⟨233⟩, sel]
       (revokeRoleHasRoleSlotHashMemFrom (grantRoleAdminStorageWord σ I)
         (grantRoleSourceWord I) (revokeRoleBaseHashMem (grantRoleRoleWord I)))
       (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDret fork accessControlBenchBytecode g (initState σ σ₀ g A I)
+    RDret fork accessControlBenchBytecode g (initState σ g A I)
       σ ByteArray.empty := by
   obtain ⟨_, _, rd379⟩ := hreach
   have rd540 := evm_run rd379 with [
@@ -945,7 +945,7 @@ theorem accessControlGrantRoleX_grant_noop {σ σ₀ A I} {g : Sat256}
       (revokeRoleBaseHashMem_size (grantRoleRoleWord I))
       (revokeRoleBaseHashMem_read64 (grantRoleRoleWord I))
   have rd451' :
-      ∃ k C, RD fork accessControlBenchBytecode I g (initState σ σ₀ g A I) ⟨451⟩
+      ∃ k C, RD fork accessControlBenchBytecode I g (initState σ g A I) ⟨451⟩
         [grantRoleAccountWord I, grantRoleRoleWord I, ⟨551⟩, ⟨0⟩,
           grantRoleAccountWord I, grantRoleRoleWord I, ⟨389⟩,
           grantRoleAdminStorageWord σ I, grantRoleAccountWord I, grantRoleRoleWord I,
@@ -963,7 +963,7 @@ theorem accessControlGrantRoleX_grant_noop {σ σ₀ A I} {g : Sat256}
           (.address (AccountAddress.ofNat (grantRoleAccountWord I).toNat)) := by
     rw [hslot, htargetSlotEq]
   obtain ⟨_, _, rd551₀⟩ := accessControlX_hasRole_internal
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
+    (σ := σ) (A := A) (I := I)
     (g := g) (role := grantRoleRoleWord I) (account := grantRoleAccountWord I)
     (ret := ⟨551⟩) (mem0 := memOnlyRole)
     (R := [⟨0⟩, grantRoleAccountWord I, grantRoleRoleWord I, ⟨389⟩,
@@ -971,7 +971,7 @@ theorem accessControlGrantRoleX_grant_noop {σ σ₀ A I} {g : Sat256}
       ⟨233⟩, sel])
     hmemOnlyRole hreadOnlyRole hcanonAccount (by jump_dest) (by simp) hslot' rd451'
   have rd551 :
-      ∃ k C, RD fork accessControlBenchBytecode I g (initState σ σ₀ g A I) ⟨551⟩
+      ∃ k C, RD fork accessControlBenchBytecode I g (initState σ g A I) ⟨551⟩
         (UInt256.land (grantRoleTargetStorageWord σ I) ⟨255⟩ :: ⟨0⟩ ::
           grantRoleAccountWord I :: grantRoleRoleWord I :: ⟨389⟩ ::
           grantRoleAdminStorageWord σ I :: grantRoleAccountWord I :: grantRoleRoleWord I ::
@@ -991,21 +991,21 @@ theorem accessControlGrantRoleX_grant_noop {σ σ₀ A I} {g : Sat256}
     jumpdest]
   exact rd233.stop (by decide) (by evm_ov)
 
-theorem accessControlGrantRoleX_grant_write {σ σ₀ A I} {g : Sat256}
+theorem accessControlGrantRoleX_grant_write {σ A I} {g : Sat256}
     {sel : UInt256}
     (hsz68 : 68 ≤ I.calldata.size)
     (hcanonAccount : (grantRoleAccountWord I).toNat < EVM.addressModulus)
     (htarget : UInt256.land (grantRoleTargetStorageWord σ I) ⟨255⟩ = ⟨0⟩)
     (hreach : ∃ k C, RD fork accessControlBenchBytecode I g
-      (initState σ σ₀ g A I) ⟨379⟩
+      (initState σ g A I) ⟨379⟩
       [grantRoleAdminStorageWord σ I, grantRoleAccountWord I, grantRoleRoleWord I,
         ⟨233⟩, sel]
       (revokeRoleHasRoleSlotHashMemFrom (grantRoleAdminStorageWord σ I)
         (grantRoleSourceWord I) (revokeRoleBaseHashMem (grantRoleRoleWord I)))
       (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    (I.perm = true ∧ RDret fork accessControlBenchBytecode g (initState σ σ₀ g A I)
+    (I.perm = true ∧ RDret fork accessControlBenchBytecode g (initState σ g A I)
       (grantRolePostMap σ I) ByteArray.empty)
-    ∨ (I.perm = false ∧ RDstatic fork accessControlBenchBytecode g (initState σ σ₀ g A I)) := by
+    ∨ (I.perm = false ∧ RDstatic fork accessControlBenchBytecode g (initState σ g A I)) := by
   obtain ⟨_, _, rd379⟩ := hreach
   have rd540 := evm_run rd379 with [
     jumpdest, push2 ⟨389⟩, dup4, dup4, push2 ⟨540⟩, jump (by jump_dest) ]
@@ -1023,7 +1023,7 @@ theorem accessControlGrantRoleX_grant_write {σ σ₀ A I} {g : Sat256}
       (revokeRoleBaseHashMem_size (grantRoleRoleWord I))
       (revokeRoleBaseHashMem_read64 (grantRoleRoleWord I))
   have rd451' :
-      ∃ k C, RD fork accessControlBenchBytecode I g (initState σ σ₀ g A I) ⟨451⟩
+      ∃ k C, RD fork accessControlBenchBytecode I g (initState σ g A I) ⟨451⟩
         [grantRoleAccountWord I, grantRoleRoleWord I, ⟨551⟩, ⟨0⟩,
           grantRoleAccountWord I, grantRoleRoleWord I, ⟨389⟩,
           grantRoleAdminStorageWord σ I, grantRoleAccountWord I, grantRoleRoleWord I,
@@ -1041,7 +1041,7 @@ theorem accessControlGrantRoleX_grant_write {σ σ₀ A I} {g : Sat256}
           (.address (AccountAddress.ofNat (grantRoleAccountWord I).toNat)) := by
     rw [hslotBase, htargetSlotEq]
   obtain ⟨_, _, rd551₀⟩ := accessControlX_hasRole_internal
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
+    (σ := σ) (A := A) (I := I)
     (g := g) (role := grantRoleRoleWord I) (account := grantRoleAccountWord I)
     (ret := ⟨551⟩) (mem0 := memOnlyRole)
     (R := [⟨0⟩, grantRoleAccountWord I, grantRoleRoleWord I, ⟨389⟩,
@@ -1052,7 +1052,7 @@ theorem accessControlGrantRoleX_grant_write {σ σ₀ A I} {g : Sat256}
     revokeRoleHasRoleSlotHashMemFrom (grantRoleRoleWord I) (grantRoleAccountWord I)
       memOnlyRole
   have rd551 :
-      ∃ k C, RD fork accessControlBenchBytecode I g (initState σ σ₀ g A I) ⟨551⟩
+      ∃ k C, RD fork accessControlBenchBytecode I g (initState σ g A I) ⟨551⟩
         (UInt256.land (grantRoleTargetStorageWord σ I) ⟨255⟩ :: ⟨0⟩ ::
           grantRoleAccountWord I :: grantRoleRoleWord I :: ⟨389⟩ ::
           grantRoleAdminStorageWord σ I :: grantRoleAccountWord I :: grantRoleRoleWord I ::
@@ -1117,7 +1117,7 @@ theorem accessControlGrantRoleX_grant_write {σ σ₀ A I} {g : Sat256}
     dup1]
   obtain ⟨_, _, rd589₀⟩ := rd588.sload (by decide) (by evm_ov)
   have rd589 :
-      ∃ k C, RD fork accessControlBenchBytecode I g (initState σ σ₀ g A I) ⟨589⟩
+      ∃ k C, RD fork accessControlBenchBytecode I g (initState σ g A I) ⟨589⟩
         [grantRoleTargetStorageWord σ I, grantRoleTargetSlot I, ⟨0⟩,
           grantRoleAccountWord I, grantRoleRoleWord I, ⟨389⟩, grantRoleAdminStorageWord σ I,
           grantRoleAccountWord I, grantRoleRoleWord I, ⟨233⟩, sel]
@@ -1125,7 +1125,7 @@ theorem accessControlGrantRoleX_grant_write {σ σ₀ A I} {g : Sat256}
           memTarget)
         (UInt256.ofNat 3) ByteArray.empty σ k C := by
     exact ⟨_, _, by
-      simpa [grantRoleTargetStorageWord, grantRoleStorageWordAt] using rd589₀⟩
+      simpa [grantRoleTargetStorageWord, grantRoleStorageWordAt] using! rd589₀⟩
   obtain ⟨_, _, rd589⟩ := rd589
   have hsetLandComm :
       UInt256.land (UInt256.lnot ⟨255⟩) (grantRoleTargetStorageWord σ I) =
@@ -1148,14 +1148,14 @@ theorem accessControlGrantRoleX_grant_write {σ σ₀ A I} {g : Sat256}
   refine Or.inl ⟨hp, ?_⟩
   obtain ⟨_, _, rd598₀⟩ := rd597pre.sstore hp (by decide) (by evm_ov)
   have rd598 :
-      ∃ k C, RD fork accessControlBenchBytecode I g (initState σ σ₀ g A I) ⟨598⟩
+      ∃ k C, RD fork accessControlBenchBytecode I g (initState σ g A I) ⟨598⟩
         [⟨0⟩, grantRoleAccountWord I, grantRoleRoleWord I, ⟨389⟩,
           grantRoleAdminStorageWord σ I,
           grantRoleAccountWord I, grantRoleRoleWord I, ⟨233⟩, sel]
         (revokeRoleHasRoleSlotHashMemFrom (grantRoleRoleWord I) (grantRoleAccountWord I)
           memTarget)
         (UInt256.ofNat 3) ByteArray.empty (grantRolePostMap σ I) k C := by
-    exact ⟨_, _, by simpa [grantRolePostMap] using rd598₀⟩
+    exact ⟨_, _, by simpa [grantRolePostMap] using! rd598₀⟩
   obtain ⟨_, _, rd598⟩ := rd598
   have hmemEvent :
       (revokeRoleHasRoleSlotHashMemFrom (grantRoleRoleWord I) (grantRoleAccountWord I)
@@ -1200,21 +1200,21 @@ theorem accessControlGrantRoleX_grant_write {σ σ₀ A I} {g : Sat256}
     jumpdest]
   exact rd233.stop (by decide) (by evm_ov)
 
-theorem accessControlGrantRoleBody {σ σ₀ A I}
+theorem accessControlGrantRoleBody {σ A I}
     {g : UInt256}
     (hcode : I.code = accessControlBenchBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hsel : selIs I ⟨#[0x2f, 0x2f, 0xf1, 0x5d]⟩)
     (hreach : ∃ k C, RD fork accessControlBenchBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨214⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨214⟩
       [accessControlSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
       σ k C) :
     runtimeRefinementFor fork config contract
-      σ σ₀ g A I := by
+      σ g A I := by
   have hsz4 := grantRoleSelector_size (by simpa [selIs] using hsel)
   have hd := accessControlDispatch_grantRole (cd := I.calldata)
     (by simpa [selIs] using hsel)
-  let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
+  let evmS := initState σ (Sat256.ofUInt256 g) A I
   by_cases hsz68 : 68 ≤ I.calldata.size
   · by_cases hbig : I.calldata.size < 2 ^ 255 + 4
     · by_cases hcanonAccount : (grantRoleAccountWord I).toNat < EVM.addressModulus
@@ -1233,7 +1233,7 @@ theorem accessControlGrantRoleBody {σ σ₀ A I}
               grantRoleAdminHasRoleStorageWord, grantRoleStorageWordAt,
               revokeRoleStorageWordAt, grantRoleAdminHasRoleSlotFromWord,
               grantRoleAdminHasRoleSlot, grantRoleAdminKey, grantRoleAdminWord,
-              grantRoleAdminStorageWord, grantRoleSenderKey] using hadmin
+              grantRoleAdminStorageWord, grantRoleSenderKey] using! hadmin
           have hbody := accessControlGrantRoleBodyReverts_admin (fork := fork) evmS I hsz68
             (by simp only [evmS, initState]; exact hwv) hadminStele
           exact (accessControlGrantRoleX_onlyRole_revert (g := Sat256.ofUInt256 g)
@@ -1251,7 +1251,7 @@ theorem accessControlGrantRoleBody {σ σ₀ A I}
               grantRoleAdminHasRoleStorageWord, grantRoleStorageWordAt,
               revokeRoleStorageWordAt, grantRoleAdminHasRoleSlotFromWord,
               grantRoleAdminHasRoleSlot, grantRoleAdminKey, grantRoleAdminWord,
-              grantRoleAdminStorageWord, grantRoleSenderKey] using hadminNonzero
+              grantRoleAdminStorageWord, grantRoleSenderKey] using! hadminNonzero
           by_cases htarget :
               UInt256.land (grantRoleTargetStorageWord σ I) ⟨255⟩ = ⟨0⟩
           · have htargetStele :
@@ -1259,7 +1259,7 @@ theorem accessControlGrantRoleBody {σ σ₀ A I}
                   (Stele.EVM.storageLoad evmS evmS.executionEnv.codeOwner
                     (grantRoleTargetSlot I)) ⟨255⟩ = ⟨0⟩ := by
               simpa [evmS, initState, Stele.EVM.storageLoad, State.lookupAccount,
-                grantRoleTargetStorageWord, grantRoleStorageWordAt, revokeRoleStorageWordAt] using
+                grantRoleTargetStorageWord, grantRoleStorageWordAt, revokeRoleStorageWordAt] using!
                   htarget
             by_cases hperm : I.perm = true
             · have hbody := accessControlGrantRoleBodyReturns_write (fork := fork) (hperm := hperm) evmS I hsz68
@@ -1288,7 +1288,7 @@ theorem accessControlGrantRoleBody {σ σ₀ A I}
                   (Stele.EVM.storageLoad evmS evmS.executionEnv.codeOwner
                     (grantRoleTargetSlot I)) ⟨255⟩ ≠ ⟨0⟩ := by
               simpa [evmS, initState, Stele.EVM.storageLoad, State.lookupAccount,
-                grantRoleTargetStorageWord, grantRoleStorageWordAt, revokeRoleStorageWordAt] using
+                grantRoleTargetStorageWord, grantRoleStorageWordAt, revokeRoleStorageWordAt] using!
                   htargetNonzero
             have hbody := accessControlGrantRoleBodyReturns_noop (fork := fork) evmS I hsz68
               (by simp only [evmS, initState]; exact hwv) hadminStele htargetStele

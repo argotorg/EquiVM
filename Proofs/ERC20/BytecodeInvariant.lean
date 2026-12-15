@@ -42,12 +42,12 @@ theorem inv_iff_invAt (evm : EVM.State) :
   Iff.rfl
 
 /-- The state `Ξ` starts from satisfies `Inv` iff its account map does. -/
-theorem inv_initState (σ σ₀ : AccountMap) (g : Sat256) (A : Substate) (I : ExecutionEnv) :
-    Inv (initState σ σ₀ g A I) ↔ InvAt σ I.codeOwner :=
+theorem inv_initState (σ : AccountMap) (g : Sat256) (A : Substate) (I : ExecutionEnv) :
+    Inv (initState σ g A I) ↔ InvAt σ I.codeOwner :=
   Iff.rfl
 
-theorem balOf_initState (σ σ₀ : AccountMap) (g : Sat256) (A : Substate) (I : ExecutionEnv)
-    (a : AccountAddress) : balOf (initState σ σ₀ g A I) a = balOfAt σ I.codeOwner a :=
+theorem balOf_initState (σ : AccountMap) (g : Sat256) (A : Substate) (I : ExecutionEnv)
+    (a : AccountAddress) : balOf (initState σ g A I) a = balOfAt σ I.codeOwner a :=
   rfl
 
 /-! ## Runtime -/
@@ -57,14 +57,14 @@ theorem balOf_initState (σ σ₀ : AccountMap) (g : Sat256) (A : Substate) (I :
     are unshared (`CallClean`) — and succeeds, the account map it returns satisfies `Inv` at the
     contract's address if the initial one did. -/
 theorem erc20_bytecode_preserves_inv
-    {σ σ₀ σ' : AccountMap} {g g' : UInt256} {A A' : Substate} {I : ExecutionEnv} {o : ByteArray}
+    {σ σ' : AccountMap} {g g' : UInt256} {A A' : Substate} {I : ExecutionEnv} {o : ByteArray}
     (hclean : CallClean I)
     (hcode : I.code = erc20Bytecode) (hsize : I.calldata.size < UInt256.size)
     (hInv : InvAt σ I.codeOwner)
-    (hΞ : Ξ fork σ σ₀ g A I = .ok (.success (σ', g', A') o)) :
+    (hΞ : Ξ fork σ g A I = .ok (.success (σ', g', A') o)) :
     InvAt σ' I.codeOwner := by
   obtain ⟨hrun⟩ := erc20Correct
-  cases hrun fork (supportedForks_mem fork) σ σ₀ g A I hcode hsize with
+  cases hrun fork (supportedForks_mem fork) σ g A I hcode hsize with
   | execution hΞ' hstele hequiv =>
     obtain rfl := hΞ'.symm.trans hΞ
     cases hequiv with
@@ -72,7 +72,7 @@ theorem erc20_bytecode_preserves_inv
       cases h1
       subst h2 h3
       obtain ⟨henv, hInv'⟩ :=
-        erc20_steleExec_preserves_inv hclean ((inv_initState σ σ₀ _ A I).mpr hInv) hstele
+        erc20_steleExec_preserves_inv hclean ((inv_initState σ _ A I).mpr hInv) hstele
       rw [inv_iff_invAt, henv] at hInv'
       exact hInv'
     | revert h1 _ => cases h1
@@ -91,15 +91,15 @@ theorem erc20_bytecode_preserves_inv
     code it deploys is `erc20Bytecode`.  Assumes no balance slot is the `totalSupply` slot
     (`SupplyClean`) and the deployer's balance slot is unshared (`BalClean I.source`). -/
 theorem erc20_initcode_establishes_inv (hsup : SupplyClean)
-    {σ σ₀ σ' : AccountMap} {g g' : UInt256} {A A' : Substate} {I : ExecutionEnv}
+    {σ σ' : AccountMap} {g g' : UInt256} {A A' : Substate} {I : ExecutionEnv}
     {args : List Value} {deployedInitcode o : ByteArray}
     (hcd : BalClean I.source)
     (hdeploy : erc20Config.selfDeployment erc20Initcode args = some deployedInitcode)
     (hcode : I.code = deployedInitcode) (hcalldata : I.calldata = .empty) (hperm : I.perm = true)
     (hzero : ∀ a, balOfAt σ I.codeOwner a = 0)
-    (hΞ : Ξ fork σ σ₀ g A I = .ok (.success (σ', g', A') o)) :
+    (hΞ : Ξ fork σ g A I = .ok (.success (σ', g', A') o)) :
     InvAt σ' I.codeOwner ∧ o = erc20Bytecode := by
-  cases erc20ConstructorCorrect fork (supportedForks_mem fork) σ σ₀ g A I args deployedInitcode hdeploy hcode hcalldata hperm with
+  cases erc20ConstructorCorrect fork (supportedForks_mem fork) σ g A I args deployedInitcode hdeploy hcode hcalldata hperm with
   | execution hΞ' hstele hequiv _ =>
     obtain rfl := hΞ'.symm.trans hΞ
     cases hequiv with
@@ -107,7 +107,7 @@ theorem erc20_initcode_establishes_inv (hsup : SupplyClean)
       cases h1
       subst h2 h3
       obtain ⟨henv, hInv⟩ := erc20_deployment_establishes_inv hsup hcd hdeploy
-        (fun a => (balOf_initState σ σ₀ _ A I a).trans (hzero a)) hstele
+        (fun a => (balOf_initState σ _ A I a).trans (hzero a)) hstele
       rw [inv_iff_invAt, henv] at hInv
       exact ⟨hInv, h4⟩
     | revert h1 _ => cases h1

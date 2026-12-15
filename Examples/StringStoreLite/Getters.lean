@@ -108,7 +108,7 @@ theorem stringStoreLiteArmMatches {I : ExecutionEnv} (i : Nat) (hi : i < 3)
   · rw [stringStoreLiteArmEq I hsz i hi, hci]
     interval_cases i <;> decide
 
-theorem stringStoreLiteReachBody {σ σ₀ A I} {g : Sat256}
+theorem stringStoreLiteReachBody {σ A I} {g : Sat256}
     (i : Nat) (hi : i ≤ 2) (bodyPC : UInt256)
     (hcode : I.code = stringStoreLiteBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
@@ -124,14 +124,14 @@ theorem stringStoreLiteReachBody {σ σ₀ A I} {g : Sat256}
     (hjd : (D_J stringStoreLiteBytecode 0).contains bodyPC = true)
     (hbody : armTgt stringStoreLiteBytecode
         (nthArmPc stringStoreLiteBytecode stringStoreLiteFirstArmPc i) = bodyPC) :
-    ∃ k C, RD fork stringStoreLiteBytecode I g (initState σ σ₀ g A I) bodyPC
+    ∃ k C, RD fork stringStoreLiteBytecode I g (initState σ g A I) bodyPC
         [stringStoreLiteSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
         σ k C := by
   have hprefix : solcDispatchPrefixWellFormed stringStoreLiteBytecode stringStoreLiteFirstArmPc := by
     solc_dispatch_prefix
   simpa [stringStoreLiteSelWord, solcSelectorWord] using
     (solcDispatchReachBody
-      (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)
+      (σ := σ) (A := A) (I := I) (g := g)
       (code := stringStoreLiteBytecode) (firstArmPc := stringStoreLiteFirstArmPc)
       (bodyPC := bodyPC) (i := i)
       hcode hwv hsz hsize hprefix (by jump_dest)
@@ -141,11 +141,11 @@ theorem stringStoreLiteReachBody {σ σ₀ A I} {g : Sat256}
       (by simpa [stringStoreLiteSelWord, solcSelectorWord] using htake)
       hjd hbody)
 
-theorem stringStoreLiteReachCurrentLength {σ σ₀ A I} {g : Sat256}
+theorem stringStoreLiteReachCurrentLength {σ A I} {g : Sat256}
     (hcode : I.code = stringStoreLiteBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I ⟨#[0xa3, 0xd3, 0x5f, 0x36]⟩) :
-    ∃ k C, RD fork stringStoreLiteBytecode I g (initState σ σ₀ g A I) ⟨115⟩
+    ∃ k C, RD fork stringStoreLiteBytecode I g (initState σ g A I) ⟨115⟩
         [stringStoreLiteSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
         σ k C := by
   rcases stringStoreLiteArmMatches 1 (by decide) hsz
@@ -154,11 +154,11 @@ theorem stringStoreLiteReachCurrentLength {σ σ₀ A I} {g : Sat256}
   exact stringStoreLiteReachBody 1 (by decide) ⟨115⟩ hcode hwv hsz hsize heq0 htake
     (by jump_dest) (by decide)
 
-theorem stringStoreLiteReachClearCurrent {σ σ₀ A I} {g : Sat256}
+theorem stringStoreLiteReachClearCurrent {σ A I} {g : Sat256}
     (hcode : I.code = stringStoreLiteBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I ⟨#[0xa6, 0xdf, 0xa2, 0x62]⟩) :
-    ∃ k C, RD fork stringStoreLiteBytecode I g (initState σ σ₀ g A I) ⟨145⟩
+    ∃ k C, RD fork stringStoreLiteBytecode I g (initState σ g A I) ⟨145⟩
         [stringStoreLiteSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
         σ k C := by
   rcases stringStoreLiteArmMatches 2 (by decide) hsz
@@ -167,11 +167,11 @@ theorem stringStoreLiteReachClearCurrent {σ σ₀ A I} {g : Sat256}
   exact stringStoreLiteReachBody 2 (by decide) ⟨145⟩ hcode hwv hsz hsize heq0 htake
     (by jump_dest) (by decide)
 
-theorem stringStoreLiteReachSet {σ σ₀ A I} {g : Sat256}
+theorem stringStoreLiteReachSet {σ A I} {g : Sat256}
     (hcode : I.code = stringStoreLiteBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I ⟨#[0x4e, 0xd3, 0x88, 0x5e]⟩) :
-    ∃ k C, RD fork stringStoreLiteBytecode I g (initState σ σ₀ g A I) ⟨67⟩
+    ∃ k C, RD fork stringStoreLiteBytecode I g (initState σ g A I) ⟨67⟩
         [stringStoreLiteSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
         σ k C := by
   rcases stringStoreLiteArmMatches 0 (by decide) hsz
@@ -180,16 +180,16 @@ theorem stringStoreLiteReachSet {σ σ₀ A I} {g : Sat256}
   exact stringStoreLiteReachBody 0 (by decide) ⟨67⟩ hcode hwv hsz hsize heq0 htake
     (by jump_dest) (by decide)
 
-theorem stringStoreLiteReachSetDecoder {σ σ₀ A I} {g : Sat256}
+theorem stringStoreLiteReachSetDecoder {σ A I} {g : Sat256}
     (hcode : I.code = stringStoreLiteBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I ⟨#[0x4e, 0xd3, 0x88, 0x5e]⟩) :
     ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨645⟩
+      (initState σ g A I) ⟨645⟩
       [⟨4⟩, UInt256.ofNat I.calldata.size, ⟨88⟩, ⟨93⟩, stringStoreLiteSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   obtain ⟨_, _, hreach⟩ := stringStoreLiteReachSet
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
+    (σ := σ) (A := A) (I := I)
     (g := g) hcode hwv hsz hsize hsel
   have hsizeWord :
       (⟨4⟩ : UInt256) + UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩ =
@@ -420,7 +420,7 @@ theorem decodeCalldata_set_empty {I : ExecutionEnv}
     rfl
   have hdec := decodeCalldata_string_some (cd := I.calldata) (x := "value")
     hsz36 hsizeSign hoffMax hlenWord hlenMax hpayload
-  simpa [hlenZero] using hdec
+  simpa [hlenZero] using! hdec
 
 def setDecodedValueBytes (I : ExecutionEnv) : ByteArray :=
   ByteArray.mk
@@ -736,27 +736,27 @@ theorem setBodyReturnsOfWrite {evm evmCurrent : EVM.State} {value : ByteArray}
     hwv (assignCurrentOfWrite hwrite)
 
 theorem setRuntimeOfWriteAccountMapEq
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     {value o : ByteArray}
     {acc : AccountMap}
     {evmCurrent : EVM.State}
     (hcode : I.code = stringStoreLiteBytecode)
     (hwv : I.weiValue = ⟨0⟩)
     (hret : RDret fork stringStoreLiteBytecode (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) acc o)
+      (initState σ (Sat256.ofUInt256 g) A I) acc o)
     (hd : dispatchMsg stringStoreLiteContract I.calldata = some setTransition)
     (hdec : decodeCalldata (setTransition.params.map Param.name)
       (transitionSignature setTransition).paramTypes I.calldata =
         some ((∅ : Store).insert "value" (.bytes value)))
     (hwrite : stringWrite? stringStoreLiteConfig
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+      (initState σ (Sat256.ofUInt256 g) A I)
       { base := "current", steps := [] } .string (.bytes value) = .ok evmCurrent)
     (hAccounts : acc = evmCurrent.accountMap)
     (henc : returnEquiv o (some [.int value.size]) setTransition.returnType)
     (hperm : I.perm = true) :
     runtimeRefinementFor fork stringStoreLiteConfig stringStoreLiteContract
-      σ σ₀ g A I := by
-  let evmStele0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
+      σ g A I := by
+  let evmStele0 := initState σ (Sat256.ofUInt256 g) A I
   have hbody := setBodyReturnsOfWrite (fork := fork) (hperm := by assumption)
     (evm := evmStele0) (evmCurrent := evmCurrent) (value := value)
     (by simp [evmStele0, initState]; exact hwv)
@@ -765,28 +765,28 @@ theorem setRuntimeOfWriteAccountMapEq
     hAccounts henc
 
 theorem setRuntimeOfWriteEVMStateEq
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     {value o : ByteArray}
     {acc : AccountMap}
     {evmEvm evmCurrent : EVM.State}
     (hcode : I.code = stringStoreLiteBytecode)
     (hwv : I.weiValue = ⟨0⟩)
     (hret : RDret fork stringStoreLiteBytecode (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) acc o)
+      (initState σ (Sat256.ofUInt256 g) A I) acc o)
     (hd : dispatchMsg stringStoreLiteContract I.calldata = some setTransition)
     (hdec : decodeCalldata (setTransition.params.map Param.name)
       (transitionSignature setTransition).paramTypes I.calldata =
         some ((∅ : Store).insert "value" (.bytes value)))
     (hwrite : stringWrite? stringStoreLiteConfig
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+      (initState σ (Sat256.ofUInt256 g) A I)
       { base := "current", steps := [] } .string (.bytes value) = .ok evmCurrent)
     (hAccounts : acc = evmEvm.accountMap)
     (hPostAccounts : evmEvm.accountMap = evmCurrent.accountMap)
     (henc : returnEquiv o (some [.int value.size]) setTransition.returnType)
     (hperm : I.perm = true) :
     runtimeRefinementFor fork stringStoreLiteConfig stringStoreLiteContract
-      σ σ₀ g A I := by
-  let evmStele0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
+      σ g A I := by
+  let evmStele0 := initState σ (Sat256.ofUInt256 g) A I
   have hbody := setBodyReturnsOfWrite (fork := fork) (hperm := by assumption)
     (evm := evmStele0) (evmCurrent := evmCurrent) (value := value)
     (by simp [evmStele0, initState]; exact hwv)
@@ -816,21 +816,21 @@ theorem setBodyStaticOfWrite {evm evmCurrent : EVM.State} {value : ByteArray}
           (by simpa [stele1, locals1, locals0] using assignCurrentOfWrite hwrite) hperm)
 
 theorem setRuntimeStaticOfWrite
-    {σ σ₀ A I} {g : UInt256} {value : ByteArray} {evmCurrent : EVM.State}
+    {σ A I} {g : UInt256} {value : ByteArray} {evmCurrent : EVM.State}
     (hcode : I.code = stringStoreLiteBytecode)
     (hwv : I.weiValue = ⟨0⟩)
     (hpf : I.perm = false)
     (hstatic : RDstatic fork stringStoreLiteBytecode (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I))
+      (initState σ (Sat256.ofUInt256 g) A I))
     (hd : dispatchMsg stringStoreLiteContract I.calldata = some setTransition)
     (hdec : decodeCalldata (setTransition.params.map Param.name)
       (transitionSignature setTransition).paramTypes I.calldata =
         some ((∅ : Store).insert "value" (.bytes value)))
     (hwrite : stringWrite? stringStoreLiteConfig
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+      (initState σ (Sat256.ofUInt256 g) A I)
       { base := "current", steps := [] } .string (.bytes value) = .ok evmCurrent) :
     runtimeRefinementFor fork stringStoreLiteConfig stringStoreLiteContract
-      σ σ₀ g A I :=
+      σ g A I :=
   hstatic.reEquivStaticHalt hcode hd hdec
     (setBodyStaticOfWrite (by simp [initState]; exact hwv) hwrite
       (by simp [initState]; exact hpf))
@@ -1526,9 +1526,9 @@ theorem stringStoreLiteBodyReverts_nonPayable (t : TransitionDecl)
   simp [stringStoreLiteContract] at ht
   rcases ht with rfl | rfl | rfl <;> exact bodyReverts_nonPayable h
 
-theorem stringStoreLiteX_callvalue_ne {σ σ₀ A I} {g : Sat256}
+theorem stringStoreLiteX_callvalue_ne {σ A I} {g : Sat256}
     (hcode : I.code = stringStoreLiteBytecode) (hwv : I.weiValue ≠ ⟨0⟩) :
-    RDrev fork stringStoreLiteBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork stringStoreLiteBytecode g (initState σ g A I) := by
   exact solcGuardCallvalueNonzeroRevert
     (ctgt := solcGuardTgt stringStoreLiteBytecode)
     (opC := solcGuardTgtOp stringStoreLiteBytecode)
@@ -1537,12 +1537,11 @@ theorem stringStoreLiteX_callvalue_ne {σ σ₀ A I} {g : Sat256}
       (by decide) (by decide))
     hwv (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
 
-theorem stringStoreLiteX_short {σ σ₀ A I} {g : Sat256}
+theorem stringStoreLiteX_short {σ A I} {g : Sat256}
     (hcode : I.code = stringStoreLiteBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : I.calldata.size < 4) :
-    RDrev fork stringStoreLiteBytecode g (initState σ σ₀ g A I) := by
-  have h0 := solcGuardPrologueRD (fork := fork) (σ := σ) (σ₀ := σ₀)
-    (A := A) (g := g) hcode (by decide) (by decide) (by decide) (by decide) (by decide)
+    RDrev fork stringStoreLiteBytecode g (initState σ g A I) := by
+  have h0 := solcGuardPrologueRD (fork := fork) (σ := σ)     (A := A) (g := g) hcode (by decide) (by decide) (by decide) (by decide) (by decide)
       (by decide)
   obtain ⟨_, _, h1⟩ := solcGuardCallvalueZero
     (ctgt := solcGuardTgt stringStoreLiteBytecode)
@@ -1557,11 +1556,11 @@ theorem stringStoreLiteX_short {σ σ₀ A I} {g : Sat256}
     h1 hsz (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
     (by decide) (by jump_dest) (by decide) (by decide) (by decide)
 
-theorem stringStoreLiteX_noMatch {σ σ₀ A I} {g : Sat256}
+theorem stringStoreLiteX_noMatch {σ A I} {g : Sat256}
     (hcode : I.code = stringStoreLiteBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hnm : ∀ i, i < 3 → (stringStoreLiteSelBytes i == I.calldata.extract 0 4) = false) :
-    RDrev fork stringStoreLiteBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork stringStoreLiteBytecode g (initState σ g A I) := by
   have heq0 : ∀ j, j < 3 →
       UInt256.eq
         (armSelNat stringStoreLiteBytecode
@@ -1584,7 +1583,7 @@ theorem stringStoreLiteX_noMatch {σ σ₀ A I} {g : Sat256}
   have hprefix : solcDispatchPrefixWellFormed stringStoreLiteBytecode stringStoreLiteFirstArmPc := by
     solc_dispatch_prefix
   obtain ⟨_, _, h30⟩ := solcDispatchReachSelector (fork := fork)
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
+    (σ := σ) (A := A) (I := I)
     (g := g) (code := stringStoreLiteBytecode) (firstPc := stringStoreLiteFirstArmPc)
     hcode hwv hsz hsize hprefix (by jump_dest)
   have h41 := h30.selectorArmNotTakenAuto
@@ -1596,22 +1595,22 @@ theorem stringStoreLiteX_noMatch {σ σ₀ A I} {g : Sat256}
     (by simpa [nthArmPc] using stringStoreLiteArmsWellFormed 2 (by decide))
     (by simpa [nthArmPc] using heq0 2 (by decide)) (by simp)
   have h63' : ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨63⟩
+      (initState σ g A I) ⟨63⟩
       [stringStoreLiteSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
       σ k C := by
     exact ⟨_, _, by
       simpa [stringStoreLiteFirstArmPc, nthArmPc, selArmNextPc, armTgtWidth,
-        selArmJumpiPc, selArmPushTgtPc, selArmEqPc, selArmPush4Pc] using h63⟩
+        selArmJumpiPc, selArmPushTgtPc, selArmEqPc, selArmPush4Pc] using! h63⟩
   obtain ⟨_, _, h63rd⟩ := h63'
   have h64 := h63rd.jumpdest (by decide) (by simp)
   exact h64.revertStub (by decide) (by decide) (by decide) (by simp)
 
-theorem stringStoreLiteNonPayable {σ σ₀ A I} {g : UInt256}
+theorem stringStoreLiteNonPayable {σ A I} {g : UInt256}
     (hcode : I.code = stringStoreLiteBytecode)
     (_hsize : I.calldata.size < UInt256.size)
         (hwv : I.weiValue ≠ ⟨0⟩) :
     runtimeRefinementFor fork stringStoreLiteConfig stringStoreLiteContract
-      σ σ₀ g A I := by
+      σ g A I := by
   exact (stringStoreLiteX_callvalue_ne (g := Sat256.ofUInt256 g) hcode hwv).reEquivElim hcode
     fun _ _ hrev => by
       by_cases hdisp : dispatchMsg stringStoreLiteContract I.calldata = none
@@ -1626,24 +1625,24 @@ theorem stringStoreLiteNonPayable {σ σ₀ A I} {g : UInt256}
         · obtain ⟨callargs, hca⟩ := Option.ne_none_iff_exists'.mp hdec
           exact reEquiv_execution ht hca
             (stringStoreLiteBodyReverts_nonPayable t htmem
-              (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+              (initState σ (Sat256.ofUInt256 g) A I)
               callargs (by simp only [initState]; exact hwv))
             (by rw [hrev]; exact execResultsEquiv.revert rfl rfl)
 
-theorem stringStoreLiteShortRevert {σ σ₀ A I} {g : UInt256}
+theorem stringStoreLiteShortRevert {σ A I} {g : UInt256}
     (hcode : I.code = stringStoreLiteBytecode) (_hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hsz : I.calldata.size < 4) :
     runtimeRefinementFor fork stringStoreLiteConfig stringStoreLiteContract
-      σ σ₀ g A I := by
+      σ g A I := by
   exact (stringStoreLiteX_short (g := Sat256.ofUInt256 g) hcode hwv hsz).reEquivNoDispatch
     hcode (stringStoreLiteDispatch_none_short hsz)
 
-theorem stringStoreLiteNoDispatch {σ σ₀ A I} {g : UInt256}
+theorem stringStoreLiteNoDispatch {σ A I} {g : UInt256}
     (hcode : I.code = stringStoreLiteBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hnm : ∀ i, i < 3 → (stringStoreLiteSelBytes i == I.calldata.extract 0 4) = false) :
     runtimeRefinementFor fork stringStoreLiteConfig stringStoreLiteContract
-      σ σ₀ g A I := by
+      σ g A I := by
   by_cases hsz : 4 ≤ I.calldata.size
   · exact (stringStoreLiteX_noMatch (g := Sat256.ofUInt256 g) hcode hwv hsz hsize hnm)
       |>.reEquivNoDispatch hcode (stringStoreLiteDispatch_none_nomatch hnm)
@@ -1653,12 +1652,12 @@ theorem stringStoreLiteNoDispatch {σ σ₀ A I} {g : UInt256}
 
 /-! ## `currentLength()` EVM paths -/
 
-theorem stringStoreLiteX_currentLengthReachDecoder {σ σ₀ A I} {g : Sat256}
+theorem stringStoreLiteX_currentLengthReachDecoder {σ A I} {g : Sat256}
     (hreach : ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨115⟩ [stringStoreLiteSelWord I]
+      (initState σ g A I) ⟨115⟩ [stringStoreLiteSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
     ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨869⟩
+      (initState σ g A I) ⟨869⟩
       [currentLengthHeaderWord σ I, ⟨286⟩, ⟨0⟩, ⟨0⟩, ⟨123⟩,
         stringStoreLiteSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
@@ -1670,17 +1669,17 @@ theorem stringStoreLiteX_currentLengthReachDecoder {σ σ₀ A I} {g : Sat256}
   obtain ⟨_, _, rd278₀⟩ := rd277.sload (by decide) (by evm_ov)
   obtain ⟨_, _, rd278⟩ :
       ∃ k C, RD fork stringStoreLiteBytecode I g
-        (initState σ σ₀ g A I) ⟨278⟩
+        (initState σ g A I) ⟨278⟩
         [currentLengthHeaderWord σ I, ⟨0⟩, ⟨0⟩, ⟨123⟩, stringStoreLiteSelWord I]
         solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
-    exact ⟨_, _, by simpa [currentLengthHeaderWord, initState] using rd278₀⟩
+    exact ⟨_, _, by simpa [currentLengthHeaderWord, initState] using! rd278₀⟩
   exact ⟨_, _, evm_run rd278 with [
     push2 ⟨286⟩, swap1, push2 ⟨869⟩, jump (by jump_dest)]⟩
 
-theorem stringStoreLiteX_bytesLengthDecoderLongValid {σ σ₀ A I} {g : Sat256}
+theorem stringStoreLiteX_bytesLengthDecoderLongValid {σ A I} {g : Sat256}
     {header ret : UInt256} {rest : List UInt256}
     (hreach : ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨869⟩
+      (initState σ g A I) ⟨869⟩
       (header :: ret :: rest) solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
       σ k C)
     (hflag : UInt256.land header ⟨1⟩ ≠ ⟨0⟩)
@@ -1689,7 +1688,7 @@ theorem stringStoreLiteX_bytesLengthDecoderLongValid {σ σ₀ A I} {g : Sat256}
     (hret : (D_J stringStoreLiteBytecode 0).contains ret = true)
     (hov : rest.length + 6 ≤ 1024) :
     ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ret
+      (initState σ g A I) ret
       (UInt256.div header ⟨2⟩ :: rest)
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   obtain ⟨_, _, rd869⟩ := hreach
@@ -1706,10 +1705,10 @@ theorem stringStoreLiteX_bytesLengthDecoderLongValid {σ σ₀ A I} {g : Sat256}
     jumpdest, pop, swap2, swap1, pop, raw jump (by native_decide) hret
       (by simp only [List.length_cons]; omega)]⟩
 
-theorem stringStoreLiteX_bytesLengthDecoderLongValidMem {σ σ₀ A I} {g : Sat256}
+theorem stringStoreLiteX_bytesLengthDecoderLongValidMem {σ A I} {g : Sat256}
     {header ret : UInt256} {rest : List UInt256} {mem rdata : ByteArray} {aw : UInt256}
     (hreach : ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨869⟩
+      (initState σ g A I) ⟨869⟩
       (header :: ret :: rest) mem aw rdata σ k C)
     (hflag : UInt256.land header ⟨1⟩ ≠ ⟨0⟩)
     (hvalid : UInt256.sub (UInt256.land header ⟨1⟩)
@@ -1717,7 +1716,7 @@ theorem stringStoreLiteX_bytesLengthDecoderLongValidMem {σ σ₀ A I} {g : Sat2
     (hret : (D_J stringStoreLiteBytecode 0).contains ret = true)
     (hov : rest.length + 6 ≤ 1024) :
     ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ret
+      (initState σ g A I) ret
       (UInt256.div header ⟨2⟩ :: rest)
       mem aw rdata σ k C := by
   obtain ⟨_, _, rd869⟩ := hreach
@@ -1734,10 +1733,10 @@ theorem stringStoreLiteX_bytesLengthDecoderLongValidMem {σ σ₀ A I} {g : Sat2
     jumpdest, pop, swap2, swap1, pop, raw jump (by native_decide) hret
       (by simp only [List.length_cons]; omega)]⟩
 
-theorem stringStoreLiteX_bytesLengthDecoderShortValid {σ σ₀ A I} {g : Sat256}
+theorem stringStoreLiteX_bytesLengthDecoderShortValid {σ A I} {g : Sat256}
     {header ret : UInt256} {rest : List UInt256}
     (hreach : ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨869⟩
+      (initState σ g A I) ⟨869⟩
       (header :: ret :: rest) solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
       σ k C)
     (hflag : UInt256.land header ⟨1⟩ = ⟨0⟩)
@@ -1746,7 +1745,7 @@ theorem stringStoreLiteX_bytesLengthDecoderShortValid {σ σ₀ A I} {g : Sat256
     (hret : (D_J stringStoreLiteBytecode 0).contains ret = true)
     (hov : rest.length + 6 ≤ 1024) :
     ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ret
+      (initState σ g A I) ret
       (UInt256.land (UInt256.div header ⟨2⟩) ⟨127⟩ :: rest)
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   obtain ⟨_, _, rd869⟩ := hreach
@@ -1764,10 +1763,10 @@ theorem stringStoreLiteX_bytesLengthDecoderShortValid {σ σ₀ A I} {g : Sat256
     jumpdest, pop, swap2, swap1, pop, raw jump (by native_decide) hret
       (by simp only [List.length_cons]; omega)]⟩
 
-theorem stringStoreLiteX_bytesLengthDecoderShortValidMem {σ σ₀ A I} {g : Sat256}
+theorem stringStoreLiteX_bytesLengthDecoderShortValidMem {σ A I} {g : Sat256}
     {header ret : UInt256} {rest : List UInt256} {mem rdata : ByteArray} {aw : UInt256}
     (hreach : ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨869⟩
+      (initState σ g A I) ⟨869⟩
       (header :: ret :: rest) mem aw rdata σ k C)
     (hflag : UInt256.land header ⟨1⟩ = ⟨0⟩)
     (hvalid : UInt256.sub (UInt256.land header ⟨1⟩)
@@ -1775,7 +1774,7 @@ theorem stringStoreLiteX_bytesLengthDecoderShortValidMem {σ σ₀ A I} {g : Sat
     (hret : (D_J stringStoreLiteBytecode 0).contains ret = true)
     (hov : rest.length + 6 ≤ 1024) :
     ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ret
+      (initState σ g A I) ret
       (UInt256.land (UInt256.div header ⟨2⟩) ⟨127⟩ :: rest)
       mem aw rdata σ k C := by
   obtain ⟨_, _, rd869⟩ := hreach
@@ -1793,15 +1792,15 @@ theorem stringStoreLiteX_bytesLengthDecoderShortValidMem {σ σ₀ A I} {g : Sat
     jumpdest, pop, swap2, swap1, pop, raw jump (by native_decide) hret
       (by simp only [List.length_cons]; omega)]⟩
 
-theorem stringStoreLiteX_currentLengthDecoderLongValid {σ σ₀ A I} {g : Sat256}
+theorem stringStoreLiteX_currentLengthDecoderLongValid {σ A I} {g : Sat256}
     (hreach : ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨115⟩ [stringStoreLiteSelWord I]
+      (initState σ g A I) ⟨115⟩ [stringStoreLiteSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
     (hflag : UInt256.land (currentLengthHeaderWord σ I) ⟨1⟩ ≠ ⟨0⟩)
     (hvalid : UInt256.sub (UInt256.land (currentLengthHeaderWord σ I) ⟨1⟩)
         (UInt256.lt (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩) ⟨32⟩) ≠ ⟨0⟩) :
     ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨286⟩
+      (initState σ g A I) ⟨286⟩
       [UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩, ⟨0⟩, ⟨0⟩, ⟨123⟩,
         stringStoreLiteSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
@@ -1809,16 +1808,16 @@ theorem stringStoreLiteX_currentLengthDecoderLongValid {σ σ₀ A I} {g : Sat25
     (stringStoreLiteX_currentLengthReachDecoder hreach) hflag hvalid (by jump_dest)
     (by simp only [List.length_cons, List.length_nil]; omega)
 
-theorem stringStoreLiteX_currentLengthDecoderShortValid {σ σ₀ A I} {g : Sat256}
+theorem stringStoreLiteX_currentLengthDecoderShortValid {σ A I} {g : Sat256}
     (hreach : ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨115⟩ [stringStoreLiteSelWord I]
+      (initState σ g A I) ⟨115⟩ [stringStoreLiteSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
     (hflag : UInt256.land (currentLengthHeaderWord σ I) ⟨1⟩ = ⟨0⟩)
     (hvalid : UInt256.sub (UInt256.land (currentLengthHeaderWord σ I) ⟨1⟩)
         (UInt256.lt
           (UInt256.land (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩) ⟨127⟩) ⟨32⟩) ≠ ⟨0⟩) :
     ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨286⟩
+      (initState σ g A I) ⟨286⟩
       [UInt256.land (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩) ⟨127⟩,
         ⟨0⟩, ⟨0⟩, ⟨123⟩, stringStoreLiteSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
@@ -1826,13 +1825,13 @@ theorem stringStoreLiteX_currentLengthDecoderShortValid {σ σ₀ A I} {g : Sat2
     (stringStoreLiteX_currentLengthReachDecoder hreach) hflag hvalid (by jump_dest)
     (by simp only [List.length_cons, List.length_nil]; omega)
 
-theorem stringStoreLiteX_currentLengthReturnFromDecoded {σ σ₀ A I} {g : Sat256}
+theorem stringStoreLiteX_currentLengthReturnFromDecoded {σ A I} {g : Sat256}
     {len : UInt256}
     (hdecoded : ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨286⟩
+      (initState σ g A I) ⟨286⟩
       [len, ⟨0⟩, ⟨0⟩, ⟨123⟩, stringStoreLiteSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDret fork stringStoreLiteBytecode g (initState σ σ₀ g A I) σ
+    RDret fork stringStoreLiteBytecode g (initState σ g A I) σ
       (UInt256.toByteArray len) := by
   obtain ⟨_, _, rd286⟩ := hdecoded
   have rd123 := evm_run rd286 with [
@@ -1875,39 +1874,39 @@ theorem stringStoreLiteX_currentLengthReturnFromDecoded {σ σ₀ A I} {g : Sat2
           solcReturnMem_read128])
       (by evm_ov)]
 
-theorem stringStoreLiteX_currentLengthLongValid {σ σ₀ A I} {g : Sat256}
+theorem stringStoreLiteX_currentLengthLongValid {σ A I} {g : Sat256}
     (hreach : ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨115⟩ [stringStoreLiteSelWord I]
+      (initState σ g A I) ⟨115⟩ [stringStoreLiteSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
     (hflag : UInt256.land (currentLengthHeaderWord σ I) ⟨1⟩ ≠ ⟨0⟩)
     (hvalid : UInt256.sub (UInt256.land (currentLengthHeaderWord σ I) ⟨1⟩)
         (UInt256.lt (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩) ⟨32⟩) ≠ ⟨0⟩) :
-    RDret fork stringStoreLiteBytecode g (initState σ σ₀ g A I) σ
+    RDret fork stringStoreLiteBytecode g (initState σ g A I) σ
       (UInt256.toByteArray (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩)) := by
   exact stringStoreLiteX_currentLengthReturnFromDecoded
     (stringStoreLiteX_currentLengthDecoderLongValid hreach hflag hvalid)
 
-theorem stringStoreLiteX_currentLengthShortValid {σ σ₀ A I} {g : Sat256}
+theorem stringStoreLiteX_currentLengthShortValid {σ A I} {g : Sat256}
     (hreach : ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨115⟩ [stringStoreLiteSelWord I]
+      (initState σ g A I) ⟨115⟩ [stringStoreLiteSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
     (hflag : UInt256.land (currentLengthHeaderWord σ I) ⟨1⟩ = ⟨0⟩)
     (hvalid : UInt256.sub (UInt256.land (currentLengthHeaderWord σ I) ⟨1⟩)
         (UInt256.lt
           (UInt256.land (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩) ⟨127⟩) ⟨32⟩) ≠ ⟨0⟩) :
-    RDret fork stringStoreLiteBytecode g (initState σ σ₀ g A I) σ
+    RDret fork stringStoreLiteBytecode g (initState σ g A I) σ
       (UInt256.toByteArray
         (UInt256.land (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩) ⟨127⟩)) := by
   exact stringStoreLiteX_currentLengthReturnFromDecoded
     (stringStoreLiteX_currentLengthDecoderShortValid hreach hflag hvalid)
 
-theorem stringStoreLiteX_currentLengthMalformedPanic {σ σ₀ A I} {g : Sat256}
+theorem stringStoreLiteX_currentLengthMalformedPanic {σ A I} {g : Sat256}
     {stk : List UInt256}
     (hreach : ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨903⟩ stk
+      (initState σ g A I) ⟨903⟩ stk
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
     (hov : stk.length + 3 ≤ 1024) :
-    RDrev fork stringStoreLiteBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork stringStoreLiteBytecode g (initState σ g A I) := by
   obtain ⟨_, _, rd903⟩ := hreach
   have rd824 := evm_run rd903 with [
     push2 ⟨910⟩, push2 ⟨824⟩, jump (by jump_dest)]
@@ -1931,13 +1930,13 @@ theorem stringStoreLiteX_currentLengthMalformedPanic {σ σ₀ A I} {g : Sat256}
     raw rev 0 (by native_decide) mem_cost
       (by simp only [List.length_cons]; omega)]
 
-theorem stringStoreLiteX_setMalformedPanic {σ σ₀ A I} {g : Sat256}
+theorem stringStoreLiteX_setMalformedPanic {σ A I} {g : Sat256}
     {stk : List UInt256}
     (hreach : ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨903⟩ stk
+      (initState σ g A I) ⟨903⟩ stk
       currentLengthZeroReturnMem (UInt256.ofNat 6) ByteArray.empty σ k C)
     (hov : stk.length + 3 ≤ 1024) :
-    RDrev fork stringStoreLiteBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork stringStoreLiteBytecode g (initState σ g A I) := by
   obtain ⟨_, _, rd903⟩ := hreach
   have rd824 := evm_run rd903 with [
     push2 ⟨910⟩, push2 ⟨824⟩, jump (by jump_dest)]
@@ -1961,17 +1960,17 @@ theorem stringStoreLiteX_setMalformedPanic {σ σ₀ A I} {g : Sat256}
     raw rev 0 (by native_decide) mem_cost
       (by simp only [List.length_cons]; omega)]
 
-theorem stringStoreLiteX_bytesLengthDecoderLongMalformed {σ σ₀ A I} {g : Sat256}
+theorem stringStoreLiteX_bytesLengthDecoderLongMalformed {σ A I} {g : Sat256}
     {header ret : UInt256} {rest : List UInt256}
     (hreach : ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨869⟩
+      (initState σ g A I) ⟨869⟩
       (header :: ret :: rest) solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
       σ k C)
     (hflag : UInt256.land header ⟨1⟩ ≠ ⟨0⟩)
     (hbad : UInt256.sub (UInt256.land header ⟨1⟩)
         (UInt256.lt (UInt256.div header ⟨2⟩) ⟨32⟩) = ⟨0⟩)
     (hov : rest.length + 8 ≤ 1024) :
-    RDrev fork stringStoreLiteBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork stringStoreLiteBytecode g (initState σ g A I) := by
   obtain ⟨_, _, rd869⟩ := hreach
   have rd882 := evm_run rd869 with [
     jumpdest, push0, push1 ⟨2⟩, dup3, div, swap1, pop,
@@ -1985,17 +1984,17 @@ theorem stringStoreLiteX_bytesLengthDecoderLongMalformed {σ σ₀ A I} {g : Sat
   exact stringStoreLiteX_currentLengthMalformedPanic ⟨_, _, rd903'⟩
     (by simp only [List.length_cons]; omega)
 
-theorem stringStoreLiteX_bytesLengthDecoderShortMalformed {σ σ₀ A I} {g : Sat256}
+theorem stringStoreLiteX_bytesLengthDecoderShortMalformed {σ A I} {g : Sat256}
     {header ret : UInt256} {rest : List UInt256}
     (hreach : ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨869⟩
+      (initState σ g A I) ⟨869⟩
       (header :: ret :: rest) solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
       σ k C)
     (hflag : UInt256.land header ⟨1⟩ = ⟨0⟩)
     (hbad : UInt256.sub (UInt256.land header ⟨1⟩)
         (UInt256.lt (UInt256.land (UInt256.div header ⟨2⟩) ⟨127⟩) ⟨32⟩) = ⟨0⟩)
     (hov : rest.length + 8 ≤ 1024) :
-    RDrev fork stringStoreLiteBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork stringStoreLiteBytecode g (initState σ g A I) := by
   obtain ⟨_, _, rd869⟩ := hreach
   have rd882 := evm_run rd869 with [
     jumpdest, push0, push1 ⟨2⟩, dup3, div, swap1, pop,
@@ -2010,17 +2009,17 @@ theorem stringStoreLiteX_bytesLengthDecoderShortMalformed {σ σ₀ A I} {g : Sa
   exact stringStoreLiteX_currentLengthMalformedPanic ⟨_, _, rd903'⟩
     (by simp only [List.length_cons]; omega)
 
-theorem stringStoreLiteX_bytesLengthDecoderLongMalformedSetMem {σ σ₀ A I}
+theorem stringStoreLiteX_bytesLengthDecoderLongMalformedSetMem {σ A I}
     {g : Sat256} {header ret : UInt256} {rest : List UInt256}
     (hreach : ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨869⟩
+      (initState σ g A I) ⟨869⟩
       (header :: ret :: rest) currentLengthZeroReturnMem (UInt256.ofNat 6) ByteArray.empty
       σ k C)
     (hflag : UInt256.land header ⟨1⟩ ≠ ⟨0⟩)
     (hbad : UInt256.sub (UInt256.land header ⟨1⟩)
         (UInt256.lt (UInt256.div header ⟨2⟩) ⟨32⟩) = ⟨0⟩)
     (hov : rest.length + 8 ≤ 1024) :
-    RDrev fork stringStoreLiteBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork stringStoreLiteBytecode g (initState σ g A I) := by
   obtain ⟨_, _, rd869⟩ := hreach
   have rd882 := evm_run rd869 with [
     jumpdest, push0, push1 ⟨2⟩, dup3, div, swap1, pop,
@@ -2034,17 +2033,17 @@ theorem stringStoreLiteX_bytesLengthDecoderLongMalformedSetMem {σ σ₀ A I}
   exact stringStoreLiteX_setMalformedPanic ⟨_, _, rd903'⟩
     (by simp only [List.length_cons]; omega)
 
-theorem stringStoreLiteX_bytesLengthDecoderShortMalformedSetMem {σ σ₀ A I}
+theorem stringStoreLiteX_bytesLengthDecoderShortMalformedSetMem {σ A I}
     {g : Sat256} {header ret : UInt256} {rest : List UInt256}
     (hreach : ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨869⟩
+      (initState σ g A I) ⟨869⟩
       (header :: ret :: rest) currentLengthZeroReturnMem (UInt256.ofNat 6) ByteArray.empty
       σ k C)
     (hflag : UInt256.land header ⟨1⟩ = ⟨0⟩)
     (hbad : UInt256.sub (UInt256.land header ⟨1⟩)
         (UInt256.lt (UInt256.land (UInt256.div header ⟨2⟩) ⟨127⟩) ⟨32⟩) = ⟨0⟩)
     (hov : rest.length + 8 ≤ 1024) :
-    RDrev fork stringStoreLiteBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork stringStoreLiteBytecode g (initState σ g A I) := by
   obtain ⟨_, _, rd869⟩ := hreach
   have rd882 := evm_run rd869 with [
     jumpdest, push0, push1 ⟨2⟩, dup3, div, swap1, pop,
@@ -2059,14 +2058,14 @@ theorem stringStoreLiteX_bytesLengthDecoderShortMalformedSetMem {σ σ₀ A I}
   exact stringStoreLiteX_setMalformedPanic ⟨_, _, rd903'⟩
     (by simp only [List.length_cons]; omega)
 
-theorem stringStoreLiteX_currentLengthLongMalformed {σ σ₀ A I} {g : Sat256}
+theorem stringStoreLiteX_currentLengthLongMalformed {σ A I} {g : Sat256}
     (hreach : ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨115⟩ [stringStoreLiteSelWord I]
+      (initState σ g A I) ⟨115⟩ [stringStoreLiteSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
     (hflag : UInt256.land (currentLengthHeaderWord σ I) ⟨1⟩ ≠ ⟨0⟩)
     (hbad : UInt256.sub (UInt256.land (currentLengthHeaderWord σ I) ⟨1⟩)
         (UInt256.lt (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩) ⟨32⟩) = ⟨0⟩) :
-    RDrev fork stringStoreLiteBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork stringStoreLiteBytecode g (initState σ g A I) := by
   obtain ⟨_, _, rd869⟩ := stringStoreLiteX_currentLengthReachDecoder hreach
   have rd882 := evm_run rd869 with [
     jumpdest, push0, push1 ⟨2⟩, dup3, div, swap1, pop,
@@ -2078,15 +2077,15 @@ theorem stringStoreLiteX_currentLengthLongMalformed {σ σ₀ A I} {g : Sat256}
   exact stringStoreLiteX_currentLengthMalformedPanic ⟨_, _, rd903'⟩
     (by simp only [List.length_cons, List.length_nil]; omega)
 
-theorem stringStoreLiteX_currentLengthShortMalformed {σ σ₀ A I} {g : Sat256}
+theorem stringStoreLiteX_currentLengthShortMalformed {σ A I} {g : Sat256}
     (hreach : ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨115⟩ [stringStoreLiteSelWord I]
+      (initState σ g A I) ⟨115⟩ [stringStoreLiteSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
     (hflag : UInt256.land (currentLengthHeaderWord σ I) ⟨1⟩ = ⟨0⟩)
     (hbad : UInt256.sub (UInt256.land (currentLengthHeaderWord σ I) ⟨1⟩)
         (UInt256.lt
           (UInt256.land (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩) ⟨127⟩) ⟨32⟩) = ⟨0⟩) :
-    RDrev fork stringStoreLiteBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork stringStoreLiteBytecode g (initState σ g A I) := by
   obtain ⟨_, _, rd869⟩ := stringStoreLiteX_currentLengthReachDecoder hreach
   have rd882 := evm_run rd869 with [
     jumpdest, push0, push1 ⟨2⟩, dup3, div, swap1, pop,
@@ -2099,12 +2098,12 @@ theorem stringStoreLiteX_currentLengthShortMalformed {σ σ₀ A I} {g : Sat256}
   exact stringStoreLiteX_currentLengthMalformedPanic ⟨_, _, rd903'⟩
     (by simp only [List.length_cons, List.length_nil]; omega)
 
-theorem stringStoreLiteX_clearCurrentReachDecoder {σ σ₀ A I} {g : Sat256}
+theorem stringStoreLiteX_clearCurrentReachDecoder {σ A I} {g : Sat256}
     (hreach : ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨145⟩ [stringStoreLiteSelWord I]
+      (initState σ g A I) ⟨145⟩ [stringStoreLiteSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
     ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨869⟩
+      (initState σ g A I) ⟨869⟩
       [currentLengthHeaderWord σ I, ⟨307⟩, ⟨0⟩, ⟨0⟩, ⟨0⟩, ⟨153⟩,
         stringStoreLiteSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
@@ -2116,22 +2115,22 @@ theorem stringStoreLiteX_clearCurrentReachDecoder {σ σ₀ A I} {g : Sat256}
   obtain ⟨_, _, rd299₀⟩ := rd298.sload (by decide) (by evm_ov)
   obtain ⟨_, _, rd299⟩ :
       ∃ k C, RD fork stringStoreLiteBytecode I g
-        (initState σ σ₀ g A I) ⟨299⟩
+        (initState σ g A I) ⟨299⟩
         [currentLengthHeaderWord σ I, ⟨0⟩, ⟨0⟩, ⟨0⟩, ⟨153⟩,
           stringStoreLiteSelWord I]
         solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
-    exact ⟨_, _, by simpa [currentLengthHeaderWord, initState] using rd299₀⟩
+    exact ⟨_, _, by simpa [currentLengthHeaderWord, initState] using! rd299₀⟩
   exact ⟨_, _, evm_run rd299 with [
     push2 ⟨307⟩, swap1, push2 ⟨869⟩, jump (by jump_dest)]⟩
 
-theorem stringStoreLiteX_clearCurrentLongMalformed {σ σ₀ A I} {g : Sat256}
+theorem stringStoreLiteX_clearCurrentLongMalformed {σ A I} {g : Sat256}
     (hreach : ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨145⟩ [stringStoreLiteSelWord I]
+      (initState σ g A I) ⟨145⟩ [stringStoreLiteSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
     (hflag : UInt256.land (currentLengthHeaderWord σ I) ⟨1⟩ ≠ ⟨0⟩)
     (hbad : UInt256.sub (UInt256.land (currentLengthHeaderWord σ I) ⟨1⟩)
         (UInt256.lt (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩) ⟨32⟩) = ⟨0⟩) :
-    RDrev fork stringStoreLiteBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork stringStoreLiteBytecode g (initState σ g A I) := by
   exact stringStoreLiteX_bytesLengthDecoderLongMalformed
     (hreach := stringStoreLiteX_clearCurrentReachDecoder hreach)
     (header := currentLengthHeaderWord σ I) (ret := ⟨307⟩)
@@ -2139,15 +2138,15 @@ theorem stringStoreLiteX_clearCurrentLongMalformed {σ σ₀ A I} {g : Sat256}
     hflag hbad
     (by simp only [List.length_cons, List.length_nil]; omega)
 
-theorem stringStoreLiteX_clearCurrentShortMalformed {σ σ₀ A I} {g : Sat256}
+theorem stringStoreLiteX_clearCurrentShortMalformed {σ A I} {g : Sat256}
     (hreach : ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨145⟩ [stringStoreLiteSelWord I]
+      (initState σ g A I) ⟨145⟩ [stringStoreLiteSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
     (hflag : UInt256.land (currentLengthHeaderWord σ I) ⟨1⟩ = ⟨0⟩)
     (hbad : UInt256.sub (UInt256.land (currentLengthHeaderWord σ I) ⟨1⟩)
         (UInt256.lt
           (UInt256.land (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩) ⟨127⟩) ⟨32⟩) = ⟨0⟩) :
-    RDrev fork stringStoreLiteBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork stringStoreLiteBytecode g (initState σ g A I) := by
   exact stringStoreLiteX_bytesLengthDecoderShortMalformed
     (hreach := stringStoreLiteX_clearCurrentReachDecoder hreach)
     (header := currentLengthHeaderWord σ I) (ret := ⟨307⟩)
@@ -2155,14 +2154,14 @@ theorem stringStoreLiteX_clearCurrentShortMalformed {σ σ₀ A I} {g : Sat256}
     hflag hbad
     (by simp only [List.length_cons, List.length_nil]; omega)
 
-theorem stringStoreLiteX_setDecoderHeadShort {σ σ₀ A I} {g : Sat256}
+theorem stringStoreLiteX_setDecoderHeadShort {σ A I} {g : Sat256}
     (hcode : I.code = stringStoreLiteBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I ⟨#[0x4e, 0xd3, 0x88, 0x5e]⟩)
     (hshort : I.calldata.size < 36) :
-    RDrev fork stringStoreLiteBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork stringStoreLiteBytecode g (initState σ g A I) := by
   obtain ⟨_, _, hdec⟩ := stringStoreLiteReachSetDecoder
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
+    (σ := σ) (A := A) (I := I)
     (g := g) hcode hwv hsz hsize hsel
   have hslt :
       UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨32⟩ = ⟨1⟩ :=
@@ -2174,14 +2173,14 @@ theorem stringStoreLiteX_setDecoderHeadShort {σ σ₀ A I} {g : Sat256}
     jump (by jump_dest),
     jumpdest, raw revertStub (by decide) (by decide) (by decide) (by evm_ov) ]
 
-theorem stringStoreLiteX_setDecoderHeadHuge {σ σ₀ A I} {g : Sat256}
+theorem stringStoreLiteX_setDecoderHeadHuge {σ A I} {g : Sat256}
     (hcode : I.code = stringStoreLiteBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I ⟨#[0x4e, 0xd3, 0x88, 0x5e]⟩)
     (hbig : 2 ^ 255 + 4 ≤ I.calldata.size) :
-    RDrev fork stringStoreLiteBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork stringStoreLiteBytecode g (initState σ g A I) := by
   obtain ⟨_, _, hdec⟩ := stringStoreLiteReachSetDecoder
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
+    (σ := σ) (A := A) (I := I)
     (g := g) hcode hwv hsz hsize hsel
   have hslt :
       UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨32⟩ = ⟨1⟩ :=
@@ -2193,27 +2192,27 @@ theorem stringStoreLiteX_setDecoderHeadHuge {σ σ₀ A I} {g : Sat256}
     jump (by jump_dest),
     jumpdest, raw revertStub (by decide) (by decide) (by decide) (by evm_ov) ]
 
-theorem stringStoreLiteX_setDecoderOffsetHuge {σ σ₀ A I} {g : Sat256}
+theorem stringStoreLiteX_setDecoderOffsetHuge {σ A I} {g : Sat256}
     (hcode : I.code = stringStoreLiteBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz36 : 36 ≤ I.calldata.size) (hhi : I.calldata.size < 2 ^ 255 + 4)
     (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I ⟨#[0x4e, 0xd3, 0x88, 0x5e]⟩)
     (hoff : ABI.solcMaxU64 < (calldataWord I.calldata 4).toNat) :
-    RDrev fork stringStoreLiteBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork stringStoreLiteBytecode g (initState σ g A I) := by
   obtain ⟨_, _, hdec⟩ := stringStoreLiteReachSetDecoder (fork := fork)
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
+    (σ := σ) (A := A) (I := I)
     (g := g) hcode hwv (by omega) hsize hsel
   have hslt :
       UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨32⟩ = ⟨0⟩ :=
     solcDecodeLenCheckOk_4_32 hsz36 hhi hsize
   have hgt :
       UInt256.gt (calldataWord I.calldata 4) ⟨18446744073709551615⟩ = ⟨1⟩ := by
-    exact ugt_one (by simpa [ABI.solcMaxU64] using hoff)
+    exact ugt_one (by simpa [ABI.solcMaxU64] using! hoff)
   have hgt' :
       UInt256.gt
           (uInt256OfByteArray (I.calldata.readBytes ((⟨4⟩ : UInt256) + ⟨0⟩).toNat 32))
           ⟨18446744073709551615⟩ = ⟨1⟩ := by
-    simpa [calldataWord] using hgt
+    simpa [calldataWord] using! hgt
   have rd671 := evm_run hdec with [
     jumpdest, push0, push0, push1 ⟨32⟩, dup4, dup6, sub, slt, iszero, push2 ⟨667⟩,
     jumpiT (by rw [hslt]; decide) (by jump_dest),
@@ -2228,23 +2227,23 @@ theorem stringStoreLiteX_setDecoderOffsetHuge {σ σ₀ A I} {g : Sat256}
     jump (by jump_dest),
     jumpdest, raw revertStub (by decide) (by decide) (by decide) (by evm_ov) ]
 
-theorem stringStoreLiteX_stringDecoder560LengthShort {σ σ₀ A I} {g : Sat256}
+theorem stringStoreLiteX_stringDecoder560LengthShort {σ A I} {g : Sat256}
     {k C : Nat} {start ennd ret headOff : UInt256} {R : List UInt256}
-    (rd : RD fork stringStoreLiteBytecode I g (initState σ σ₀ g A I) ⟨560⟩
+    (rd : RD fork stringStoreLiteBytecode I g (initState σ g A I) ⟨560⟩
       (start :: ennd :: ret :: headOff :: R) solcFreePtrMem (UInt256.ofNat 3)
       ByteArray.empty σ k C)
     (hstart : UInt256.slt (start + ⟨31⟩) ennd = ⟨0⟩)
     (hov : R.length + 12 ≤ 1024) :
-    RDrev fork stringStoreLiteBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork stringStoreLiteBytecode g (initState σ g A I) := by
   exact evm_run rd with [
     jumpdest, push0, push0, dup4, push1 ⟨31⟩, dup5, add, slt, push2 ⟨581⟩,
     jumpiNT (by exact hstart),
     push2 ⟨580⟩, push2 ⟨548⟩, jump (by jump_dest),
     jumpdest, raw revertStub (by decide) (by decide) (by decide) (by evm_ov) ]
 
-theorem stringStoreLiteX_stringDecoder560LengthHuge {σ σ₀ A I} {g : Sat256}
+theorem stringStoreLiteX_stringDecoder560LengthHuge {σ A I} {g : Sat256}
     {k C : Nat} {start ennd ret headOff : UInt256} {R : List UInt256}
-    (rd : RD fork stringStoreLiteBytecode I g (initState σ σ₀ g A I) ⟨560⟩
+    (rd : RD fork stringStoreLiteBytecode I g (initState σ g A I) ⟨560⟩
       (start :: ennd :: ret :: headOff :: R) solcFreePtrMem (UInt256.ofNat 3)
       ByteArray.empty σ k C)
     (hstart : UInt256.slt (start + ⟨31⟩) ennd = ⟨1⟩)
@@ -2252,7 +2251,7 @@ theorem stringStoreLiteX_stringDecoder560LengthHuge {σ σ₀ A I} {g : Sat256}
       UInt256.gt (uInt256OfByteArray (I.calldata.readBytes start.toNat 32))
         ⟨18446744073709551615⟩ = ⟨1⟩)
     (hov : R.length + 12 ≤ 1024) :
-    RDrev fork stringStoreLiteBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork stringStoreLiteBytecode g (initState σ g A I) := by
   have rd581 := evm_run rd with [
     jumpdest, push0, push0, dup4, push1 ⟨31⟩, dup5, add, slt, push2 ⟨581⟩,
     jumpiT (by rw [hstart]; decide) (by jump_dest)]
@@ -2265,9 +2264,9 @@ theorem stringStoreLiteX_stringDecoder560LengthHuge {σ σ₀ A I} {g : Sat256}
     push2 ⟨609⟩, push2 ⟨552⟩, jump (by jump_dest),
     jumpdest, raw revertStub (by decide) (by decide) (by decide) (by evm_ov) ]
 
-theorem stringStoreLiteX_stringDecoder560PayloadShort {σ σ₀ A I} {g : Sat256}
+theorem stringStoreLiteX_stringDecoder560PayloadShort {σ A I} {g : Sat256}
     {k C : Nat} {start ennd ret headOff : UInt256} {R : List UInt256}
-    (rd : RD fork stringStoreLiteBytecode I g (initState σ σ₀ g A I) ⟨560⟩
+    (rd : RD fork stringStoreLiteBytecode I g (initState σ g A I) ⟨560⟩
       (start :: ennd :: ret :: headOff :: R) solcFreePtrMem (UInt256.ofNat 3)
       ByteArray.empty σ k C)
     (hstart : UInt256.slt (start + ⟨31⟩) ennd = ⟨1⟩)
@@ -2279,7 +2278,7 @@ theorem stringStoreLiteX_stringDecoder560PayloadShort {σ σ₀ A I} {g : Sat256
           UInt256.mul (uInt256OfByteArray (I.calldata.readBytes start.toNat 32)) ⟨1⟩)
         ennd = ⟨1⟩)
     (hov : R.length + 12 ≤ 1024) :
-    RDrev fork stringStoreLiteBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork stringStoreLiteBytecode g (initState σ g A I) := by
   have rd581 := evm_run rd with [
     jumpdest, push0, push0, dup4, push1 ⟨31⟩, dup5, add, slt, push2 ⟨581⟩,
     jumpiT (by rw [hstart]; decide) (by jump_dest)]
@@ -2295,9 +2294,9 @@ theorem stringStoreLiteX_stringDecoder560PayloadShort {σ σ₀ A I} {g : Sat256
     push2 ⟨637⟩, push2 ⟨556⟩, jump (by jump_dest),
     jumpdest, raw revertStub (by decide) (by decide) (by decide) (by evm_ov) ]
 
-theorem stringStoreLiteX_stringDecoder560Ok {σ σ₀ A I} {g : Sat256}
+theorem stringStoreLiteX_stringDecoder560Ok {σ A I} {g : Sat256}
     {k C : Nat} {start ennd ret headOff : UInt256} {R : List UInt256}
-    (rd : RD fork stringStoreLiteBytecode I g (initState σ σ₀ g A I) ⟨560⟩
+    (rd : RD fork stringStoreLiteBytecode I g (initState σ g A I) ⟨560⟩
       (start :: ennd :: ret :: headOff :: R) solcFreePtrMem (UInt256.ofNat 3)
       ByteArray.empty σ k C)
     (hstart : UInt256.slt (start + ⟨31⟩) ennd = ⟨1⟩)
@@ -2310,7 +2309,7 @@ theorem stringStoreLiteX_stringDecoder560Ok {σ σ₀ A I} {g : Sat256}
         ennd = ⟨0⟩)
     (hret : (D_J stringStoreLiteBytecode 0).contains ret = true)
     (hov : R.length + 12 ≤ 1024) :
-    ∃ k' C', RD fork stringStoreLiteBytecode I g (initState σ σ₀ g A I) ret
+    ∃ k' C', RD fork stringStoreLiteBytecode I g (initState σ g A I) ret
       (uInt256OfByteArray (I.calldata.readBytes start.toNat 32) ::
         (start + ⟨32⟩) :: headOff :: R)
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k' C' := by
@@ -2332,16 +2331,16 @@ theorem stringStoreLiteX_stringDecoder560Ok {σ σ₀ A I} {g : Sat256}
         jumpdest, swap3, pop, swap3, swap1, pop, jump hret])⟩
 
 set_option maxHeartbeats 1200000 in
-theorem stringStoreLiteX_setDecoderLengthShort {σ σ₀ A I} {g : Sat256}
+theorem stringStoreLiteX_setDecoderLengthShort {σ A I} {g : Sat256}
     (hcode : I.code = stringStoreLiteBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz36 : 36 ≤ I.calldata.size) (hhi : I.calldata.size < 2 ^ 255 + 4)
     (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I ⟨#[0x4e, 0xd3, 0x88, 0x5e]⟩)
     (hoffMax : ¬ ABI.solcMaxU64 < (calldataWord I.calldata 4).toNat)
     (hlenShort : I.calldata.size < 4 + (calldataWord I.calldata 4).toNat + 32) :
-    RDrev fork stringStoreLiteBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork stringStoreLiteBytecode g (initState σ g A I) := by
   obtain ⟨_, _, hdec⟩ := stringStoreLiteReachSetDecoder (fork := fork)
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
+    (σ := σ) (A := A) (I := I)
     (g := g) hcode hwv (by omega) hsize hsel
   have hslt :
       UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨32⟩ = ⟨0⟩ :=
@@ -2355,7 +2354,7 @@ theorem stringStoreLiteX_setDecoderLengthShort {σ σ₀ A I} {g : Sat256}
       UInt256.gt
           (uInt256OfByteArray (I.calldata.readBytes ((⟨4⟩ : UInt256) + ⟨0⟩).toNat 32))
           ⟨18446744073709551615⟩ = ⟨0⟩ := by
-    simpa [calldataWord] using hgt
+    simpa [calldataWord] using! hgt
   have hoffLeMax : (calldataWord I.calldata 4).toNat ≤ 18446744073709551615 := by
     simpa [ABI.solcMaxU64] using Nat.le_of_not_gt hoffMax
   have hoffSmall : (calldataWord I.calldata 4).toNat < 2 ^ 255 := by
@@ -2370,7 +2369,7 @@ theorem stringStoreLiteX_setDecoderLengthShort {σ σ₀ A I} {g : Sat256}
           (calldataWord I.calldata 4).toNat :=
       ulit_toNat' _ hoffSize
     rw [← u256_ofNat_toNat (calldataWord I.calldata 4)]
-    simpa [hoffOfNat] using (uadd3_ofNat_toNat (a := 4)
+    simpa [hoffOfNat] using! (uadd3_ofNat_toNat (a := 4)
       (b := (calldataWord I.calldata 4).toNat)
       (c := 31)
       (by norm_num [UInt256.size])
@@ -2406,18 +2405,18 @@ theorem stringStoreLiteX_setDecoderLengthShort {σ σ₀ A I} {g : Sat256}
     jumpdest, push2 ⟨708⟩, dup6, dup3, dup7, add, push2 ⟨560⟩,
     jump (by jump_dest)]
   exact stringStoreLiteX_stringDecoder560LengthShort rd560
-    (by simpa [calldataWord] using hstart) (by evm_ov)
+    (by simpa [calldataWord] using! hstart) (by evm_ov)
 
-theorem stringStoreLiteX_setDecoderSignedStartHigh {σ σ₀ A I} {g : Sat256}
+theorem stringStoreLiteX_setDecoderSignedStartHigh {σ A I} {g : Sat256}
     (hcode : I.code = stringStoreLiteBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz36 : 36 ≤ I.calldata.size) (hhi : I.calldata.size < 2 ^ 255 + 4)
     (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I ⟨#[0x4e, 0xd3, 0x88, 0x5e]⟩)
     (hoffMax : ¬ ABI.solcMaxU64 < (calldataWord I.calldata 4).toNat)
     (hsizeSign : ¬ I.calldata.size < 2 ^ 255) :
-    RDrev fork stringStoreLiteBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork stringStoreLiteBytecode g (initState σ g A I) := by
   obtain ⟨_, _, hdec⟩ := stringStoreLiteReachSetDecoder (fork := fork)
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
+    (σ := σ) (A := A) (I := I)
     (g := g) hcode hwv (by omega) hsize hsel
   have hslt :
       UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨32⟩ = ⟨0⟩ :=
@@ -2431,7 +2430,7 @@ theorem stringStoreLiteX_setDecoderSignedStartHigh {σ σ₀ A I} {g : Sat256}
       UInt256.gt
           (uInt256OfByteArray (I.calldata.readBytes ((⟨4⟩ : UInt256) + ⟨0⟩).toNat 32))
           ⟨18446744073709551615⟩ = ⟨0⟩ := by
-    simpa [calldataWord] using hgt
+    simpa [calldataWord] using! hgt
   have hstart :
       UInt256.slt ((((⟨4⟩ : UInt256) + calldataWord I.calldata 4) + ⟨31⟩))
           (UInt256.ofNat I.calldata.size) = ⟨0⟩ :=
@@ -2449,9 +2448,9 @@ theorem stringStoreLiteX_setDecoderSignedStartHigh {σ σ₀ A I} {g : Sat256}
     jumpdest, push2 ⟨708⟩, dup6, dup3, dup7, add, push2 ⟨560⟩,
     jump (by jump_dest)]
   exact stringStoreLiteX_stringDecoder560LengthShort rd560
-    (by simpa [calldataWord] using hstart) (by evm_ov)
+    (by simpa [calldataWord] using! hstart) (by evm_ov)
 
-theorem stringStoreLiteX_setDecoderLengthHuge {σ σ₀ A I} {g : Sat256}
+theorem stringStoreLiteX_setDecoderLengthHuge {σ A I} {g : Sat256}
     (hcode : I.code = stringStoreLiteBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz36 : 36 ≤ I.calldata.size) (hhi : I.calldata.size < 2 ^ 255 + 4)
     (hsize : I.calldata.size < UInt256.size)
@@ -2466,9 +2465,9 @@ theorem stringStoreLiteX_setDecoderLengthHuge {σ σ₀ A I} {g : Sat256}
             (I.calldata.readBytes
               ((((⟨4⟩ : UInt256) + calldataWord I.calldata 4)).toNat) 32))
           ⟨18446744073709551615⟩ = ⟨1⟩) :
-    RDrev fork stringStoreLiteBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork stringStoreLiteBytecode g (initState σ g A I) := by
   obtain ⟨_, _, hdec⟩ := stringStoreLiteReachSetDecoder (fork := fork)
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
+    (σ := σ) (A := A) (I := I)
     (g := g) hcode hwv (by omega) hsize hsel
   have hslt :
       UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨32⟩ = ⟨0⟩ :=
@@ -2482,7 +2481,7 @@ theorem stringStoreLiteX_setDecoderLengthHuge {σ σ₀ A I} {g : Sat256}
       UInt256.gt
           (uInt256OfByteArray (I.calldata.readBytes ((⟨4⟩ : UInt256) + ⟨0⟩).toNat 32))
           ⟨18446744073709551615⟩ = ⟨0⟩ := by
-    simpa [calldataWord] using hgt
+    simpa [calldataWord] using! hgt
   have rd671 := evm_run hdec with [
     jumpdest, push0, push0, push1 ⟨32⟩, dup4, dup6, sub, slt, iszero, push2 ⟨667⟩,
     jumpiT (by rw [hslt]; decide) (by jump_dest),
@@ -2496,11 +2495,11 @@ theorem stringStoreLiteX_setDecoderLengthHuge {σ σ₀ A I} {g : Sat256}
     jumpdest, push2 ⟨708⟩, dup6, dup3, dup7, add, push2 ⟨560⟩,
     jump (by jump_dest)]
   exact stringStoreLiteX_stringDecoder560LengthHuge rd560
-    (by simpa [calldataWord] using hstart)
-    (by simpa [calldataWord] using hlenMax)
+    (by simpa [calldataWord] using! hstart)
+    (by simpa [calldataWord] using! hlenMax)
     (by evm_ov)
 
-theorem stringStoreLiteX_setDecoderPayloadShort {σ σ₀ A I} {g : Sat256}
+theorem stringStoreLiteX_setDecoderPayloadShort {σ A I} {g : Sat256}
     (hcode : I.code = stringStoreLiteBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz36 : 36 ≤ I.calldata.size) (hhi : I.calldata.size < 2 ^ 255 + 4)
     (hsize : I.calldata.size < UInt256.size)
@@ -2523,9 +2522,9 @@ theorem stringStoreLiteX_setDecoderPayloadShort {σ σ₀ A I} {g : Sat256}
               (I.calldata.readBytes
                 ((((⟨4⟩ : UInt256) + calldataWord I.calldata 4)).toNat) 32)) ⟨1⟩))
         (UInt256.ofNat I.calldata.size) = ⟨1⟩) :
-    RDrev fork stringStoreLiteBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork stringStoreLiteBytecode g (initState σ g A I) := by
   obtain ⟨_, _, hdec⟩ := stringStoreLiteReachSetDecoder (fork := fork)
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
+    (σ := σ) (A := A) (I := I)
     (g := g) hcode hwv (by omega) hsize hsel
   have hslt :
       UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨32⟩ = ⟨0⟩ :=
@@ -2539,7 +2538,7 @@ theorem stringStoreLiteX_setDecoderPayloadShort {σ σ₀ A I} {g : Sat256}
       UInt256.gt
           (uInt256OfByteArray (I.calldata.readBytes ((⟨4⟩ : UInt256) + ⟨0⟩).toNat 32))
           ⟨18446744073709551615⟩ = ⟨0⟩ := by
-    simpa [calldataWord] using hgt
+    simpa [calldataWord] using! hgt
   have rd671 := evm_run hdec with [
     jumpdest, push0, push0, push1 ⟨32⟩, dup4, dup6, sub, slt, iszero, push2 ⟨667⟩,
     jumpiT (by rw [hslt]; decide) (by jump_dest),
@@ -2553,12 +2552,12 @@ theorem stringStoreLiteX_setDecoderPayloadShort {σ σ₀ A I} {g : Sat256}
     jumpdest, push2 ⟨708⟩, dup6, dup3, dup7, add, push2 ⟨560⟩,
     jump (by jump_dest)]
   exact stringStoreLiteX_stringDecoder560PayloadShort rd560
-    (by simpa [calldataWord] using hstart)
-    (by simpa [calldataWord] using hlenMax)
-    (by simpa [calldataWord] using hpayload)
+    (by simpa [calldataWord] using! hstart)
+    (by simpa [calldataWord] using! hlenMax)
+    (by simpa [calldataWord] using! hpayload)
     (by evm_ov)
 
-theorem stringStoreLiteX_setDecoderOkCore {σ σ₀ A I} {g : Sat256}
+theorem stringStoreLiteX_setDecoderOkCore {σ A I} {g : Sat256}
     (hcode : I.code = stringStoreLiteBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz36 : 36 ≤ I.calldata.size) (hhi : I.calldata.size < 2 ^ 255 + 4)
     (hsize : I.calldata.size < UInt256.size)
@@ -2582,7 +2581,7 @@ theorem stringStoreLiteX_setDecoderOkCore {σ σ₀ A I} {g : Sat256}
                 ((((⟨4⟩ : UInt256) + calldataWord I.calldata 4)).toNat) 32)) ⟨1⟩))
         (UInt256.ofNat I.calldata.size) = ⟨0⟩) :
     ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨175⟩
+      (initState σ g A I) ⟨175⟩
       [ uInt256OfByteArray
           (I.calldata.readBytes
             ((((⟨4⟩ : UInt256) + calldataWord I.calldata 4)).toNat) 32),
@@ -2590,7 +2589,7 @@ theorem stringStoreLiteX_setDecoderOkCore {σ σ₀ A I} {g : Sat256}
         ⟨93⟩, stringStoreLiteSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   obtain ⟨_, _, hdec⟩ := stringStoreLiteReachSetDecoder (fork := fork)
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
+    (σ := σ) (A := A) (I := I)
     (g := g) hcode hwv (by omega) hsize hsel
   have hslt :
       UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨32⟩ = ⟨0⟩ :=
@@ -2604,7 +2603,7 @@ theorem stringStoreLiteX_setDecoderOkCore {σ σ₀ A I} {g : Sat256}
       UInt256.gt
           (uInt256OfByteArray (I.calldata.readBytes ((⟨4⟩ : UInt256) + ⟨0⟩).toNat 32))
           ⟨18446744073709551615⟩ = ⟨0⟩ := by
-    simpa [calldataWord] using hgt
+    simpa [calldataWord] using! hgt
   have rd671 := evm_run hdec with [
     jumpdest, push0, push0, push1 ⟨32⟩, dup4, dup6, sub, slt, iszero, push2 ⟨667⟩,
     jumpiT (by rw [hslt]; decide) (by jump_dest),
@@ -2618,16 +2617,16 @@ theorem stringStoreLiteX_setDecoderOkCore {σ σ₀ A I} {g : Sat256}
     jumpdest, push2 ⟨708⟩, dup6, dup3, dup7, add, push2 ⟨560⟩,
     jump (by jump_dest)]
   obtain ⟨_, _, rd708⟩ := stringStoreLiteX_stringDecoder560Ok rd560
-    (by simpa [calldataWord] using hstart)
-    (by simpa [calldataWord] using hlenMax)
-    (by simpa [calldataWord] using hpayload)
+    (by simpa [calldataWord] using! hstart)
+    (by simpa [calldataWord] using! hlenMax)
+    (by simpa [calldataWord] using! hpayload)
     (by jump_dest)
     (by evm_ov)
   have rd88 := evm_run rd708 with [
     jumpdest, swap3, pop, swap3, pop, pop, swap3, pop, swap3, swap1, pop,
     jump (by jump_dest)]
   exact ⟨_, _, by
-    simpa [calldataWord] using
+    simpa [calldataWord] using!
       (evm_run rd88 with [jumpdest, push2 ⟨175⟩, jump (by jump_dest)])⟩
 
 
@@ -2664,15 +2663,15 @@ def setShortPackedHeader (payloadWord lenWord : UInt256) : UInt256 :=
       (UInt256.lnot (UInt256.shiftRight (UInt256.lnot ⟨0⟩) (UInt256.mul ⟨8⟩ lenWord))))
     (UInt256.mul ⟨2⟩ lenWord)
 
-theorem stringStoreLiteX_setReachStorageWriteMem {σ σ₀ A I} {g : Sat256}
+theorem stringStoreLiteX_setReachStorageWriteMem {σ A I} {g : Sat256}
     {len payloadStart : UInt256} {k C : Nat}
     (rd : RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨175⟩
+      (initState σ g A I) ⟨175⟩
       [len, payloadStart, ⟨93⟩, stringStoreLiteSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
     ∃ k' C',
       RD fork stringStoreLiteBytecode I g
-        (initState σ σ₀ g A I) ⟨1350⟩
+        (initState σ g A I) ⟨1350⟩
         [⟨0⟩, ⟨128⟩, ⟨261⟩, ⟨0⟩, ⟨128⟩, ⟨0⟩, len, payloadStart,
           ⟨93⟩, stringStoreLiteSelWord I]
         (setPaddedMem I.calldata len payloadStart)
@@ -3275,15 +3274,15 @@ theorem setShortReturnMem_read192
       omega)]
   rw [toByteArray_extract_all]
 
-theorem stringStoreLiteX_setEmptyReachStorageWrite {σ σ₀ A I} {g : Sat256}
+theorem stringStoreLiteX_setEmptyReachStorageWrite {σ A I} {g : Sat256}
     {payloadStart : UInt256} {k C : Nat}
     (rd : RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨175⟩
+      (initState σ g A I) ⟨175⟩
       [⟨0⟩, payloadStart, ⟨93⟩, stringStoreLiteSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
     ∃ k' C',
       RD fork stringStoreLiteBytecode I g
-        (initState σ σ₀ g A I) ⟨1350⟩
+        (initState σ g A I) ⟨1350⟩
         [⟨0⟩, ⟨128⟩, ⟨261⟩, ⟨0⟩, ⟨128⟩, ⟨0⟩, ⟨0⟩, payloadStart,
           ⟨93⟩, stringStoreLiteSelWord I]
         currentLengthZeroReturnMem (UInt256.ofNat 6) ByteArray.empty σ k' C' := by
@@ -3323,7 +3322,7 @@ theorem stringStoreLiteX_setEmptyReachStorageWrite {σ σ₀ A I} {g : Sat256}
       rw [show (((⟨32⟩ : UInt256) + ⟨128⟩).toNat) =
           (⟨160⟩ : UInt256).toNat by native_decide])
     (by
-      simpa using
+      simpa using!
         byteArray_write_zero_length I.calldata currentLengthZeroMem payloadStart.toNat 160)
     hawCopy
     (by evm_ov)
@@ -3352,12 +3351,12 @@ theorem stringStoreLiteX_setEmptyReachStorageWrite {σ σ₀ A I} {g : Sat256}
     dup1, push0, swap1, dup2, push2 ⟨261⟩, swap2, swap1, push2 ⟨1350⟩,
     jump (by jump_dest)]
   exact ⟨_, _, by
-    simpa [awCopy, awPad, MachineState.M] using rd1350⟩
+    simpa [awCopy, awPad, MachineState.M] using! rd1350⟩
 
-theorem stringStoreLiteX_setEmptyWriteShortZero {σ σ₀ A I} {g : Sat256}
+theorem stringStoreLiteX_setEmptyWriteShortZero {σ A I} {g : Sat256}
     {payloadStart : UInt256} {k C : Nat}
     (hreach : RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨1350⟩
+      (initState σ g A I) ⟨1350⟩
       [⟨0⟩, ⟨128⟩, ⟨261⟩, ⟨0⟩, ⟨128⟩, ⟨0⟩, ⟨0⟩, payloadStart,
         ⟨93⟩, stringStoreLiteSelWord I]
       currentLengthZeroReturnMem (UInt256.ofNat 6) ByteArray.empty σ k C)
@@ -3365,11 +3364,11 @@ theorem stringStoreLiteX_setEmptyWriteShortZero {σ σ₀ A I} {g : Sat256}
     (I.perm = true ∧
     ∃ k' C',
       RD fork stringStoreLiteBytecode I g
-        (initState σ σ₀ g A I) ⟨261⟩
+        (initState σ g A I) ⟨261⟩
         [⟨0⟩, ⟨128⟩, ⟨0⟩, ⟨0⟩, payloadStart, ⟨93⟩, stringStoreLiteSelWord I]
         currentLengthZeroReturnMem (UInt256.ofNat 6) ByteArray.empty
         (sstoreAccountMap I.codeOwner σ ⟨0⟩ ⟨0⟩) k' C') ∨
-      (I.perm = false ∧ RDstatic fork stringStoreLiteBytecode g (initState σ σ₀ g A I)) := by
+      (I.perm = false ∧ RDstatic fork stringStoreLiteBytecode g (initState σ g A I)) := by
   have rd769 := evm_run hreach with [
     jumpdest, push2 ⟨1359⟩, dup3, push2 ⟨769⟩, jump (by jump_dest)]
   have rd1359 := evm_run rd769 with [
@@ -3389,11 +3388,11 @@ theorem stringStoreLiteX_setEmptyWriteShortZero {σ σ₀ A I} {g : Sat256}
   obtain ⟨_, _, rd1390₀⟩ := rd1389.sload (by native_decide) (by evm_ov)
   obtain ⟨_, _, rd1390⟩ :
       ∃ k C, RD fork stringStoreLiteBytecode I g
-        (initState σ σ₀ g A I) ⟨1390⟩
+        (initState σ g A I) ⟨1390⟩
         [currentLengthHeaderWord σ I, ⟨1394⟩, ⟨0⟩, ⟨0⟩, ⟨128⟩, ⟨261⟩,
           ⟨0⟩, ⟨128⟩, ⟨0⟩, ⟨0⟩, payloadStart, ⟨93⟩, stringStoreLiteSelWord I]
         currentLengthZeroReturnMem (UInt256.ofNat 6) ByteArray.empty σ k C := by
-    exact ⟨_, _, by simpa [currentLengthHeaderWord, initState] using rd1390₀⟩
+    exact ⟨_, _, by simpa [currentLengthHeaderWord, initState] using! rd1390₀⟩
   have hdecoded := stringStoreLiteX_bytesLengthDecoderShortValidMem
     (hreach := ⟨_, _, evm_run rd1390 with [push2 ⟨869⟩, jump (by jump_dest)]⟩)
     (header := currentLengthHeaderWord σ I) (ret := ⟨1394⟩)
@@ -3407,11 +3406,11 @@ theorem stringStoreLiteX_setEmptyWriteShortZero {σ σ₀ A I} {g : Sat256}
   obtain ⟨_, _, rd1394₀⟩ := hdecoded
   obtain ⟨_, _, rd1394⟩ :
       ∃ k C, RD fork stringStoreLiteBytecode I g
-        (initState σ σ₀ g A I) ⟨1394⟩
+        (initState σ g A I) ⟨1394⟩
         [⟨0⟩, ⟨0⟩, ⟨0⟩, ⟨128⟩, ⟨261⟩, ⟨0⟩, ⟨128⟩, ⟨0⟩, ⟨0⟩,
           payloadStart, ⟨93⟩, stringStoreLiteSelWord I]
         currentLengthZeroReturnMem (UInt256.ofNat 6) ByteArray.empty σ k C := by
-    exact ⟨_, _, by simpa [hheader] using rd1394₀⟩
+    exact ⟨_, _, by simpa [hheader] using! rd1394₀⟩
   have rd1200 := evm_run rd1394 with [
     jumpdest, push2 ⟨1405⟩, dup3, dup3, dup6, push2 ⟨1200⟩, jump (by jump_dest)]
   have rd1405 := evm_run rd1200 with [
@@ -3449,21 +3448,21 @@ theorem stringStoreLiteX_setEmptyWriteShortZero {σ σ₀ A I} {g : Sat256}
     native_decide
   obtain ⟨_, _, rd1449⟩ :
       ∃ k C, RD fork stringStoreLiteBytecode I g
-        (initState σ σ₀ g A I) ⟨1449⟩
+        (initState σ g A I) ⟨1449⟩
         [⟨0⟩, (⟨0⟩ : UInt256).gt ⟨31⟩, ⟨32⟩, ⟨0⟩, ⟨0⟩, ⟨0⟩,
           ⟨128⟩, ⟨261⟩, ⟨0⟩, ⟨128⟩, ⟨0⟩, ⟨0⟩, payloadStart, ⟨93⟩,
           stringStoreLiteSelWord I]
         currentLengthZeroReturnMem (UInt256.ofNat 6) ByteArray.empty
         (sstoreAccountMap I.codeOwner σ ⟨0⟩ ⟨0⟩) k C := by
-    exact ⟨_, _, by simpa [sstoreAccountMap, initState, hpacked0] using rd1449₀⟩
+    exact ⟨_, _, by simpa [sstoreAccountMap, initState, hpacked0] using! rd1449₀⟩
   exact ⟨_, _, evm_run rd1449 with [
     pop, push2 ⟨1549⟩, jump (by jump_dest),
     jumpdest, pop, pop, pop, pop, pop, pop, jump (by jump_dest)]⟩
 
-theorem stringStoreLiteX_setEmptyWriteShortValid {σ σ₀ A I} {g : Sat256}
+theorem stringStoreLiteX_setEmptyWriteShortValid {σ A I} {g : Sat256}
     {payloadStart len : UInt256} {k C : Nat}
     (hreach : RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨1350⟩
+      (initState σ g A I) ⟨1350⟩
       [⟨0⟩, ⟨128⟩, ⟨261⟩, ⟨0⟩, ⟨128⟩, ⟨0⟩, ⟨0⟩, payloadStart,
         ⟨93⟩, stringStoreLiteSelWord I]
       currentLengthZeroReturnMem (UInt256.ofNat 6) ByteArray.empty σ k C)
@@ -3475,11 +3474,11 @@ theorem stringStoreLiteX_setEmptyWriteShortValid {σ σ₀ A I} {g : Sat256}
     (I.perm = true ∧
     ∃ k' C',
       RD fork stringStoreLiteBytecode I g
-        (initState σ σ₀ g A I) ⟨261⟩
+        (initState σ g A I) ⟨261⟩
         [⟨0⟩, ⟨128⟩, ⟨0⟩, ⟨0⟩, payloadStart, ⟨93⟩, stringStoreLiteSelWord I]
         currentLengthZeroReturnMem (UInt256.ofNat 6) ByteArray.empty
         (sstoreAccountMap I.codeOwner σ ⟨0⟩ ⟨0⟩) k' C') ∨
-      (I.perm = false ∧ RDstatic fork stringStoreLiteBytecode g (initState σ σ₀ g A I)) := by
+      (I.perm = false ∧ RDstatic fork stringStoreLiteBytecode g (initState σ g A I)) := by
   have rd769 := evm_run hreach with [
     jumpdest, push2 ⟨1359⟩, dup3, push2 ⟨769⟩, jump (by jump_dest)]
   have rd1359 := evm_run rd769 with [
@@ -3498,11 +3497,11 @@ theorem stringStoreLiteX_setEmptyWriteShortValid {σ σ₀ A I} {g : Sat256}
   obtain ⟨_, _, rd1390₀⟩ := rd1389.sload (by native_decide) (by evm_ov)
   obtain ⟨_, _, rd1390⟩ :
       ∃ k C, RD fork stringStoreLiteBytecode I g
-        (initState σ σ₀ g A I) ⟨1390⟩
+        (initState σ g A I) ⟨1390⟩
         [currentLengthHeaderWord σ I, ⟨1394⟩, ⟨0⟩, ⟨0⟩, ⟨128⟩, ⟨261⟩,
           ⟨0⟩, ⟨128⟩, ⟨0⟩, ⟨0⟩, payloadStart, ⟨93⟩, stringStoreLiteSelWord I]
         currentLengthZeroReturnMem (UInt256.ofNat 6) ByteArray.empty σ k C := by
-    exact ⟨_, _, by simpa [currentLengthHeaderWord, initState] using rd1390₀⟩
+    exact ⟨_, _, by simpa [currentLengthHeaderWord, initState] using! rd1390₀⟩
   have hvalidHeader :
       UInt256.sub (UInt256.land (currentLengthHeaderWord σ I) ⟨1⟩)
         (UInt256.lt
@@ -3522,7 +3521,7 @@ theorem stringStoreLiteX_setEmptyWriteShortValid {σ σ₀ A I} {g : Sat256}
   obtain ⟨_, _, rd1394₀⟩ := hdecoded
   obtain ⟨_, _, rd1394⟩ :
       ∃ k C, RD fork stringStoreLiteBytecode I g
-        (initState σ σ₀ g A I) ⟨1394⟩
+        (initState σ g A I) ⟨1394⟩
         [len, ⟨0⟩, ⟨0⟩, ⟨128⟩, ⟨261⟩, ⟨0⟩, ⟨128⟩, ⟨0⟩, ⟨0⟩,
           payloadStart, ⟨93⟩, stringStoreLiteSelWord I]
         currentLengthZeroReturnMem (UInt256.ofNat 6) ByteArray.empty σ k C := by
@@ -3573,34 +3572,34 @@ theorem stringStoreLiteX_setEmptyWriteShortValid {σ σ₀ A I} {g : Sat256}
     native_decide
   obtain ⟨_, _, rd1449⟩ :
       ∃ k C, RD fork stringStoreLiteBytecode I g
-        (initState σ σ₀ g A I) ⟨1449⟩
+        (initState σ g A I) ⟨1449⟩
         [⟨0⟩, UInt256.gt ⟨0⟩ ⟨31⟩, ⟨32⟩, len, ⟨0⟩, ⟨0⟩,
           ⟨128⟩, ⟨261⟩, ⟨0⟩, ⟨128⟩, ⟨0⟩, ⟨0⟩, payloadStart, ⟨93⟩,
           stringStoreLiteSelWord I]
         currentLengthZeroReturnMem (UInt256.ofNat 6) ByteArray.empty
         (sstoreAccountMap I.codeOwner σ ⟨0⟩ ⟨0⟩) k C := by
-    exact ⟨_, _, by simpa [sstoreAccountMap, initState, hpacked0] using rd1449₀⟩
+    exact ⟨_, _, by simpa [sstoreAccountMap, initState, hpacked0] using! rd1449₀⟩
   exact ⟨_, _, evm_run rd1449 with [
     pop, push2 ⟨1549⟩, jump (by jump_dest),
     jumpdest, pop, pop, pop, pop, pop, pop, jump (by jump_dest)]⟩
 
-theorem stringStoreLiteX_setWriteShortPackedFrom1436 {σinit σ₀ A I}
+theorem stringStoreLiteX_setWriteShortPackedFrom1436 {σinit A I}
     {g : Sat256} {τ : AccountMap} {payloadStart len oldLen payloadWord aw : UInt256}
     {mem rdata : ByteArray} {k C : Nat}
     (hreach : RD fork stringStoreLiteBytecode I g
-      (initState σinit σ₀ g A I) ⟨1436⟩
+      (initState σinit g A I) ⟨1436⟩
       [payloadWord, UInt256.gt len ⟨31⟩, ⟨32⟩, oldLen, len, ⟨0⟩, ⟨128⟩, ⟨261⟩, ⟨0⟩,
         ⟨128⟩, ⟨0⟩, len, payloadStart, ⟨93⟩, stringStoreLiteSelWord I]
       mem aw rdata τ k C) :
     (I.perm = true ∧
     ∃ k' C',
       RD fork stringStoreLiteBytecode I g
-        (initState σinit σ₀ g A I) ⟨261⟩
+        (initState σinit g A I) ⟨261⟩
         [⟨0⟩, ⟨128⟩, ⟨0⟩, len, payloadStart, ⟨93⟩, stringStoreLiteSelWord I]
         mem aw rdata
         (sstoreAccountMap I.codeOwner τ ⟨0⟩
           (setShortPackedHeader payloadWord len)) k' C') ∨
-      (I.perm = false ∧ RDstatic fork stringStoreLiteBytecode g (initState σinit σ₀ g A I)) := by
+      (I.perm = false ∧ RDstatic fork stringStoreLiteBytecode g (initState σinit g A I)) := by
   have rd1323 := evm_run hreach with [
     jumpdest, push2 ⟨1446⟩, dup6, dup3, push2 ⟨1323⟩, jump (by jump_dest)]
   have rd1446 := evm_run rd1323 with [
@@ -3622,24 +3621,24 @@ theorem stringStoreLiteX_setWriteShortPackedFrom1436 {σinit σ₀ A I}
   refine Or.inl ⟨hperm, ?_⟩
   obtain ⟨_, _, rd1449₀⟩ := rd1448pre.sstore hperm (by native_decide) (by evm_ov)
   exact ⟨_, _, by
-    simpa only [sstoreAccountMap, initState, setShortPackedHeader] using
+    simpa only [sstoreAccountMap, initState, setShortPackedHeader] using!
       (evm_run rd1449₀ with [
         pop, push2 ⟨1549⟩, jump (by jump_dest),
         jumpdest, pop, pop, pop, pop, pop, pop, jump (by jump_dest)])⟩
 
-theorem stringStoreLiteX_setWriteShortPayloadLoadedFrom1405 {σinit σ₀ A I}
+theorem stringStoreLiteX_setWriteShortPayloadLoadedFrom1405 {σinit A I}
     {g : Sat256} {τ : AccountMap} {payloadStart len oldLen : UInt256} {k C : Nat}
     (hnz : len.toNat ≠ 0)
     (hshort : len.toNat < 32)
     (hreach : RD fork stringStoreLiteBytecode I g
-      (initState σinit σ₀ g A I) ⟨1405⟩
+      (initState σinit g A I) ⟨1405⟩
       [oldLen, len, ⟨0⟩, ⟨128⟩, ⟨261⟩, ⟨0⟩, ⟨128⟩, ⟨0⟩, len,
         payloadStart, ⟨93⟩, stringStoreLiteSelWord I]
       (setPaddedMem I.calldata len payloadStart) (setHelperEntryAw len)
       ByteArray.empty τ k C) :
     ∃ k' C',
       RD fork stringStoreLiteBytecode I g
-        (initState σinit σ₀ g A I) ⟨1436⟩
+        (initState σinit g A I) ⟨1436⟩
         [setHelperPayloadWord I.calldata len payloadStart, UInt256.gt len ⟨31⟩, ⟨32⟩,
           oldLen, len, ⟨0⟩, ⟨128⟩, ⟨261⟩, ⟨0⟩, ⟨128⟩, ⟨0⟩, len,
           payloadStart, ⟨93⟩, stringStoreLiteSelWord I]
@@ -3675,14 +3674,14 @@ theorem stringStoreLiteX_setWriteShortPayloadLoadedFrom1405 {σinit σ₀ A I}
     (by simp only [setHelperPayloadWord, haddrWord])
     (by simp [setHelperPayloadAw, haddr])
     (by evm_ov)
-  exact ⟨_, _, by simpa only using evm_run rd1434 with [swap1, pop]⟩
+  exact ⟨_, _, by simpa only using! evm_run rd1434 with [swap1, pop]⟩
 
-theorem stringStoreLiteX_setWriteShortNonemptyFrom1405 {σinit σ₀ A I}
+theorem stringStoreLiteX_setWriteShortNonemptyFrom1405 {σinit A I}
     {g : Sat256} {τ : AccountMap} {payloadStart len oldLen : UInt256} {k C : Nat}
     (hnz : len.toNat ≠ 0)
     (hshort : len.toNat < 32)
     (hreach : RD fork stringStoreLiteBytecode I g
-      (initState σinit σ₀ g A I) ⟨1405⟩
+      (initState σinit g A I) ⟨1405⟩
       [oldLen, len, ⟨0⟩, ⟨128⟩, ⟨261⟩, ⟨0⟩, ⟨128⟩, ⟨0⟩, len,
         payloadStart, ⟨93⟩, stringStoreLiteSelWord I]
       (setPaddedMem I.calldata len payloadStart) (setHelperEntryAw len)
@@ -3690,13 +3689,13 @@ theorem stringStoreLiteX_setWriteShortNonemptyFrom1405 {σinit σ₀ A I}
     (I.perm = true ∧
     ∃ k' C',
       RD fork stringStoreLiteBytecode I g
-        (initState σinit σ₀ g A I) ⟨261⟩
+        (initState σinit g A I) ⟨261⟩
         [⟨0⟩, ⟨128⟩, ⟨0⟩, len, payloadStart, ⟨93⟩, stringStoreLiteSelWord I]
         (setPaddedMem I.calldata len payloadStart) (setHelperPayloadAw len)
         ByteArray.empty
         (sstoreAccountMap I.codeOwner τ ⟨0⟩
           (setShortPackedHeader (setHelperPayloadWord I.calldata len payloadStart) len)) k' C') ∨
-      (I.perm = false ∧ RDstatic fork stringStoreLiteBytecode g (initState σinit σ₀ g A I)) := by
+      (I.perm = false ∧ RDstatic fork stringStoreLiteBytecode g (initState σinit g A I)) := by
   obtain ⟨_, _, rd1436⟩ :=
     stringStoreLiteX_setWriteShortPayloadLoadedFrom1405 (σinit := σinit) (τ := τ)
       hnz hshort hreach
@@ -3704,13 +3703,13 @@ theorem stringStoreLiteX_setWriteShortNonemptyFrom1405 {σinit σ₀ A I}
     (payloadWord := setHelperPayloadWord I.calldata len payloadStart)
     rd1436
 
-theorem stringStoreLiteX_setWriteShortNonemptyValid {σ σ₀ A I} {g : Sat256}
+theorem stringStoreLiteX_setWriteShortNonemptyValid {σ A I} {g : Sat256}
     {payloadStart len oldLen : UInt256} {k C : Nat}
     (hnz : len.toNat ≠ 0)
     (hshort : len.toNat < 32)
     (hsrc : payloadStart.toNat + len.toNat ≤ I.calldata.size)
     (hreach : RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨1350⟩
+      (initState σ g A I) ⟨1350⟩
       [⟨0⟩, ⟨128⟩, ⟨261⟩, ⟨0⟩, ⟨128⟩, ⟨0⟩, len, payloadStart,
         ⟨93⟩, stringStoreLiteSelWord I]
       (setPaddedMem I.calldata len payloadStart) (setHelperEntryAw len)
@@ -3723,13 +3722,13 @@ theorem stringStoreLiteX_setWriteShortNonemptyValid {σ σ₀ A I} {g : Sat256}
     (I.perm = true ∧
     ∃ k' C',
       RD fork stringStoreLiteBytecode I g
-        (initState σ σ₀ g A I) ⟨261⟩
+        (initState σ g A I) ⟨261⟩
         [⟨0⟩, ⟨128⟩, ⟨0⟩, len, payloadStart, ⟨93⟩, stringStoreLiteSelWord I]
         (setPaddedMem I.calldata len payloadStart) (setHelperPayloadAw len)
         ByteArray.empty
         (sstoreAccountMap I.codeOwner σ ⟨0⟩
           (setShortPackedHeader (setHelperPayloadWord I.calldata len payloadStart) len)) k' C') ∨
-      (I.perm = false ∧ RDstatic fork stringStoreLiteBytecode g (initState σ σ₀ g A I)) := by
+      (I.perm = false ∧ RDstatic fork stringStoreLiteBytecode g (initState σ g A I)) := by
   have rd769 := evm_run hreach with [
     jumpdest, push2 ⟨1359⟩, dup3, push2 ⟨769⟩, jump (by jump_dest)]
   have rd1359 := evm_run rd769 with [
@@ -3759,12 +3758,12 @@ theorem stringStoreLiteX_setWriteShortNonemptyValid {σ σ₀ A I} {g : Sat256}
   obtain ⟨_, _, rd1390₀⟩ := rd1389.sload (by native_decide) (by evm_ov)
   obtain ⟨_, _, rd1390⟩ :
       ∃ k C, RD fork stringStoreLiteBytecode I g
-        (initState σ σ₀ g A I) ⟨1390⟩
+        (initState σ g A I) ⟨1390⟩
         [currentLengthHeaderWord σ I, ⟨1394⟩, len, ⟨0⟩, ⟨128⟩, ⟨261⟩,
           ⟨0⟩, ⟨128⟩, ⟨0⟩, len, payloadStart, ⟨93⟩, stringStoreLiteSelWord I]
         (setPaddedMem I.calldata len payloadStart) (setHelperEntryAw len)
         ByteArray.empty σ k C := by
-    exact ⟨_, _, by simpa [currentLengthHeaderWord, initState] using rd1390₀⟩
+    exact ⟨_, _, by simpa [currentLengthHeaderWord, initState] using! rd1390₀⟩
   have hvalidHeader :
       UInt256.sub (UInt256.land (currentLengthHeaderWord σ I) ⟨1⟩)
         (UInt256.lt
@@ -3785,7 +3784,7 @@ theorem stringStoreLiteX_setWriteShortNonemptyValid {σ σ₀ A I} {g : Sat256}
   obtain ⟨_, _, rd1394₀⟩ := hdecoded
   obtain ⟨_, _, rd1394⟩ :
       ∃ k C, RD fork stringStoreLiteBytecode I g
-        (initState σ σ₀ g A I) ⟨1394⟩
+        (initState σ g A I) ⟨1394⟩
         [oldLen, len, ⟨0⟩, ⟨128⟩, ⟨261⟩, ⟨0⟩, ⟨128⟩, ⟨0⟩,
           len, payloadStart, ⟨93⟩, stringStoreLiteSelWord I]
         (setPaddedMem I.calldata len payloadStart) (setHelperEntryAw len)
@@ -3810,17 +3809,17 @@ theorem stringStoreLiteX_setWriteShortNonemptyValid {σ σ₀ A I} {g : Sat256}
   exact stringStoreLiteX_setWriteShortNonemptyFrom1405 (σinit := σ) (τ := σ)
     hnz hshort rd1405
 
-theorem stringStoreLiteX_setEmptyWriteLongMalformed {σ σ₀ A I} {g : Sat256}
+theorem stringStoreLiteX_setEmptyWriteLongMalformed {σ A I} {g : Sat256}
     {payloadStart : UInt256} {k C : Nat}
     (hreach : RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨1350⟩
+      (initState σ g A I) ⟨1350⟩
       [⟨0⟩, ⟨128⟩, ⟨261⟩, ⟨0⟩, ⟨128⟩, ⟨0⟩, ⟨0⟩, payloadStart,
         ⟨93⟩, stringStoreLiteSelWord I]
       currentLengthZeroReturnMem (UInt256.ofNat 6) ByteArray.empty σ k C)
     (hflag : UInt256.land (currentLengthHeaderWord σ I) ⟨1⟩ ≠ ⟨0⟩)
     (hbad : UInt256.sub (UInt256.land (currentLengthHeaderWord σ I) ⟨1⟩)
         (UInt256.lt (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩) ⟨32⟩) = ⟨0⟩) :
-    RDrev fork stringStoreLiteBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork stringStoreLiteBytecode g (initState σ g A I) := by
   have rd769 := evm_run hreach with [
     jumpdest, push2 ⟨1359⟩, dup3, push2 ⟨769⟩, jump (by jump_dest)]
   have rd1359 := evm_run rd769 with [
@@ -3839,11 +3838,11 @@ theorem stringStoreLiteX_setEmptyWriteLongMalformed {σ σ₀ A I} {g : Sat256}
   obtain ⟨_, _, rd1390₀⟩ := rd1389.sload (by native_decide) (by evm_ov)
   obtain ⟨_, _, rd1390⟩ :
       ∃ k C, RD fork stringStoreLiteBytecode I g
-        (initState σ σ₀ g A I) ⟨1390⟩
+        (initState σ g A I) ⟨1390⟩
         [currentLengthHeaderWord σ I, ⟨1394⟩, ⟨0⟩, ⟨0⟩, ⟨128⟩, ⟨261⟩,
           ⟨0⟩, ⟨128⟩, ⟨0⟩, ⟨0⟩, payloadStart, ⟨93⟩, stringStoreLiteSelWord I]
         currentLengthZeroReturnMem (UInt256.ofNat 6) ByteArray.empty σ k C := by
-    exact ⟨_, _, by simpa [currentLengthHeaderWord, initState] using rd1390₀⟩
+    exact ⟨_, _, by simpa [currentLengthHeaderWord, initState] using! rd1390₀⟩
   exact stringStoreLiteX_bytesLengthDecoderLongMalformedSetMem
     (hreach := ⟨_, _, evm_run rd1390 with [push2 ⟨869⟩, jump (by jump_dest)]⟩)
     (header := currentLengthHeaderWord σ I) (ret := ⟨1394⟩)
@@ -3852,10 +3851,10 @@ theorem stringStoreLiteX_setEmptyWriteLongMalformed {σ σ₀ A I} {g : Sat256}
     hflag hbad
     (by simp only [List.length_cons, List.length_nil]; omega)
 
-theorem stringStoreLiteX_setEmptyWriteShortMalformed {σ σ₀ A I} {g : Sat256}
+theorem stringStoreLiteX_setEmptyWriteShortMalformed {σ A I} {g : Sat256}
     {payloadStart : UInt256} {k C : Nat}
     (hreach : RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨1350⟩
+      (initState σ g A I) ⟨1350⟩
       [⟨0⟩, ⟨128⟩, ⟨261⟩, ⟨0⟩, ⟨128⟩, ⟨0⟩, ⟨0⟩, payloadStart,
         ⟨93⟩, stringStoreLiteSelWord I]
       currentLengthZeroReturnMem (UInt256.ofNat 6) ByteArray.empty σ k C)
@@ -3864,7 +3863,7 @@ theorem stringStoreLiteX_setEmptyWriteShortMalformed {σ σ₀ A I} {g : Sat256}
         (UInt256.lt
           (UInt256.land (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩) ⟨127⟩) ⟨32⟩) =
         ⟨0⟩) :
-    RDrev fork stringStoreLiteBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork stringStoreLiteBytecode g (initState σ g A I) := by
   have rd769 := evm_run hreach with [
     jumpdest, push2 ⟨1359⟩, dup3, push2 ⟨769⟩, jump (by jump_dest)]
   have rd1359 := evm_run rd769 with [
@@ -3883,11 +3882,11 @@ theorem stringStoreLiteX_setEmptyWriteShortMalformed {σ σ₀ A I} {g : Sat256}
   obtain ⟨_, _, rd1390₀⟩ := rd1389.sload (by native_decide) (by evm_ov)
   obtain ⟨_, _, rd1390⟩ :
       ∃ k C, RD fork stringStoreLiteBytecode I g
-        (initState σ σ₀ g A I) ⟨1390⟩
+        (initState σ g A I) ⟨1390⟩
         [currentLengthHeaderWord σ I, ⟨1394⟩, ⟨0⟩, ⟨0⟩, ⟨128⟩, ⟨261⟩,
           ⟨0⟩, ⟨128⟩, ⟨0⟩, ⟨0⟩, payloadStart, ⟨93⟩, stringStoreLiteSelWord I]
         currentLengthZeroReturnMem (UInt256.ofNat 6) ByteArray.empty σ k C := by
-    exact ⟨_, _, by simpa [currentLengthHeaderWord, initState] using rd1390₀⟩
+    exact ⟨_, _, by simpa [currentLengthHeaderWord, initState] using! rd1390₀⟩
   exact stringStoreLiteX_bytesLengthDecoderShortMalformedSetMem
     (hreach := ⟨_, _, evm_run rd1390 with [push2 ⟨869⟩, jump (by jump_dest)]⟩)
     (header := currentLengthHeaderWord σ I) (ret := ⟨1394⟩)
@@ -3896,16 +3895,16 @@ theorem stringStoreLiteX_setEmptyWriteShortMalformed {σ σ₀ A I} {g : Sat256}
     hflag hbad
     (by simp only [List.length_cons, List.length_nil]; omega)
 
-theorem stringStoreLiteX_setShortNonemptyMalformedPanic {σ σ₀ A I}
+theorem stringStoreLiteX_setShortNonemptyMalformedPanic {σ A I}
     {g : Sat256} {payloadStart len : UInt256} {stk : List UInt256}
     (_hnz : len.toNat ≠ 0)
     (hlenMax : len.toNat ≤ ABI.solcMaxU64)
     (hreach : ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨903⟩ stk
+      (initState σ g A I) ⟨903⟩ stk
       (setPaddedMem I.calldata len payloadStart) (setHelperEntryAw len) ByteArray.empty
       σ k C)
     (hov : stk.length + 3 ≤ 1024) :
-    RDrev fork stringStoreLiteBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork stringStoreLiteBytecode g (initState σ g A I) := by
   obtain ⟨_, _, rd903⟩ := hreach
   have hawGe : 5 ≤ (setHelperEntryAw len).toNat :=
     setHelperEntryAw_ge5_of_u64 (len := len) hlenMax
@@ -3949,19 +3948,19 @@ theorem stringStoreLiteX_setShortNonemptyMalformedPanic {σ σ₀ A I}
       (by simp only [List.length_cons]; omega)]
 
 theorem stringStoreLiteX_bytesLengthDecoderLongMalformedShortNonemptySetMem
-    {σ σ₀ A I} {g : Sat256}
+    {σ A I} {g : Sat256}
     {payloadStart len header ret : UInt256} {rest : List UInt256}
     (hnz : len.toNat ≠ 0)
     (hlenMax : len.toNat ≤ ABI.solcMaxU64)
     (hreach : ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨869⟩
+      (initState σ g A I) ⟨869⟩
       (header :: ret :: rest) (setPaddedMem I.calldata len payloadStart)
       (setHelperEntryAw len) ByteArray.empty σ k C)
     (hflag : UInt256.land header ⟨1⟩ ≠ ⟨0⟩)
     (hbad : UInt256.sub (UInt256.land header ⟨1⟩)
         (UInt256.lt (UInt256.div header ⟨2⟩) ⟨32⟩) = ⟨0⟩)
     (hov : rest.length + 8 ≤ 1024) :
-    RDrev fork stringStoreLiteBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork stringStoreLiteBytecode g (initState σ g A I) := by
   obtain ⟨_, _, rd869⟩ := hreach
   have rd882 := evm_run rd869 with [
     jumpdest, push0, push1 ⟨2⟩, dup3, div, swap1, pop,
@@ -3977,19 +3976,19 @@ theorem stringStoreLiteX_bytesLengthDecoderLongMalformedShortNonemptySetMem
     (by simp only [List.length_cons]; omega)
 
 theorem stringStoreLiteX_bytesLengthDecoderShortMalformedShortNonemptySetMem
-    {σ σ₀ A I} {g : Sat256}
+    {σ A I} {g : Sat256}
     {payloadStart len header ret : UInt256} {rest : List UInt256}
     (hnz : len.toNat ≠ 0)
     (hlenMax : len.toNat ≤ ABI.solcMaxU64)
     (hreach : ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨869⟩
+      (initState σ g A I) ⟨869⟩
       (header :: ret :: rest) (setPaddedMem I.calldata len payloadStart)
       (setHelperEntryAw len) ByteArray.empty σ k C)
     (hflag : UInt256.land header ⟨1⟩ = ⟨0⟩)
     (hbad : UInt256.sub (UInt256.land header ⟨1⟩)
         (UInt256.lt (UInt256.land (UInt256.div header ⟨2⟩) ⟨127⟩) ⟨32⟩) = ⟨0⟩)
     (hov : rest.length + 8 ≤ 1024) :
-    RDrev fork stringStoreLiteBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork stringStoreLiteBytecode g (initState σ g A I) := by
   obtain ⟨_, _, rd869⟩ := hreach
   have rd882 := evm_run rd869 with [
     jumpdest, push0, push1 ⟨2⟩, dup3, div, swap1, pop,
@@ -4006,13 +4005,13 @@ theorem stringStoreLiteX_bytesLengthDecoderShortMalformedShortNonemptySetMem
     (by simp only [List.length_cons]; omega)
 
 theorem stringStoreLiteX_setShortNonemptyWriteLongMalformed
-    {σ σ₀ A I} {g : Sat256}
+    {σ A I} {g : Sat256}
     {payloadStart len : UInt256} {k C : Nat}
     (hnz : len.toNat ≠ 0)
     (hlenMax : len.toNat ≤ ABI.solcMaxU64)
     (hsrc : payloadStart.toNat + len.toNat ≤ I.calldata.size)
     (hreach : RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨1350⟩
+      (initState σ g A I) ⟨1350⟩
       [⟨0⟩, ⟨128⟩, ⟨261⟩, ⟨0⟩, ⟨128⟩, ⟨0⟩, len, payloadStart,
         ⟨93⟩, stringStoreLiteSelWord I]
       (setPaddedMem I.calldata len payloadStart) (setHelperEntryAw len)
@@ -4020,7 +4019,7 @@ theorem stringStoreLiteX_setShortNonemptyWriteLongMalformed
     (hflag : UInt256.land (currentLengthHeaderWord σ I) ⟨1⟩ ≠ ⟨0⟩)
     (hbad : UInt256.sub (UInt256.land (currentLengthHeaderWord σ I) ⟨1⟩)
         (UInt256.lt (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩) ⟨32⟩) = ⟨0⟩) :
-    RDrev fork stringStoreLiteBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork stringStoreLiteBytecode g (initState σ g A I) := by
   have rd769 := evm_run hreach with [
     jumpdest, push2 ⟨1359⟩, dup3, push2 ⟨769⟩, jump (by jump_dest)]
   have rd1359 := evm_run rd769 with [
@@ -4059,12 +4058,12 @@ theorem stringStoreLiteX_setShortNonemptyWriteLongMalformed
   obtain ⟨_, _, rd1390₀⟩ := rd1389.sload (by native_decide) (by evm_ov)
   obtain ⟨_, _, rd1390⟩ :
       ∃ k C, RD fork stringStoreLiteBytecode I g
-        (initState σ σ₀ g A I) ⟨1390⟩
+        (initState σ g A I) ⟨1390⟩
         [currentLengthHeaderWord σ I, ⟨1394⟩, len, ⟨0⟩, ⟨128⟩, ⟨261⟩,
           ⟨0⟩, ⟨128⟩, ⟨0⟩, len, payloadStart, ⟨93⟩, stringStoreLiteSelWord I]
         (setPaddedMem I.calldata len payloadStart) (setHelperEntryAw len)
         ByteArray.empty σ k C := by
-    exact ⟨_, _, by simpa [currentLengthHeaderWord, initState] using rd1390₀⟩
+    exact ⟨_, _, by simpa [currentLengthHeaderWord, initState] using! rd1390₀⟩
   exact stringStoreLiteX_bytesLengthDecoderLongMalformedShortNonemptySetMem
     (payloadStart := payloadStart) (len := len)
     (hreach := ⟨_, _, evm_run rd1390 with [push2 ⟨869⟩, jump (by jump_dest)]⟩)
@@ -4075,13 +4074,13 @@ theorem stringStoreLiteX_setShortNonemptyWriteLongMalformed
     (by simp only [List.length_cons, List.length_nil]; omega)
 
 theorem stringStoreLiteX_setShortNonemptyWriteShortMalformed
-    {σ σ₀ A I} {g : Sat256}
+    {σ A I} {g : Sat256}
     {payloadStart len : UInt256} {k C : Nat}
     (hnz : len.toNat ≠ 0)
     (hlenMax : len.toNat ≤ ABI.solcMaxU64)
     (hsrc : payloadStart.toNat + len.toNat ≤ I.calldata.size)
     (hreach : RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨1350⟩
+      (initState σ g A I) ⟨1350⟩
       [⟨0⟩, ⟨128⟩, ⟨261⟩, ⟨0⟩, ⟨128⟩, ⟨0⟩, len, payloadStart,
         ⟨93⟩, stringStoreLiteSelWord I]
       (setPaddedMem I.calldata len payloadStart) (setHelperEntryAw len)
@@ -4091,7 +4090,7 @@ theorem stringStoreLiteX_setShortNonemptyWriteShortMalformed
         (UInt256.lt
           (UInt256.land (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩) ⟨127⟩) ⟨32⟩) =
         ⟨0⟩) :
-    RDrev fork stringStoreLiteBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork stringStoreLiteBytecode g (initState σ g A I) := by
   have rd769 := evm_run hreach with [
     jumpdest, push2 ⟨1359⟩, dup3, push2 ⟨769⟩, jump (by jump_dest)]
   have rd1359 := evm_run rd769 with [
@@ -4130,12 +4129,12 @@ theorem stringStoreLiteX_setShortNonemptyWriteShortMalformed
   obtain ⟨_, _, rd1390₀⟩ := rd1389.sload (by native_decide) (by evm_ov)
   obtain ⟨_, _, rd1390⟩ :
       ∃ k C, RD fork stringStoreLiteBytecode I g
-        (initState σ σ₀ g A I) ⟨1390⟩
+        (initState σ g A I) ⟨1390⟩
         [currentLengthHeaderWord σ I, ⟨1394⟩, len, ⟨0⟩, ⟨128⟩, ⟨261⟩,
           ⟨0⟩, ⟨128⟩, ⟨0⟩, len, payloadStart, ⟨93⟩, stringStoreLiteSelWord I]
         (setPaddedMem I.calldata len payloadStart) (setHelperEntryAw len)
         ByteArray.empty σ k C := by
-    exact ⟨_, _, by simpa [currentLengthHeaderWord, initState] using rd1390₀⟩
+    exact ⟨_, _, by simpa [currentLengthHeaderWord, initState] using! rd1390₀⟩
   exact stringStoreLiteX_bytesLengthDecoderShortMalformedShortNonemptySetMem
     (payloadStart := payloadStart) (len := len)
     (hreach := ⟨_, _, evm_run rd1390 with [push2 ⟨869⟩, jump (by jump_dest)]⟩)
@@ -4145,13 +4144,13 @@ theorem stringStoreLiteX_setShortNonemptyWriteShortMalformed
     hnz hlenMax hflag hbad
     (by simp only [List.length_cons, List.length_nil]; omega)
 
-theorem stringStoreLiteX_setEmptyReturnFromWrite {σ σ₀ A I}
+theorem stringStoreLiteX_setEmptyReturnFromWrite {σ A I}
     {g : Sat256} {payloadStart : UInt256} {σ' : AccountMap}
     (hreach : ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨261⟩
+      (initState σ g A I) ⟨261⟩
       [⟨0⟩, ⟨128⟩, ⟨0⟩, ⟨0⟩, payloadStart, ⟨93⟩, stringStoreLiteSelWord I]
       currentLengthZeroReturnMem (UInt256.ofNat 6) ByteArray.empty σ' k C) :
-    RDret fork stringStoreLiteBytecode g (initState σ σ₀ g A I) σ'
+    RDret fork stringStoreLiteBytecode g (initState σ g A I) σ'
       (UInt256.toByteArray ⟨0⟩) := by
   obtain ⟨_, _, rd261⟩ := hreach
   have rd93 := evm_run rd261 with [
@@ -4201,17 +4200,17 @@ theorem stringStoreLiteX_setEmptyReturnFromWrite {σ σ₀ A I}
           setEmptyReturnMem_read160])
       (by evm_ov)]
 
-theorem stringStoreLiteX_setShortNonemptyReturnFromWrite {σ σ₀ A I}
+theorem stringStoreLiteX_setShortNonemptyReturnFromWrite {σ A I}
     {g : Sat256} {len payloadStart : UInt256} {σ' : AccountMap}
     (hnz : len.toNat ≠ 0)
     (hshort : len.toNat < 32)
     (hsrc : payloadStart.toNat + len.toNat ≤ I.calldata.size)
     (hreach : ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨261⟩
+      (initState σ g A I) ⟨261⟩
       [⟨0⟩, ⟨128⟩, ⟨0⟩, len, payloadStart, ⟨93⟩, stringStoreLiteSelWord I]
       (setPaddedMem I.calldata len payloadStart) (setHelperPayloadAw len)
       ByteArray.empty σ' k C) :
-    RDret fork stringStoreLiteBytecode g (initState σ σ₀ g A I) σ'
+    RDret fork stringStoreLiteBytecode g (initState σ g A I) σ'
       (UInt256.toByteArray len) := by
   obtain ⟨_, _, rd261⟩ := hreach
   have haw : setHelperPayloadAw len = ⟨7⟩ :=
@@ -4277,7 +4276,7 @@ theorem stringStoreLiteX_setShortNonemptyReturnFromWrite {σ σ₀ A I}
       (by evm_ov)]
 
 set_option maxHeartbeats 1200000 in
-theorem stringStoreLiteX_setShortEmptyValid {σ σ₀ A I} {g : Sat256}
+theorem stringStoreLiteX_setShortEmptyValid {σ A I} {g : Sat256}
     (hcode : I.code = stringStoreLiteBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hsel : selIs I ⟨#[0x4e, 0xd3, 0x88, 0x5e]⟩)
@@ -4291,10 +4290,10 @@ theorem stringStoreLiteX_setShortEmptyValid {σ σ₀ A I} {g : Sat256}
           ((((⟨4⟩ : UInt256) + calldataWord I.calldata 4)).toNat) 32) = ⟨0⟩)
     (hheader : currentLengthHeaderWord σ I = ⟨0⟩) :
     (I.perm = true ∧
-    RDret fork stringStoreLiteBytecode g (initState σ σ₀ g A I)
+    RDret fork stringStoreLiteBytecode g (initState σ g A I)
       (sstoreAccountMap I.codeOwner σ ⟨0⟩ ⟨0⟩)
       (UInt256.toByteArray ⟨0⟩)) ∨
-      (I.perm = false ∧ RDstatic fork stringStoreLiteBytecode g (initState σ σ₀ g A I)) := by
+      (I.perm = false ∧ RDstatic fork stringStoreLiteBytecode g (initState σ g A I)) := by
   let payloadStart : UInt256 :=
     (((⟨4⟩ : UInt256) + calldataWord I.calldata 4) + ⟨32⟩)
   have hstart :
@@ -4318,10 +4317,10 @@ theorem stringStoreLiteX_setShortEmptyValid {σ σ₀ A I} {g : Sat256}
         (UInt256.ofNat I.calldata.size) = ⟨0⟩ :=
     calldataPayloadWord_zero I.calldata hsize hoffMax hlenWord hlenZero
   obtain ⟨k175, C175, rd175₀⟩ := stringStoreLiteX_setDecoderOkCore
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
+    (σ := σ) (A := A) (I := I)
     (g := g) hcode hwv hsz36 hhi hsize hsel hoffMax hstart hlenMaxWord hpayloadWord
   have rd175 : RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨175⟩
+      (initState σ g A I) ⟨175⟩
       [⟨0⟩, payloadStart, ⟨93⟩, stringStoreLiteSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k175 C175 := by
     simpa [payloadStart, hlenZero] using rd175₀
@@ -4330,14 +4329,14 @@ theorem stringStoreLiteX_setShortEmptyValid {σ σ₀ A I} {g : Sat256}
   exact permSplit_bind (stringStoreLiteX_setEmptyWriteShortZero rd1350 hheader)
     fun _ h => stringStoreLiteX_setEmptyReturnFromWrite h
 
-theorem stringStoreLiteX_clearCurrentZeroReachCopyDecoder {σ σ₀ A I}
+theorem stringStoreLiteX_clearCurrentZeroReachCopyDecoder {σ A I}
     {g : Sat256}
     (hdecoded : ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨307⟩
+      (initState σ g A I) ⟨307⟩
       [⟨0⟩, ⟨0⟩, ⟨0⟩, ⟨0⟩, ⟨153⟩, stringStoreLiteSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
     ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨869⟩
+      (initState σ g A I) ⟨869⟩
       [currentLengthHeaderWord σ I, ⟨351⟩, ⟨0⟩, ⟨160⟩, ⟨0⟩, ⟨0⟩,
         ⟨128⟩, ⟨0⟩, ⟨0⟩, ⟨153⟩, stringStoreLiteSelWord I]
       currentLengthZeroMem (UInt256.ofNat 5) ByteArray.empty σ k C := by
@@ -4364,18 +4363,18 @@ theorem stringStoreLiteX_clearCurrentZeroReachCopyDecoder {σ σ₀ A I}
   have rd343 := evm_run rd340 with [dup1]
   obtain ⟨_, _, rd343₀⟩ := rd343.sload (by native_decide) (by evm_ov)
   obtain ⟨_, _, rd343'⟩ : ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨343⟩
+      (initState σ g A I) ⟨343⟩
       [currentLengthHeaderWord σ I, ⟨0⟩, ⟨160⟩, ⟨0⟩, ⟨0⟩, ⟨128⟩,
         ⟨0⟩, ⟨0⟩, ⟨153⟩, stringStoreLiteSelWord I]
       currentLengthZeroMem (UInt256.ofNat 5) ByteArray.empty σ k C := by
-    exact ⟨_, _, by simpa [currentLengthHeaderWord, initState] using rd343₀⟩
+    exact ⟨_, _, by simpa [currentLengthHeaderWord, initState] using! rd343₀⟩
   exact ⟨_, _, evm_run rd343' with [
     push2 ⟨351⟩, swap1, push2 ⟨869⟩, jump (by jump_dest)]⟩
 
-theorem stringStoreLiteX_clearCurrentZeroReachDelete {σ σ₀ A I}
+theorem stringStoreLiteX_clearCurrentZeroReachDelete {σ A I}
     {g : Sat256}
     (hreach : ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨869⟩
+      (initState σ g A I) ⟨869⟩
       [currentLengthHeaderWord σ I, ⟨351⟩, ⟨0⟩, ⟨160⟩, ⟨0⟩, ⟨0⟩,
         ⟨128⟩, ⟨0⟩, ⟨0⟩, ⟨153⟩, stringStoreLiteSelWord I]
       currentLengthZeroMem (UInt256.ofNat 5) ByteArray.empty σ k C)
@@ -4385,7 +4384,7 @@ theorem stringStoreLiteX_clearCurrentZeroReachDelete {σ σ₀ A I}
           (UInt256.land (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩) ⟨127⟩) ⟨32⟩) ≠ ⟨0⟩)
     (hzero : UInt256.land (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩) ⟨127⟩ = ⟨0⟩) :
     ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨453⟩
+      (initState σ g A I) ⟨453⟩
       [⟨0⟩, ⟨0⟩, ⟨449⟩, ⟨128⟩, ⟨0⟩, ⟨153⟩, stringStoreLiteSelWord I]
       currentLengthZeroMem (UInt256.ofNat 5) ByteArray.empty σ k C := by
   have hdecoded := stringStoreLiteX_bytesLengthDecoderShortValidMem
@@ -4395,7 +4394,7 @@ theorem stringStoreLiteX_clearCurrentZeroReachDelete {σ σ₀ A I}
   obtain ⟨_, _, rd351₀⟩ := hdecoded
   obtain ⟨_, _, rd351⟩ :
       ∃ k C, RD fork stringStoreLiteBytecode I g
-        (initState σ σ₀ g A I) ⟨351⟩
+        (initState σ g A I) ⟨351⟩
         [⟨0⟩, ⟨0⟩, ⟨160⟩, ⟨0⟩, ⟨0⟩, ⟨128⟩, ⟨0⟩, ⟨0⟩,
           ⟨153⟩, stringStoreLiteSelWord I]
         currentLengthZeroMem (UInt256.ofNat 5) ByteArray.empty σ k C := by
@@ -4413,10 +4412,10 @@ theorem stringStoreLiteX_clearCurrentZeroReachDelete {σ σ₀ A I}
     swap2, pop, push0, push0, push2 ⟨449⟩, swap2, swap1, push2 ⟨453⟩,
     jump (by jump_dest)]⟩
 
-theorem stringStoreLiteX_clearCurrentDeleteShortZero {σ σ₀ A I}
+theorem stringStoreLiteX_clearCurrentDeleteShortZero {σ A I}
     {g : Sat256}
     (hreach : ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨453⟩
+      (initState σ g A I) ⟨453⟩
       [⟨0⟩, ⟨0⟩, ⟨449⟩, ⟨128⟩, ⟨0⟩, ⟨153⟩, stringStoreLiteSelWord I]
       currentLengthZeroMem (UInt256.ofNat 5) ByteArray.empty σ k C)
     (hflag : UInt256.land (currentLengthHeaderWord σ I) ⟨1⟩ = ⟨0⟩)
@@ -4426,21 +4425,21 @@ theorem stringStoreLiteX_clearCurrentDeleteShortZero {σ σ₀ A I}
     (hzero : UInt256.land (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩) ⟨127⟩ = ⟨0⟩) :
     (I.perm = true ∧
     ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨153⟩
+      (initState σ g A I) ⟨153⟩
       [⟨0⟩, stringStoreLiteSelWord I]
       currentLengthZeroMem (UInt256.ofNat 5) ByteArray.empty
       (sstoreAccountMap I.codeOwner σ ⟨0⟩ ⟨0⟩) k C) ∨
-      (I.perm = false ∧ RDstatic fork stringStoreLiteBytecode g (initState σ σ₀ g A I)) := by
+      (I.perm = false ∧ RDstatic fork stringStoreLiteBytecode g (initState σ g A I)) := by
   obtain ⟨_, _, rd453⟩ := hreach
   have rd457pre := evm_run rd453 with [jumpdest, pop, dup1]
   obtain ⟨_, _, rd457₀⟩ := rd457pre.sload (by native_decide) (by evm_ov)
   obtain ⟨_, _, rd457⟩ :
       ∃ k C, RD fork stringStoreLiteBytecode I g
-        (initState σ σ₀ g A I) ⟨457⟩
+        (initState σ g A I) ⟨457⟩
         [currentLengthHeaderWord σ I, ⟨0⟩, ⟨449⟩, ⟨128⟩, ⟨0⟩, ⟨153⟩,
           stringStoreLiteSelWord I]
         currentLengthZeroMem (UInt256.ofNat 5) ByteArray.empty σ k C := by
-    exact ⟨_, _, by simpa [currentLengthHeaderWord, initState] using rd457₀⟩
+    exact ⟨_, _, by simpa [currentLengthHeaderWord, initState] using! rd457₀⟩
   have hdecode := stringStoreLiteX_bytesLengthDecoderShortValidMem
     (hreach := ⟨_, _, evm_run rd457 with [
       push2 ⟨465⟩, swap1, push2 ⟨869⟩, jump (by jump_dest)]⟩)
@@ -4454,7 +4453,7 @@ theorem stringStoreLiteX_clearCurrentDeleteShortZero {σ σ₀ A I}
   obtain ⟨_, _, rd465₀⟩ := hdecode
   obtain ⟨_, _, rd465⟩ :
       ∃ k C, RD fork stringStoreLiteBytecode I g
-        (initState σ σ₀ g A I) ⟨465⟩
+        (initState σ g A I) ⟨465⟩
         [⟨0⟩, ⟨0⟩, ⟨449⟩, ⟨128⟩, ⟨0⟩, ⟨153⟩,
           stringStoreLiteSelWord I]
         currentLengthZeroMem (UInt256.ofNat 5) ByteArray.empty σ k C := by
@@ -4470,12 +4469,12 @@ theorem stringStoreLiteX_clearCurrentDeleteShortZero {σ σ₀ A I}
     (by simp only [List.length_cons, List.length_nil]; omega)
   obtain ⟨_, _, rd469⟩ :
       ∃ k C, RD fork stringStoreLiteBytecode I g
-        (initState σ σ₀ g A I) ⟨469⟩
+        (initState σ g A I) ⟨469⟩
         [⟨0⟩, ⟨0⟩, ⟨449⟩, ⟨128⟩, ⟨0⟩, ⟨153⟩,
           stringStoreLiteSelWord I]
         currentLengthZeroMem (UInt256.ofNat 5) ByteArray.empty
         (sstoreAccountMap I.codeOwner σ ⟨0⟩ ⟨0⟩) k C := by
-    exact ⟨_, _, by simpa [initState] using rd469₀⟩
+    exact ⟨_, _, by simpa [initState] using! rd469₀⟩
   have rd476 := evm_run rd469 with [dup1, push1 ⟨31⟩, lt, push2 ⟨483⟩]
   have rd477 := rd476.jumpiNT (by native_decide) (by decide)
     (by simp only [List.length_cons, List.length_nil]; omega)
@@ -4483,14 +4482,14 @@ theorem stringStoreLiteX_clearCurrentDeleteShortZero {σ σ₀ A I}
   have rd449 := evm_run rd509 with [jumpdest, jump (by jump_dest)]
   exact ⟨_, _, evm_run rd449 with [jumpdest, pop, swap1, jump (by jump_dest)]⟩
 
-theorem stringStoreLiteX_clearCurrentZeroReturnFromWrapper {σ σ₀ A I}
+theorem stringStoreLiteX_clearCurrentZeroReturnFromWrapper {σ A I}
     {g : Sat256}
     {σ' : AccountMap}
     (hreach : ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨153⟩
+      (initState σ g A I) ⟨153⟩
       [⟨0⟩, stringStoreLiteSelWord I]
       currentLengthZeroMem (UInt256.ofNat 5) ByteArray.empty σ' k C) :
-    RDret fork stringStoreLiteBytecode g (initState σ σ₀ g A I) σ'
+    RDret fork stringStoreLiteBytecode g (initState σ g A I) σ'
       (UInt256.toByteArray ⟨0⟩) := by
   obtain ⟨_, _, rd153⟩ := hreach
   have rd744 := evm_run rd153 with [
@@ -4531,9 +4530,9 @@ theorem stringStoreLiteX_clearCurrentZeroReturnFromWrapper {σ σ₀ A I}
           currentLengthZeroReturnMem_read160])
       (by evm_ov)]
 
-theorem stringStoreLiteX_clearCurrentShortZeroValid {σ σ₀ A I} {g : Sat256}
+theorem stringStoreLiteX_clearCurrentShortZeroValid {σ A I} {g : Sat256}
     (hreach : ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨145⟩ [stringStoreLiteSelWord I]
+      (initState σ g A I) ⟨145⟩ [stringStoreLiteSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
     (hflag : UInt256.land (currentLengthHeaderWord σ I) ⟨1⟩ = ⟨0⟩)
     (hvalid : UInt256.sub (UInt256.land (currentLengthHeaderWord σ I) ⟨1⟩)
@@ -4541,10 +4540,10 @@ theorem stringStoreLiteX_clearCurrentShortZeroValid {σ σ₀ A I} {g : Sat256}
           (UInt256.land (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩) ⟨127⟩) ⟨32⟩) ≠ ⟨0⟩)
     (hzero : UInt256.land (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩) ⟨127⟩ = ⟨0⟩) :
     (I.perm = true ∧
-    RDret fork stringStoreLiteBytecode g (initState σ σ₀ g A I)
+    RDret fork stringStoreLiteBytecode g (initState σ g A I)
       (sstoreAccountMap I.codeOwner σ ⟨0⟩ ⟨0⟩)
       (UInt256.toByteArray ⟨0⟩)) ∨
-      (I.perm = false ∧ RDstatic fork stringStoreLiteBytecode g (initState σ σ₀ g A I)) := by
+      (I.perm = false ∧ RDstatic fork stringStoreLiteBytecode g (initState σ g A I)) := by
   have hdecoded₀ := stringStoreLiteX_bytesLengthDecoderShortValid
     (hreach := stringStoreLiteX_clearCurrentReachDecoder hreach)
     (header := currentLengthHeaderWord σ I) (ret := ⟨307⟩)
@@ -4555,7 +4554,7 @@ theorem stringStoreLiteX_clearCurrentShortZeroValid {σ σ₀ A I} {g : Sat256}
     (by simp only [List.length_cons, List.length_nil]; omega)
   obtain ⟨_, _, rd307₀⟩ := hdecoded₀
   have hdecoded : ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨307⟩
+      (initState σ g A I) ⟨307⟩
       [⟨0⟩, ⟨0⟩, ⟨0⟩, ⟨0⟩, ⟨153⟩, stringStoreLiteSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
     exact ⟨_, _, by simpa [hzero] using rd307₀⟩
@@ -4566,10 +4565,10 @@ theorem stringStoreLiteX_clearCurrentShortZeroValid {σ σ₀ A I} {g : Sat256}
     (stringStoreLiteX_clearCurrentDeleteShortZero hdelStart hflag hvalid hzero)
     fun _ h => stringStoreLiteX_clearCurrentZeroReturnFromWrapper h
 
-theorem stringStoreLiteX_clearCurrentShortReachDelete {σ σ₀ A I}
+theorem stringStoreLiteX_clearCurrentShortReachDelete {σ A I}
     {g : Sat256} {len : UInt256}
     (hreach : ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨145⟩ [stringStoreLiteSelWord I]
+      (initState σ g A I) ⟨145⟩ [stringStoreLiteSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
     (hflag : UInt256.land (currentLengthHeaderWord σ I) ⟨1⟩ = ⟨0⟩)
     (hlen :
@@ -4578,7 +4577,7 @@ theorem stringStoreLiteX_clearCurrentShortReachDelete {σ σ₀ A I}
         (UInt256.lt len ⟨32⟩) ≠ ⟨0⟩)
     (hnonzero : len ≠ ⟨0⟩) :
     ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨453⟩
+      (initState σ g A I) ⟨453⟩
       [⟨0⟩, ⟨0⟩, ⟨449⟩, ⟨128⟩, len, ⟨153⟩, stringStoreLiteSelWord I]
       (currentLengthPayloadMem len (currentLengthHeaderWord σ I)) (UInt256.ofNat 6)
       ByteArray.empty σ k C := by
@@ -4597,7 +4596,7 @@ theorem stringStoreLiteX_clearCurrentShortReachDelete {σ σ₀ A I}
   obtain ⟨_, _, rd307₀⟩ := hdecoded₀
   obtain ⟨_, _, rd307⟩ :
       ∃ k C, RD fork stringStoreLiteBytecode I g
-        (initState σ σ₀ g A I) ⟨307⟩
+        (initState σ g A I) ⟨307⟩
         [len, ⟨0⟩, ⟨0⟩, ⟨0⟩, ⟨153⟩, stringStoreLiteSelWord I]
         solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
     exact ⟨_, _, by simpa [← hlen] using rd307₀⟩
@@ -4625,12 +4624,12 @@ theorem stringStoreLiteX_clearCurrentShortReachDelete {σ σ₀ A I}
   have rd343 := evm_run rd340 with [dup1]
   obtain ⟨_, _, rd343₀⟩ := rd343.sload (by native_decide) (by evm_ov)
   obtain ⟨_, _, rd343'⟩ : ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨343⟩
+      (initState σ g A I) ⟨343⟩
       [currentLengthHeaderWord σ I, ⟨0⟩, ⟨160⟩, len, ⟨0⟩, ⟨128⟩, ⟨0⟩,
         ⟨0⟩, ⟨153⟩, stringStoreLiteSelWord I]
       (currentLengthMem len) (UInt256.ofNat 5) ByteArray.empty
       σ k C := by
-    exact ⟨_, _, by simpa [currentLengthHeaderWord, initState] using rd343₀⟩
+    exact ⟨_, _, by simpa [currentLengthHeaderWord, initState] using! rd343₀⟩
   have hdecode := stringStoreLiteX_bytesLengthDecoderShortValidMem
     (hreach := ⟨_, _, evm_run rd343' with [
       push2 ⟨351⟩, swap1, push2 ⟨869⟩, jump (by jump_dest)]⟩)
@@ -4644,7 +4643,7 @@ theorem stringStoreLiteX_clearCurrentShortReachDelete {σ σ₀ A I}
   obtain ⟨_, _, rd351₀⟩ := hdecode
   obtain ⟨_, _, rd351⟩ :
       ∃ k C, RD fork stringStoreLiteBytecode I g
-        (initState σ σ₀ g A I) ⟨351⟩
+        (initState σ g A I) ⟨351⟩
         [len, ⟨0⟩, ⟨160⟩, len, ⟨0⟩, ⟨128⟩, ⟨0⟩, ⟨0⟩, ⟨153⟩,
           stringStoreLiteSelWord I]
         (currentLengthMem len) (UInt256.ofNat 5) ByteArray.empty
@@ -4663,12 +4662,12 @@ theorem stringStoreLiteX_clearCurrentShortReachDelete {σ σ₀ A I}
   have rd371pre := evm_run rd366 with [push2 ⟨256⟩, dup1, dup4]
   obtain ⟨_, _, rd372₀⟩ := rd371pre.sload (by native_decide) (by evm_ov)
   obtain ⟨_, _, rd372⟩ : ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨372⟩
+      (initState σ g A I) ⟨372⟩
       [currentLengthHeaderWord σ I, ⟨256⟩, ⟨256⟩, len, ⟨0⟩, ⟨160⟩, len,
         ⟨0⟩, ⟨128⟩, ⟨0⟩, ⟨0⟩, ⟨153⟩, stringStoreLiteSelWord I]
       (currentLengthMem len) (UInt256.ofNat 5) ByteArray.empty
       σ k C := by
-    exact ⟨_, _, by simpa [currentLengthHeaderWord, initState] using rd372₀⟩
+    exact ⟨_, _, by simpa [currentLengthHeaderWord, initState] using! rd372₀⟩
   have rd376 := evm_run rd372 with [
     div, mul, dup4,
     raw mstore 3 (currentLengthPayloadMem len (currentLengthHeaderWord σ I))
@@ -4691,10 +4690,10 @@ theorem stringStoreLiteX_clearCurrentShortReachDelete {σ σ₀ A I}
         swap2, pop, push0, push0, push2 ⟨449⟩, swap2, swap1, push2 ⟨453⟩,
         jump (by jump_dest)])⟩
 
-theorem stringStoreLiteX_clearCurrentDeleteShortValid {σ σ₀ A I}
+theorem stringStoreLiteX_clearCurrentDeleteShortValid {σ A I}
     {g : Sat256} {len : UInt256} {mem rdata : ByteArray} {aw : UInt256}
     (hreach : ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨453⟩
+      (initState σ g A I) ⟨453⟩
       [⟨0⟩, ⟨0⟩, ⟨449⟩, ⟨128⟩, len, ⟨153⟩, stringStoreLiteSelWord I]
       mem aw rdata σ k C)
     (hflag : UInt256.land (currentLengthHeaderWord σ I) ⟨1⟩ = ⟨0⟩)
@@ -4704,21 +4703,21 @@ theorem stringStoreLiteX_clearCurrentDeleteShortValid {σ σ₀ A I}
         (UInt256.lt len ⟨32⟩) ≠ ⟨0⟩) :
     (I.perm = true ∧
     ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨153⟩
+      (initState σ g A I) ⟨153⟩
       [len, stringStoreLiteSelWord I]
       mem aw rdata
       (sstoreAccountMap I.codeOwner σ ⟨0⟩ ⟨0⟩) k C) ∨
-      (I.perm = false ∧ RDstatic fork stringStoreLiteBytecode g (initState σ σ₀ g A I)) := by
+      (I.perm = false ∧ RDstatic fork stringStoreLiteBytecode g (initState σ g A I)) := by
   obtain ⟨_, _, rd453⟩ := hreach
   have rd457pre := evm_run rd453 with [jumpdest, pop, dup1]
   obtain ⟨_, _, rd457₀⟩ := rd457pre.sload (by native_decide) (by evm_ov)
   obtain ⟨_, _, rd457⟩ :
       ∃ k C, RD fork stringStoreLiteBytecode I g
-        (initState σ σ₀ g A I) ⟨457⟩
+        (initState σ g A I) ⟨457⟩
         [currentLengthHeaderWord σ I, ⟨0⟩, ⟨449⟩, ⟨128⟩, len, ⟨153⟩,
           stringStoreLiteSelWord I]
         mem aw rdata σ k C := by
-    exact ⟨_, _, by simpa [currentLengthHeaderWord, initState] using rd457₀⟩
+    exact ⟨_, _, by simpa [currentLengthHeaderWord, initState] using! rd457₀⟩
   have hvalidHeader :
       UInt256.sub (UInt256.land (currentLengthHeaderWord σ I) ⟨1⟩)
         (UInt256.lt
@@ -4737,7 +4736,7 @@ theorem stringStoreLiteX_clearCurrentDeleteShortValid {σ σ₀ A I}
   obtain ⟨_, _, rd465₀⟩ := hdecode
   obtain ⟨_, _, rd465⟩ :
       ∃ k C, RD fork stringStoreLiteBytecode I g
-        (initState σ σ₀ g A I) ⟨465⟩
+        (initState σ g A I) ⟨465⟩
         [len, ⟨0⟩, ⟨449⟩, ⟨128⟩, len, ⟨153⟩, stringStoreLiteSelWord I]
         mem aw rdata σ k C := by
     exact ⟨_, _, by simpa [← hlen] using rd465₀⟩
@@ -4752,11 +4751,11 @@ theorem stringStoreLiteX_clearCurrentDeleteShortValid {σ σ₀ A I}
     (by simp only [List.length_cons, List.length_nil]; omega)
   obtain ⟨_, _, rd469⟩ :
       ∃ k C, RD fork stringStoreLiteBytecode I g
-        (initState σ σ₀ g A I) ⟨469⟩
+        (initState σ g A I) ⟨469⟩
         [len, ⟨0⟩, ⟨449⟩, ⟨128⟩, len, ⟨153⟩, stringStoreLiteSelWord I]
         mem aw rdata
         (sstoreAccountMap I.codeOwner σ ⟨0⟩ ⟨0⟩) k C := by
-    exact ⟨_, _, by simpa [initState] using rd469₀⟩
+    exact ⟨_, _, by simpa [initState] using! rd469₀⟩
   have hvalid0 : UInt256.sub ⟨0⟩ (UInt256.lt len ⟨32⟩) ≠ ⟨0⟩ := by
     simpa [hflag] using hvalid
   have hlt32 : len.toNat < 32 := solidityShortBytesValid_lt32 hvalid0
@@ -4769,15 +4768,15 @@ theorem stringStoreLiteX_clearCurrentDeleteShortValid {σ σ₀ A I}
   have rd449 := evm_run rd509 with [jumpdest, jump (by jump_dest)]
   exact ⟨_, _, evm_run rd449 with [jumpdest, pop, swap1, jump (by jump_dest)]⟩
 
-theorem stringStoreLiteX_clearCurrentShortReturnFromWrapper {σ σ₀ A I}
+theorem stringStoreLiteX_clearCurrentShortReturnFromWrapper {σ A I}
     {g : Sat256} {len : UInt256}
     (hreach : ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨153⟩
+      (initState σ g A I) ⟨153⟩
       [len, stringStoreLiteSelWord I]
       (currentLengthPayloadMem len (currentLengthHeaderWord σ I)) (UInt256.ofNat 6)
       ByteArray.empty (sstoreAccountMap I.codeOwner σ ⟨0⟩ ⟨0⟩) k C)
     (hfree : currentLengthFreePtr len = ⟨192⟩) :
-    RDret fork stringStoreLiteBytecode g (initState σ σ₀ g A I)
+    RDret fork stringStoreLiteBytecode g (initState σ g A I)
       (sstoreAccountMap I.codeOwner σ ⟨0⟩ ⟨0⟩)
       (UInt256.toByteArray len) := by
   obtain ⟨_, _, rd153⟩ := hreach
@@ -4821,10 +4820,10 @@ theorem stringStoreLiteX_clearCurrentShortReturnFromWrapper {σ σ₀ A I}
           currentLengthPayloadReturnMem_read192])
       (by evm_ov)]
 
-theorem stringStoreLiteX_clearCurrentShortValid {σ σ₀ A I}
+theorem stringStoreLiteX_clearCurrentShortValid {σ A I}
     {g : Sat256} {len : UInt256}
     (hreach : ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨145⟩ [stringStoreLiteSelWord I]
+      (initState σ g A I) ⟨145⟩ [stringStoreLiteSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
     (hflag : UInt256.land (currentLengthHeaderWord σ I) ⟨1⟩ = ⟨0⟩)
     (hlen :
@@ -4833,10 +4832,10 @@ theorem stringStoreLiteX_clearCurrentShortValid {σ σ₀ A I}
         (UInt256.lt len ⟨32⟩) ≠ ⟨0⟩)
     (hnonzero : len ≠ ⟨0⟩) :
     (I.perm = true ∧
-    RDret fork stringStoreLiteBytecode g (initState σ σ₀ g A I)
+    RDret fork stringStoreLiteBytecode g (initState σ g A I)
       (sstoreAccountMap I.codeOwner σ ⟨0⟩ ⟨0⟩)
       (UInt256.toByteArray len)) ∨
-      (I.perm = false ∧ RDstatic fork stringStoreLiteBytecode g (initState σ σ₀ g A I)) := by
+      (I.perm = false ∧ RDstatic fork stringStoreLiteBytecode g (initState σ g A I)) := by
   have hvalid0 : UInt256.sub ⟨0⟩ (UInt256.lt len ⟨32⟩) ≠ ⟨0⟩ := by
     simpa [hflag] using hvalid
   have hlt32 : len.toNat < 32 := solidityShortBytesValid_lt32 hvalid0
@@ -4895,17 +4894,17 @@ theorem clearCurrentBaseMemFrom_keccak (mem : ByteArray) :
   rw [clearCurrentBaseWord, clearCurrentBaseMemFrom_read0, clearCurrentBaseMem_read0]
 
 
-theorem stringStoreLiteX_clearDataWordsLoopDone {σinit σ₀ A I} {g : Sat256}
+theorem stringStoreLiteX_clearDataWordsLoopDone {σinit A I} {g : Sat256}
     {τ : AccountMap} {idx count base ret : UInt256} {rest : List UInt256}
     {mem rdata : ByteArray} {aw : UInt256}
     (hreach : ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σinit σ₀ g A I) ⟨513⟩
+      (initState σinit g A I) ⟨513⟩
       (idx :: count :: base :: ret :: rest) mem aw rdata τ k C)
     (hdone : UInt256.gt count idx = ⟨0⟩)
     (hret : (D_J stringStoreLiteBytecode 0).contains ret = true)
     (hov : rest.length + 6 ≤ 1024) :
     ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σinit σ₀ g A I) ret rest mem aw rdata τ k C := by
+      (initState σinit g A I) ret rest mem aw rdata τ k C := by
   obtain ⟨_, _, rd511⟩ := hreach
   have hcond : UInt256.isZero (UInt256.gt count idx) ≠ ⟨0⟩ := by
     rw [hdone]
@@ -4947,17 +4946,17 @@ theorem stringStoreLiteX_clearDataWordsLoopDone {σinit σ₀ A I} {g : Sat256}
     (by rw [hlenRet]; omega)
   exact ⟨_, _, rd539.jump (by native_decide) hret (by omega)⟩
 
-theorem stringStoreLiteX_clearDataWordsLoopStep {σinit σ₀ A I} {g : Sat256}
+theorem stringStoreLiteX_clearDataWordsLoopStep {σinit A I} {g : Sat256}
     {τ : AccountMap} {idx count base ret : UInt256} {rest : List UInt256}
     {mem rdata : ByteArray} {aw : UInt256}
     (hperm : I.perm = true)
     (hreach : ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σinit σ₀ g A I) ⟨513⟩
+      (initState σinit g A I) ⟨513⟩
       (idx :: count :: base :: ret :: rest) mem aw rdata τ k C)
     (hcontinue : UInt256.isZero (UInt256.gt count idx) = ⟨0⟩)
     (hov : rest.length + 6 ≤ 1024) :
     ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σinit σ₀ g A I) ⟨513⟩
+      (initState σinit g A I) ⟨513⟩
       (((⟨1⟩ : UInt256) + idx) :: count :: base :: ret :: rest) mem aw rdata
       (sstoreAccountMap I.codeOwner τ (idx + base) ⟨0⟩) k C := by
   obtain ⟨_, _, rd511⟩ := hreach
@@ -5008,12 +5007,12 @@ theorem stringStoreLiteX_clearDataWordsLoopStep {σinit σ₀ A I} {g : Sat256}
   exact ⟨_, _, rd534.jump (by native_decide) (by jump_dest)
     (by simp only [List.length_cons]; omega)⟩
 
-theorem stringStoreLiteX_clearDataWordsLoopGenerated {σinit σ₀ A I} {g : Sat256}
+theorem stringStoreLiteX_clearDataWordsLoopGenerated {σinit A I} {g : Sat256}
     {τ : AccountMap} {idx count base ret : UInt256} {rest : List UInt256}
     {mem rdata : ByteArray} {aw : UInt256} {fuel : Nat}
     (hperm : I.perm = true)
     (hreach : ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σinit σ₀ g A I) ⟨513⟩
+      (initState σinit g A I) ⟨513⟩
       (idx :: count :: base :: ret :: rest) mem aw rdata τ k C)
     (hcontinue : ∀ i, i < fuel →
       UInt256.isZero (UInt256.gt count (clearDataWordsLoopIndex idx i)) = ⟨0⟩)
@@ -5021,7 +5020,7 @@ theorem stringStoreLiteX_clearDataWordsLoopGenerated {σinit σ₀ A I} {g : Sat
     (hret : (D_J stringStoreLiteBytecode 0).contains ret = true)
     (hov : rest.length + 6 ≤ 1024) :
     ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σinit σ₀ g A I) ret rest mem aw rdata
+      (initState σinit g A I) ret rest mem aw rdata
       (clearDataWordsForwardFrom I.codeOwner τ base idx fuel) k C := by
   induction fuel generalizing idx τ with
   | zero =>
@@ -5039,7 +5038,7 @@ theorem stringStoreLiteX_clearDataWordsLoopGenerated {σinit σ₀ A I} {g : Sat
         hov
       have hstep' :
           ∃ k C, RD fork stringStoreLiteBytecode I g
-            (initState σinit σ₀ g A I) ⟨513⟩
+            (initState σinit g A I) ⟨513⟩
             (((⟨1⟩ : UInt256) + idx) :: count :: base :: ret :: rest) mem aw rdata
             (sstoreAccountMap I.codeOwner τ (base + idx) ⟨0⟩) k C := by
         simpa [u256_add_comm idx base] using hstep
@@ -5059,10 +5058,10 @@ theorem stringStoreLiteX_clearDataWordsLoopGenerated {σinit σ₀ A I} {g : Sat
           (τ := sstoreAccountMap I.codeOwner τ (base + idx) ⟨0⟩)
           hstep' hcontinueTail hdoneTail
 
-theorem stringStoreLiteX_clearCurrentDeleteLongValidToLoop {σ σ₀ A I}
+theorem stringStoreLiteX_clearCurrentDeleteLongValidToLoop {σ A I}
     {g : Sat256} {len : UInt256} {mem rdata : ByteArray} {aw : UInt256}
     (hreach : ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨453⟩
+      (initState σ g A I) ⟨453⟩
       [⟨0⟩, ⟨0⟩, ⟨449⟩, ⟨128⟩, len, ⟨153⟩, stringStoreLiteSelWord I]
       mem aw rdata σ k C)
     (hflag : UInt256.land (currentLengthHeaderWord σ I) ⟨1⟩ ≠ ⟨0⟩)
@@ -5072,22 +5071,22 @@ theorem stringStoreLiteX_clearCurrentDeleteLongValidToLoop {σ σ₀ A I}
     (hgt31 : UInt256.lt ⟨31⟩ len ≠ ⟨0⟩) :
     (I.perm = true ∧
     ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨513⟩
+      (initState σ g A I) ⟨513⟩
       [⟨0⟩, UInt256.div ((⟨31⟩ : UInt256) + len) ⟨32⟩, clearCurrentBaseWord,
         ⟨508⟩, ⟨449⟩, ⟨128⟩, len, ⟨153⟩, stringStoreLiteSelWord I]
       (clearCurrentBaseMemFrom mem) (clearCurrentHashAw aw) rdata
       (sstoreAccountMap I.codeOwner σ ⟨0⟩ ⟨0⟩) k C) ∨
-      (I.perm = false ∧ RDstatic fork stringStoreLiteBytecode g (initState σ σ₀ g A I)) := by
+      (I.perm = false ∧ RDstatic fork stringStoreLiteBytecode g (initState σ g A I)) := by
   obtain ⟨_, _, rd453⟩ := hreach
   have rd457pre := evm_run rd453 with [jumpdest, pop, dup1]
   obtain ⟨_, _, rd457₀⟩ := rd457pre.sload (by native_decide) (by evm_ov)
   obtain ⟨_, _, rd457⟩ :
       ∃ k C, RD fork stringStoreLiteBytecode I g
-        (initState σ σ₀ g A I) ⟨457⟩
+        (initState σ g A I) ⟨457⟩
         [currentLengthHeaderWord σ I, ⟨0⟩, ⟨449⟩, ⟨128⟩, len, ⟨153⟩,
           stringStoreLiteSelWord I]
         mem aw rdata σ k C := by
-    exact ⟨_, _, by simpa [currentLengthHeaderWord, initState] using rd457₀⟩
+    exact ⟨_, _, by simpa [currentLengthHeaderWord, initState] using! rd457₀⟩
   have hdecode := stringStoreLiteX_bytesLengthDecoderLongValidMem
     (hreach := ⟨_, _, evm_run rd457 with [
       push2 ⟨465⟩, swap1, push2 ⟨869⟩, jump (by jump_dest)]⟩)
@@ -5100,7 +5099,7 @@ theorem stringStoreLiteX_clearCurrentDeleteLongValidToLoop {σ σ₀ A I}
   obtain ⟨_, _, rd465₀⟩ := hdecode
   obtain ⟨_, _, rd465⟩ :
       ∃ k C, RD fork stringStoreLiteBytecode I g
-        (initState σ σ₀ g A I) ⟨465⟩
+        (initState σ g A I) ⟨465⟩
         [len, ⟨0⟩, ⟨449⟩, ⟨128⟩, len, ⟨153⟩, stringStoreLiteSelWord I]
         mem aw rdata σ k C := by
     exact ⟨_, _, by simpa [← hlen] using rd465₀⟩
@@ -5115,11 +5114,11 @@ theorem stringStoreLiteX_clearCurrentDeleteLongValidToLoop {σ σ₀ A I}
     (by simp only [List.length_cons, List.length_nil]; omega)
   obtain ⟨_, _, rd469⟩ :
       ∃ k C, RD fork stringStoreLiteBytecode I g
-        (initState σ σ₀ g A I) ⟨469⟩
+        (initState σ g A I) ⟨469⟩
         [len, ⟨0⟩, ⟨449⟩, ⟨128⟩, len, ⟨153⟩, stringStoreLiteSelWord I]
         mem aw rdata
         (sstoreAccountMap I.codeOwner σ ⟨0⟩ ⟨0⟩) k C := by
-    exact ⟨_, _, by simpa [initState] using rd469₀⟩
+    exact ⟨_, _, by simpa [initState] using! rd469₀⟩
   have rd476 := evm_run rd469 with [dup1, push1 ⟨31⟩, lt, push2 ⟨483⟩]
   have rd483 := rd476.jumpiT (by native_decide) hgt31 (by jump_dest)
     (by simp only [List.length_cons, List.length_nil]; omega)
@@ -5143,24 +5142,24 @@ theorem stringStoreLiteX_clearCurrentDeleteLongValidToLoop {σ σ₀ A I}
     swap1, push2 ⟨508⟩, swap2, swap1, push2 ⟨511⟩, jump (by jump_dest),
     jumpdest, push0]⟩
 
-theorem stringStoreLiteX_clearCurrentLoopReturnToWrapper {σinit σ₀ A I}
+theorem stringStoreLiteX_clearCurrentLoopReturnToWrapper {σinit A I}
     {g : Sat256} {τ : AccountMap} {mem rdata : ByteArray} {aw len : UInt256}
     (hreach : ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σinit σ₀ g A I) ⟨508⟩
+      (initState σinit g A I) ⟨508⟩
       [⟨449⟩, ⟨128⟩, len, ⟨153⟩, stringStoreLiteSelWord I]
       mem aw rdata τ k C) :
     ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σinit σ₀ g A I) ⟨153⟩
+      (initState σinit g A I) ⟨153⟩
       [len, stringStoreLiteSelWord I] mem aw rdata τ k C := by
   obtain ⟨_, _, rd508⟩ := hreach
   have rd449 := evm_run rd508 with [jumpdest, jumpdest, jump (by jump_dest)]
   exact ⟨_, _, evm_run rd449 with [jumpdest, pop, swap1, jump (by jump_dest)]⟩
 
 theorem stringStoreLiteX_clearCurrentDeleteLongValidWithLoopSchedule
-    {σ σ₀ A I} {g : Sat256}
+    {σ A I} {g : Sat256}
     {len : UInt256} {mem rdata : ByteArray} {aw : UInt256} {fuel : Nat}
     (hreach : ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨453⟩
+      (initState σ g A I) ⟨453⟩
       [⟨0⟩, ⟨0⟩, ⟨449⟩, ⟨128⟩, len, ⟨153⟩, stringStoreLiteSelWord I]
       mem aw rdata σ k C)
     (hflag : UInt256.land (currentLengthHeaderWord σ I) ⟨1⟩ ≠ ⟨0⟩)
@@ -5177,13 +5176,13 @@ theorem stringStoreLiteX_clearCurrentDeleteLongValidWithLoopSchedule
         (clearDataWordsLoopIndex ⟨0⟩ fuel) = ⟨0⟩) :
     (I.perm = true ∧
     ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨153⟩
+      (initState σ g A I) ⟨153⟩
       [len, stringStoreLiteSelWord I]
       (clearCurrentBaseMemFrom mem) (clearCurrentHashAw aw) rdata
       (clearDataWordsForwardFrom I.codeOwner
         (sstoreAccountMap I.codeOwner σ ⟨0⟩ ⟨0⟩)
         clearCurrentBaseWord ⟨0⟩ fuel) k C) ∨
-      (I.perm = false ∧ RDstatic fork stringStoreLiteBytecode g (initState σ σ₀ g A I)) := by
+      (I.perm = false ∧ RDstatic fork stringStoreLiteBytecode g (initState σ g A I)) := by
   refine permSplit_bind (stringStoreLiteX_clearCurrentDeleteLongValidToLoop
     (g := g) hreach hflag hvalid hlen hgt31) fun hperm hloopStart => ?_
   have hloop := stringStoreLiteX_clearDataWordsLoopGenerated
@@ -5200,10 +5199,10 @@ theorem stringStoreLiteX_clearCurrentDeleteLongValidWithLoopSchedule
     (by simp only [List.length_cons, List.length_nil]; omega)
   exact stringStoreLiteX_clearCurrentLoopReturnToWrapper hloop
 
-theorem stringStoreLiteX_clearCurrentDeleteLongValid {σ σ₀ A I}
+theorem stringStoreLiteX_clearCurrentDeleteLongValid {σ A I}
     {g : Sat256} {len : UInt256} {mem rdata : ByteArray} {aw : UInt256}
     (hreach : ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨453⟩
+      (initState σ g A I) ⟨453⟩
       [⟨0⟩, ⟨0⟩, ⟨449⟩, ⟨128⟩, len, ⟨153⟩, stringStoreLiteSelWord I]
       mem aw rdata σ k C)
     (hflag : UInt256.land (currentLengthHeaderWord σ I) ⟨1⟩ ≠ ⟨0⟩)
@@ -5213,14 +5212,14 @@ theorem stringStoreLiteX_clearCurrentDeleteLongValid {σ σ₀ A I}
     (hgt31 : UInt256.lt ⟨31⟩ len ≠ ⟨0⟩) :
     (I.perm = true ∧
     ∃ k C, RD fork stringStoreLiteBytecode I g
-      (initState σ σ₀ g A I) ⟨153⟩
+      (initState σ g A I) ⟨153⟩
       [len, stringStoreLiteSelWord I]
       (clearCurrentBaseMemFrom mem) (clearCurrentHashAw aw) rdata
       (clearDataWordsForwardFrom I.codeOwner
         (sstoreAccountMap I.codeOwner σ ⟨0⟩ ⟨0⟩)
         clearCurrentBaseWord ⟨0⟩
         (UInt256.div ((⟨31⟩ : UInt256) + len) ⟨32⟩).toNat) k C) ∨
-      (I.perm = false ∧ RDstatic fork stringStoreLiteBytecode g (initState σ σ₀ g A I)) := by
+      (I.perm = false ∧ RDstatic fork stringStoreLiteBytecode g (initState σ g A I)) := by
   let count := UInt256.div ((⟨31⟩ : UInt256) + len) ⟨32⟩
   have hcontinue : ∀ i, i < count.toNat →
       UInt256.isZero (UInt256.gt count (clearDataWordsLoopIndex ⟨0⟩ i)) = ⟨0⟩ := by
@@ -5243,20 +5242,20 @@ theorem stringStoreLiteX_clearCurrentDeleteLongValid {σ σ₀ A I}
 
 /-! ## `currentLength()` runtime equivalence -/
 
-theorem stringStoreLiteCurrentLengthLongMalformedBodyCore {σ σ₀ A I}
+theorem stringStoreLiteCurrentLengthLongMalformedBodyCore {σ A I}
     {g : UInt256}
     (hcode : I.code = stringStoreLiteBytecode) (_hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hsel : selIs I ⟨#[0xa3, 0xd3, 0x5f, 0x36]⟩)
     (hreach : ∃ k C, RD fork stringStoreLiteBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨115⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨115⟩
       [stringStoreLiteSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
       σ k C)
     (hflag : UInt256.land (currentLengthHeaderWord σ I) ⟨1⟩ ≠ ⟨0⟩)
     (hbad : UInt256.sub (UInt256.land (currentLengthHeaderWord σ I) ⟨1⟩)
         (UInt256.lt (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩) ⟨32⟩) = ⟨0⟩) :
     runtimeRefinementFor fork stringStoreLiteConfig stringStoreLiteContract
-      σ σ₀ g A I := by
+      σ g A I := by
   have hsel' : ((⟨#[0xa3, 0xd3, 0x5f, 0x36]⟩ : ByteArray) == I.calldata.extract 0 4) =
       true := by
     simpa [selIs] using hsel
@@ -5265,7 +5264,7 @@ theorem stringStoreLiteCurrentLengthLongMalformedBodyCore {σ σ₀ A I}
   have hdec := stringStoreLiteDecode_currentLength (I := I) hsz
   have hload :
       Stele.EVM.storageLoad
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+        (initState σ (Sat256.ofUInt256 g) A I)
         I.codeOwner ⟨0⟩ = currentLengthHeaderWord σ I := by
     simp [Stele.EVM.storageLoad, initState, State.lookupAccount, Account.lookupStorage,
       currentLengthHeaderWord]
@@ -5273,7 +5272,6 @@ theorem stringStoreLiteCurrentLengthLongMalformedBodyCore {σ σ₀ A I}
       Stele.EVM.storageLoad
         { (default : EVM.State) with
           accountMap := σ
-          σ₀ := σ₀
           executionEnv := I
           substate := A
           machineState.gasAvailable := .ofUInt256 g
@@ -5282,14 +5280,14 @@ theorem stringStoreLiteCurrentLengthLongMalformedBodyCore {σ σ₀ A I}
     simpa [initState] using hload
   have hlen :
       stringLength? stringStoreLiteConfig
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) { base := "current" } =
+        (initState σ (Sat256.ofUInt256 g) A I) { base := "current" } =
           .revert := by
     simp [stringLength?, solidityNatResultToEval, stringStoreLiteConfig, solidityStorageBackend, solidityStorageLength?, stringStoreLiteGeneratedLayout,
       solidityReadBytesLength?, solidityDecodeBytesLengthHeader, stringStoreLiteLayout,
       initState, hload', hflag, hbad]
   have hbody :
       ExecTransitionBody fork stringStoreLiteConfig stringStoreLiteContract
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
+        (initState σ (Sat256.ofUInt256 g) A I) ∅
         currentLengthGetter.body .reverted := by
     exact currentLengthBodyRevertsOfLength
       (by simp only [initState]; exact hwv) hlen
@@ -5297,13 +5295,13 @@ theorem stringStoreLiteCurrentLengthLongMalformedBodyCore {σ σ₀ A I}
       (g := Sat256.ofUInt256 g) hreach hflag hbad)
     |>.reEquivExecutionRevert hcode hd hdec hbody
 
-theorem stringStoreLiteCurrentLengthShortMalformedBodyCore {σ σ₀ A I}
+theorem stringStoreLiteCurrentLengthShortMalformedBodyCore {σ A I}
     {g : UInt256}
     (hcode : I.code = stringStoreLiteBytecode) (_hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hsel : selIs I ⟨#[0xa3, 0xd3, 0x5f, 0x36]⟩)
     (hreach : ∃ k C, RD fork stringStoreLiteBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨115⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨115⟩
       [stringStoreLiteSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
       σ k C)
     (hflag : UInt256.land (currentLengthHeaderWord σ I) ⟨1⟩ = ⟨0⟩)
@@ -5311,7 +5309,7 @@ theorem stringStoreLiteCurrentLengthShortMalformedBodyCore {σ σ₀ A I}
         (UInt256.lt
           (UInt256.land (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩) ⟨127⟩) ⟨32⟩) = ⟨0⟩) :
     runtimeRefinementFor fork stringStoreLiteConfig stringStoreLiteContract
-      σ σ₀ g A I := by
+      σ g A I := by
   have hsel' : ((⟨#[0xa3, 0xd3, 0x5f, 0x36]⟩ : ByteArray) == I.calldata.extract 0 4) =
       true := by
     simpa [selIs] using hsel
@@ -5320,7 +5318,7 @@ theorem stringStoreLiteCurrentLengthShortMalformedBodyCore {σ σ₀ A I}
   have hdec := stringStoreLiteDecode_currentLength (I := I) hsz
   have hload :
       Stele.EVM.storageLoad
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+        (initState σ (Sat256.ofUInt256 g) A I)
         I.codeOwner ⟨0⟩ = currentLengthHeaderWord σ I := by
     simp [Stele.EVM.storageLoad, initState, State.lookupAccount, Account.lookupStorage,
       currentLengthHeaderWord]
@@ -5328,7 +5326,6 @@ theorem stringStoreLiteCurrentLengthShortMalformedBodyCore {σ σ₀ A I}
       Stele.EVM.storageLoad
         { (default : EVM.State) with
           accountMap := σ
-          σ₀ := σ₀
           executionEnv := I
           substate := A
           machineState.gasAvailable := .ofUInt256 g
@@ -5342,14 +5339,14 @@ theorem stringStoreLiteCurrentLengthShortMalformedBodyCore {σ σ₀ A I}
     simpa [hflag] using hbad
   have hlen :
       stringLength? stringStoreLiteConfig
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) { base := "current" } =
+        (initState σ (Sat256.ofUInt256 g) A I) { base := "current" } =
           .revert := by
     simp [stringLength?, solidityNatResultToEval, stringStoreLiteConfig, solidityStorageBackend, solidityStorageLength?, stringStoreLiteGeneratedLayout,
       solidityReadBytesLength?, solidityDecodeBytesLengthHeader, stringStoreLiteLayout,
       initState, hload', hflag, hbad0]
   have hbody :
       ExecTransitionBody fork stringStoreLiteConfig stringStoreLiteContract
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
+        (initState σ (Sat256.ofUInt256 g) A I) ∅
         currentLengthGetter.body .reverted := by
     exact currentLengthBodyRevertsOfLength
       (by simp only [initState]; exact hwv) hlen
@@ -5357,20 +5354,20 @@ theorem stringStoreLiteCurrentLengthShortMalformedBodyCore {σ σ₀ A I}
       (g := Sat256.ofUInt256 g) hreach hflag hbad)
     |>.reEquivExecutionRevert hcode hd hdec hbody
 
-theorem stringStoreLiteCurrentLengthLongValidBodyCore {σ σ₀ A I}
+theorem stringStoreLiteCurrentLengthLongValidBodyCore {σ A I}
     {g : UInt256}
     (hcode : I.code = stringStoreLiteBytecode) (_hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hsel : selIs I ⟨#[0xa3, 0xd3, 0x5f, 0x36]⟩)
     (hreach : ∃ k C, RD fork stringStoreLiteBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨115⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨115⟩
       [stringStoreLiteSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
       σ k C)
     (hflag : UInt256.land (currentLengthHeaderWord σ I) ⟨1⟩ ≠ ⟨0⟩)
     (hvalid : UInt256.sub (UInt256.land (currentLengthHeaderWord σ I) ⟨1⟩)
         (UInt256.lt (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩) ⟨32⟩) ≠ ⟨0⟩) :
     runtimeRefinementFor fork stringStoreLiteConfig stringStoreLiteContract
-      σ σ₀ g A I := by
+      σ g A I := by
   have hsel' : ((⟨#[0xa3, 0xd3, 0x5f, 0x36]⟩ : ByteArray) == I.calldata.extract 0 4) =
       true := by
     simpa [selIs] using hsel
@@ -5379,7 +5376,7 @@ theorem stringStoreLiteCurrentLengthLongValidBodyCore {σ σ₀ A I}
   have hdec := stringStoreLiteDecode_currentLength (I := I) hsz
   have hload :
       Stele.EVM.storageLoad
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+        (initState σ (Sat256.ofUInt256 g) A I)
         I.codeOwner ⟨0⟩ = currentLengthHeaderWord σ I := by
     simp [Stele.EVM.storageLoad, initState, State.lookupAccount, Account.lookupStorage,
       currentLengthHeaderWord]
@@ -5387,7 +5384,6 @@ theorem stringStoreLiteCurrentLengthLongValidBodyCore {σ σ₀ A I}
       Stele.EVM.storageLoad
         { (default : EVM.State) with
           accountMap := σ
-          σ₀ := σ₀
           executionEnv := I
           substate := A
           machineState.gasAvailable := .ofUInt256 g
@@ -5396,17 +5392,17 @@ theorem stringStoreLiteCurrentLengthLongValidBodyCore {σ σ₀ A I}
     simpa [initState] using hload
   have hlen :
       stringLength? stringStoreLiteConfig
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) { base := "current" } =
+        (initState σ (Sat256.ofUInt256 g) A I) { base := "current" } =
           .ok (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩).toNat := by
     simp [stringLength?, solidityNatResultToEval, stringStoreLiteConfig, solidityStorageBackend, solidityStorageLength?, stringStoreLiteGeneratedLayout,
       solidityReadBytesLength?, solidityDecodeBytesLengthHeader, stringStoreLiteLayout,
       initState, hload', hflag, hvalid]
   have hbody :
       ExecTransitionBody fork stringStoreLiteConfig stringStoreLiteContract
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
+        (initState σ (Sat256.ofUInt256 g) A I) ∅
         currentLengthGetter.body
         (.returned { contract := stringStoreLiteContract, locals := ∅ }
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+          (initState σ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩).toNat))])) := by
     exact currentLengthBodyReturnsOfLength
       (by simp only [initState]; exact hwv) hlen
@@ -5416,13 +5412,13 @@ theorem stringStoreLiteCurrentLengthLongValidBodyCore {σ σ₀ A I}
       (returnEquiv_of_encode
         (uint256ReturnEncoding (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩)))
 
-theorem stringStoreLiteCurrentLengthShortValidBodyCore {σ σ₀ A I}
+theorem stringStoreLiteCurrentLengthShortValidBodyCore {σ A I}
     {g : UInt256}
     (hcode : I.code = stringStoreLiteBytecode) (_hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hsel : selIs I ⟨#[0xa3, 0xd3, 0x5f, 0x36]⟩)
     (hreach : ∃ k C, RD fork stringStoreLiteBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨115⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨115⟩
       [stringStoreLiteSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
       σ k C)
     (hflag : UInt256.land (currentLengthHeaderWord σ I) ⟨1⟩ = ⟨0⟩)
@@ -5430,7 +5426,7 @@ theorem stringStoreLiteCurrentLengthShortValidBodyCore {σ σ₀ A I}
         (UInt256.lt
           (UInt256.land (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩) ⟨127⟩) ⟨32⟩) ≠ ⟨0⟩) :
     runtimeRefinementFor fork stringStoreLiteConfig stringStoreLiteContract
-      σ σ₀ g A I := by
+      σ g A I := by
   have hsel' : ((⟨#[0xa3, 0xd3, 0x5f, 0x36]⟩ : ByteArray) == I.calldata.extract 0 4) =
       true := by
     simpa [selIs] using hsel
@@ -5439,7 +5435,7 @@ theorem stringStoreLiteCurrentLengthShortValidBodyCore {σ σ₀ A I}
   have hdec := stringStoreLiteDecode_currentLength (I := I) hsz
   have hload :
       Stele.EVM.storageLoad
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+        (initState σ (Sat256.ofUInt256 g) A I)
         I.codeOwner ⟨0⟩ = currentLengthHeaderWord σ I := by
     simp [Stele.EVM.storageLoad, initState, State.lookupAccount, Account.lookupStorage,
       currentLengthHeaderWord]
@@ -5447,7 +5443,6 @@ theorem stringStoreLiteCurrentLengthShortValidBodyCore {σ σ₀ A I}
       Stele.EVM.storageLoad
         { (default : EVM.State) with
           accountMap := σ
-          σ₀ := σ₀
           executionEnv := I
           substate := A
           machineState.gasAvailable := .ofUInt256 g
@@ -5461,17 +5456,17 @@ theorem stringStoreLiteCurrentLengthShortValidBodyCore {σ σ₀ A I}
     simpa [hflag] using hvalid
   have hlen :
       stringLength? stringStoreLiteConfig
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) { base := "current" } =
+        (initState σ (Sat256.ofUInt256 g) A I) { base := "current" } =
           .ok (UInt256.land (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩) ⟨127⟩).toNat := by
     simp [stringLength?, solidityNatResultToEval, stringStoreLiteConfig, solidityStorageBackend, solidityStorageLength?, stringStoreLiteGeneratedLayout,
       solidityReadBytesLength?, solidityDecodeBytesLengthHeader, stringStoreLiteLayout,
       initState, hload', hflag, hvalid0]
   have hbody :
       ExecTransitionBody fork stringStoreLiteConfig stringStoreLiteContract
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
+        (initState σ (Sat256.ofUInt256 g) A I) ∅
         currentLengthGetter.body
         (.returned { contract := stringStoreLiteContract, locals := ∅ }
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+          (initState σ (Sat256.ofUInt256 g) A I)
           (some [(.int
             (Int.ofNat
               (UInt256.land (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩) ⟨127⟩).toNat))])) := by
@@ -5484,17 +5479,17 @@ theorem stringStoreLiteCurrentLengthShortValidBodyCore {σ σ₀ A I}
         (uint256ReturnEncoding
           (UInt256.land (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩) ⟨127⟩)))
 
-theorem stringStoreLiteCurrentLengthBodyCore {σ σ₀ A I}
+theorem stringStoreLiteCurrentLengthBodyCore {σ A I}
     {g : UInt256}
     (hcode : I.code = stringStoreLiteBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hsel : selIs I ⟨#[0xa3, 0xd3, 0x5f, 0x36]⟩)
     (hreach : ∃ k C, RD fork stringStoreLiteBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨115⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨115⟩
       [stringStoreLiteSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
       σ k C) :
     runtimeRefinementFor fork stringStoreLiteConfig stringStoreLiteContract
-      σ σ₀ g A I := by
+      σ g A I := by
   by_cases hflag : UInt256.land (currentLengthHeaderWord σ I) ⟨1⟩ = ⟨0⟩
   · by_cases hvalid : UInt256.sub (UInt256.land (currentLengthHeaderWord σ I) ⟨1⟩)
         (UInt256.lt
@@ -5517,18 +5512,18 @@ theorem stringStoreLiteCurrentLengthBodyCore {σ σ₀ A I}
       exact stringStoreLiteCurrentLengthLongMalformedBodyCore hcode hsize hwv hsel hreach
         hflag hbad
 
-theorem stringStoreLiteCurrentLengthRuntime {σ σ₀ A I}
+theorem stringStoreLiteCurrentLengthRuntime {σ A I}
     {g : UInt256}
     (hcode : I.code = stringStoreLiteBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hsel : selIs I ⟨#[0xa3, 0xd3, 0x5f, 0x36]⟩) :
     runtimeRefinementFor fork stringStoreLiteConfig stringStoreLiteContract
-      σ σ₀ g A I := by
+      σ g A I := by
   exact stringStoreLiteCurrentLengthBodyCore hcode hsize hwv hsel
     (stringStoreLiteReachCurrentLength (g := Sat256.ofUInt256 g) hcode hwv
       (currentLengthSelector_size hsel) hsize hsel)
 
-theorem stringStoreLiteClearCurrentLongMalformedRuntime {σ σ₀ A I}
+theorem stringStoreLiteClearCurrentLongMalformedRuntime {σ A I}
     {g : UInt256}
     (hcode : I.code = stringStoreLiteBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
@@ -5537,7 +5532,7 @@ theorem stringStoreLiteClearCurrentLongMalformedRuntime {σ σ₀ A I}
     (hbad : UInt256.sub (UInt256.land (currentLengthHeaderWord σ I) ⟨1⟩)
         (UInt256.lt (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩) ⟨32⟩) = ⟨0⟩) :
     runtimeRefinementFor fork stringStoreLiteConfig stringStoreLiteContract
-      σ σ₀ g A I := by
+      σ g A I := by
   have hsel' : ((⟨#[0xa6, 0xdf, 0xa2, 0x62]⟩ : ByteArray) == I.calldata.extract 0 4) =
       true := by
     simpa [selIs] using hsel
@@ -5545,12 +5540,12 @@ theorem stringStoreLiteClearCurrentLongMalformedRuntime {σ σ₀ A I}
   have hd := stringStoreLiteDispatch_clearCurrent (cd := I.calldata) hsel'
   have hdec := stringStoreLiteDecode_clearCurrent (I := I) hsz
   have hreach := stringStoreLiteReachClearCurrent (fork := fork)
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := Sat256.ofUInt256 g)
+    (σ := σ) (A := A) (I := I) (g := Sat256.ofUInt256 g)
     hcode hwv hsz hsize hsel
   have hrev := stringStoreLiteX_clearCurrentLongMalformed hreach hflag hbad
   have hload :
       Stele.EVM.storageLoad
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+        (initState σ (Sat256.ofUInt256 g) A I)
         I.codeOwner ⟨0⟩ = currentLengthHeaderWord σ I := by
     simp [Stele.EVM.storageLoad, initState, State.lookupAccount, Account.lookupStorage,
       currentLengthHeaderWord]
@@ -5558,7 +5553,6 @@ theorem stringStoreLiteClearCurrentLongMalformedRuntime {σ σ₀ A I}
       Stele.EVM.storageLoad
         { (default : EVM.State) with
           accountMap := σ
-          σ₀ := σ₀
           executionEnv := I
           substate := A
           machineState.gasAvailable := .ofUInt256 g
@@ -5567,20 +5561,20 @@ theorem stringStoreLiteClearCurrentLongMalformedRuntime {σ σ₀ A I}
     simpa [initState] using hload
   have hlen :
       stringLength? stringStoreLiteConfig
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) { base := "current" } =
+        (initState σ (Sat256.ofUInt256 g) A I) { base := "current" } =
           .revert := by
     simp [stringLength?, solidityNatResultToEval, stringStoreLiteConfig, solidityStorageBackend, solidityStorageLength?, stringStoreLiteGeneratedLayout,
       solidityReadBytesLength?, solidityDecodeBytesLengthHeader, stringStoreLiteLayout,
       initState, hload', hflag, hbad]
   have hbody :
       ExecTransitionBody fork stringStoreLiteConfig stringStoreLiteContract
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
+        (initState σ (Sat256.ofUInt256 g) A I) ∅
         clearCurrentTransition.body .reverted := by
     exact clearCurrentBodyRevertsOfRead
       (by simp only [initState]; exact hwv) hlen
   exact hrev.reEquivExecutionRevert hcode hd hdec hbody
 
-theorem stringStoreLiteClearCurrentShortMalformedRuntime {σ σ₀ A I}
+theorem stringStoreLiteClearCurrentShortMalformedRuntime {σ A I}
     {g : UInt256}
     (hcode : I.code = stringStoreLiteBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
@@ -5590,7 +5584,7 @@ theorem stringStoreLiteClearCurrentShortMalformedRuntime {σ σ₀ A I}
         (UInt256.lt
           (UInt256.land (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩) ⟨127⟩) ⟨32⟩) = ⟨0⟩) :
     runtimeRefinementFor fork stringStoreLiteConfig stringStoreLiteContract
-      σ σ₀ g A I := by
+      σ g A I := by
   have hsel' : ((⟨#[0xa6, 0xdf, 0xa2, 0x62]⟩ : ByteArray) == I.calldata.extract 0 4) =
       true := by
     simpa [selIs] using hsel
@@ -5598,12 +5592,12 @@ theorem stringStoreLiteClearCurrentShortMalformedRuntime {σ σ₀ A I}
   have hd := stringStoreLiteDispatch_clearCurrent (cd := I.calldata) hsel'
   have hdec := stringStoreLiteDecode_clearCurrent (I := I) hsz
   have hreach := stringStoreLiteReachClearCurrent (fork := fork)
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := Sat256.ofUInt256 g)
+    (σ := σ) (A := A) (I := I) (g := Sat256.ofUInt256 g)
     hcode hwv hsz hsize hsel
   have hrev := stringStoreLiteX_clearCurrentShortMalformed hreach hflag hbad
   have hload :
       Stele.EVM.storageLoad
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+        (initState σ (Sat256.ofUInt256 g) A I)
         I.codeOwner ⟨0⟩ = currentLengthHeaderWord σ I := by
     simp [Stele.EVM.storageLoad, initState, State.lookupAccount, Account.lookupStorage,
       currentLengthHeaderWord]
@@ -5611,7 +5605,6 @@ theorem stringStoreLiteClearCurrentShortMalformedRuntime {σ σ₀ A I}
       Stele.EVM.storageLoad
         { (default : EVM.State) with
           accountMap := σ
-          σ₀ := σ₀
           executionEnv := I
           substate := A
           machineState.gasAvailable := .ofUInt256 g
@@ -5625,28 +5618,28 @@ theorem stringStoreLiteClearCurrentShortMalformedRuntime {σ σ₀ A I}
     simpa [hflag] using hbad
   have hlen :
       stringLength? stringStoreLiteConfig
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) { base := "current" } =
+        (initState σ (Sat256.ofUInt256 g) A I) { base := "current" } =
           .revert := by
     simp [stringLength?, solidityNatResultToEval, stringStoreLiteConfig, solidityStorageBackend, solidityStorageLength?, stringStoreLiteGeneratedLayout,
       solidityReadBytesLength?, solidityDecodeBytesLengthHeader, stringStoreLiteLayout,
       initState, hload', hflag, hbad0]
   have hbody :
       ExecTransitionBody fork stringStoreLiteConfig stringStoreLiteContract
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
+        (initState σ (Sat256.ofUInt256 g) A I) ∅
         clearCurrentTransition.body .reverted := by
     exact clearCurrentBodyRevertsOfRead
       (by simp only [initState]; exact hwv) hlen
   exact hrev.reEquivExecutionRevert hcode hd hdec hbody
 
-theorem stringStoreLiteClearCurrentShortZeroRuntime {σ σ₀ A I}
+theorem stringStoreLiteClearCurrentShortZeroRuntime {σ A I}
     {g : UInt256}
     (hcode : I.code = stringStoreLiteBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hsel : selIs I ⟨#[0xa6, 0xdf, 0xa2, 0x62]⟩)
     (hheader : currentLengthHeaderWord σ I = ⟨0⟩) :
     runtimeRefinementFor fork stringStoreLiteConfig stringStoreLiteContract
-      σ σ₀ g A I := by
-  let evmStele0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
+      σ g A I := by
+  let evmStele0 := initState σ (Sat256.ofUInt256 g) A I
   let evmStele1 := Stele.EVM.storageStore evmStele0 I.codeOwner ⟨0⟩ ⟨0⟩
   have hsel' : ((⟨#[0xa6, 0xdf, 0xa2, 0x62]⟩ : ByteArray) == I.calldata.extract 0 4) =
       true := by
@@ -5655,7 +5648,7 @@ theorem stringStoreLiteClearCurrentShortZeroRuntime {σ σ₀ A I}
   have hd := stringStoreLiteDispatch_clearCurrent (cd := I.calldata) hsel'
   have hdec := stringStoreLiteDecode_clearCurrent (I := I) hsz
   have hreach := stringStoreLiteReachClearCurrent (fork := fork)
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := Sat256.ofUInt256 g)
+    (σ := σ) (A := A) (I := I) (g := Sat256.ofUInt256 g)
     hcode hwv hsz hsize hsel
   have hflag : UInt256.land (currentLengthHeaderWord σ I) ⟨1⟩ = ⟨0⟩ := by
     rw [hheader]
@@ -5724,7 +5717,7 @@ theorem stringStoreLiteClearCurrentShortZeroRuntime {σ σ₀ A I}
       simp [evmStele1, evmStele0, initState, storageStore_accountMap])
     (returnEquiv_of_encode (uint256ReturnEncoding (⟨0⟩ : UInt256)))
 
-theorem stringStoreLiteClearCurrentShortDecodedZeroRuntime {σ σ₀ A I}
+theorem stringStoreLiteClearCurrentShortDecodedZeroRuntime {σ A I}
     {g : UInt256}
     (hcode : I.code = stringStoreLiteBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
@@ -5736,8 +5729,8 @@ theorem stringStoreLiteClearCurrentShortDecodedZeroRuntime {σ σ₀ A I}
     (hzero : UInt256.land (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩) ⟨127⟩ =
         ⟨0⟩) :
     runtimeRefinementFor fork stringStoreLiteConfig stringStoreLiteContract
-      σ σ₀ g A I := by
-  let evmStele0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
+      σ g A I := by
+  let evmStele0 := initState σ (Sat256.ofUInt256 g) A I
   let evmStele1 := Stele.EVM.storageStore evmStele0 I.codeOwner ⟨0⟩ ⟨0⟩
   have hsel' : ((⟨#[0xa6, 0xdf, 0xa2, 0x62]⟩ : ByteArray) == I.calldata.extract 0 4) =
       true := by
@@ -5746,7 +5739,7 @@ theorem stringStoreLiteClearCurrentShortDecodedZeroRuntime {σ σ₀ A I}
   have hd := stringStoreLiteDispatch_clearCurrent (cd := I.calldata) hsel'
   have hdec := stringStoreLiteDecode_clearCurrent (I := I) hsz
   have hreach := stringStoreLiteReachClearCurrent (fork := fork)
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := Sat256.ofUInt256 g)
+    (σ := σ) (A := A) (I := I) (g := Sat256.ofUInt256 g)
     hcode hwv hsz hsize hsel
   have hsplit := stringStoreLiteX_clearCurrentShortZeroValid
     (g := Sat256.ofUInt256 g) hreach hflag hvalid hzero
@@ -5800,7 +5793,7 @@ theorem stringStoreLiteClearCurrentShortDecodedZeroRuntime {σ σ₀ A I}
       simp [evmStele1, evmStele0, initState, storageStore_accountMap])
     (returnEquiv_of_encode (uint256ReturnEncoding (⟨0⟩ : UInt256)))
 
-theorem stringStoreLiteClearCurrentShortNonzeroRuntime {σ σ₀ A I}
+theorem stringStoreLiteClearCurrentShortNonzeroRuntime {σ A I}
     {g : UInt256} {len : UInt256}
     (hcode : I.code = stringStoreLiteBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
@@ -5812,8 +5805,8 @@ theorem stringStoreLiteClearCurrentShortNonzeroRuntime {σ σ₀ A I}
         (UInt256.lt len ⟨32⟩) ≠ ⟨0⟩)
     (hnonzero : len ≠ ⟨0⟩) :
     runtimeRefinementFor fork stringStoreLiteConfig stringStoreLiteContract
-      σ σ₀ g A I := by
-  let evmStele0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
+      σ g A I := by
+  let evmStele0 := initState σ (Sat256.ofUInt256 g) A I
   let evmStele1 := Stele.EVM.storageStore evmStele0 I.codeOwner ⟨0⟩ ⟨0⟩
   have hsel' : ((⟨#[0xa6, 0xdf, 0xa2, 0x62]⟩ : ByteArray) == I.calldata.extract 0 4) =
       true := by
@@ -5822,7 +5815,7 @@ theorem stringStoreLiteClearCurrentShortNonzeroRuntime {σ σ₀ A I}
   have hd := stringStoreLiteDispatch_clearCurrent (cd := I.calldata) hsel'
   have hdec := stringStoreLiteDecode_clearCurrent (I := I) hsz
   have hreach := stringStoreLiteReachClearCurrent (fork := fork)
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := Sat256.ofUInt256 g)
+    (σ := σ) (A := A) (I := I) (g := Sat256.ofUInt256 g)
     hcode hwv hsz hsize hsel
   have hsplit := stringStoreLiteX_clearCurrentShortValid
     (g := Sat256.ofUInt256 g) hreach hflag hlen hvalid hnonzero
@@ -5872,7 +5865,7 @@ theorem stringStoreLiteClearCurrentShortNonzeroRuntime {σ σ₀ A I}
       simp [evmStele1, evmStele0, initState, storageStore_accountMap])
     (returnEquiv_of_encode (uint256ReturnEncoding len))
 
-theorem stringStoreLiteSetShortEmptyRuntime {σ σ₀ A I}
+theorem stringStoreLiteSetShortEmptyRuntime {σ A I}
     {g : UInt256}
     (hcode : I.code = stringStoreLiteBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
@@ -5887,8 +5880,8 @@ theorem stringStoreLiteSetShortEmptyRuntime {σ σ₀ A I}
           ((((⟨4⟩ : UInt256) + calldataWord I.calldata 4)).toNat) 32) = ⟨0⟩)
     (hheader : currentLengthHeaderWord σ I = ⟨0⟩) :
     runtimeRefinementFor fork stringStoreLiteConfig stringStoreLiteContract
-      σ σ₀ g A I := by
-  let evmStele0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
+      σ g A I := by
+  let evmStele0 := initState σ (Sat256.ofUInt256 g) A I
   let evmStele1 := Stele.EVM.storageStore evmStele0 I.codeOwner ⟨0⟩ ⟨0⟩
   have hsel' : ((⟨#[0x4e, 0xd3, 0x88, 0x5e]⟩ : ByteArray) == I.calldata.extract 0 4) =
       true := by
@@ -5900,7 +5893,7 @@ theorem stringStoreLiteSetShortEmptyRuntime {σ σ₀ A I}
     exact hlenZero
   have hdec := decodeCalldata_set_empty (I := I) hsz36 hhi hsizeSign hoffMax hlenWord hlenZeroAbi
   have hsplit := stringStoreLiteX_setShortEmptyValid (fork := fork)
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
+    (σ := σ) (A := A) (I := I)
     (g := Sat256.ofUInt256 g) hcode hsize hwv hsel hsz36 hhi hoffMax hlenWord
     hsizeSign hlenZero hheader
   have hload :
@@ -5928,7 +5921,7 @@ theorem stringStoreLiteSetShortEmptyRuntime {σ σ₀ A I}
       simp [evmStele1, evmStele0, initState, storageStore_accountMap])
     (returnEquiv_of_encode (uint256ReturnEncoding (⟨0⟩ : UInt256)))
 
-theorem stringStoreLiteSetEmptyShortValidRuntime {σ σ₀ A I}
+theorem stringStoreLiteSetEmptyShortValidRuntime {σ A I}
     {g : UInt256}
     (hcode : I.code = stringStoreLiteBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
@@ -5947,8 +5940,8 @@ theorem stringStoreLiteSetEmptyShortValidRuntime {σ σ₀ A I}
           (UInt256.land (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩) ⟨127⟩) ⟨32⟩) ≠
         ⟨0⟩) :
     runtimeRefinementFor fork stringStoreLiteConfig stringStoreLiteContract
-      σ σ₀ g A I := by
-  let evmStele0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
+      σ g A I := by
+  let evmStele0 := initState σ (Sat256.ofUInt256 g) A I
   let evmStele1 := Stele.EVM.storageStore evmStele0 I.codeOwner ⟨0⟩ ⟨0⟩
   let len : UInt256 :=
     UInt256.land (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩) ⟨127⟩
@@ -5984,11 +5977,11 @@ theorem stringStoreLiteSetEmptyShortValidRuntime {σ σ₀ A I}
         (UInt256.ofNat I.calldata.size) = ⟨0⟩ :=
     calldataPayloadWord_zero I.calldata hsize hoffMax hlenWord hlenZero
   obtain ⟨k175, C175, rd175₀⟩ := stringStoreLiteX_setDecoderOkCore
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
+    (σ := σ) (A := A) (I := I)
     (g := Sat256.ofUInt256 g) hcode hwv hsz36 hhi hsize hsel hoffMax
     hstart hlenMaxWord hpayloadWord
   have rd175 : RD fork stringStoreLiteBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨175⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨175⟩
       [⟨0⟩, payloadStart, ⟨93⟩, stringStoreLiteSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k175 C175 := by
     simpa [payloadStart, hlenZero] using rd175₀
@@ -6018,7 +6011,7 @@ theorem stringStoreLiteSetEmptyShortValidRuntime {σ σ₀ A I}
     have hwrite₀ := writeCurrentShortPacked (evm := evmStele0)
       (header := currentLengthHeaderWord σ I) (len := len) (value := ByteArray.empty)
       (by decide) hloadBytes hpacked hflag rfl (by simpa [len] using hvalid)
-    simpa [evmStele1, hshortEmpty] using hwrite₀
+    simpa [evmStele1, hshortEmpty] using! hwrite₀
   by_cases hperm : I.perm = true
   swap
   · have hpf : I.perm = false := by simpa using hperm
@@ -6028,7 +6021,7 @@ theorem stringStoreLiteSetEmptyShortValidRuntime {σ σ₀ A I}
       simp [evmStele1, evmStele0, initState, storageStore_accountMap])
     (returnEquiv_of_encode (uint256ReturnEncoding (⟨0⟩ : UInt256)))
 
-theorem stringStoreLiteSetEmptyLongMalformedRuntime {σ σ₀ A I}
+theorem stringStoreLiteSetEmptyLongMalformedRuntime {σ A I}
     {g : UInt256}
     (hcode : I.code = stringStoreLiteBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
@@ -6045,8 +6038,8 @@ theorem stringStoreLiteSetEmptyLongMalformedRuntime {σ σ₀ A I}
     (hbad : UInt256.sub (UInt256.land (currentLengthHeaderWord σ I) ⟨1⟩)
         (UInt256.lt (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩) ⟨32⟩) = ⟨0⟩) :
     runtimeRefinementFor fork stringStoreLiteConfig stringStoreLiteContract
-      σ σ₀ g A I := by
-  let evmStele0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
+      σ g A I := by
+  let evmStele0 := initState σ (Sat256.ofUInt256 g) A I
   let payloadStart : UInt256 :=
     (((⟨4⟩ : UInt256) + calldataWord I.calldata 4) + ⟨32⟩)
   have hsel' : ((⟨#[0x4e, 0xd3, 0x88, 0x5e]⟩ : ByteArray) == I.calldata.extract 0 4) =
@@ -6079,11 +6072,11 @@ theorem stringStoreLiteSetEmptyLongMalformedRuntime {σ σ₀ A I}
         (UInt256.ofNat I.calldata.size) = ⟨0⟩ :=
     calldataPayloadWord_zero I.calldata hsize hoffMax hlenWord hlenZero
   obtain ⟨k175, C175, rd175₀⟩ := stringStoreLiteX_setDecoderOkCore
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
+    (σ := σ) (A := A) (I := I)
     (g := Sat256.ofUInt256 g) hcode hwv hsz36 hhi hsize hsel hoffMax
     hstart hlenMaxWord hpayloadWord
   have rd175 : RD fork stringStoreLiteBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨175⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨175⟩
       [⟨0⟩, payloadStart, ⟨93⟩, stringStoreLiteSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k175 C175 := by
     simpa [payloadStart, hlenZero] using rd175₀
@@ -6108,7 +6101,7 @@ theorem stringStoreLiteSetEmptyLongMalformedRuntime {σ σ₀ A I}
       (by simp [evmStele0, initState]; exact hwv) hwrite
   exact hrev.reEquivExecutionRevert hcode hd hdec hbody
 
-theorem stringStoreLiteSetEmptyShortMalformedRuntime {σ σ₀ A I}
+theorem stringStoreLiteSetEmptyShortMalformedRuntime {σ A I}
     {g : UInt256}
     (hcode : I.code = stringStoreLiteBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
@@ -6127,8 +6120,8 @@ theorem stringStoreLiteSetEmptyShortMalformedRuntime {σ σ₀ A I}
           (UInt256.land (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩) ⟨127⟩) ⟨32⟩) =
         ⟨0⟩) :
     runtimeRefinementFor fork stringStoreLiteConfig stringStoreLiteContract
-      σ σ₀ g A I := by
-  let evmStele0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
+      σ g A I := by
+  let evmStele0 := initState σ (Sat256.ofUInt256 g) A I
   let payloadStart : UInt256 :=
     (((⟨4⟩ : UInt256) + calldataWord I.calldata 4) + ⟨32⟩)
   have hsel' : ((⟨#[0x4e, 0xd3, 0x88, 0x5e]⟩ : ByteArray) == I.calldata.extract 0 4) =
@@ -6161,11 +6154,11 @@ theorem stringStoreLiteSetEmptyShortMalformedRuntime {σ σ₀ A I}
         (UInt256.ofNat I.calldata.size) = ⟨0⟩ :=
     calldataPayloadWord_zero I.calldata hsize hoffMax hlenWord hlenZero
   obtain ⟨k175, C175, rd175₀⟩ := stringStoreLiteX_setDecoderOkCore
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
+    (σ := σ) (A := A) (I := I)
     (g := Sat256.ofUInt256 g) hcode hwv hsz36 hhi hsize hsel hoffMax
     hstart hlenMaxWord hpayloadWord
   have rd175 : RD fork stringStoreLiteBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨175⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨175⟩
       [⟨0⟩, payloadStart, ⟨93⟩, stringStoreLiteSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k175 C175 := by
     simpa [payloadStart, hlenZero] using rd175₀
@@ -6191,7 +6184,7 @@ theorem stringStoreLiteSetEmptyShortMalformedRuntime {σ σ₀ A I}
   exact hrev.reEquivExecutionRevert hcode hd hdec hbody
 
 theorem stringStoreLiteSetShortNonemptyLongMalformedRuntime
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = stringStoreLiteBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hsel : selIs I ⟨#[0x4e, 0xd3, 0x88, 0x5e]⟩)
@@ -6216,8 +6209,8 @@ theorem stringStoreLiteSetShortNonemptyLongMalformedRuntime
     (hbad : UInt256.sub (UInt256.land (currentLengthHeaderWord σ I) ⟨1⟩)
         (UInt256.lt (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩) ⟨32⟩) = ⟨0⟩) :
     runtimeRefinementFor fork stringStoreLiteConfig stringStoreLiteContract
-      σ σ₀ g A I := by
-  let evmStele0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
+      σ g A I := by
+  let evmStele0 := initState σ (Sat256.ofUInt256 g) A I
   let len : UInt256 :=
     uInt256OfByteArray
       (I.calldata.readBytes
@@ -6270,11 +6263,11 @@ theorem stringStoreLiteSetShortNonemptyLongMalformedRuntime
         (UInt256.ofNat I.calldata.size) = ⟨0⟩ :=
     calldataPayloadWord_zero_of_payload I.calldata hsize hoffMax hlenWord hlenMax hpayload
   obtain ⟨k175, C175, rd175₀⟩ := stringStoreLiteX_setDecoderOkCore
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
+    (σ := σ) (A := A) (I := I)
     (g := Sat256.ofUInt256 g) hcode hwv hsz36 hhi hsize hsel hoffMax
     hstart hlenMaxWord hpayloadWord
   have rd175 : RD fork stringStoreLiteBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨175⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨175⟩
       [len, payloadStart, ⟨93⟩, stringStoreLiteSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k175 C175 := by
     simpa [len, payloadStart] using rd175₀
@@ -6301,7 +6294,7 @@ theorem stringStoreLiteSetShortNonemptyLongMalformedRuntime
   exact hrev.reEquivExecutionRevert hcode hd hdec hbody
 
 theorem stringStoreLiteSetShortNonemptyShortMalformedRuntime
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = stringStoreLiteBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hsel : selIs I ⟨#[0x4e, 0xd3, 0x88, 0x5e]⟩)
@@ -6328,8 +6321,8 @@ theorem stringStoreLiteSetShortNonemptyShortMalformedRuntime
           (UInt256.land (UInt256.div (currentLengthHeaderWord σ I) ⟨2⟩) ⟨127⟩)
           ⟨32⟩) = ⟨0⟩) :
     runtimeRefinementFor fork stringStoreLiteConfig stringStoreLiteContract
-      σ σ₀ g A I := by
-  let evmStele0 := initState σ σ₀ (Sat256.ofUInt256 g) A I
+      σ g A I := by
+  let evmStele0 := initState σ (Sat256.ofUInt256 g) A I
   let len : UInt256 :=
     uInt256OfByteArray
       (I.calldata.readBytes
@@ -6382,11 +6375,11 @@ theorem stringStoreLiteSetShortNonemptyShortMalformedRuntime
         (UInt256.ofNat I.calldata.size) = ⟨0⟩ :=
     calldataPayloadWord_zero_of_payload I.calldata hsize hoffMax hlenWord hlenMax hpayload
   obtain ⟨k175, C175, rd175₀⟩ := stringStoreLiteX_setDecoderOkCore
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
+    (σ := σ) (A := A) (I := I)
     (g := Sat256.ofUInt256 g) hcode hwv hsz36 hhi hsize hsel hoffMax
     hstart hlenMaxWord hpayloadWord
   have rd175 : RD fork stringStoreLiteBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨175⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨175⟩
       [len, payloadStart, ⟨93⟩, stringStoreLiteSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k175 C175 := by
     simpa [len, payloadStart] using rd175₀
@@ -6412,45 +6405,45 @@ theorem stringStoreLiteSetShortNonemptyShortMalformedRuntime
       (by simp [evmStele0, initState]; exact hwv) hwrite
   exact hrev.reEquivExecutionRevert hcode hd hdec hbody
 
-theorem stringStoreLiteSetHeadShortRuntime {σ σ₀ A I}
+theorem stringStoreLiteSetHeadShortRuntime {σ A I}
     {g : UInt256}
     (hcode : I.code = stringStoreLiteBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hsel : selIs I ⟨#[0x4e, 0xd3, 0x88, 0x5e]⟩)
     (hsz : 4 ≤ I.calldata.size) (hshort : I.calldata.size < 36) :
     runtimeRefinementFor fork stringStoreLiteConfig stringStoreLiteContract
-      σ σ₀ g A I := by
+      σ g A I := by
   have hsel' : ((⟨#[0x4e, 0xd3, 0x88, 0x5e]⟩ : ByteArray) == I.calldata.extract 0 4) =
       true := by
     simpa [selIs] using hsel
   have hd := stringStoreLiteDispatch_set (cd := I.calldata) hsel'
   have hdec := decodeCalldata_set_none_headShort (I := I) hsz hshort
   have hrev := stringStoreLiteX_setDecoderHeadShort (fork := fork)
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
+    (σ := σ) (A := A) (I := I)
     (g := Sat256.ofUInt256 g) hcode hwv hsz hsize hsel hshort
   exact hrev.reEquivElim hcode fun _ _ hrun => by
     exact reEquiv_decodingFailed hd hdec hrun
 
-theorem stringStoreLiteSetHeadHugeRuntime {σ σ₀ A I}
+theorem stringStoreLiteSetHeadHugeRuntime {σ A I}
     {g : UInt256}
     (hcode : I.code = stringStoreLiteBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hsel : selIs I ⟨#[0x4e, 0xd3, 0x88, 0x5e]⟩)
     (hsz : 4 ≤ I.calldata.size) (hbig : 2 ^ 255 + 4 ≤ I.calldata.size) :
     runtimeRefinementFor fork stringStoreLiteConfig stringStoreLiteContract
-      σ σ₀ g A I := by
+      σ g A I := by
   have hsel' : ((⟨#[0x4e, 0xd3, 0x88, 0x5e]⟩ : ByteArray) == I.calldata.extract 0 4) =
       true := by
     simpa [selIs] using hsel
   have hd := stringStoreLiteDispatch_set (cd := I.calldata) hsel'
   have hdec := decodeCalldata_set_none_huge (I := I) hbig
   have hrev := stringStoreLiteX_setDecoderHeadHuge (fork := fork)
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
+    (σ := σ) (A := A) (I := I)
     (g := Sat256.ofUInt256 g) hcode hwv hsz hsize hsel hbig
   exact hrev.reEquivElim hcode fun _ _ hrun => by
     exact reEquiv_decodingFailed hd hdec hrun
 
-theorem stringStoreLiteSetOffsetHugeRuntime {σ σ₀ A I}
+theorem stringStoreLiteSetOffsetHugeRuntime {σ A I}
     {g : UInt256}
     (hcode : I.code = stringStoreLiteBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
@@ -6458,19 +6451,19 @@ theorem stringStoreLiteSetOffsetHugeRuntime {σ σ₀ A I}
     (hsz36 : 36 ≤ I.calldata.size) (hhi : I.calldata.size < 2 ^ 255 + 4)
     (hoff : ABI.solcMaxU64 < (calldataWord I.calldata 4).toNat) :
     runtimeRefinementFor fork stringStoreLiteConfig stringStoreLiteContract
-      σ σ₀ g A I := by
+      σ g A I := by
   have hsel' : ((⟨#[0x4e, 0xd3, 0x88, 0x5e]⟩ : ByteArray) == I.calldata.extract 0 4) =
       true := by
     simpa [selIs] using hsel
   have hd := stringStoreLiteDispatch_set (cd := I.calldata) hsel'
   have hdec := decodeCalldata_set_none_offsetHuge (I := I) hsz36 hoff
   have hrev := stringStoreLiteX_setDecoderOffsetHuge (fork := fork)
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
+    (σ := σ) (A := A) (I := I)
     (g := Sat256.ofUInt256 g) hcode hwv hsz36 hhi hsize hsel hoff
   exact hrev.reEquivElim hcode fun _ _ hrun => by
     exact reEquiv_decodingFailed hd hdec hrun
 
-theorem stringStoreLiteSetLengthShortRuntime {σ σ₀ A I}
+theorem stringStoreLiteSetLengthShortRuntime {σ A I}
     {g : UInt256}
     (hcode : I.code = stringStoreLiteBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
@@ -6479,19 +6472,19 @@ theorem stringStoreLiteSetLengthShortRuntime {σ σ₀ A I}
     (hoffMax : ¬ ABI.solcMaxU64 < (calldataWord I.calldata 4).toNat)
     (hshort : I.calldata.size < 4 + (calldataWord I.calldata 4).toNat + 32) :
     runtimeRefinementFor fork stringStoreLiteConfig stringStoreLiteContract
-      σ σ₀ g A I := by
+      σ g A I := by
   have hsel' : ((⟨#[0x4e, 0xd3, 0x88, 0x5e]⟩ : ByteArray) == I.calldata.extract 0 4) =
       true := by
     simpa [selIs] using hsel
   have hd := stringStoreLiteDispatch_set (cd := I.calldata) hsel'
   have hdec := decodeCalldata_set_none_lengthShort (I := I) hsz36 hhi hshort
   have hrev := stringStoreLiteX_setDecoderLengthShort (fork := fork)
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
+    (σ := σ) (A := A) (I := I)
     (g := Sat256.ofUInt256 g) hcode hwv hsz36 hhi hsize hsel hoffMax hshort
   exact hrev.reEquivElim hcode fun _ _ hrun => by
     exact reEquiv_decodingFailed hd hdec hrun
 
-theorem stringStoreLiteSetLengthHugeRuntime {σ σ₀ A I}
+theorem stringStoreLiteSetLengthHugeRuntime {σ A I}
     {g : UInt256}
     (hcode : I.code = stringStoreLiteBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
@@ -6504,7 +6497,7 @@ theorem stringStoreLiteSetLengthHugeRuntime {σ σ₀ A I}
       ABI.solcMaxU64 <
         (calldataWord I.calldata (4 + (calldataWord I.calldata 4).toNat)).toNat) :
     runtimeRefinementFor fork stringStoreLiteConfig stringStoreLiteContract
-      σ σ₀ g A I := by
+      σ g A I := by
   have hsel' : ((⟨#[0x4e, 0xd3, 0x88, 0x5e]⟩ : ByteArray) == I.calldata.extract 0 4) =
       true := by
     simpa [selIs] using hsel
@@ -6512,14 +6505,14 @@ theorem stringStoreLiteSetLengthHugeRuntime {σ σ₀ A I}
   have hdec := decodeCalldata_set_none_lengthHuge (I := I)
     hsz36 hhi hoffMax hlenWord hlenHuge
   have hrev := stringStoreLiteX_setDecoderLengthHuge (fork := fork)
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
+    (σ := σ) (A := A) (I := I)
     (g := Sat256.ofUInt256 g) hcode hwv hsz36 hhi hsize hsel hoffMax
     (calldataStart_slt_one I.calldata hoffMax hlenWord hsizeSign)
     (calldataLengthMaxWord_one_of_abi I.calldata hoffMax hlenHuge)
   exact hrev.reEquivElim hcode fun _ _ hrun => by
     exact reEquiv_decodingFailed hd hdec hrun
 
-theorem stringStoreLiteSetPayloadShortRuntime {σ σ₀ A I}
+theorem stringStoreLiteSetPayloadShortRuntime {σ A I}
     {g : UInt256}
     (hcode : I.code = stringStoreLiteBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
@@ -6544,7 +6537,7 @@ theorem stringStoreLiteSetPayloadShortRuntime {σ σ₀ A I}
                 ((((⟨4⟩ : UInt256) + calldataWord I.calldata 4)).toNat) 32)) ⟨1⟩))
         (UInt256.ofNat I.calldata.size) = ⟨1⟩) :
     runtimeRefinementFor fork stringStoreLiteConfig stringStoreLiteContract
-      σ σ₀ g A I := by
+      σ g A I := by
   have hsel' : ((⟨#[0x4e, 0xd3, 0x88, 0x5e]⟩ : ByteArray) == I.calldata.extract 0 4) =
       true := by
     simpa [selIs] using hsel
@@ -6552,7 +6545,7 @@ theorem stringStoreLiteSetPayloadShortRuntime {σ σ₀ A I}
   have hdec := decodeCalldata_set_none_payloadShort (I := I)
     hsz36 hhi hoffMax hlenWord hlenMax hpayloadList
   have hrev := stringStoreLiteX_setDecoderPayloadShort (fork := fork)
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
+    (σ := σ) (A := A) (I := I)
     (g := Sat256.ofUInt256 g) hcode hwv hsz36 hhi hsize hsel hoffMax
     (calldataStart_slt_one I.calldata hoffMax hlenWord hsizeSign)
     (calldataLengthMaxWord_of_abi I.calldata hoffMax hlenMax)

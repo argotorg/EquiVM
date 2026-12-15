@@ -9,16 +9,16 @@ set_option maxHeartbeats 10000000
 namespace BlindAuction
 
 /-- `reveal(uint256[],bool[],bytes32[])` body (pc 387) refines its transition. -/
-theorem blindAuctionRevealBodyCore {σ σ₀ A I} {g : UInt256}
+theorem blindAuctionRevealBodyCore {σ A I} {g : UInt256}
     (hcode : I.code = blindAuctionBytecode) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I ⟨#[0x90, 0x0f, 0x08, 0x0a]⟩)
     (hreach : ∃ k C, RD fork blindAuctionBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨387⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨387⟩
       [blindAuctionSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ
       k C)
  :
     runtimeRefinementFor fork blindAuctionConfig blindAuctionContract
-      σ σ₀ g A I := by
+      σ g A I := by
   have _hsize : I.calldata.size < UInt256.size := hsize
 
   have hsz := blindAuctionRevealSelector_size hsel
@@ -34,7 +34,7 @@ theorem blindAuctionRevealBodyCore {σ σ₀ A I} {g : UInt256}
         have h :=
           solcCalldataStaticLenCheckShort (sz := I.calldata.size) (words := 3)
             hsz hshortHead hsize (by omega)
-        simpa using h
+        simpa using! h
       have hrev := blindAuctionRevealX_decode_head_revert
         (g := Sat256.ofUInt256 g) hslt _hdecodeEntry
       exact hrev.reEquivDecodingFailed hcode hd hdecNone
@@ -46,7 +46,7 @@ theorem blindAuctionRevealBodyCore {σ σ₀ A I} {g : UInt256}
           have h :=
             solcCalldataStaticLenCheckHuge (sz := I.calldata.size) (words := 3)
               hhuge hsize (by omega)
-          simpa using h
+          simpa using! h
         have hrev := blindAuctionRevealX_decode_head_revert
           (g := Sat256.ofUInt256 g) hslt _hdecodeEntry
         exact hrev.reEquivDecodingFailed hcode hd hdecNone
@@ -56,7 +56,7 @@ theorem blindAuctionRevealBodyCore {σ σ₀ A I} {g : UInt256}
           have h :=
             solcCalldataStaticLenCheckOk (sz := I.calldata.size) (words := 3)
               (by omega) (by omega) hsize
-          simpa using h
+          simpa using! h
         obtain ⟨k1806, C1806, rd1806⟩ :=
           blindAuctionRevealX_decode_head_ok (g := Sat256.ofUInt256 g) hslt _hdecodeEntry
         by_cases hcalldataSign : I.calldata.size < 2 ^ 255
@@ -65,14 +65,13 @@ theorem blindAuctionRevealBodyCore {σ σ₀ A I} {g : UInt256}
                 (transitionSignature revealTransition).paramTypes I.calldata = none
           · have hrev :=
               scratch_blindAuctionRevealDecode1806_none_reverts
-                (σ := σ) (σ₀ := σ₀)
-                (A := A) (I := I) (g := Sat256.ofUInt256 g) rd1806 (by omega)
+                (σ := σ)                 (A := A) (I := I) (g := Sat256.ofUInt256 g) rd1806 (by omega)
                 hcalldataSign hdecNone
             exact hrev.reEquivDecodingFailed hcode hd hdecNone
           · obtain ⟨callargs, hdec⟩ := Option.ne_none_iff_exists'.mp hdecNone
             exact scratch_blindAuctionReveal_decoded_ok_from1806
               (I := I) (g := g)
-              (σ := σ)  (σ₀ := σ₀) (A := A)
+              (σ := σ)  (A := A)
               (callargs := callargs)
               hcode hsize hd hdec hwv hcalldataSign
               ⟨k1806, C1806, rd1806⟩
@@ -80,8 +79,7 @@ theorem blindAuctionRevealBodyCore {σ σ₀ A I} {g : UInt256}
           have hdecNone := blindAuctionDecode_reveal_none_huge_dynamic (I := I) hcalldataGe
           have hrev :=
             blindAuctionRevealDecode1806_hugeDynamic_reverts
-              (σ := σ) (σ₀ := σ₀)
-              (A := A) (I := I) (g := Sat256.ofUInt256 g) rd1806 hcalldataGe hsize
+              (σ := σ)               (A := A) (I := I) (g := Sat256.ofUInt256 g) rd1806 hcalldataGe hsize
           exact hrev.reEquivDecodingFailed hcode hd hdecNone
   · have hrev := blindAuctionX_reveal_nonpayable (g := Sat256.ofUInt256 g) hwv hreach
     by_cases hdecNone :
@@ -91,7 +89,7 @@ theorem blindAuctionRevealBodyCore {σ σ₀ A I} {g : UInt256}
     · obtain ⟨callargs, hdec⟩ := Option.ne_none_iff_exists'.mp hdecNone
       have hbody :
           ExecTransitionBody fork blindAuctionConfig blindAuctionContract
-            (initState σ σ₀ (Sat256.ofUInt256 g) A I) callargs
+            (initState σ (Sat256.ofUInt256 g) A I) callargs
             revealTransition.body .reverted := by
         exact blindAuctionRevealBodyReverts_nonpayable
           (by simp only [initState]; exact hwv)

@@ -34,10 +34,9 @@ namespace Reasoning.Theory
     **definitionally** the `freshEvmState` inside `Ethereum.EVM.Ξ` and the `evmState`
     inside `actExec`, so both can be rewritten to mention this single name. -/
 def initState
-    (σ σ₀ : AccountMap) (g : Sat256) (A : Substate) (I : ExecutionEnv) : State :=
+    (σ : AccountMap) (g : Sat256) (A : Substate) (I : ExecutionEnv) : State :=
   { (default : State) with
       accountMap := σ
-      σ₀ := σ₀
       executionEnv := I
       substate := A
       machineState.gasAvailable := g }
@@ -46,21 +45,21 @@ def initState
 
 /-- If the fuelled iterator errors, so does `Ξ`. -/
 theorem Xi_error_of_X
-    {σ σ₀  A I} {e} {g : UInt256}
+    {σ  A I} {e} {g : UInt256}
     (h : X fork (g.toNat + 1) (D_J I.code 0)
-            (initState σ σ₀ (.ofUInt256 g) A I) = .error e) :
-    Ξ fork σ σ₀ g A I = .error e := by
+            (initState σ (.ofUInt256 g) A I) = .error e) :
+    Ξ fork σ g A I = .error e := by
   unfold Ξ
   simp only [initState, Sat256.ofUInt256] at h
   simp [bind, Except.bind, Sat256.ofUInt256, h]
 
 /-- If the fuelled iterator reverts, so does `Ξ` (same gas/output). -/
 theorem Xi_revert_of_X
-    {σ σ₀ A I} {g' o} {g : UInt256}
+    {σ A I} {g' o} {g : UInt256}
     (h : X fork (g.toNat + 1) (D_J I.code 0)
-            (initState σ σ₀ (.ofUInt256 g) A I)
+            (initState σ (.ofUInt256 g) A I)
           = .ok (.revert g' o)) :
-    Ξ fork σ σ₀ g A I = .ok (.revert g' o) := by
+    Ξ fork σ g A I = .ok (.revert g' o) := by
   unfold Ξ
   simp only [initState, Sat256.ofUInt256] at h
   simp [bind, Except.bind, Sat256.ofUInt256, h]
@@ -68,11 +67,11 @@ theorem Xi_revert_of_X
 /-- If the fuelled iterator succeeds (halts), so does `Ξ`, projecting the relevant
     fields of the final machine state. -/
 theorem Xi_success_of_X
-    {σ σ₀ A I} {s' o} {g : UInt256}
+    {σ A I} {s' o} {g : UInt256}
     (h : X fork (g.toNat + 1) (D_J I.code 0)
-            (initState σ σ₀ (.ofUInt256 g) A I)
+            (initState σ (.ofUInt256 g) A I)
           = .ok (.success s' o)) :
-    Ξ fork σ σ₀ g A I
+    Ξ fork σ g A I
       = .ok (.success (s'.accountMap, s'.machineState.gasAvailable.toUInt256,
                        s'.substate) o) := by
   unfold Ξ
@@ -212,14 +211,11 @@ theorem isZero_eq_zero_of_ne {a : UInt256} (h : a ≠ ⟨0⟩) : UInt256.isZero 
 
 /-- Equal `ByteArray`s under `==` have equal size. -/
 theorem byteArray_size_eq_of_beq {a b : ByteArray} (h : (a == b) = true) : a.size = b.size := by
-  unfold ByteArray.size
-  refine congrArg Array.size (eq_of_beq ?_)
-  simpa [BEq.beq, ByteArray.instBEq] using h
+  rw [eq_of_beq h]
 
 /-- `ByteArray` `==` reflects equality. -/
 theorem byteArray_eq_of_beq {a b : ByteArray} (h : (a == b) = true) : a = b := by
-  apply ByteArray.ext
-  exact eq_of_beq (by simpa [BEq.beq, ByteArray.instBEq] using h)
+  exact eq_of_beq h
 
 /-- `1 ≠ 0` as `UInt256`. -/
 theorem one_ne_zero_uint : (⟨1⟩ : UInt256) ≠ ⟨0⟩ := by decide
@@ -269,6 +265,7 @@ theorem push1_xstep {s : State} {code : ByteArray} {pcv argv : UInt256} {rest : 
   have hov' : ¬ (s.machineState.stack.length - 0 + 1 > 1024) := by rw [hstk]; omega
   rw [← hcode, step_push1 s argv hd, if_neg hov']
   simp only [GasConstants.Gverylow, stPush1]
+  rfl
 
 /-! ### PUSH2 (cost 3, pc += 3) -/
 
@@ -291,6 +288,7 @@ theorem push2_xstep {s : State} {code : ByteArray} {pcv argv : UInt256} {rest : 
   have hov' : ¬ (s.machineState.stack.length - 0 + 1 > 1024) := by rw [hstk]; omega
   rw [← hcode, step_push2 s argv hd, if_neg hov']
   simp only [GasConstants.Gverylow, stPush2]
+  rfl
 
 /-! ### PUSH0 (cost 2, pc += 1, pushes 0) -/
 
@@ -313,6 +311,7 @@ theorem push0_xstep {s : State} {code : ByteArray} {pcv : UInt256} {rest : List 
   have hov' : ¬ (s.machineState.stack.length - 0 + 1 > 1024) := by rw [hstk]; omega
   rw [← hcode, step_push0 s hd, if_neg hov']
   simp only [GasConstants.Gbase, stPush0]
+  rfl
 
 /-! ### GAS (cost 2, pc += 1, pushes remaining gas) -/
 
@@ -335,6 +334,7 @@ theorem gas_xstep {s : State} {code : ByteArray} {pcv : UInt256} {rest : List UI
   have hov' : ¬ (s.machineState.stack.length - 0 + 1 > 1024) := by rw [hstk]; omega
   rw [← hcode, step_gas s hd, if_neg hov']
   simp only [GasConstants.Gbase, stGas]
+  rfl
 
 /-! ### CALLVALUE (cost 2, pc += 1, pushes weiValue) -/
 
@@ -357,13 +357,14 @@ theorem callvalue_xstep {s : State} {code : ByteArray} {pcv : UInt256} {rest : L
   have hov' : ¬ (s.machineState.stack.length - 0 + 1 > 1024) := by rw [hstk]; omega
   rw [← hcode, step_callvalue s hd, if_neg hov']
   simp only [GasConstants.Gbase, stCallvalue]
+  rfl
 
 /-! ### TIMESTAMP (cost 2, pc += 1, pushes block timestamp) -/
 
 def stTimestamp (s : State) : State :=
   { s with machineState := { s.machineState with
       pc := s.machineState.pc + ⟨1⟩,
-      stack := UInt256.ofNat s.executionEnv.header.timestamp :: s.machineState.stack,
+      stack := UInt256.ofNat s.executionEnv.block.time :: s.machineState.stack,
       execLength := s.machineState.execLength + 1,
       gasAvailable := s.machineState.gasAvailable.subNat 2 } }
 
@@ -379,13 +380,14 @@ theorem timestamp_xstep {s : State} {code : ByteArray} {pcv : UInt256} {rest : L
   have hov' : ¬ (s.machineState.stack.length - 0 + 1 > 1024) := by rw [hstk]; omega
   rw [← hcode, step_timestamp s hd, if_neg hov']
   simp only [GasConstants.Gbase, stTimestamp]
+  rfl
 
 /-! ### NUMBER (cost 2, pc += 1, pushes block number) -/
 
 def stNumber (s : State) : State :=
   { s with machineState := { s.machineState with
       pc := s.machineState.pc + ⟨1⟩,
-      stack := UInt256.ofNat s.executionEnv.header.number :: s.machineState.stack,
+      stack := UInt256.ofNat s.executionEnv.block.number :: s.machineState.stack,
       execLength := s.machineState.execLength + 1,
       gasAvailable := s.machineState.gasAvailable.subNat 2 } }
 
@@ -401,13 +403,14 @@ theorem number_xstep {s : State} {code : ByteArray} {pcv : UInt256} {rest : List
   have hov' : ¬ (s.machineState.stack.length - 0 + 1 > 1024) := by rw [hstk]; omega
   rw [← hcode, step_number s hd, if_neg hov']
   simp only [GasConstants.Gbase, stNumber]
+  rfl
 
 /-! ### PREVRANDAO (cost 2, pc += 1, pushes block prevrandao) -/
 
 def stPrevrandao (s : State) : State :=
   { s with machineState := { s.machineState with
       pc := s.machineState.pc + ⟨1⟩,
-      stack := s.executionEnv.header.prevRandao :: s.machineState.stack,
+      stack := s.executionEnv.block.prevRandao :: s.machineState.stack,
       execLength := s.machineState.execLength + 1,
       gasAvailable := s.machineState.gasAvailable.subNat 2 } }
 
@@ -423,13 +426,14 @@ theorem prevrandao_xstep {s : State} {code : ByteArray} {pcv : UInt256} {rest : 
   have hov' : ¬ (s.machineState.stack.length - 0 + 1 > 1024) := by rw [hstk]; omega
   rw [← hcode, step_prevrandao s hd, if_neg hov']
   simp only [GasConstants.Gbase, stPrevrandao]
+  rfl
 
 /-! ### GASLIMIT (cost 2, pc += 1, pushes block gaslimit) -/
 
 def stGaslimit (s : State) : State :=
   { s with machineState := { s.machineState with
       pc := s.machineState.pc + ⟨1⟩,
-      stack := UInt256.ofNat s.executionEnv.header.gasLimit :: s.machineState.stack,
+      stack := UInt256.ofNat s.executionEnv.block.blockGasLimit :: s.machineState.stack,
       execLength := s.machineState.execLength + 1,
       gasAvailable := s.machineState.gasAvailable.subNat 2 } }
 
@@ -445,13 +449,14 @@ theorem gaslimit_xstep {s : State} {code : ByteArray} {pcv : UInt256} {rest : Li
   have hov' : ¬ (s.machineState.stack.length - 0 + 1 > 1024) := by rw [hstk]; omega
   rw [← hcode, step_gaslimit s hd, if_neg hov']
   simp only [GasConstants.Gbase, stGaslimit]
+  rfl
 
 /-! ### CHAINID (cost 2, pc += 1, pushes the configured chain id) -/
 
 def stChainid (s : State) : State :=
   { s with machineState := { s.machineState with
       pc := s.machineState.pc + ⟨1⟩,
-      stack := UInt256.ofNat Ethereum.chainId :: s.machineState.stack,
+      stack := UInt256.ofNat s.executionEnv.block.chainId :: s.machineState.stack,
       execLength := s.machineState.execLength + 1,
       gasAvailable := s.machineState.gasAvailable.subNat 2 } }
 
@@ -467,6 +472,7 @@ theorem chainid_xstep {s : State} {code : ByteArray} {pcv : UInt256} {rest : Lis
   have hov' : ¬ (s.machineState.stack.length - 0 + 1 > 1024) := by rw [hstk]; omega
   rw [← hcode, step_chainid s hd, if_neg hov']
   simp only [GasConstants.Gbase, stChainid]
+  rfl
 
 /-! ### DUP1 (cost 3, pc += 1, duplicates top) -/
 
@@ -475,7 +481,7 @@ theorem chainid_xstep {s : State} {code : ByteArray} {pcv : UInt256} {rest : Lis
 def stBasefee (s : State) : State :=
   { s with machineState := { s.machineState with
       pc := s.machineState.pc + ⟨1⟩,
-      stack := UInt256.ofNat s.executionEnv.header.baseFeePerGas :: s.machineState.stack,
+      stack := UInt256.ofNat s.executionEnv.block.baseFeePerGas :: s.machineState.stack,
       execLength := s.machineState.execLength + 1,
       gasAvailable := s.machineState.gasAvailable.subNat 2 } }
 
@@ -491,14 +497,15 @@ theorem basefee_xstep {s : State} {code : ByteArray} {pcv : UInt256} {rest : Lis
   have hov' : ¬ (s.machineState.stack.length - 0 + 1 > 1024) := by rw [hstk]; omega
   rw [← hcode, step_basefee s hd, if_neg hov']
   simp only [GasConstants.Gbase, stBasefee]
+  rfl
 
 /-! ### BLOCKHASH (cost `Gblockhash = 20`, pc += 1, pops a block number, pushes its hash) -/
 
 /-- The `BLOCKHASH` word: the hash of block `n` if it is one of the 256 blocks before the
-    current one, else `0`. -/
+    current one (read from the block environment's ancestor hashes, the parent last), else `0`. -/
 def blockHashWord (ee : ExecutionEnv) (n : UInt256) : UInt256 :=
-  if ee.header.number ≤ n.toNat || n.toNat + 256 < ee.header.number then ⟨0⟩
-  else ee.blocks.map ProcessedBlock.hash |>.getD n.toNat ⟨0⟩
+  if ee.block.number ≤ n.toNat || n.toNat + 256 < ee.block.number then ⟨0⟩
+  else ee.block.blockHashes.getD (ee.block.blockHashes.size - (ee.block.number - n.toNat)) ⟨0⟩
 
 def stBlockhash (s : State) (n : UInt256) (t : List UInt256) : State :=
   { s with machineState := { s.machineState with
@@ -616,6 +623,7 @@ theorem mstore_xstep {s : State} {code : ByteArray} {pcv a b : UInt256} {t : Lis
   simp only [if_neg hov']
   rw [collapse_two_stage]
   simp only [GasConstants.Gverylow, stMStore]
+  rfl
 
 /-! ### MSTORE8 (two-stage cost `memExp + 3`, pc += 1, pops 2) -/
 
@@ -644,6 +652,7 @@ theorem mstore8_xstep {s : State} {code : ByteArray} {pcv a b : UInt256} {t : Li
   simp only [if_neg hov']
   rw [collapse_two_stage]
   simp only [GasConstants.Gverylow, stMStore8]
+  rfl
 
 /-! ### JUMPI not-taken (condition `⟨0⟩` ⇒ no jump, cost 10, pc += 1, pops 2) -/
 
@@ -759,6 +768,7 @@ theorem mload_xstep {s : State} {code : ByteArray} {pcv a : UInt256} {t : List U
   simp only [if_neg hov']
   rw [collapse_two_stage]
   simp only [GasConstants.Gverylow, stMLoad]
+  rfl
 
 /-! ### Binary ops (`a :: b :: t ↦ res :: t`, cost 3, pc += 1) -/
 
@@ -1076,6 +1086,7 @@ theorem exp_xstep {s : State} {code : ByteArray} {pcv a b : UInt256}
   have hov' : ¬ ((a :: b :: t).length - 2 + 1 > 1024) := by
     simp only [List.length_cons]; omega
   simp only [if_neg hov', expGasCost, stExp]
+  rfl
 
 /-! ### POP (cost 2, pc += 1, drops top) -/
 
@@ -1117,6 +1128,7 @@ theorem calldatasize_xstep {s : State} {code : ByteArray} {pcv : UInt256} {rest 
   have hov' : ¬ (s.machineState.stack.length - 0 + 1 > 1024) := by rw [hstk]; omega
   rw [← hcode, step_calldatasize s hd, if_neg hov']
   simp only [GasConstants.Gbase, stCalldatasize]
+  rfl
 
 /-! ### CALLDATALOAD (cost 3, pc += 1, loads a 32-byte calldata word) -/
 
@@ -1159,6 +1171,7 @@ theorem push4_xstep {s : State} {code : ByteArray} {pcv argv : UInt256} {rest : 
   have hov' : ¬ (s.machineState.stack.length - 0 + 1 > 1024) := by rw [hstk]; omega
   rw [← hcode, step_push4 s argv hd, if_neg hov']
   simp only [GasConstants.Gverylow, stPush4]
+  rfl
 
 /-! ### PUSH20 (cost 3, pc += 21) -/
 
@@ -1180,6 +1193,7 @@ theorem push20_xstep {s : State} {code : ByteArray} {pcv argv : UInt256} {rest :
   have hov' : ¬ (s.machineState.stack.length - 0 + 1 > 1024) := by rw [hstk]; omega
   rw [← hcode, step_push s .PUSH20 argv 20 (by decide) hd, if_neg hov']
   simp only [GasConstants.Gverylow, stPush20]
+  rfl
 
 /-! ### JUMPDEST (cost 1, pc += 1) -/
 
@@ -1200,6 +1214,7 @@ theorem jumpdest_xstep {s : State} {code : ByteArray} {pcv : UInt256}
   have hov' : ¬ (s.machineState.stack.length - 0 + 0 > 1024) := by omega
   rw [← hcode, step_jumpdest s hd, if_neg hov']
   simp only [GasConstants.Gjumpdest, stJumpdest]
+  rfl
 
 /-! ### JUMP / JUMPI taken (need the valid-jump fact `(D_J code 0).contains target`) -/
 
@@ -1552,10 +1567,7 @@ the `if gas < cost then OOG else …` shape the `RD` machinery consumes. -/
 
 def stSStore (s : State) (slot val : UInt256) (t : List UInt256) : State :=
   let Iₐ := s.executionEnv.codeOwner
-  let v₀ :=
-    match s.σ₀.get? Iₐ with
-    | none => ⟨0⟩
-    | some acc => acc.storage.getD slot ⟨0⟩
+  let v₀ := s.originalStorage Iₐ slot
   let v := (s.accountMap.get! Iₐ).storage.getD slot ⟨0⟩
   let v' := val
   let r_dirtyclear : ℤ :=
@@ -1982,6 +1994,7 @@ theorem caller_xstep {s : State} {code : ByteArray} {pcv : UInt256} {rest : List
   have hov' : ¬ (s.machineState.stack.length - 0 + 1 > 1024) := by rw [hstk]; omega
   rw [← hcode, step_caller s hd, if_neg hov']
   simp only [GasConstants.Gbase, stCaller]
+  rfl
 
 /-! ### ADDRESS (cost `Gbase = 2`, pc += 1, pushes current contract address) -/
 
@@ -2005,6 +2018,7 @@ theorem address_xstep {s : State} {code : ByteArray} {pcv : UInt256}
   have hov' : ¬ (s.machineState.stack.length - 0 + 1 > 1024) := by rw [hstk]; omega
   rw [← hcode, step_address s hd, if_neg hov']
   simp only [GasConstants.Gbase, stAddress]
+  rfl
 
 /-! ### EXTCODESIZE (dynamic `Caccess`, pc += 1) -/
 
@@ -2772,6 +2786,7 @@ theorem pushConst_xstep {s : State} {code : ByteArray} {pcv arg : UInt256} {widt
   have hov' : ¬ (s.machineState.stack.length - 0 + 1 > 1024) := by rw [hstk]; omega
   rw [← hcode, step_push s op arg width hop hd, if_neg hov']
   simp only [GasConstants.Gverylow, stPushConst]
+  rfl
 
 
 def stSelfbalance (s : State) : State :=
@@ -2808,12 +2823,11 @@ set_option autoImplicit false
 set_option maxRecDepth 2000000
 set_option maxHeartbeats 2000000
 
-theorem xi_error_of_X_sat_local {σ σ₀ A I}
+theorem xi_error_of_X_sat_local {σ A I}
     {g : Sat256} {e : ExecutionException}
     (h : X fork (g.toNat + 1) (D_J I.code 0)
-            (initState σ σ₀ g A I) = .error e) :
-    Ξ fork σ σ₀ g.toUInt256 A I = .error e :=
-  Xi_error_of_X (g := g.toUInt256) (by
-    simpa [initState, Sat256.ofUInt256, Sat256.toUInt256] using h)
+            (initState σ g A I) = .error e) :
+    Ξ fork σ g.toUInt256 A I = .error e :=
+  Xi_error_of_X (g := g.toUInt256) h
 
 end Reasoning.Theory

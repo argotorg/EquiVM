@@ -160,7 +160,7 @@ theorem renounceOwnershipAssignPending (evm : EVM.State) :
   have hstore :
       storageLocStore evm (addrLoc ⟨1⟩) (.address (AccountAddress.ofNat 0)) =
         some (renounceOwnershipAfterPendingState evm) := by
-    simpa [renounceOwnershipAfterPendingState, renounceOwnershipClearAddressWord] using
+    simpa [renounceOwnershipAfterPendingState, renounceOwnershipClearAddressWord] using!
       storageLocStore_address_offset0 evm ⟨1⟩ ⟨0⟩ (by decide)
   exact assignStorageRef_storage_scalar_value (hbackend := rfl) (cfg := config)
     (stele := { contract := contract, locals := ∅ }) (evm := evm)
@@ -186,7 +186,7 @@ theorem renounceOwnershipAssignOwner (evm : EVM.State) :
       storageLocStore (renounceOwnershipAfterPendingState evm) (addrLoc ⟨0⟩)
           (.address (AccountAddress.ofNat 0)) =
         some (renounceOwnershipAfterOwnerState evm) := by
-    simpa [renounceOwnershipAfterOwnerState, renounceOwnershipClearAddressWord] using
+    simpa [renounceOwnershipAfterOwnerState, renounceOwnershipClearAddressWord] using!
       storageLocStore_address_offset0 (renounceOwnershipAfterPendingState evm) ⟨0⟩
         ⟨0⟩ (by decide)
   exact assignStorageRef_storage_scalar_value (hbackend := rfl) (cfg := config)
@@ -283,16 +283,16 @@ theorem ownable2StepDecode_renounceOwnership {I : ExecutionEnv}
   exact decodeCalldata_empty_ok hsz
 
 set_option maxHeartbeats 1000000 in
-theorem ownable2StepX_renounceOwnership_success {σ σ₀ A I} {g : Sat256}
+theorem ownable2StepX_renounceOwnership_success {σ A I} {g : Sat256}
     (howner :
       UInt256.land (renounceOwnershipOwnerWord σ I) solcAddrMask =
         ownable2StepSourceWord I)
     (hreach : ∃ k C, RD fork ownable2StepBenchBytecode I g
-      (initState σ σ₀ g A I) ⟨89⟩ [ownable2StepSelWord I]
+      (initState σ g A I) ⟨89⟩ [ownable2StepSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    (I.perm = true ∧ RDret fork ownable2StepBenchBytecode g (initState σ σ₀ g A I)
+    (I.perm = true ∧ RDret fork ownable2StepBenchBytecode g (initState σ g A I)
       (renounceOwnershipAfterOwnerMap σ I) ByteArray.empty)
-    ∨ (I.perm = false ∧ RDstatic fork ownable2StepBenchBytecode g (initState σ σ₀ g A I)) := by
+    ∨ (I.perm = false ∧ RDstatic fork ownable2StepBenchBytecode g (initState σ g A I)) := by
   obtain ⟨_, _, rd89⟩ := hreach
   have rd183 := evm_run rd89 with [jumpdest, push2 ⟨97⟩, push2 ⟨183⟩,
     jump (by jump_dest)]
@@ -309,11 +309,11 @@ theorem ownable2StepX_renounceOwnership_success {σ σ₀ A I} {g : Sat256}
   have rd435 := evm_run rd431 with [jumpdest, push1 ⟨1⟩, dup1]
   obtain ⟨_, _, rd436₀⟩ := rd435.sload (by decide) (by evm_ov)
   obtain ⟨_, _, rd436⟩ : ∃ k C, RD fork ownable2StepBenchBytecode I g
-      (initState σ σ₀ g A I) ⟨436⟩
+      (initState σ g A I) ⟨436⟩
       [renounceOwnershipPendingOwnerWord σ I, ⟨1⟩, ⟨0⟩, ⟨200⟩, ⟨97⟩,
         ownable2StepSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
-    exact ⟨_, _, by simpa [renounceOwnershipPendingOwnerWord] using rd436₀⟩
+    exact ⟨_, _, by simpa [renounceOwnershipPendingOwnerWord] using! rd436₀⟩
   have rd446₀ := evm_run rd436 with [
     push1 ⟨1⟩, push1 ⟨1⟩, push1 ⟨160⟩, shl, sub, not, and]
   have hclear :
@@ -334,20 +334,20 @@ theorem ownable2StepX_renounceOwnership_success {σ σ₀ A I} {g : Sat256}
   refine Or.inl ⟨hp, ?_⟩
   obtain ⟨_, _, rd448₀⟩ := rd447.sstore hp (by decide) (by evm_ov)
   obtain ⟨_, _, rd448⟩ : ∃ k C, RD fork ownable2StepBenchBytecode I g
-      (initState σ σ₀ g A I) ⟨448⟩
+      (initState σ g A I) ⟨448⟩
       [⟨0⟩, ⟨200⟩, ⟨97⟩, ownable2StepSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
       (renounceOwnershipAfterPendingMap σ I) k C := by
-    exact ⟨_, _, by simpa [renounceOwnershipAfterPendingMap] using rd448₀⟩
+    exact ⟨_, _, by simpa [renounceOwnershipAfterPendingMap] using! rd448₀⟩
   let σp := renounceOwnershipAfterPendingMap σ I
   have rd454 := evm_run rd448 with [push2 ⟨272⟩, dup2, push0, dup1]
   obtain ⟨_, _, rd455₀⟩ := rd454.sload (by decide) (by evm_ov)
   obtain ⟨_, _, rd455⟩ : ∃ k C, RD fork ownable2StepBenchBytecode I g
-      (initState σ σ₀ g A I) ⟨455⟩
+      (initState σ g A I) ⟨455⟩
       [renounceOwnershipOwnerWordAfterPending σ I, ⟨0⟩, ⟨0⟩, ⟨272⟩, ⟨0⟩,
         ⟨200⟩, ⟨97⟩, ownable2StepSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty (σp) k C := by
-    exact ⟨_, _, by simpa [σp, renounceOwnershipOwnerWordAfterPending] using rd455₀⟩
+    exact ⟨_, _, by simpa [σp, renounceOwnershipOwnerWordAfterPending] using! rd455₀⟩
   have rd478 := evm_run rd455 with [
     push1 ⟨1⟩, push1 ⟨1⟩, push1 ⟨160⟩, shl, sub, dup4, dup2, and,
     push1 ⟨1⟩, push1 ⟨1⟩, push1 ⟨160⟩, shl, sub, not, dup4, and, dup2]
@@ -369,13 +369,13 @@ theorem ownable2StepX_renounceOwnership_success {σ σ₀ A I} {g : Sat256}
   rw [hset] at rd480
   obtain ⟨_, _, rd481₀⟩ := rd480.sstore hp (by decide) (by evm_ov)
   obtain ⟨_, _, rd481⟩ : ∃ k C, RD fork ownable2StepBenchBytecode I g
-      (initState σ σ₀ g A I) ⟨481⟩
+      (initState σ g A I) ⟨481⟩
       [UInt256.land solcAddrMask (⟨0⟩ : UInt256), solcAddrMask,
         renounceOwnershipOwnerWordAfterPending σ I, ⟨0⟩, ⟨0⟩, ⟨272⟩, ⟨0⟩,
         ⟨200⟩, ⟨97⟩, ownable2StepSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
       (renounceOwnershipAfterOwnerMap σ I) k C := by
-    exact ⟨_, _, by simpa [renounceOwnershipAfterOwnerMap, σp] using rd481₀⟩
+    exact ⟨_, _, by simpa [renounceOwnershipAfterOwnerMap, σp] using! rd481₀⟩
   have rd491pre := evm_run rd481 with [
     push1 ⟨64⟩,
     raw mload 0 ⟨128⟩ (UInt256.ofNat 3) (by decide)
@@ -394,14 +394,14 @@ theorem ownable2StepX_renounceOwnership_success {σ σ₀ A I} {g : Sat256}
   exact rd98.stop (by decide) (by evm_ov)
 
 set_option maxHeartbeats 1000000 in
-theorem ownable2StepX_renounceOwnership_revert_owner {σ σ₀ A I} {g : Sat256}
+theorem ownable2StepX_renounceOwnership_revert_owner {σ A I} {g : Sat256}
     (howner :
       UInt256.land (renounceOwnershipOwnerWord σ I) solcAddrMask ≠
         ownable2StepSourceWord I)
     (hreach : ∃ k C, RD fork ownable2StepBenchBytecode I g
-      (initState σ σ₀ g A I) ⟨89⟩ [ownable2StepSelWord I]
+      (initState σ g A I) ⟨89⟩ [ownable2StepSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork ownable2StepBenchBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork ownable2StepBenchBytecode g (initState σ g A I) := by
   obtain ⟨_, _, rd89⟩ := hreach
   have rd183 := evm_run rd89 with [jumpdest, push2 ⟨97⟩, push2 ⟨183⟩,
     jump (by jump_dest)]
@@ -413,21 +413,21 @@ theorem ownable2StepX_renounceOwnership_revert_owner {σ σ₀ A I} {g : Sat256}
       howner)
     (by simp only [List.length_cons, List.length_nil]; omega)
 
-theorem ownable2StepRenounceOwnershipBody {σ σ₀ A I}
+theorem ownable2StepRenounceOwnershipBody {σ A I}
     {g : UInt256}
     (hcode : I.code = ownable2StepBenchBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hsel : selIs I ⟨#[0x71, 0x50, 0x18, 0xa6]⟩)
     (hreach : ∃ k C, RD fork ownable2StepBenchBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨89⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨89⟩
       [ownable2StepSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
       σ k C) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   have _hsize : I.calldata.size < UInt256.size := hsize
   have hsz := ownable2StepRenounceOwnershipSelector_size hsel
   have hd := ownable2StepDispatch_renounceOwnership (cd := I.calldata) hsel
   have hdec := ownable2StepDecode_renounceOwnership (I := I) hsz
-  let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
+  let evmS := initState σ (Sat256.ofUInt256 g) A I
   by_cases howner :
       UInt256.land (renounceOwnershipOwnerWord σ I) solcAddrMask =
         ownable2StepSourceWord I
@@ -436,7 +436,7 @@ theorem ownable2StepRenounceOwnershipBody {σ σ₀ A I}
             solcAddrMask =
           ownable2StepSourceWord evmS.executionEnv := by
       simpa [evmS, initState, Stele.EVM.storageLoad, State.lookupAccount,
-        renounceOwnershipOwnerWord, ownable2StepSourceWord] using howner
+        renounceOwnershipOwnerWord, ownable2StepSourceWord] using! howner
     by_cases hperm : I.perm = true
     · have hbody := ownable2StepRenounceOwnershipBodyReturns (fork := fork) (hperm := hperm) evmS
         (by simp only [evmS, initState]; exact hwv) hownerStele
@@ -467,7 +467,7 @@ theorem ownable2StepRenounceOwnershipBody {σ σ₀ A I}
       intro h
       apply howner
       simpa [evmS, initState, Stele.EVM.storageLoad, State.lookupAccount,
-        renounceOwnershipOwnerWord, ownable2StepSourceWord] using h
+        renounceOwnershipOwnerWord, ownable2StepSourceWord] using! h
     have hbody := ownable2StepRenounceOwnershipBodyReverts_owner (fork := fork) evmS
       (by simp only [evmS, initState]; exact hwv) hownerStele
     exact (ownable2StepX_renounceOwnership_revert_owner (g := Sat256.ofUInt256 g)

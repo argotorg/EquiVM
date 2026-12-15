@@ -32,12 +32,12 @@ theorem RD.uniswapPairBalanceCallMade
       (A_in : Substate) (callGas : UInt256) (k' C' : Nat),
       (∃ (g'' : UInt256) (A' : Substate),
         (σ', g'', A', z, out) = Ethereum.EVM.Θ
-          fork σ s0.σ₀ A_in
-          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val)) I.sender
+          fork σ A_in
+          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val))
           (AccountAddress.ofUInt256 target) (toExecute fork σ (AccountAddress.ofUInt256 target))
-          callGas (UInt256.ofNat I.gasPrice) ⟨0⟩ ⟨0⟩
+          callGas ⟨0⟩ ⟨0⟩
           ((balanceOfThisCalldataMem (UInt256.ofNat I.codeOwner.val)).readWithPadding 128 36)
-          (I.depth + 1) I.header I.blobVersionedHashes I.blocks false) ∧
+          (I.depth + 1) I.block I.tx false) ∧
       RD fork uniswapV2PairBytecode I g s0 (site.pc + ⟨16⟩)
         ((if z then ⟨1⟩ else ⟨0⟩) :: (ptr + ⟨36⟩) :: balanceOfSelectorWord :: target :: R)
         (balanceDynamicReturnMem base ptr (UInt256.ofNat I.codeOwner.val) out)

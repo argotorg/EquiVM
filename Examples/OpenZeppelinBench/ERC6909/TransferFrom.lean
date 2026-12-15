@@ -16,20 +16,20 @@ namespace OpenZeppelinBench.ERC6909
 
 set_option maxHeartbeats 20000000 in
 theorem erc6909TransferFromBodyCore
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = erc6909BenchBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hsel : selIs I (erc6909SelBytes 7))
     (hreach : ∃ k C, RD fork erc6909BenchBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨388⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨388⟩
       [erc6909SelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
       σ k C) :
     runtimeRefinementFor fork config contract
-      σ σ₀ g A I := by
+      σ g A I := by
   have hsz4 := erc6909TransferFromSelector_size hsel
   have hd := erc6909Dispatch_transferFrom (cd := I.calldata) hsel
-  let evmE := initState σ σ₀ (Sat256.ofUInt256 g) A I
-  let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
+  let evmE := initState σ (Sat256.ofUInt256 g) A I
+  let evmS := initState σ (Sat256.ofUInt256 g) A I
   have hOperator : transferFromOperatorWord evmE I = transferFromOperatorWord evmS I := rfl
   have hAllowance :
       transferFromCurrentAllowanceWord evmE I = transferFromCurrentAllowanceWord evmS I := rfl
@@ -356,12 +356,12 @@ theorem erc6909TransferFromBodyCore
                     obtain ⟨_, _, rd1193⟩ :=
                       erc6909TransferFromX_operatorFalse_afterAllowanceLoad
                         (σ := σ)
-                        (σ₀ := σ₀) (A := A) (g := Sat256.ofUInt256 g)
+                        (A := A) (g := Sat256.ofUInt256 g)
                         (sel := erc6909SelWord I) hsz132 hsize hbig hcanonSender
                         hcanonReceiver hsenderCaller hopZero hreach
                     exact (permSplit_false hpf
                         (erc6909TransferFromX_from1193_allowanceDebit_to661_base
-                          (σ := σ) (σ₀ := σ₀) (A := A) (g := Sat256.ofUInt256 g)
+                          (σ := σ) (A := A) (g := Sat256.ofUInt256 g)
                           (sel := erc6909SelWord I)
                           (base := transferFromOperatorAllowanceScratchMem I)
                           (transferFromOperatorAllowanceScratchMem_size I) hcanonSender
@@ -371,7 +371,7 @@ theorem erc6909TransferFromBodyCore
                     (transferFromAllowanceSlotI I) (transferFromAllowanceDebitWord evmE I)
                   have hAfterAllowanceInit :
                       transferFromAfterAllowanceState evmE I =
-                        initState σAllowance σ₀ (Sat256.ofUInt256 g) A I := by
+                        initState σAllowance (Sat256.ofUInt256 g) A I := by
                     cases hfind : σ.get? I.codeOwner <;>
                       simp [-Std.ExtTreeMap.get?_eq_getElem?, evmE, σAllowance, transferFromAfterAllowanceState,
                         transferFromAllowanceSlot, transferFromAllowanceSlotI, initState,
@@ -385,7 +385,7 @@ theorem erc6909TransferFromBodyCore
                   have hPostAsTail :
                       transferFromPostState evmE I =
                         transferFromTailPostState
-                          (initState σAllowance σ₀
+                          (initState σAllowance
                             (Sat256.ofUInt256 g) A I) I := by
                     rw [← hAfterAllowanceInit]
                     simp [transferFromPostState, transferFromTailPostState,
@@ -401,13 +401,13 @@ theorem erc6909TransferFromBodyCore
                   obtain ⟨_, _, rd1193⟩ :=
                     erc6909TransferFromX_operatorFalse_afterAllowanceLoad
                       (σ := σ)
-                      (σ₀ := σ₀) (A := A) (g := Sat256.ofUInt256 g)
+                      (A := A) (g := Sat256.ofUInt256 g)
                       (sel := erc6909SelWord I) hsz132 hsize hbig hcanonSender
                       hcanonReceiver hsenderCaller hopZero hreach
                   obtain ⟨_, _, rd661⟩ := permSplit_true hperm <|
                     erc6909TransferFromX_from1193_allowanceDebit_to661_base
                       (σ := σ)
-                      (σ₀ := σ₀) (A := A) (g := Sat256.ofUInt256 g)
+                      (A := A) (g := Sat256.ofUInt256 g)
                       (sel := erc6909SelWord I)
                       (base := transferFromOperatorAllowanceScratchMem I)
                       hbase hcanonSender hallowanceNotMax hallowanceEnough rd1193
@@ -419,7 +419,7 @@ theorem erc6909TransferFromBodyCore
                         (hsenderZeroAddr hsenderZero)
                     exact (erc6909TransferFromX_from661_revert_sender_zero_base
                         (σ := σ)
-                        (σ₀ := σ₀) (σcur := σAllowance) (A := A)
+                        (σcur := σAllowance) (A := A)
                         (g := Sat256.ofUInt256 g) (sel := erc6909SelWord I)
                         (base := transferFromAllowanceScratchMem
                           (transferFromOperatorAllowanceScratchMem I) I)
@@ -436,7 +436,7 @@ theorem erc6909TransferFromBodyCore
                           (hsenderNZAddr hsenderZero) (hreceiverZeroAddr hreceiverZero)
                       exact (erc6909TransferFromX_from661_revert_receiver_zero_base
                           (σ := σ)
-                          (σ₀ := σ₀) (σcur := σAllowance) (A := A)
+                          (σcur := σAllowance) (A := A)
                           (g := Sat256.ofUInt256 g) (sel := erc6909SelWord I)
                           (base := transferFromAllowanceScratchMem
                             (transferFromOperatorAllowanceScratchMem I) I)
@@ -447,7 +447,7 @@ theorem erc6909TransferFromBodyCore
                         |>.reEquivExecutionRevert hcode hd hdec hbody
                     · obtain ⟨_, _, rd1323⟩ := erc6909TransferFromX_from661_toUpdateHelper_base
                         (σ := σ)
-                        (σ₀ := σ₀) (σcur := σAllowance) (A := A)
+                        (σcur := σAllowance) (A := A)
                         (g := Sat256.ofUInt256 g) (sel := erc6909SelWord I)
                         (base := transferFromAllowanceScratchMem
                           (transferFromOperatorAllowanceScratchMem I) I)
@@ -481,7 +481,7 @@ theorem erc6909TransferFromBodyCore
                             hbalanceEnoughS hfitS
                           exact (erc6909TransferFromX_from1323_successCaller_base
                               (σ := σ)
-                              (σ₀ := σ₀) (σcur := σAllowance) (A := A)
+                              (σcur := σAllowance) (A := A)
                               (g := Sat256.ofUInt256 g) (sel := erc6909SelWord I)
                               (base := transferFromAllowanceScratchMem
                                 (transferFromOperatorAllowanceScratchMem I) I)
@@ -526,7 +526,7 @@ theorem erc6909TransferFromBodyCore
                               hbalanceEnoughS hoverS
                           exact (erc6909TransferFromX_from1323_overflow_base
                               (σ := σ)
-                              (σ₀ := σ₀) (σcur := σAllowance) (A := A)
+                              (σcur := σAllowance) (A := A)
                               (g := Sat256.ofUInt256 g) (sel := erc6909SelWord I)
                               (base := transferFromAllowanceScratchMem
                                 (transferFromOperatorAllowanceScratchMem I) I)
@@ -564,7 +564,7 @@ theorem erc6909TransferFromBodyCore
                             hltS
                         exact (erc6909TransferFromX_from1323_insufficient_base
                             (σ := σ)
-                            (σ₀ := σ₀) (σcur := σAllowance) (A := A)
+                            (σcur := σAllowance) (A := A)
                             (g := Sat256.ofUInt256 g) (sel := erc6909SelWord I)
                             (base := transferFromAllowanceScratchMem
                               (transferFromOperatorAllowanceScratchMem I) I)

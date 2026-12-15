@@ -494,7 +494,7 @@ theorem evalExpr_transferFrom_allowance_lt_max_true (evm : EVM.State) (I : Execu
       (.binary .lt (.var "currentAllowance") maxUint256Lit) = .ok (.bool true) := by
   have hlt' : (transferFromCurrentAllowanceWord evm I).toNat < 2 ^ 256 - 1 := by
     simpa [UInt256.size] using hlt
-  simp only [maxUint256Lit, evalExpr?, EvalResult.ofOption, EvalResult.bind, bind]
+  simp only [maxUint256Lit, evalExpr?, EvalResult.ofOption, EvalResult.bind, bind, pure]
   rw [transferFromStoreCurrentAllowance_currentAllowance]
   simp [evalBinaryOp?, transferFromCurrentAllowanceValue, maxUint256, UInt256.size]
   omega
@@ -506,7 +506,7 @@ theorem evalExpr_transferFrom_allowance_lt_max_false (evm : EVM.State) (I : Exec
       (.binary .lt (.var "currentAllowance") maxUint256Lit) = .ok (.bool false) := by
   have hge' : 2 ^ 256 - 1 ≤ (transferFromCurrentAllowanceWord evm I).toNat := by
     simpa [UInt256.size] using hge
-  simp only [maxUint256Lit, evalExpr?, EvalResult.ofOption, EvalResult.bind, bind]
+  simp only [maxUint256Lit, evalExpr?, EvalResult.ofOption, EvalResult.bind, bind, pure]
   rw [transferFromStoreCurrentAllowance_currentAllowance]
   simp [evalBinaryOp?, transferFromCurrentAllowanceValue, maxUint256, UInt256.size]
   omega

@@ -18,7 +18,6 @@ theorem uniswapSwapTransfersAnyDepthCases
       (token1 :: token0 :: scratch1 :: scratch0 :: reserve1 :: reserve0 :: dataLen :: dataPtr ::
         toWord :: amount1Out :: amount0Out :: R) mem aw rdata σ k C)
     (hAccounts : σ = evm.accountMap) (henv : evm.executionEnv = I)
-    (hσ0 : evm.σ₀ = s0.σ₀)
     (hcaller : caller.contract = contract)
     (ht0 : caller.locals.get? "_token0" = some (.address token0Addr))
     (ht1 : caller.locals.get? "_token1" = some (.address token1Addr))
@@ -38,7 +37,7 @@ theorem uniswapSwapTransfersAnyDepthCases
     (∃ evm' σ' mem' aw' ptr' data' k' C',
       ExecBlock fork config caller evm [swapFirstTransferStmt, swapSecondTransferStmt]
         (.ok (swapAfterTransfersFrame caller amount0Out amount1Out) evm') ∧
-      σ' = evm'.accountMap ∧ evm'.σ₀ = s0.σ₀ ∧ evm'.executionEnv = I ∧
+      σ' = evm'.accountMap ∧ evm'.executionEnv = I ∧
       SafeTransferMemoryReady mem' aw' ptr' ∧ ptr'.toNat ≤ freePtr.toNat + 2 * (2 ^ 138 + 227) ∧
       RD fork uniswapV2PairBytecode I g s0 ⟨1904⟩
         (token1 :: token0 :: scratch1 :: scratch0 :: reserve1 :: reserve0 :: dataLen :: dataPtr ::
@@ -48,10 +47,10 @@ theorem uniswapSwapTransfersAnyDepthCases
   have hargs0 := evalExprs_safeTransfer_args_of_get evm "_token0" "to" "amount0Out"
     token0Addr recipient amount0Out ht0 hto ha0
   rcases uniswapOptionalSafeTransferAnyDepthCases (retVar := "ok0") evm token0Addr recipient hentry0
-      hAccounts henv hσ0 hcaller hcond0 hargs0 htoken0 hrecipient hperm
+      hAccounts henv hcaller hcond0 hargs0 htoken0 hrecipient hperm
       hready (by omega) (by jump_dest) (by simp only [List.length_cons]; omega) with
     ⟨hfirst, rdRev⟩ | ⟨evm0, σ0, mem0, aw0, ptr0, data0, k0, C0,
-      hfirst, hAccounts0, hσ00, henv0, hready0, hcap0, rd1887⟩
+      hfirst, hAccounts0, henv0, hready0, hcap0, rd1887⟩
   · exact Or.inl ⟨ExecBlock.consRevert hfirst, rdRev⟩
   · let caller0 := optionalSafeTransferFrame caller "ok0" amount0Out
     have hcaller0 : caller0.contract = contract := by
@@ -71,13 +70,13 @@ theorem uniswapSwapTransfersAnyDepthCases
     have hargs1 := evalExprs_safeTransfer_args_of_get evm0 "_token1" "to" "amount1Out"
       token1Addr recipient amount1Out ht1' hto' ha1'
     rcases uniswapOptionalSafeTransferAnyDepthCases (retVar := "ok1") evm0 token1Addr recipient hentry1
-        hAccounts0 henv0 hσ00 hcaller0 hcond1 hargs1 htoken1 hrecipient
+        hAccounts0 henv0 hcaller0 hcond1 hargs1 htoken1 hrecipient
         hperm hready0 (by omega) (by jump_dest) (by simp only [List.length_cons]; omega) with
       ⟨hsecond, rdRev⟩ | ⟨evm1, σ1, mem1, aw1, ptr1, data1, k1, C1,
-        hsecond, hAccounts1, hσ01, henv1, hready1, hcap1, rd1904⟩
+        hsecond, hAccounts1, henv1, hready1, hcap1, rd1904⟩
     · exact Or.inl ⟨ExecBlock.consNormal hfirst (ExecBlock.consRevert hsecond), rdRev⟩
     · exact Or.inr ⟨evm1, σ1, mem1, aw1, ptr1, data1, k1, C1,
         ExecBlock.consNormal hfirst (ExecBlock.consNormal hsecond ExecBlock.nil),
-        hAccounts1, hσ01, henv1, hready1, by omega, rd1904⟩
+        hAccounts1, henv1, hready1, by omega, rd1904⟩
 
 end UniswapV2Pair

@@ -132,7 +132,7 @@ theorem erc20Decode_approve_ok {I : ExecutionEnv}
   show decodeCalldataWithMode DecodeMode.vyper ["spender", "value"] [addr, uint256] I.calldata = _
   simpa [addr, uint256, abiUInt256, approveStore, approveSpenderValue, approveValueValue,
     approveSpenderWord, approveValueWord, calldataWord]
-    using decodeCalldataWithMode_vyper_addr_uint256_ok
+    using! decodeCalldataWithMode_vyper_addr_uint256_ok
       (cd := I.calldata) (x := "spender") (y := "value") hsz68 hcanon
 
 theorem erc20Decode_approve_none_short {I : ExecutionEnv}
@@ -141,7 +141,7 @@ theorem erc20Decode_approve_none_short {I : ExecutionEnv}
       (transitionSignature ERC20.approveTransition).paramTypes I.calldata = none := by
   show decodeCalldataWithMode DecodeMode.vyper ["spender", "value"] [addr, uint256] I.calldata = none
   simpa [addr, uint256, abiUInt256]
-    using decodeCalldataWithMode_vyper_addr_uint256_none_short
+    using! decodeCalldataWithMode_vyper_addr_uint256_none_short
       (cd := I.calldata) (x := "spender") (y := "value") hsz4 hshort
 
 theorem erc20Decode_approve_none_noncanon {I : ExecutionEnv}
@@ -151,7 +151,7 @@ theorem erc20Decode_approve_none_noncanon {I : ExecutionEnv}
       (transitionSignature ERC20.approveTransition).paramTypes I.calldata = none := by
   show decodeCalldataWithMode DecodeMode.vyper ["spender", "value"] [addr, uint256] I.calldata = none
   simpa [addr, uint256, abiUInt256, calldataWord, approveSpenderWord]
-    using decodeCalldataWithMode_vyper_addr_uint256_none_noncanon
+    using! decodeCalldataWithMode_vyper_addr_uint256_none_noncanon
       (cd := I.calldata) (x := "spender") (y := "value") hsz68 hnc
 
 theorem erc20ApproveBodyReturns (evm : EVM.State) (I : ExecutionEnv)
@@ -432,17 +432,17 @@ theorem approveDispatchMem_mload0 :
 macro "vyper_erc20_approve_decode" : tactic =>
   `(tactic| native_decide)
 
-theorem erc20X_approveFromEntry {σ σ₀ A I} {g : Sat256}
+theorem erc20X_approveFromEntry {σ A I} {g : Sat256}
     (hwv : I.weiValue = ⟨0⟩)
     (hsz68 : 68 ≤ I.calldata.size)
     (hsize : I.calldata.size < UInt256.size)
     (hcanonSpender : (approveSpenderWord I).toNat < EVM.addressModulus)
-    (hreach : ∃ k C, RD fork vyperERC20Bytecode I g (initState σ σ₀ g A I) ⟨206⟩
+    (hreach : ∃ k C, RD fork vyperERC20Bytecode I g (initState σ g A I) ⟨206⟩
       [approveSelectorWord] approveDispatchMem (UInt256.ofNat 1) ByteArray.empty σ k C) :
-    (I.perm = true ∧ RDret fork vyperERC20Bytecode g (initState σ σ₀ g A I)
+    (I.perm = true ∧ RDret fork vyperERC20Bytecode g (initState σ g A I)
       (sstoreAccountMap I.codeOwner σ (approveSlotI I) (approveValueWord I))
       (UInt256.toByteArray (⟨1⟩ : UInt256)))
-    ∨ (I.perm = false ∧ RDstatic fork vyperERC20Bytecode g (initState σ σ₀ g A I)) := by
+    ∨ (I.perm = false ∧ RDstatic fork vyperERC20Bytecode g (initState σ g A I)) := by
   obtain ⟨k, C, rd206⟩ := hreach
   have hslot := approveOuterKeccakSlot I hcanonSpender
   have hsizeGuard := calldataSizeGuard68 (n := I.calldata.size) hsz68 hsize
@@ -455,7 +455,7 @@ theorem erc20X_approveFromEntry {σ σ₀ A I} {g : Sat256}
     push1 ⟨68⟩, calldatasize, lt, callvalue, or, push2 ⟨801⟩,
     jumpiNT (by rw [hsizeGuard, hwv]; decide),
     push1 ⟨4⟩, calldataload, dup1, push1 ⟨160⟩, shr, push2 ⟨801⟩,
-    jumpiNT (by simpa [approveSpenderWord, calldataWord] using hcanonSpenderGuard),
+    jumpiNT (by simpa [approveSpenderWord, calldataWord] using! hcanonSpenderGuard),
     push1 ⟨64⟩,
     raw mstore 6 (approveSpenderArgMem (approveSpenderWord I)) (UInt256.ofNat 3)
       (by vyper_erc20_approve_decode) mem_cost rfl (by decide) (by evm_ov),
@@ -533,35 +533,34 @@ theorem erc20X_approveFromEntry {σ σ₀ A I} {g : Sat256}
     (approveReturnMem_read96 (approveOwnerWord I) (approveSpenderWord I) (approveValueWord I))
     (by evm_ov)
 
-theorem erc20ApproveX_shortarg {σ σ₀ A I} {g : Sat256}
+theorem erc20ApproveX_shortarg {σ A I} {g : Sat256}
     (hwv : I.weiValue = ⟨0⟩)
     (hsize : I.calldata.size < UInt256.size)
     (hshort : I.calldata.size < 68)
-    (hreach : ∃ k C, RD fork vyperERC20Bytecode I g (initState σ σ₀ g A I) ⟨206⟩
+    (hreach : ∃ k C, RD fork vyperERC20Bytecode I g (initState σ g A I) ⟨206⟩
       [approveSelectorWord] approveDispatchMem (UInt256.ofNat 1) ByteArray.empty σ k C) :
-    RDrev fork vyperERC20Bytecode g (initState σ σ₀ g A I) := by
+    RDrev fork vyperERC20Bytecode g (initState σ g A I) := by
   obtain ⟨_, _, rd206⟩ := hreach
   have hsizeGuard := calldataSizeGuardShort (n := I.calldata.size) (m := 68)
     hsize (by norm_num [UInt256.size]) hshort
   have hsizeGuard68 : UInt256.lt (UInt256.ofNat I.calldata.size) ⟨68⟩ = ⟨1⟩ := by
-    simpa using hsizeGuard
+    simpa using! hsizeGuard
   have rd801 := evm_run rd206 with [
     jumpdest,
     raw push4 approveSelectorWord (by vyper_erc20_approve_decode) (by evm_ov),
     dup2, xor, push2 ⟨797⟩, jumpiNT (by native_decide),
     push1 ⟨68⟩, calldatasize, lt, callvalue, or, push2 ⟨801⟩,
     jumpiT (by rw [hwv, hsizeGuard68]; decide) (by jump_dest)]
-  exact vyperRuntimeRevert801 (σ := σ) (σ₀ := σ₀)
-    (A := A) (g := g) rd801 rfl (by norm_num)
+  exact vyperRuntimeRevert801 (σ := σ)     (A := A) (g := g) rd801 rfl (by norm_num)
 
-theorem erc20ApproveX_noncanon_spender {σ σ₀ A I} {g : Sat256}
+theorem erc20ApproveX_noncanon_spender {σ A I} {g : Sat256}
     (hwv : I.weiValue = ⟨0⟩)
     (hsz68 : 68 ≤ I.calldata.size)
     (hsize : I.calldata.size < UInt256.size)
     (hnc : ¬ (approveSpenderWord I).toNat < EVM.addressModulus)
-    (hreach : ∃ k C, RD fork vyperERC20Bytecode I g (initState σ σ₀ g A I) ⟨206⟩
+    (hreach : ∃ k C, RD fork vyperERC20Bytecode I g (initState σ g A I) ⟨206⟩
       [approveSelectorWord] approveDispatchMem (UInt256.ofNat 1) ByteArray.empty σ k C) :
-    RDrev fork vyperERC20Bytecode g (initState σ σ₀ g A I) := by
+    RDrev fork vyperERC20Bytecode g (initState σ g A I) := by
   obtain ⟨_, _, rd206⟩ := hreach
   have hsizeGuard := calldataSizeGuard68 (n := I.calldata.size) hsz68 hsize
   have hcanonSpenderGuard : UInt256.shiftRight (approveSpenderWord I) ⟨160⟩ ≠ ⟨0⟩ := by
@@ -577,8 +576,7 @@ theorem erc20ApproveX_noncanon_spender {σ σ₀ A I} {g : Sat256}
     jumpiT (by
       simp [approveSpenderWord, calldataWord]
       exact hcanonSpenderGuard) (by jump_dest)]
-  exact vyperRuntimeRevert801 (σ := σ) (σ₀ := σ₀)
-    (A := A) (g := g) rd801 rfl (by simp only [List.length_cons, List.length_nil]; omega)
+  exact vyperRuntimeRevert801 (σ := σ)     (A := A) (g := g) rd801 rfl (by simp only [List.length_cons, List.length_nil]; omega)
 
 theorem erc20ApproveSelector_size {I : ExecutionEnv}
     (hsel : ((⟨#[0x09, 0x5e, 0xa7, 0xb3]⟩ : ByteArray) == I.calldata.extract 0 4) = true) :
@@ -604,16 +602,15 @@ theorem approveSelectorWord_of_calldata {I : ExecutionEnv}
     have hne : UInt256.ofNat 0 ≠ (⟨1⟩ : UInt256) := by decide
     exact False.elim (hne h)
 
-theorem erc20X_approveReach {σ σ₀ A I} {g : Sat256}
+theorem erc20X_approveReach {σ A I} {g : Sat256}
     (hcode : I.code = vyperERC20Bytecode)
     (hsel : ((⟨#[0x09, 0x5e, 0xa7, 0xb3]⟩ : ByteArray) == I.calldata.extract 0 4) = true) :
-    ∃ k C, RD fork vyperERC20Bytecode I g (initState σ σ₀ g A I) ⟨206⟩
+    ∃ k C, RD fork vyperERC20Bytecode I g (initState σ g A I) ⟨206⟩
       [approveSelectorWord] approveDispatchMem (UInt256.ofNat 1) ByteArray.empty
       σ k C := by
   have hsz := erc20ApproveSelector_size hsel
   have hword := approveSelectorWord_of_calldata (I := I) hsz hsel
-  have rd0 := RD.initState (fork := fork) (σ := σ) (σ₀ := σ₀)
-    (A := A) (g := g) hcode
+  have rd0 := RD.initState (fork := fork) (σ := σ)     (A := A) (g := g) hcode
   have rdBeforeCopy0 := evm_run rd0 with [
     push0, calldataload, push1 ⟨224⟩, shr, push1 ⟨2⟩, push1 ⟨7⟩, dup3, mod,
     push1 ⟨1⟩, shl, push2 ⟨805⟩, add, push1 ⟨30⟩]
@@ -639,18 +636,18 @@ theorem erc20Dispatch_approve {cd : ByteArray}
     rfl rfl (by simp) (by rw [selectorOf, vyperERC20ApproveSelectorBytes]; exact hsel)
 
 theorem erc20ApproveBodyCore
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = vyperERC20Bytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsize : I.calldata.size < UInt256.size)
     (hsel : ((⟨#[0x09, 0x5e, 0xa7, 0xb3]⟩ : ByteArray) == I.calldata.extract 0 4) = true)
     (hreach : ∃ k C, RD fork vyperERC20Bytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨206⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨206⟩
       [approveSelectorWord] approveDispatchMem (UInt256.ofNat 1) ByteArray.empty
       σ k C) :
     runtimeRefinementFor fork vyperERC20Config erc20Contract
-      σ σ₀ g A I := by
+      σ g A I := by
   have hd := erc20Dispatch_approve (cd := I.calldata) hsel
-  let evm := initState σ σ₀ (Sat256.ofUInt256 g) A I
+  let evm := initState σ (Sat256.ofUInt256 g) A I
   have hsz4 := erc20ApproveSelector_size hsel
   by_cases hsz68 : 68 ≤ I.calldata.size
   · by_cases hcanonSpender : (approveSpenderWord I).toNat < EVM.addressModulus
@@ -660,7 +657,7 @@ theorem erc20ApproveBodyCore
             (ERC20.approveTransition.params.map Param.name)
             (transitionSignature ERC20.approveTransition).paramTypes I.calldata =
               some (approveStore I) := by
-        simpa [vyperERC20Config] using hdec0
+        simpa [vyperERC20Config] using! hdec0
       by_cases hperm : I.perm = true
       · have hbody := erc20ApproveBodyReturns (fork := fork) evm I
           (by simp only [evm, initState]; exact hwv) hperm
@@ -681,7 +678,7 @@ theorem erc20ApproveBodyCore
           vyperERC20Config.externalABI.decodeCalldata?
             (ERC20.approveTransition.params.map Param.name)
             (transitionSignature ERC20.approveTransition).paramTypes I.calldata = none := by
-        simpa [vyperERC20Config] using hdec0
+        simpa [vyperERC20Config] using! hdec0
       exact (erc20ApproveX_noncanon_spender (g := Sat256.ofUInt256 g)
           hwv hsz68 hsize hcanonSpender hreach)
         |>.reEquivDecodingFailed hcode hd hdec
@@ -691,19 +688,19 @@ theorem erc20ApproveBodyCore
         vyperERC20Config.externalABI.decodeCalldata?
           (ERC20.approveTransition.params.map Param.name)
           (transitionSignature ERC20.approveTransition).paramTypes I.calldata = none := by
-      simpa [vyperERC20Config] using hdec0
+      simpa [vyperERC20Config] using! hdec0
     exact (erc20ApproveX_shortarg (g := Sat256.ofUInt256 g) hwv hsize hshort hreach)
       |>.reEquivDecodingFailed hcode hd hdec
 
 theorem erc20ApproveRuntimeSuccess
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = vyperERC20Bytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsize : I.calldata.size < UInt256.size)
     (hsel : ((⟨#[0x09, 0x5e, 0xa7, 0xb3]⟩ : ByteArray) == I.calldata.extract 0 4) = true) :
     runtimeRefinementFor fork vyperERC20Config erc20Contract
-      σ σ₀ g A I := by
+      σ g A I := by
   exact erc20ApproveBodyCore hcode hwv hsize hsel
     (erc20X_approveReach (fork := fork) (σ := σ)
-      (σ₀ := σ₀) (A := A) (g := Sat256.ofUInt256 g) hcode hsel)
+      (A := A) (g := Sat256.ofUInt256 g) hcode hsel)
 
 end VyperERC20

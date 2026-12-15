@@ -19,12 +19,10 @@ private def accounts : AccountMap :=
 private def state : EVM.State :=
   { (default : EVM.State) with
     accountMap := accounts
-    σ₀ := accounts
     executionEnv :=
       { (default : ExecutionEnv) with
         codeOwner := caller
         source := caller
-        sender := caller
         perm := true } }
 
 private def delegatedCall (fork : Fork) : CallResult :=

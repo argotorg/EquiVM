@@ -227,9 +227,8 @@ private def runMessage (state : EVM.State) (recipient : EVM.Address) (code : Byt
     (perm : Bool := true) : Bool × EVM.State × ByteArray :=
   -- Cancun, the first fork with transient storage (EIP-1153).
   let (accounts, _, substate, ok, output) := Ethereum.EVM.Θ
-    .cancun state.accountMap state.σ₀ state.substate state.executionEnv.codeOwner
-    state.executionEnv.sender recipient (.Code code) ⟨100000⟩ ⟨0⟩ ⟨0⟩ ⟨0⟩ .empty 1
-    state.executionEnv.header state.executionEnv.blobVersionedHashes state.executionEnv.blocks perm
+    .cancun state.accountMap state.substate state.executionEnv.codeOwner recipient (.Code code) ⟨100000⟩ ⟨0⟩ ⟨0⟩ .empty 1
+    state.executionEnv.block state.executionEnv.tx perm
   (ok, { state with accountMap := accounts, substate := substate }, output)
 
 private def setCode : ByteArray := ⟨#[0x60, 0x4d, 0x5f, 0x5d, 0x00]⟩

@@ -78,7 +78,7 @@ theorem callViaEVM_preserves {evm evm' : EVM.State} {target : EVM.Address} {valu
         omega
       rw [Fin.val_add_eq_of_add_lt (by simpa using (by omega : evm.executionEnv.depth.val + 1 < 1025))]
       simp
-    exact hrely fork _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hd hsize hσ hΘ.symm
+    exact hrely fork _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hd hsize hσ hΘ.symm
   | callNotMade hA hevm _ =>
     subst hevm
     exact ⟨hσ, rfl⟩

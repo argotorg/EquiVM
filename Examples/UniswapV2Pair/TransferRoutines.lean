@@ -274,7 +274,7 @@ theorem RD.uniswapTransferInternalStoreCreditMem {g : Sat256} {s0 : State}
       (uniswapTransferCreditHashMemOf src toWord mem) (UInt256.ofNat 3) rdata
       (sstoreAccountMap ee.codeOwner σ (mapSlot toWord ⟨1⟩) newTo) k' C' := by
   simpa [solcSingleMappingStoreCreditOutPc, uniswapTransferCreditHashMemOf,
-    uniswapTransferToHashMemOf, mapSlot, solcMappingSlot] using
+    uniswapTransferToHashMemOf, mapSlot, solcMappingSlot] using!
     RD.solcSingleMappingStoreCreditMem
       (code := UniswapV2Pair.uniswapV2PairBytecode) (pc := ⟨7604⟩)
       (baseSlot := ⟨1⟩) (newValue := newTo) (value := value) (key := toWord)
@@ -550,7 +550,7 @@ theorem RD.uniswapTransferFromFiniteAllowanceStoreMem {g : Sat256} {s0 : State}
       (sstoreAccountMap ee.codeOwner σ
         (mapSlot (uniswapSourceWord ee) (mapSlot src ⟨2⟩)) newAllowance) k' C' := by
   simpa [solcNestedMappingCallerStoreMemOutPc, solcNestedMappingCallerHashMem,
-    uniswapTransferFromAllowanceStoreMemOf, uniswapSourceWord, mapSlot, solcMappingSlot] using
+    uniswapTransferFromAllowanceStoreMemOf, uniswapSourceWord, mapSlot, solcMappingSlot] using!
     RD.solcNestedMappingCallerStoreMem
       (code := UniswapV2Pair.uniswapV2PairBytecode) (pc := ⟨3034⟩)
       (baseSlot := ⟨2⟩) (newValue := newAllowance) (discard := discard)
@@ -649,7 +649,7 @@ theorem RD.uniswapTransferFromAllowanceBranchToSubRoutine {g : Sat256} {s0 : Sta
     simpa [solcNestedMappingCallerLoadOutPc, solcUintMaxEqBranchFallthroughPc,
       solcNestedMappingCallerHashMem, uniswapCodeOwnerStorageWord,
       uniswapTransferFromAllowanceStoreMem, uniswapApproveHashMem, uniswapSourceWord,
-      mapSlot, solcMappingSlot] using rd6879⟩
+      mapSlot, solcMappingSlot] using! rd6879⟩
 
 set_option maxHeartbeats 1000000 in
 theorem RD.uniswapTransferFromAllowanceFiniteBranch {g : Sat256} {s0 : State}

@@ -10,13 +10,13 @@ namespace UniswapV2Pair
 set_option maxRecDepth 2000000 in
 set_option maxHeartbeats 1000000 in
 theorem uniswapMintInitialBranchRuntimeCases
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     {σFee : AccountMap}
     {mem rdata : ByteArray} {k C : ℕ}
     {feeOn amount0 amount1 balance0 balance1 reserve0 reserve1 toWord sel : UInt256}
     {locals : Store} (evm : EVM.State)
     (rd3701 : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨3701⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨3701⟩
       [feeOn, ⟨0⟩, amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩,
         toWord, ⟨861⟩, sel]
       mem feeToStaticcallActiveWords rdata σFee k C)
@@ -32,7 +32,7 @@ theorem uniswapMintInitialBranchRuntimeCases
     (ExecStmt fork config { contract := contract, locals := locals } evm
         mintLiquidityBranchStmt .reverted ∧
       RDrev fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I)) ∨
+        (initState σ (Sat256.ofUInt256 g) A I)) ∨
     (∃ root liquidity k' C',
       ExecStmt fork config { contract := contract, locals := locals } evm
         mintLiquidityBranchStmt
@@ -42,7 +42,7 @@ theorem uniswapMintInitialBranchRuntimeCases
       Eq (mintRuntimeMintMap σFee I ⟨0⟩ ⟨1000⟩ mem)
         (mintFunctionPostState evm (AccountAddress.ofNat 0) ⟨1000⟩).accountMap ∧
       RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨3841⟩
+        (initState σ (Sat256.ofUInt256 g) A I) ⟨3841⟩
         [⟨0⟩, feeOn, amount1, amount0, balance1, balance0, reserve1, reserve0,
           liquidity, toWord, ⟨861⟩, sel]
         (mintRuntimeMintMem ⟨0⟩ ⟨1000⟩ mem) feeToStaticcallActiveWords rdata

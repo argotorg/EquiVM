@@ -55,21 +55,17 @@ inductive callViaEVM (fork : Ethereum.Fork) (evm : EVM.State) (target : EVM.Addr
             = Ethereum.EVM.Θ
             fork
             evm.accountMap
-            evm.σ₀
             A_in
             evm.executionEnv.codeOwner  -- sender (msg.sender): `this`, as a CALL does
-            evm.executionEnv.sender      -- original transactor (tx.origin)
             target
             (Ethereum.toExecute fork evm.accountMap target) -- this is the code
             callGas
-            (.ofNat evm.executionEnv.gasPrice)
             valueWord -- actual value sent
             valueWord -- value reported to queries
             calldata
             (evm.executionEnv.depth + 1)
-            evm.executionEnv.header
-            evm.executionEnv.blobVersionedHashes
-            evm.executionEnv.blocks
+            evm.executionEnv.block
+            evm.executionEnv.tx
             (perm && evm.executionEnv.perm) -- callee permission: inherited by CALL, cleared by STATICCALL
         )
 
@@ -98,21 +94,17 @@ inductive delegateCallViaEVM (fork : Ethereum.Fork) (evm : EVM.State) (target : 
             = Ethereum.EVM.Θ
             fork
             evm.accountMap
-            evm.σ₀
             A_in
             evm.executionEnv.source
-            evm.executionEnv.sender
             evm.executionEnv.codeOwner
             (Ethereum.toExecute fork evm.accountMap target)
             callGas
-            (.ofNat evm.executionEnv.gasPrice)
             (⟨0⟩ : EVM.Word)
             evm.executionEnv.weiValue
             calldata
             (evm.executionEnv.depth + 1)
-            evm.executionEnv.header
-            evm.executionEnv.blobVersionedHashes
-            evm.executionEnv.blocks
+            evm.executionEnv.block
+            evm.executionEnv.tx
             evm.executionEnv.perm)
       → evm' = { evm with accountMap := σ', substate := A' }
       → evm.executionEnv.depth ≠ 1024
@@ -163,19 +155,15 @@ inductive newViaEVM (fork : Ethereum.Fork) (cfg : Config) (evm : EVM.State)
             = Ethereum.EVM.Lambda
             fork
             σStar
-            evm.σ₀
             A_in
             evm.executionEnv.codeOwner  -- sender (msg.sender): `this`, as CREATE does
-            evm.executionEnv.sender     -- original transactor (tx.origin)
             createGas
-            (.ofNat evm.executionEnv.gasPrice)
             valueWord                   -- endowment
             initCode                    -- initialisation EVM code
             (evm.executionEnv.depth + 1)
             salt                        -- `none` ⇒ CREATE; `some s` ⇒ CREATE2 with salt `s`
-            evm.executionEnv.header
-            evm.executionEnv.blobVersionedHashes
-            evm.executionEnv.blocks
+            evm.executionEnv.block
+            evm.executionEnv.tx
             evm.executionEnv.perm)      -- CREATE passes the caller's permission through
       → evm' = { evm with accountMap := σ', substate := A' }
       → newViaEVM fork cfg evm name value args salt (addr, evm', z)

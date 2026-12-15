@@ -263,13 +263,13 @@ theorem skimSafeTransferMem6_mload224
 
 /-- The optimized external wrapper for `skim(address)` accepts canonical calldata and jumps to the
     external skim routine at pc 5080. -/
-theorem uniswapSkimX_decoded {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem uniswapSkimX_decoded {σ A I} {g : Sat256} {sel : UInt256}
     (hsz36 : 36 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hcanonTo : (skimToWord I).toNat < EVM.addressModulus)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I g
-      (initState σ σ₀ g A I) ⟨1286⟩ [sel]
+      (initState σ g A I) ⟨1286⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I) ⟨5080⟩
+    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ g A I) ⟨5080⟩
       [skimToWord I, ⟨570⟩, sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   obtain ⟨_, _, rd1308⟩ := RD.uniswapOneAddressExternalLenOk
@@ -284,12 +284,12 @@ theorem uniswapSkimX_decoded {σ σ₀ A I} {g : Sat256} {sel : UInt256}
 
 /-- The optimized external wrapper for `skim(address)` masks legacy-address calldata and jumps to
 the external skim routine at pc 5080. -/
-theorem uniswapSkimX_decoded_masked {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem uniswapSkimX_decoded_masked {σ A I} {g : Sat256} {sel : UInt256}
     (hsz36 : 36 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I g
-      (initState σ σ₀ g A I) ⟨1286⟩ [sel]
+      (initState σ g A I) ⟨1286⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I) ⟨5080⟩
+    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ g A I) ⟨5080⟩
       [skimToMaskedWord I, ⟨570⟩, sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   obtain ⟨_, _, rd1308⟩ := RD.uniswapOneAddressExternalLenOk
@@ -303,15 +303,15 @@ theorem uniswapSkimX_decoded_masked {σ σ₀ A I} {g : Sat256} {sel : UInt256}
 
 /-- After the external wrapper has decoded `toWord`, `skim(address)` successfully enters the
 Uniswap lock. -/
-theorem uniswapSkimX_lockEntered {σ σ₀ A I} {g : Sat256} {sel toWord : UInt256}
+theorem uniswapSkimX_lockEntered {σ A I} {g : Sat256} {sel toWord : UInt256}
     (hperm : I.perm = true)
     (hunlocked :
       (σ.get? I.codeOwner |>.option ⟨0⟩ (fun acc => acc.storage.getD ⟨12⟩ ⟨0⟩)) =
         ⟨1⟩)
     (hdecoded : ∃ k C, RD fork uniswapV2PairBytecode I g
-      (initState σ σ₀ g A I) ⟨5080⟩ [toWord, ⟨570⟩, sel]
+      (initState σ g A I) ⟨5080⟩ [toWord, ⟨570⟩, sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I) ⟨5161⟩
+    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ g A I) ⟨5161⟩
       [toWord, ⟨570⟩, sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
       (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) k C := by
@@ -320,18 +320,18 @@ theorem uniswapSkimX_lockEntered {σ σ₀ A I} {g : Sat256} {sel toWord : UInt2
     (pc := ⟨5080⟩) (okPc := ⟨5155⟩) (R := [toWord, ⟨570⟩, sel])
     rd5080 uniswap_lock_enter_ok_wf hperm hunlocked (by jump_dest)
       (by simp only [List.length_cons, List.length_nil]; omega)
-  exact ⟨_, _, by simpa using rd5161⟩
+  exact ⟨_, _, by simpa using! rd5161⟩
 
 /-- In a static call, `skim(address)` halts at the lock-entry `SSTORE`. -/
-theorem uniswapSkimX_lockEnteredStatic {σ σ₀ A I} {g : Sat256} {sel toWord : UInt256}
+theorem uniswapSkimX_lockEnteredStatic {σ A I} {g : Sat256} {sel toWord : UInt256}
     (hperm : I.perm = false)
     (hunlocked :
       (σ.get? I.codeOwner |>.option ⟨0⟩ (fun acc => acc.storage.getD ⟨12⟩ ⟨0⟩)) =
         ⟨1⟩)
     (hdecoded : ∃ k C, RD fork uniswapV2PairBytecode I g
-      (initState σ σ₀ g A I) ⟨5080⟩ [toWord, ⟨570⟩, sel]
+      (initState σ g A I) ⟨5080⟩ [toWord, ⟨570⟩, sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDstatic fork uniswapV2PairBytecode g (initState σ σ₀ g A I) := by
+    RDstatic fork uniswapV2PairBytecode g (initState σ g A I) := by
   obtain ⟨_, _, rd5080⟩ := hdecoded
   exact RD.uniswapLockEnterOkStatic
     (pc := ⟨5080⟩) (okPc := ⟨5155⟩) (R := [toWord, ⟨570⟩, sel])
@@ -341,17 +341,17 @@ theorem uniswapSkimX_lockEnteredStatic {σ σ₀ A I} {g : Sat256} {sel toWord :
 /-- Runtime-only `skim(address)` slice from decoded external-wrapper entry through successful lock
 entry. -/
 theorem uniswapSkimRuntimeLockEntered
-    {σ σ₀ A I} {g : UInt256} {toWord : UInt256}
+    {σ A I} {g : UInt256} {toWord : UInt256}
     (hperm : I.perm = true)
     (hunlocked :
       (σ.get? I.codeOwner |>.option ⟨0⟩ (fun acc => acc.storage.getD ⟨12⟩ ⟨0⟩)) =
         ⟨1⟩)
     (hdecoded : ∃ k C, RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨5080⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨5080⟩
       [toWord, ⟨570⟩, uniswapSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
     ∃ k C, RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨5161⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨5161⟩
       [toWord, ⟨570⟩, uniswapSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
       (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) k C := by
@@ -362,14 +362,14 @@ set_option maxHeartbeats 1000000 in
 /-- Runtime-only `skim(address)` slice from successful lock entry to the first
 `token0.balanceOf(address(this))` code-existence guard. -/
 theorem uniswapSkimRuntimeFirstBalanceOfExtcodesize
-    {σ σ₀ A I} {g : UInt256} {toWord : UInt256}
+    {σ A I} {g : UInt256} {toWord : UInt256}
     (hLock : ∃ k C, RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨5161⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨5161⟩
       [toWord, ⟨570⟩, uniswapSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
       (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) k C) :
     ∃ k C, RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨5257⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨5257⟩
       [UInt256.land solcAddrMask
           (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I),
         UInt256.land solcAddrMask
@@ -405,24 +405,24 @@ theorem uniswapSkimRuntimeFirstBalanceOfExtcodesize
   have rd5163 := evm_run rd5161 with [push1 ⟨6⟩]
   obtain ⟨k5164, C5164, rd5164₀⟩ := rd5163.sload (by native_decide) (by evm_ov)
   have rd5164 : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨5164⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨5164⟩
       [token0Word, toWord, ⟨570⟩, uniswapSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σLock k5164 C5164 := by
-    simpa [σLock, token0Word, solcSlotWordAt, solcSlotWord] using rd5164₀
+    simpa [σLock, token0Word, solcSlotWordAt, solcSlotWord] using! rd5164₀
   have rd5166 := evm_run rd5164 with [push1 ⟨7⟩]
   obtain ⟨k5167, C5167, rd5167₀⟩ := rd5166.sload (by native_decide) (by evm_ov)
   have rd5167 : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨5167⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨5167⟩
       [token1Word, token0Word, toWord, ⟨570⟩, uniswapSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σLock k5167 C5167 := by
-    simpa [σLock, token1Word, solcSlotWordAt, solcSlotWord] using rd5167₀
+    simpa [σLock, token1Word, solcSlotWordAt, solcSlotWord] using! rd5167₀
   have rd5169 := evm_run rd5167 with [push1 ⟨8⟩]
   obtain ⟨k5170, C5170, rd5170₀⟩ := rd5169.sload (by native_decide) (by evm_ov)
   have rd5170 : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨5170⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨5170⟩
       [packedWord, token1Word, token0Word, toWord, ⟨570⟩, uniswapSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σLock k5170 C5170 := by
-    simpa [σLock, packedWord, solcSlotWordAt, solcSlotWord] using rd5170₀
+    simpa [σLock, packedWord, solcSlotWordAt, solcSlotWord] using! rd5170₀
   have rd5183 := evm_run rd5170 with [
     push1 ⟨64⟩, dup1,
     raw mload 0 ⟨128⟩ (UInt256.ofNat 3) (by decide)
@@ -459,15 +459,15 @@ theorem uniswapSkimRuntimeFirstBalanceOfExtcodesize
     show (⟨0⟩ : UInt256) + ⟨36⟩ = ⟨36⟩ from by decide] at rd5257₀
   exact ⟨_, _, by
     simpa [σLock, token0Word, token1Word, packedWord, token0Clean, token1Clean,
-      reserve0Word] using rd5257₀⟩
+      reserve0Word] using! rd5257₀⟩
 
 set_option maxHeartbeats 1000000 in
 /-- Runtime-only `skim(address)` slice through the first `balanceOf` code-existence guard when
 `token0` has deployed code, stopping immediately before `GAS; STATICCALL`. -/
 theorem uniswapSkimRuntimeFirstBalanceOfStaticcallReady
-    {σ σ₀ A I} {g : UInt256} {k C : ℕ} {toWord : UInt256}
+    {σ A I} {g : UInt256} {k C : ℕ} {toWord : UInt256}
     (rd5257 : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨5257⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨5257⟩
       [UInt256.land solcAddrMask
           (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I),
         UInt256.land solcAddrMask
@@ -496,7 +496,7 @@ theorem uniswapSkimRuntimeFirstBalanceOfStaticcallReady
           (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I)) ≠
         ⟨0⟩) :
     ∃ k C, RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨5271⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨5271⟩
       [UInt256.land solcAddrMask
           (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I),
         ⟨128⟩, ⟨36⟩, ⟨128⟩, ⟨32⟩, ⟨164⟩, balanceOfSelectorWord,
@@ -535,15 +535,15 @@ theorem uniswapSkimRuntimeFirstBalanceOfStaticcallReady
       (by simp only [List.length_cons, List.length_nil]; omega)
   exact ⟨_, _, by
     simpa [σLock, token0Word, token1Word, packedWord, token0Clean, token1Clean,
-      reserve0Word] using rd5271⟩
+      reserve0Word] using! rd5271⟩
 
 set_option maxHeartbeats 1000000 in
 /-- Runtime-only `skim(address)` slice through `GAS`, stopping at the first
 `token0.balanceOf(address(this))` `STATICCALL`. -/
 theorem uniswapSkimRuntimeFirstBalanceOfStaticcallEntry
-    {σ σ₀ A I} {g : UInt256} {k C : ℕ} {toWord : UInt256}
+    {σ A I} {g : UInt256} {k C : ℕ} {toWord : UInt256}
     (rd5257 : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨5257⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨5257⟩
       [UInt256.land solcAddrMask
           (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I),
         UInt256.land solcAddrMask
@@ -572,7 +572,7 @@ theorem uniswapSkimRuntimeFirstBalanceOfStaticcallEntry
           (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I)) ≠
         ⟨0⟩) :
     ∃ gasWord k C, RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨5272⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨5272⟩
       [gasWord,
         UInt256.land solcAddrMask
           (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I),
@@ -612,15 +612,15 @@ theorem uniswapSkimRuntimeFirstBalanceOfStaticcallEntry
       (by simp only [List.length_cons, List.length_nil]; omega)
   exact ⟨gasWord, _, _, by
     simpa [σLock, token0Word, token1Word, packedWord, token0Clean, token1Clean,
-      reserve0Word] using rd5272⟩
+      reserve0Word] using! rd5272⟩
 
 set_option maxHeartbeats 1000000 in
 /-- Runtime-only `skim(address)` slice through the first opaque
 `token0.balanceOf(address(this))` `STATICCALL`, exposing the shared `Θ` result. -/
 theorem uniswapSkimRuntimeFirstBalanceOfStaticcallMade
-    {σ σ₀ A I} {g : UInt256} {k C : ℕ} {gasWord toWord : UInt256}
+    {σ A I} {g : UInt256} {k C : ℕ} {gasWord toWord : UInt256}
     (rd5272 : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨5272⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨5272⟩
       [gasWord,
         UInt256.land solcAddrMask
           (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I),
@@ -646,9 +646,9 @@ theorem uniswapSkimRuntimeFirstBalanceOfStaticcallMade
     ∃ (σ' : AccountMap)
       (z : Bool) (o : ByteArray) (A_in : Substate) (callGas : UInt256) (k C : ℕ),
       (∃ (g'' : UInt256) (A' : Substate),
-        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) σ₀
+        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩)
           A_in
-          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val)) I.sender
+          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val))
           (AccountAddress.ofUInt256
             (UInt256.land solcAddrMask
               (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I)))
@@ -656,11 +656,11 @@ theorem uniswapSkimRuntimeFirstBalanceOfStaticcallMade
             (AccountAddress.ofUInt256
               (UInt256.land solcAddrMask
                 (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I))))
-          callGas (UInt256.ofNat I.gasPrice) ⟨0⟩ ⟨0⟩
+          callGas ⟨0⟩ ⟨0⟩
           ((balanceOfThisCalldataMem (UInt256.ofNat I.codeOwner.val)).readWithPadding 128 36)
-          (I.depth + 1) I.header I.blobVersionedHashes I.blocks false)
+          (I.depth + 1) I.block I.tx false)
       ∧ RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨5273⟩
+          (initState σ (Sat256.ofUInt256 g) A I) ⟨5273⟩
           [(if z then (⟨1⟩ : UInt256) else ⟨0⟩), ⟨164⟩, balanceOfSelectorWord,
             UInt256.land solcAddrMask
               (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I),
@@ -693,10 +693,10 @@ theorem uniswapSkimRuntimeFirstBalanceOfStaticcallMade
     RD.solcStaticcall rd5272 (by native_decide) hdepth
       (by simp only [List.length_cons, List.length_nil]; omega)
   exact ⟨σ', z, o, A_in, callGas, k', C',
-    by simpa [σLock, token0Word, token0Clean, initState] using hΘ,
+    by simpa [σLock, token0Word, token0Clean, initState] using! hΘ,
     by
       simpa [σLock, token0Word, token1Word, packedWord, token0Clean, token1Clean,
-        reserve0Word, balanceOfThisStaticcallMem, balanceOfThisStaticcallActiveWords] using
+        reserve0Word, balanceOfThisStaticcallMem, balanceOfThisStaticcallActiveWords] using!
         rd5273,
     hoSize⟩
 
@@ -704,15 +704,15 @@ set_option maxHeartbeats 1000000 in
 /-- Runtime-only first `balanceOf` post-call status guard from the shared `STATICCALL` result.
 The continuation stack tail is arbitrary, so canonical and masked `to` words use the same proof. -/
 theorem uniswapSkimRuntimeFirstBalanceOfStaticcallFailureGuard
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     {σ' : AccountMap}
     {z : Bool} {o : ByteArray} {A_in : Substate} {callGas : UInt256}
     {k C : ℕ} {R : List UInt256}
     (hΘ :
       ∃ (g'' : UInt256) (A' : Substate),
-        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) σ₀
+        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩)
           A_in
-          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val)) I.sender
+          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val))
           (AccountAddress.ofUInt256
             (UInt256.land solcAddrMask
               (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I)))
@@ -720,11 +720,11 @@ theorem uniswapSkimRuntimeFirstBalanceOfStaticcallFailureGuard
             (AccountAddress.ofUInt256
               (UInt256.land solcAddrMask
                 (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I))))
-          callGas (UInt256.ofNat I.gasPrice) ⟨0⟩ ⟨0⟩
+          callGas ⟨0⟩ ⟨0⟩
           ((balanceOfThisCalldataMem (UInt256.ofNat I.codeOwner.val)).readWithPadding 128 36)
-          (I.depth + 1) I.header I.blobVersionedHashes I.blocks false)
+          (I.depth + 1) I.block I.tx false)
     (rd5273 : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨5273⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨5273⟩
       ((if z then (⟨1⟩ : UInt256) else ⟨0⟩) :: ⟨164⟩ :: balanceOfSelectorWord ::
         UInt256.land solcAddrMask
           (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I) :: R)
@@ -735,9 +735,9 @@ theorem uniswapSkimRuntimeFirstBalanceOfStaticcallFailureGuard
     ∃ (σ' : AccountMap)
       (z : Bool) (o : ByteArray) (A_in : Substate) (callGas : UInt256),
       (∃ (g'' : UInt256) (A' : Substate),
-        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) σ₀
+        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩)
           A_in
-          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val)) I.sender
+          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val))
           (AccountAddress.ofUInt256
             (UInt256.land solcAddrMask
               (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I)))
@@ -745,18 +745,18 @@ theorem uniswapSkimRuntimeFirstBalanceOfStaticcallFailureGuard
             (AccountAddress.ofUInt256
               (UInt256.land solcAddrMask
                 (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I))))
-          callGas (UInt256.ofNat I.gasPrice) ⟨0⟩ ⟨0⟩
+          callGas ⟨0⟩ ⟨0⟩
           ((balanceOfThisCalldataMem (UInt256.ofNat I.codeOwner.val)).readWithPadding 128 36)
-          (I.depth + 1) I.header I.blobVersionedHashes I.blocks false)
+          (I.depth + 1) I.block I.tx false)
       ∧ (z = false →
         RDrev fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I))
+          (initState σ (Sat256.ofUInt256 g) A I))
       ∧ (z = true → o.size < 32 →
         RDrev fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I))
+          (initState σ (Sat256.ofUInt256 g) A I))
       ∧ (z = true → 32 ≤ o.size →
         ∃ k' C', RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨5314⟩
+          (initState σ (Sat256.ofUInt256 g) A I) ⟨5314⟩
           (UInt256.ofNat (fromByteArrayBigEndian (o.extract 0 32)) :: R)
           (balanceOfThisStaticcallMem (UInt256.ofNat I.codeOwner.val) o)
           balanceOfThisStaticcallActiveWords o σ' k' C')
@@ -871,7 +871,7 @@ theorem RD.uniswapSkimSafeTransferEntryToFreePtr {g : Sat256} {s0 : State}
     raw mload 0 ⟨128⟩ balanceOfThisStaticcallActiveWords (by native_decide)
       mem_cost (balanceOfThisStaticcallMem_mload64_of_size_ge self o ho32 hoSize)
       (by native_decide) (by evm_ov)]
-  exact ⟨_, _, by simpa using rd6375⟩
+  exact ⟨_, _, by simpa using! rd6375⟩
 
 set_option maxHeartbeats 1000000 in
 theorem RD.uniswapSkimSafeTransferFreePtrToMem0 {g : Sat256} {s0 : State}
@@ -890,7 +890,7 @@ theorem RD.uniswapSkimSafeTransferFreePtrToMem0 {g : Sat256} {s0 : State}
     raw mstore 0 (skimSafeTransferMem0 self o) balanceOfThisStaticcallActiveWords
       (by native_decide) mem_cost
       (by unfold skimSafeTransferMem0; rfl) (by native_decide) (by evm_ov)]
-  exact ⟨_, _, by simpa using rd6380⟩
+  exact ⟨_, _, by simpa using! rd6380⟩
 
 set_option maxHeartbeats 1000000 in
 theorem RD.uniswapSkimSafeTransferMem0ToMem1 {g : Sat256} {s0 : State}
@@ -909,7 +909,7 @@ theorem RD.uniswapSkimSafeTransferMem0ToMem1 {g : Sat256} {s0 : State}
     raw mstore 0 (skimSafeTransferMem1 self o) balanceOfThisStaticcallActiveWords
       (by native_decide) mem_cost
       (by unfold skimSafeTransferMem1; rfl) (by native_decide) (by evm_ov)]
-  exact ⟨_, _, by simpa using rd6384⟩
+  exact ⟨_, _, by simpa using! rd6384⟩
 
 set_option maxHeartbeats 1000000 in
 theorem RD.uniswapSkimSafeTransferMem1ToSignatureWord {g : Sat256} {s0 : State}
@@ -925,7 +925,7 @@ theorem RD.uniswapSkimSafeTransferMem1ToSignatureWord {g : Sat256} {s0 : State}
       (skimSafeTransferMem1 self o) balanceOfThisStaticcallActiveWords o acc k' C' := by
   have rd6417 := h.pushConst skimSafeTransferSignatureWord (width := 32) (op := .PUSH32)
     (by native_decide) (by native_decide) (by evm_ov)
-  exact ⟨_, _, by simpa using rd6417⟩
+  exact ⟨_, _, by simpa using! rd6417⟩
 
 set_option maxHeartbeats 1000000 in
 theorem RD.uniswapSkimSafeTransferSignatureWordToMem2 {g : Sat256} {s0 : State}
@@ -944,7 +944,7 @@ theorem RD.uniswapSkimSafeTransferSignatureWordToMem2 {g : Sat256} {s0 : State}
     raw mstore 0 (skimSafeTransferMem2 self o) balanceOfThisStaticcallActiveWords
       (by native_decide) mem_cost
       (by unfold skimSafeTransferMem2; rfl) (by native_decide) (by evm_ov)]
-  exact ⟨_, _, by simpa using rd6423⟩
+  exact ⟨_, _, by simpa using! rd6423⟩
 
 set_option maxHeartbeats 1000000 in
 theorem RD.uniswapSkimSafeTransferMem2ToRecipientStore {g : Sat256} {s0 : State}
@@ -971,7 +971,7 @@ theorem RD.uniswapSkimSafeTransferMem2ToRecipientStore {g : Sat256} {s0 : State}
     raw mstore 9 (skimSafeTransferMem3 self o toWord) (UInt256.ofNat 9)
       (by native_decide) mem_cost
       (by unfold skimSafeTransferMem3; rfl) (by native_decide) (by evm_ov)]
-  exact ⟨_, _, by simpa using rd6441⟩
+  exact ⟨_, _, by simpa using! rd6441⟩
 
 set_option maxHeartbeats 1000000 in
 theorem RD.uniswapSkimSafeTransferRecipientStoreToValueStore {g : Sat256} {s0 : State}
@@ -990,7 +990,7 @@ theorem RD.uniswapSkimSafeTransferRecipientStoreToValueStore {g : Sat256} {s0 : 
     raw mstore 3 (skimSafeTransferMem4 self o toWord value) (UInt256.ofNat 10)
       (by native_decide) mem_cost
       (by unfold skimSafeTransferMem4; rfl) (by native_decide) (by evm_ov)]
-  exact ⟨_, _, by simpa using rd6449⟩
+  exact ⟨_, _, by simpa using! rd6449⟩
 
 set_option maxHeartbeats 1000000 in
 theorem RD.uniswapSkimSafeTransferValueStoreToCopySetup {g : Sat256} {s0 : State}
@@ -1021,7 +1021,7 @@ theorem RD.uniswapSkimSafeTransferValueStoreToCopySetup {g : Sat256} {s0 : State
     raw mstore 0 (skimSafeTransferMem6 self o toWord value) (UInt256.ofNat 10)
       (by native_decide) mem_cost
       (by unfold skimSafeTransferMem6; rfl) (by native_decide) (by evm_ov)]
-  exact ⟨_, _, by simpa using rd6466⟩
+  exact ⟨_, _, by simpa using! rd6466⟩
 
 set_option maxHeartbeats 1000000 in
 /-- Runtime-only `skim(address)` first `balanceOf` slice for the call-depth limit.
@@ -1029,18 +1029,18 @@ set_option maxHeartbeats 1000000 in
 At depth 1024 the `STATICCALL` is not made, pushes status `0`, and the high-level call-success
 guard reverts. This theorem is insensitive to the canonical/masked contents of the stack tail. -/
 theorem uniswapSkimRuntimeFirstBalanceOfStaticcallDepthReverts
-    {σ σ₀ A I} {g : UInt256} {k C : ℕ}
+    {σ A I} {g : UInt256} {k C : ℕ}
     {gasArg target inOffset inSize outOffset outSize : UInt256}
     {t : List UInt256} {mem rdata : ByteArray} {aw : UInt256}
     (rd5272 : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨5272⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨5272⟩
       (gasArg :: target :: inOffset :: inSize :: outOffset :: outSize :: t)
       mem aw rdata (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) k C)
     (hdepth : I.depth = 1024)
     (hovStatic : t.length + 1 ≤ 1024)
     (hovGuard : t.length + 5 ≤ 1024) :
     RDrev fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) := by
+      (initState σ (Sat256.ofUInt256 g) A I) := by
   obtain ⟨_, _, rd5273⟩ :=
     RD.solcStaticcallDepthLimit rd5272 (by native_decide) hdepth
       hovStatic
@@ -1057,7 +1057,7 @@ set_option maxHeartbeats 1000000 in
 /-- Runtime-only `skim(address)` slice through the first `balanceOf` post-call status guard.
 When the opaque `STATICCALL` succeeds, control reaches the success path at pc 5291. -/
 theorem uniswapSkimRuntimeFirstBalanceOfStaticcallSuccessGuard
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hsel : selIs I ⟨#[0xbc, 0x25, 0xcf, 0x77]⟩)
     (hsz36 : 36 ≤ I.calldata.size)
@@ -1075,9 +1075,9 @@ theorem uniswapSkimRuntimeFirstBalanceOfStaticcallSuccessGuard
     ∃ (σ' : AccountMap)
       (z : Bool) (o : ByteArray) (A_in : Substate) (callGas : UInt256) (k C : ℕ),
       (∃ (g'' : UInt256) (A' : Substate),
-        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) σ₀
+        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩)
           A_in
-          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val)) I.sender
+          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val))
           (AccountAddress.ofUInt256
             (UInt256.land solcAddrMask
               (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I)))
@@ -1085,11 +1085,11 @@ theorem uniswapSkimRuntimeFirstBalanceOfStaticcallSuccessGuard
             (AccountAddress.ofUInt256
               (UInt256.land solcAddrMask
                 (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I))))
-          callGas (UInt256.ofNat I.gasPrice) ⟨0⟩ ⟨0⟩
+          callGas ⟨0⟩ ⟨0⟩
           ((balanceOfThisCalldataMem (UInt256.ofNat I.codeOwner.val)).readWithPadding 128 36)
-          (I.depth + 1) I.header I.blobVersionedHashes I.blocks false)
+          (I.depth + 1) I.block I.tx false)
       ∧ RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨5273⟩
+          (initState σ (Sat256.ofUInt256 g) A I) ⟨5273⟩
           [(if z then (⟨1⟩ : UInt256) else ⟨0⟩), ⟨164⟩, balanceOfSelectorWord,
             UInt256.land solcAddrMask
               (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I),
@@ -1110,7 +1110,7 @@ theorem uniswapSkimRuntimeFirstBalanceOfStaticcallSuccessGuard
           balanceOfThisStaticcallActiveWords o σ' k C
       ∧ (z = true →
         ∃ k' C', RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨5291⟩
+          (initState σ (Sat256.ofUInt256 g) A I) ⟨5291⟩
           [⟨164⟩, balanceOfSelectorWord,
             UInt256.land solcAddrMask
               (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I),
@@ -1143,10 +1143,10 @@ theorem uniswapSkimRuntimeFirstBalanceOfStaticcallSuccessGuard
     calldata_size_ge_of_selIs I ⟨#[0xbc, 0x25, 0xcf, 0x77]⟩ rfl hsel
   have hdecoded :=
     uniswapSkimX_decoded (fork := fork)
-      (σ := σ) (σ₀ := σ₀) (A := A)
+      (σ := σ) (A := A)
       (I := I) (g := Sat256.ofUInt256 g) hsz36 hsize hcanonTo
       (uniswapReachSkimBody (fork := fork)
-        (σ := σ) (σ₀ := σ₀) (A := A)
+        (σ := σ) (A := A)
         (I := I) (g := Sat256.ofUInt256 g) hcode hwv hsz4 hsize hsel)
   have hLock :=
     uniswapSkimRuntimeLockEntered
@@ -1172,12 +1172,12 @@ theorem uniswapSkimRuntimeFirstBalanceOfStaticcallSuccessGuard
       (by simp only [List.length_cons, List.length_nil]; omega)
   exact ⟨k', C', by
     simpa [σLock, token0Word, token1Word, packedWord, token0Clean, token1Clean,
-      reserve0Word] using rd5291⟩
+      reserve0Word] using! rd5291⟩
 
 set_option maxHeartbeats 1000000 in
 /-- Runtime-only `skim(address)` slice decoding the first successful `balanceOf` return word. -/
 theorem uniswapSkimRuntimeFirstBalanceOfReturnWordDecoded
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hsel : selIs I ⟨#[0xbc, 0x25, 0xcf, 0x77]⟩)
     (hsz36 : 36 ≤ I.calldata.size)
@@ -1195,9 +1195,9 @@ theorem uniswapSkimRuntimeFirstBalanceOfReturnWordDecoded
     ∃ (σ' : AccountMap)
       (z : Bool) (o : ByteArray) (A_in : Substate) (callGas : UInt256) (k C : ℕ),
       (∃ (g'' : UInt256) (A' : Substate),
-        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) σ₀
+        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩)
           A_in
-          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val)) I.sender
+          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val))
           (AccountAddress.ofUInt256
             (UInt256.land solcAddrMask
               (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I)))
@@ -1205,11 +1205,11 @@ theorem uniswapSkimRuntimeFirstBalanceOfReturnWordDecoded
             (AccountAddress.ofUInt256
               (UInt256.land solcAddrMask
                 (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I))))
-          callGas (UInt256.ofNat I.gasPrice) ⟨0⟩ ⟨0⟩
+          callGas ⟨0⟩ ⟨0⟩
           ((balanceOfThisCalldataMem (UInt256.ofNat I.codeOwner.val)).readWithPadding 128 36)
-          (I.depth + 1) I.header I.blobVersionedHashes I.blocks false)
+          (I.depth + 1) I.block I.tx false)
       ∧ RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨5273⟩
+          (initState σ (Sat256.ofUInt256 g) A I) ⟨5273⟩
           [(if z then (⟨1⟩ : UInt256) else ⟨0⟩), ⟨164⟩, balanceOfSelectorWord,
             UInt256.land solcAddrMask
               (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I),
@@ -1230,7 +1230,7 @@ theorem uniswapSkimRuntimeFirstBalanceOfReturnWordDecoded
           balanceOfThisStaticcallActiveWords o σ' k C
       ∧ (z = true → 32 ≤ o.size →
         ∃ k' C', RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨5314⟩
+          (initState σ (Sat256.ofUInt256 g) A I) ⟨5314⟩
           [UInt256.ofNat (fromByteArrayBigEndian (o.extract 0 32)),
             UInt256.land
               (UInt256.sub (UInt256.shiftLeft (⟨1⟩ : UInt256) ⟨112⟩) ⟨1⟩)
@@ -1274,13 +1274,13 @@ theorem uniswapSkimRuntimeFirstBalanceOfReturnWordDecoded
       (by simp only [List.length_cons, List.length_nil]; omega)
   exact ⟨k', C', by
     simpa [σLock, token0Word, token1Word, packedWord, token0Clean, token1Clean,
-      reserve0Word] using rd5314⟩
+      reserve0Word] using! rd5314⟩
 
 set_option maxHeartbeats 1000000 in
 /-- Runtime-only `skim(address)` slice showing that a successful first `balanceOf` call with
 short ABI returndata reverts while decoding the return word. -/
 theorem uniswapSkimRuntimeFirstBalanceOfReturnWordDecodeShortReverts
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hsel : selIs I ⟨#[0xbc, 0x25, 0xcf, 0x77]⟩)
     (hsz36 : 36 ≤ I.calldata.size)
@@ -1298,9 +1298,9 @@ theorem uniswapSkimRuntimeFirstBalanceOfReturnWordDecodeShortReverts
     ∃ (σ' : AccountMap)
       (z : Bool) (o : ByteArray) (A_in : Substate) (callGas : UInt256),
       (∃ (g'' : UInt256) (A' : Substate),
-        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) σ₀
+        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩)
           A_in
-          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val)) I.sender
+          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val))
           (AccountAddress.ofUInt256
             (UInt256.land solcAddrMask
               (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I)))
@@ -1308,12 +1308,12 @@ theorem uniswapSkimRuntimeFirstBalanceOfReturnWordDecodeShortReverts
             (AccountAddress.ofUInt256
               (UInt256.land solcAddrMask
                 (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I))))
-          callGas (UInt256.ofNat I.gasPrice) ⟨0⟩ ⟨0⟩
+          callGas ⟨0⟩ ⟨0⟩
           ((balanceOfThisCalldataMem (UInt256.ofNat I.codeOwner.val)).readWithPadding 128 36)
-          (I.depth + 1) I.header I.blobVersionedHashes I.blocks false)
+          (I.depth + 1) I.block I.tx false)
       ∧ (z = true → o.size < 32 →
         RDrev fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I))
+          (initState σ (Sat256.ofUInt256 g) A I))
       ∧ o.size < UInt256.size := by
   let σLock := sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩
   let token0Word := solcSlotWordAt ⟨6⟩ σLock I
@@ -1347,10 +1347,10 @@ set_option maxHeartbeats 1000000 in
 guard. This theorem is insensitive to whether the decoded `to` word in the stack tail is canonical
 or masked. -/
 theorem uniswapSkimRuntimeFirstBalanceOfMissingCodeReverts
-    {σ σ₀ A I} {g : UInt256} {k C : ℕ}
+    {σ A I} {g : UInt256} {k C : ℕ}
     {R : List UInt256} {mem rdata : ByteArray} {aw : UInt256}
     (rd5257 : RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨5257⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨5257⟩
       (UInt256.land solcAddrMask
           (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I) ::
         UInt256.land solcAddrMask
@@ -1363,7 +1363,7 @@ theorem uniswapSkimRuntimeFirstBalanceOfMissingCodeReverts
         ⟨0⟩)
     (hov : R.length + 4 ≤ 1024) :
     RDrev fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) := by
+      (initState σ (Sat256.ofUInt256 g) A I) := by
   let σLock := sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩
   let token0Word := solcSlotWordAt ⟨6⟩ σLock I
   let token0Clean := UInt256.land solcAddrMask token0Word
@@ -1378,14 +1378,14 @@ theorem uniswapSkimRuntimeFirstBalanceOfMissingCodeReverts
 
 /-- After the external wrapper has decoded `toWord`, `skim(address)` reverts when the Uniswap
 lock is already held. -/
-theorem uniswapSkimX_locked {σ σ₀ A I} {g : Sat256} {sel toWord : UInt256}
+theorem uniswapSkimX_locked {σ A I} {g : Sat256} {sel toWord : UInt256}
     (hlocked :
       (σ.get? I.codeOwner |>.option ⟨0⟩ (fun acc => acc.storage.getD ⟨12⟩ ⟨0⟩)) ≠
         ⟨1⟩)
     (hdecoded : ∃ k C, RD fork uniswapV2PairBytecode I g
-      (initState σ σ₀ g A I) ⟨5080⟩ [toWord, ⟨570⟩, sel]
+      (initState σ g A I) ⟨5080⟩ [toWord, ⟨570⟩, sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork uniswapV2PairBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork uniswapV2PairBytecode g (initState σ g A I) := by
   obtain ⟨_, _, rd5080⟩ := hdecoded
   exact RD.uniswapLockEnterLocked
     (pc := ⟨5080⟩) (okPc := ⟨5155⟩) (R := [toWord, ⟨570⟩, sel])
@@ -1397,13 +1397,13 @@ theorem uniswapSkimX_locked {σ σ₀ A I} {g : Sat256} {sel toWord : UInt256}
 This covers calldata with a selector present but fewer than one ABI word. The dispatcher-level
 `calldatasize < 4` branch remains in `Correct.lean`.
 -/
-theorem uniswapSkimX_shortarg {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem uniswapSkimX_shortarg {σ A I} {g : Sat256} {sel : UInt256}
     (hsz4 : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hshort : I.calldata.size < 36)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I g
-      (initState σ σ₀ g A I) ⟨1286⟩ [sel]
+      (initState σ g A I) ⟨1286⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork uniswapV2PairBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork uniswapV2PairBytecode g (initState σ g A I) := by
   exact RD.uniswapOneAddressExternalShort
     (entry := ⟨1286⟩) (ret := ⟨570⟩) (routine := ⟨5080⟩)
     hreach uniswap_one_address_external_entry_wf hsz4 hsize hshort

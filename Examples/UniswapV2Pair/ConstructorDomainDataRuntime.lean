@@ -13,12 +13,12 @@ theorem RD.uniswapConstructorDomainData {g : Sat256} {s0 : State} {I : Execution
     {typeHash : UInt256} {R : List UInt256} {k C : Nat}
     {acc : AccountMap}
     (rd100 : RD fork uniswapV2PairInitcode I g s0 ⟨100⟩
-      (⟨256⟩ :: typeHash :: ⟨64⟩ :: ⟨32⟩ :: ⟨128⟩ :: ⟨1⟩ :: R)
+      (⟨256⟩ :: typeHash :: ⟨64⟩ :: ⟨32⟩ :: ⟨128⟩ :: UInt256.ofNat I.block.chainId :: R)
       constructorLiteralMem ⟨8⟩ ByteArray.empty acc k C)
     (hov : R.length + 10 ≤ 1024) :
     ∃ k' C', RD fork uniswapV2PairInitcode I g s0 ⟨200⟩
       (⟨160⟩ :: ⟨64⟩ :: ⟨32⟩ :: ⟨128⟩ :: ⟨256⟩ :: R)
-      (constructorDomainDataMem typeHash (UInt256.ofNat I.codeOwner.val))
+      (constructorDomainDataMem typeHash (UInt256.ofNat I.block.chainId) (UInt256.ofNat I.codeOwner.val))
       ⟨14⟩ ByteArray.empty acc k' C' := by
   have rd106 := evm_run rd100 with [dup1, dup5, add, swap2, swap1, swap2]
   have rd107 := RD.mstoreWord rd106 (by native_decide) (by evm_ov)

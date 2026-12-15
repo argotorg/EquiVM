@@ -101,7 +101,7 @@ theorem evalExpr_eq_zero_word {cfg : Config} {stele : Frame} {evm : EVM.State} {
     (ha : evalExpr? cfg stele evm e = .ok (uint256Value a)) :
     evalExpr? cfg stele evm (.binary .eq e (.intLit 0)) = .ok (.bool (decide (a.toNat = 0))) := by
   rw [evalExpr_binary_nonshort (by decide) (by decide), ha, evalExpr?]
-  simp [EvalResult.bind, bind, evalBinaryOp?, uint256Value, value_int_beq]
+  simp [EvalResult.bind, bind, pure, evalBinaryOp?, uint256Value, value_int_beq]
 
 theorem evalExpr_div_zero {cfg : Config} {stele : Frame} {evm : EVM.State} {lhs rhs : Expr} {a : UInt256}
     (ha : evalExpr? cfg stele evm lhs = .ok (uint256Value a))
@@ -253,7 +253,7 @@ theorem evalExpr_gt_words {cfg : Config} {stele : Frame} {evm : EVM.State} {lhs 
     (hb : evalExpr? cfg stele evm rhs = .ok (uint256Value b)) :
     evalExpr? cfg stele evm (.binary .gt lhs rhs) = .ok (.bool (decide (b.toNat < a.toNat))) := by
   rw [evalExpr_binary_nonshort (by decide) (by decide), ha, hb]
-  simp [EvalResult.bind, bind, evalBinaryOp?, uint256Value]
+  simp [EvalResult.bind, bind, pure, evalBinaryOp?, uint256Value]
 
 theorem evalExpr_and_false {cfg : Config} {stele : Frame} {evm : EVM.State} {lhs rhs : Expr}
     (hl : evalExpr? cfg stele evm lhs = .ok (.bool false)) :

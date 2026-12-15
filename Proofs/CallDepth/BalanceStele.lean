@@ -25,7 +25,7 @@ attribute [-simp] Std.ExtTreeMap.get?_eq_getElem?
 
 section Calls
 
-variable {ι : Type} {a : AccountAddress} {code : ByteArray} {H : BlockHeader} {T : ℕ}
+variable {ι : Type} {a : AccountAddress} {code : ByteArray} {H : BlockEnv} {T : ℕ}
   {Q : ι → Storage → ℕ → Prop}
 
 /-- The balance check of a call, on `balOf`. -/
@@ -49,7 +49,7 @@ theorem callViaEVM_keeps (hcons : EthConserved) (hT : T < UInt256.size)
     (hmono : ∀ i, BalMono (Q i)) {evm evm' : EVM.State} {target : EVM.Address} {value : ℤ}
     {calldata : EVM.Bytes} {z : Bool} {out : EVM.Bytes} {perm : Bool}
     (hrely : CallsKeep a code H T Q (evm.executionEnv.depth.val + 1))
-    (hco : evm.executionEnv.codeOwner = a) (hH : evm.executionEnv.header = H)
+    (hco : evm.executionEnv.codeOwner = a) (hH : evm.executionEnv.block = H)
     (hsize : target = a → calldata.size < UInt256.size)
     (htot : totalEth evm.accountMap ≤ T)
     (hcode : (evm.accountMap.getD a default).code = code)
@@ -76,13 +76,13 @@ theorem callViaEVM_keeps (hcons : EthConserved) (hT : T < UInt256.size)
     rw [hco, hH] at hΘ
     refine ⟨rfl, ?_, ?_, ?_⟩
     · exact le_trans
-        (hcons _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hv (lt_of_le_of_lt htot hT) hΘ.symm)
+        (hcons _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hv (lt_of_le_of_lt htot hT) hΘ.symm)
         htot
     · intro hz
       subst hz
       exact Theta_accountMap_of_false hΘ.symm
     · intro i hQ
-      refine hrely i fork _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hd hsize htot hv hcode ?_ hΘ.symm
+      refine hrely i fork _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hd hsize htot hv hcode ?_ hΘ.symm
       unfold debitedBal
       rw [if_pos rfl]
       exact hQ
@@ -95,7 +95,7 @@ theorem typedCallViaEVM_keeps (hcons : EthConserved) (hT : T < UInt256.size)
     (hmono : ∀ i, BalMono (Q i)) {cfg : Config} {evm evm' : EVM.State} {target : EVM.Address}
     {name : Ident} {value : ℤ} {args : List Value} {z : Bool} {out : EVM.Bytes} {perm : Bool}
     (hrely : CallsKeep a code H T Q (evm.executionEnv.depth.val + 1))
-    (hco : evm.executionEnv.codeOwner = a) (hH : evm.executionEnv.header = H)
+    (hco : evm.executionEnv.codeOwner = a) (hH : evm.executionEnv.block = H)
     (hsize : ∀ calldata, cfg.externalABI.encode? name args = some calldata →
       calldata.size < UInt256.size)
     (htot : totalEth evm.accountMap ≤ T)
@@ -116,42 +116,42 @@ end Calls
 
 section Refinement
 
-variable {ι : Type} {a : AccountAddress} {code : ByteArray} {H : BlockHeader} {T : ℕ}
+variable {ι : Type} {a : AccountAddress} {code : ByteArray} {H : BlockEnv} {T : ℕ}
   {Q : ι → Storage → ℕ → Prop}
 
 /-- A run of the specification in the account `a`, in the block `H`, keeps each `Q i`, provided
 the calls one level deeper keep every `Q j`.  As in `OwnRunsKeep`, the run starts after the value
 of the call has been credited. -/
 def SpecKeeps (cfg : Config) (contract : ContractDecl) (immutables : Store)
-    (a : AccountAddress) (code : ByteArray) (H : BlockHeader) (T : ℕ)
+    (a : AccountAddress) (code : ByteArray) (H : BlockEnv) (T : ℕ)
     (Q : ι → Storage → ℕ → Prop) : Prop :=
-  ∀ (i : ι) (fork : Fork) (σ σ₀ : AccountMap) (g : UInt256) (A : Substate) (I : ExecutionEnv)
+  ∀ (i : ι) (fork : Fork) (σ : AccountMap) (g : UInt256) (A : Substate) (I : ExecutionEnv)
     (b₀ : ℕ) (frame : Frame) (final : EVM.State) (ret : Option (List Value))
     (rc : ReturnConvention),
     I.codeOwner = a →
-    I.header = H →
+    I.block = H →
     totalEth σ ≤ T →
     (σ.getD a default).code = code →
     balOf σ a = b₀ + I.weiValue.toNat →
     Q i (σ.getD a default).storage b₀ →
     CallsKeep a code H T Q (I.depth.val + 1) →
-    steleExec fork cfg contract immutables σ σ₀ g A I (.returned frame final ret) rc →
+    steleExec fork cfg contract immutables σ g A I (.returned frame final ret) rc →
     HoldsB a code (Q i) final.accountMap
 
 /-- The code keeps what the specification it refines keeps. -/
 theorem ownRunsKeep_of_refinement {cfg : Config} {contract : ContractDecl} {immutables : Store}
     (hrefines : runtimeRefinement cfg code contract immutables)
     (hspec : SpecKeeps cfg contract immutables a code H T Q) : OwnRunsKeep a code H T Q := by
-  intro i fork σ σ₀ g A I b₀ σ' g' A' out hcode howner hsize hH htot hc hbal hQ hrely hΞ
+  intro i fork σ g A I b₀ σ' g' A' out hcode howner hsize hH htot hc hbal hQ hrely hΞ
   obtain ⟨hrun⟩ := hrefines
-  cases hrun fork (supportedForks_mem fork) σ σ₀ g A I hcode hsize with
+  cases hrun fork (supportedForks_mem fork) σ g A I hcode hsize with
   | execution hΞ' hstele hequiv =>
     obtain rfl := hΞ'.symm.trans hΞ
     cases hequiv with
     | success h1 h2 h3 _ =>
       cases h1
       subst h2 h3
-      exact hspec i fork σ σ₀ g A I b₀ _ _ _ _ howner hH htot hc hbal hQ hrely hstele
+      exact hspec i fork σ g A I b₀ _ _ _ _ howner hH htot hc hbal hQ hrely hstele
     | revert h1 _ => cases h1
     | noMatch h1 _ => cases h1
     | decodingFailed h1 _ => cases h1

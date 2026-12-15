@@ -256,278 +256,278 @@ theorem vaultDispatch_none_nomatch {I : ExecutionEnv}
 /-! ## Runtime dispatcher paths -/
 
 /-- Dispatcher path to `sweep(address)` (arm entry pc 170). -/
-theorem vaultReachSweepBody {σ σ₀ A I} {g : Sat256} (v : VaultImmutables)
+theorem vaultReachSweepBody {σ A I} {g : Sat256} (v : VaultImmutables)
     (hcode : I.code = deployedRuntime v) (hwv : I.weiValue = ⟨0⟩) (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I (vaultSelBytes 0)) :
-    ∃ k C, RD fork (deployedRuntime v) I g (initState σ σ₀ g A I) (UInt256.ofNat 170)
+    ∃ k C, RD fork (deployedRuntime v) I g (initState σ g A I) (UInt256.ofNat 170)
       [(UInt256.shiftRight (uInt256OfByteArray (I.calldata.readBytes (⟨0⟩ : UInt256).toNat 32)) (UInt256.ofNat 224))]
       ((UInt256.ofNat 128).toByteArray.write 0 ByteArray.empty (UInt256.ofNat 64).toNat 32)
       (M (UInt256.ofNat 0) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) ByteArray.empty σ k C := by
   have hword : solcSelectorWord I = ⟨23599714⟩ :=
     solcSelectorWord_eq_of_beq I hsz 0x01 0x68 0x1a 0x62 ⟨23599714⟩ (by native_decide)
       (by simpa [vaultSelBytes] using hsel)
-  have rd0 := RD.initState (fork := fork) (g := g) (σ := σ) (σ₀ := σ₀) (A := A) hcode
+  have rd0 := RD.initState (fork := fork) (g := g) (σ := σ) (A := A) hcode
   have rd1 := vaultBlocks.vault_block_0_taken (immWords := wordsOf (immStore v)) (by simp) (by first | (rw [hwv]; decide) | exact isZero_eq_zero_of_ne hwv | exact hwv | simpa using hwv) rd0
   have rd2 := vaultBlocks.vault_block_15_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory]) (by first | exact lt_four_eq_zero_of_ge hsz hsize | exact lt_four_ne_zero_of_lt hshort | exact isZero_eq_zero_of_ne (lt_four_ne_zero_of_lt hshort) | (rw [lt_four_eq_zero_of_ge hsz hsize]; decide) | (rw [isZero_eq_zero_of_ne (lt_four_ne_zero_of_lt hshort)]; decide)) rd1
-  have rd3 := vaultBlocks.vault_block_25_taken (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack]) (by simpa [solcSelectorWord] using (show (UInt256.gt ⟨773487949⟩ (solcSelectorWord I)) ≠ ⟨0⟩ by rw [hword]; native_decide)) rd2
-  have rd4 := vaultBlocks.vault_block_110_taken (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_taken_stack]) (by simpa [solcSelectorWord] using (show (UInt256.eq ⟨23599714⟩ (solcSelectorWord I)) ≠ ⟨0⟩ by rw [hword]; native_decide)) rd3
-  exact ⟨_, _, by simpa [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_taken_stack, deployedRuntime] using rd4⟩
+  have rd3 := vaultBlocks.vault_block_25_taken (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack]) (by simpa [solcSelectorWord] using! (show (UInt256.gt ⟨773487949⟩ (solcSelectorWord I)) ≠ ⟨0⟩ by rw [hword]; native_decide)) rd2
+  have rd4 := vaultBlocks.vault_block_110_taken (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_taken_stack]) (by simpa [solcSelectorWord] using! (show (UInt256.eq ⟨23599714⟩ (solcSelectorWord I)) ≠ ⟨0⟩ by rw [hword]; native_decide)) rd3
+  exact ⟨_, _, by simpa [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_taken_stack, deployedRuntime] using! rd4⟩
 
 /-- Dispatcher path to `count()` (arm entry pc 191). -/
-theorem vaultReachCountBody {σ σ₀ A I} {g : Sat256} (v : VaultImmutables)
+theorem vaultReachCountBody {σ A I} {g : Sat256} (v : VaultImmutables)
     (hcode : I.code = deployedRuntime v) (hwv : I.weiValue = ⟨0⟩) (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I (vaultSelBytes 1)) :
-    ∃ k C, RD fork (deployedRuntime v) I g (initState σ σ₀ g A I) (UInt256.ofNat 191)
+    ∃ k C, RD fork (deployedRuntime v) I g (initState σ g A I) (UInt256.ofNat 191)
       [(UInt256.shiftRight (uInt256OfByteArray (I.calldata.readBytes (⟨0⟩ : UInt256).toNat 32)) (UInt256.ofNat 224))]
       ((UInt256.ofNat 128).toByteArray.write 0 ByteArray.empty (UInt256.ofNat 64).toNat 32)
       (M (UInt256.ofNat 0) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) ByteArray.empty σ k C := by
   have hword : solcSelectorWord I = ⟨107354813⟩ :=
     solcSelectorWord_eq_of_beq I hsz 0x06 0x66 0x1a 0xbd ⟨107354813⟩ (by native_decide)
       (by simpa [vaultSelBytes] using hsel)
-  have rd0 := RD.initState (fork := fork) (g := g) (σ := σ) (σ₀ := σ₀) (A := A) hcode
+  have rd0 := RD.initState (fork := fork) (g := g) (σ := σ) (A := A) hcode
   have rd1 := vaultBlocks.vault_block_0_taken (immWords := wordsOf (immStore v)) (by simp) (by first | (rw [hwv]; decide) | exact isZero_eq_zero_of_ne hwv | exact hwv | simpa using hwv) rd0
   have rd2 := vaultBlocks.vault_block_15_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory]) (by first | exact lt_four_eq_zero_of_ge hsz hsize | exact lt_four_ne_zero_of_lt hshort | exact isZero_eq_zero_of_ne (lt_four_ne_zero_of_lt hshort) | (rw [lt_four_eq_zero_of_ge hsz hsize]; decide) | (rw [isZero_eq_zero_of_ne (lt_four_ne_zero_of_lt hshort)]; decide)) rd1
-  have rd3 := vaultBlocks.vault_block_25_taken (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack]) (by simpa [solcSelectorWord] using (show (UInt256.gt ⟨773487949⟩ (solcSelectorWord I)) ≠ ⟨0⟩ by rw [hword]; native_decide)) rd2
-  have rd4 := vaultBlocks.vault_block_110_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_taken_stack]) (by simpa [solcSelectorWord] using (show (UInt256.eq ⟨23599714⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [hword]; native_decide)) rd3
-  have rd5 := vaultBlocks.vault_block_122_taken (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_taken_stack]) (by simpa [solcSelectorWord] using (show (UInt256.eq ⟨107354813⟩ (solcSelectorWord I)) ≠ ⟨0⟩ by rw [hword]; native_decide)) rd4
-  exact ⟨_, _, by simpa [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_taken_stack, deployedRuntime] using rd5⟩
+  have rd3 := vaultBlocks.vault_block_25_taken (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack]) (by simpa [solcSelectorWord] using! (show (UInt256.gt ⟨773487949⟩ (solcSelectorWord I)) ≠ ⟨0⟩ by rw [hword]; native_decide)) rd2
+  have rd4 := vaultBlocks.vault_block_110_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_taken_stack]) (by simpa [solcSelectorWord] using! (show (UInt256.eq ⟨23599714⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [hword]; native_decide)) rd3
+  have rd5 := vaultBlocks.vault_block_122_taken (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_taken_stack]) (by simpa [solcSelectorWord] using! (show (UInt256.eq ⟨107354813⟩ (solcSelectorWord I)) ≠ ⟨0⟩ by rw [hword]; native_decide)) rd4
+  exact ⟨_, _, by simpa [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_taken_stack, deployedRuntime] using! rd5⟩
 
 /-- Dispatcher path to `feeBps()` (arm entry pc 214). -/
-theorem vaultReachFeeBpsBody {σ σ₀ A I} {g : Sat256} (v : VaultImmutables)
+theorem vaultReachFeeBpsBody {σ A I} {g : Sat256} (v : VaultImmutables)
     (hcode : I.code = deployedRuntime v) (hwv : I.weiValue = ⟨0⟩) (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I (vaultSelBytes 2)) :
-    ∃ k C, RD fork (deployedRuntime v) I g (initState σ σ₀ g A I) (UInt256.ofNat 214)
+    ∃ k C, RD fork (deployedRuntime v) I g (initState σ g A I) (UInt256.ofNat 214)
       [(UInt256.shiftRight (uInt256OfByteArray (I.calldata.readBytes (⟨0⟩ : UInt256).toNat 32)) (UInt256.ofNat 224))]
       ((UInt256.ofNat 128).toByteArray.write 0 ByteArray.empty (UInt256.ofNat 64).toNat 32)
       (M (UInt256.ofNat 0) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) ByteArray.empty σ k C := by
   have hword : solcSelectorWord I = ⟨615110739⟩ :=
     solcSelectorWord_eq_of_beq I hsz 0x24 0xa9 0xd8 0x53 ⟨615110739⟩ (by native_decide)
       (by simpa [vaultSelBytes] using hsel)
-  have rd0 := RD.initState (fork := fork) (g := g) (σ := σ) (σ₀ := σ₀) (A := A) hcode
+  have rd0 := RD.initState (fork := fork) (g := g) (σ := σ) (A := A) hcode
   have rd1 := vaultBlocks.vault_block_0_taken (immWords := wordsOf (immStore v)) (by simp) (by first | (rw [hwv]; decide) | exact isZero_eq_zero_of_ne hwv | exact hwv | simpa using hwv) rd0
   have rd2 := vaultBlocks.vault_block_15_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory]) (by first | exact lt_four_eq_zero_of_ge hsz hsize | exact lt_four_ne_zero_of_lt hshort | exact isZero_eq_zero_of_ne (lt_four_ne_zero_of_lt hshort) | (rw [lt_four_eq_zero_of_ge hsz hsize]; decide) | (rw [isZero_eq_zero_of_ne (lt_four_ne_zero_of_lt hshort)]; decide)) rd1
-  have rd3 := vaultBlocks.vault_block_25_taken (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack]) (by simpa [solcSelectorWord] using (show (UInt256.gt ⟨773487949⟩ (solcSelectorWord I)) ≠ ⟨0⟩ by rw [hword]; native_decide)) rd2
-  have rd4 := vaultBlocks.vault_block_110_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_taken_stack]) (by simpa [solcSelectorWord] using (show (UInt256.eq ⟨23599714⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [hword]; native_decide)) rd3
-  have rd5 := vaultBlocks.vault_block_122_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_taken_stack]) (by simpa [solcSelectorWord] using (show (UInt256.eq ⟨107354813⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [hword]; native_decide)) rd4
-  have rd6 := vaultBlocks.vault_block_133_taken (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_taken_stack]) (by simpa [solcSelectorWord] using (show (UInt256.eq ⟨615110739⟩ (solcSelectorWord I)) ≠ ⟨0⟩ by rw [hword]; native_decide)) rd5
-  exact ⟨_, _, by simpa [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_taken_stack, deployedRuntime] using rd6⟩
+  have rd3 := vaultBlocks.vault_block_25_taken (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack]) (by simpa [solcSelectorWord] using! (show (UInt256.gt ⟨773487949⟩ (solcSelectorWord I)) ≠ ⟨0⟩ by rw [hword]; native_decide)) rd2
+  have rd4 := vaultBlocks.vault_block_110_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_taken_stack]) (by simpa [solcSelectorWord] using! (show (UInt256.eq ⟨23599714⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [hword]; native_decide)) rd3
+  have rd5 := vaultBlocks.vault_block_122_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_taken_stack]) (by simpa [solcSelectorWord] using! (show (UInt256.eq ⟨107354813⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [hword]; native_decide)) rd4
+  have rd6 := vaultBlocks.vault_block_133_taken (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_taken_stack]) (by simpa [solcSelectorWord] using! (show (UInt256.eq ⟨615110739⟩ (solcSelectorWord I)) ≠ ⟨0⟩ by rw [hword]; native_decide)) rd5
+  exact ⟨_, _, by simpa [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_taken_stack, deployedRuntime] using! rd6⟩
 
 /-- Dispatcher path to `balances(address)` (arm entry pc 253). -/
-theorem vaultReachBalancesBody {σ σ₀ A I} {g : Sat256} (v : VaultImmutables)
+theorem vaultReachBalancesBody {σ A I} {g : Sat256} (v : VaultImmutables)
     (hcode : I.code = deployedRuntime v) (hwv : I.weiValue = ⟨0⟩) (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I (vaultSelBytes 3)) :
-    ∃ k C, RD fork (deployedRuntime v) I g (initState σ σ₀ g A I) (UInt256.ofNat 253)
+    ∃ k C, RD fork (deployedRuntime v) I g (initState σ g A I) (UInt256.ofNat 253)
       [(UInt256.shiftRight (uInt256OfByteArray (I.calldata.readBytes (⟨0⟩ : UInt256).toNat 32)) (UInt256.ofNat 224))]
       ((UInt256.ofNat 128).toByteArray.write 0 ByteArray.empty (UInt256.ofNat 64).toNat 32)
       (M (UInt256.ofNat 0) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) ByteArray.empty σ k C := by
   have hword : solcSelectorWord I = ⟨669136355⟩ :=
     solcSelectorWord_eq_of_beq I hsz 0x27 0xe2 0x35 0xe3 ⟨669136355⟩ (by native_decide)
       (by simpa [vaultSelBytes] using hsel)
-  have rd0 := RD.initState (fork := fork) (g := g) (σ := σ) (σ₀ := σ₀) (A := A) hcode
+  have rd0 := RD.initState (fork := fork) (g := g) (σ := σ) (A := A) hcode
   have rd1 := vaultBlocks.vault_block_0_taken (immWords := wordsOf (immStore v)) (by simp) (by first | (rw [hwv]; decide) | exact isZero_eq_zero_of_ne hwv | exact hwv | simpa using hwv) rd0
   have rd2 := vaultBlocks.vault_block_15_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory]) (by first | exact lt_four_eq_zero_of_ge hsz hsize | exact lt_four_ne_zero_of_lt hshort | exact isZero_eq_zero_of_ne (lt_four_ne_zero_of_lt hshort) | (rw [lt_four_eq_zero_of_ge hsz hsize]; decide) | (rw [isZero_eq_zero_of_ne (lt_four_ne_zero_of_lt hshort)]; decide)) rd1
-  have rd3 := vaultBlocks.vault_block_25_taken (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack]) (by simpa [solcSelectorWord] using (show (UInt256.gt ⟨773487949⟩ (solcSelectorWord I)) ≠ ⟨0⟩ by rw [hword]; native_decide)) rd2
-  have rd4 := vaultBlocks.vault_block_110_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_taken_stack]) (by simpa [solcSelectorWord] using (show (UInt256.eq ⟨23599714⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [hword]; native_decide)) rd3
-  have rd5 := vaultBlocks.vault_block_122_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_taken_stack]) (by simpa [solcSelectorWord] using (show (UInt256.eq ⟨107354813⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [hword]; native_decide)) rd4
-  have rd6 := vaultBlocks.vault_block_133_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_taken_stack]) (by simpa [solcSelectorWord] using (show (UInt256.eq ⟨615110739⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [hword]; native_decide)) rd5
-  have rd7 := vaultBlocks.vault_block_144_taken (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_taken_stack]) (by simpa [solcSelectorWord] using (show (UInt256.eq ⟨669136355⟩ (solcSelectorWord I)) ≠ ⟨0⟩ by rw [hword]; native_decide)) rd6
-  exact ⟨_, _, by simpa [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_taken_stack, deployedRuntime] using rd7⟩
+  have rd3 := vaultBlocks.vault_block_25_taken (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack]) (by simpa [solcSelectorWord] using! (show (UInt256.gt ⟨773487949⟩ (solcSelectorWord I)) ≠ ⟨0⟩ by rw [hword]; native_decide)) rd2
+  have rd4 := vaultBlocks.vault_block_110_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_taken_stack]) (by simpa [solcSelectorWord] using! (show (UInt256.eq ⟨23599714⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [hword]; native_decide)) rd3
+  have rd5 := vaultBlocks.vault_block_122_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_taken_stack]) (by simpa [solcSelectorWord] using! (show (UInt256.eq ⟨107354813⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [hword]; native_decide)) rd4
+  have rd6 := vaultBlocks.vault_block_133_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_taken_stack]) (by simpa [solcSelectorWord] using! (show (UInt256.eq ⟨615110739⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [hword]; native_decide)) rd5
+  have rd7 := vaultBlocks.vault_block_144_taken (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_taken_stack]) (by simpa [solcSelectorWord] using! (show (UInt256.eq ⟨669136355⟩ (solcSelectorWord I)) ≠ ⟨0⟩ by rw [hword]; native_decide)) rd6
+  exact ⟨_, _, by simpa [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_taken_stack, deployedRuntime] using! rd7⟩
 
 /-- Dispatcher path to `total()` (arm entry pc 284). -/
-theorem vaultReachTotalBody {σ σ₀ A I} {g : Sat256} (v : VaultImmutables)
+theorem vaultReachTotalBody {σ A I} {g : Sat256} (v : VaultImmutables)
     (hcode : I.code = deployedRuntime v) (hwv : I.weiValue = ⟨0⟩) (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I (vaultSelBytes 4)) :
-    ∃ k C, RD fork (deployedRuntime v) I g (initState σ σ₀ g A I) (UInt256.ofNat 284)
+    ∃ k C, RD fork (deployedRuntime v) I g (initState σ g A I) (UInt256.ofNat 284)
       [(UInt256.shiftRight (uInt256OfByteArray (I.calldata.readBytes (⟨0⟩ : UInt256).toNat 32)) (UInt256.ofNat 224))]
       ((UInt256.ofNat 128).toByteArray.write 0 ByteArray.empty (UInt256.ofNat 64).toNat 32)
       (M (UInt256.ofNat 0) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) ByteArray.empty σ k C := by
   have hword : solcSelectorWord I = ⟨769380666⟩ :=
     solcSelectorWord_eq_of_beq I hsz 0x2d 0xdb 0xd1 0x3a ⟨769380666⟩ (by native_decide)
       (by simpa [vaultSelBytes] using hsel)
-  have rd0 := RD.initState (fork := fork) (g := g) (σ := σ) (σ₀ := σ₀) (A := A) hcode
+  have rd0 := RD.initState (fork := fork) (g := g) (σ := σ) (A := A) hcode
   have rd1 := vaultBlocks.vault_block_0_taken (immWords := wordsOf (immStore v)) (by simp) (by first | (rw [hwv]; decide) | exact isZero_eq_zero_of_ne hwv | exact hwv | simpa using hwv) rd0
   have rd2 := vaultBlocks.vault_block_15_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory]) (by first | exact lt_four_eq_zero_of_ge hsz hsize | exact lt_four_ne_zero_of_lt hshort | exact isZero_eq_zero_of_ne (lt_four_ne_zero_of_lt hshort) | (rw [lt_four_eq_zero_of_ge hsz hsize]; decide) | (rw [isZero_eq_zero_of_ne (lt_four_ne_zero_of_lt hshort)]; decide)) rd1
-  have rd3 := vaultBlocks.vault_block_25_taken (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack]) (by simpa [solcSelectorWord] using (show (UInt256.gt ⟨773487949⟩ (solcSelectorWord I)) ≠ ⟨0⟩ by rw [hword]; native_decide)) rd2
-  have rd4 := vaultBlocks.vault_block_110_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_taken_stack]) (by simpa [solcSelectorWord] using (show (UInt256.eq ⟨23599714⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [hword]; native_decide)) rd3
-  have rd5 := vaultBlocks.vault_block_122_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_taken_stack]) (by simpa [solcSelectorWord] using (show (UInt256.eq ⟨107354813⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [hword]; native_decide)) rd4
-  have rd6 := vaultBlocks.vault_block_133_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_taken_stack]) (by simpa [solcSelectorWord] using (show (UInt256.eq ⟨615110739⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [hword]; native_decide)) rd5
-  have rd7 := vaultBlocks.vault_block_144_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_taken_stack]) (by simpa [solcSelectorWord] using (show (UInt256.eq ⟨669136355⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [hword]; native_decide)) rd6
-  have rd8 := vaultBlocks.vault_block_155_taken (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_taken_stack]) (by simpa [solcSelectorWord] using (show (UInt256.eq ⟨769380666⟩ (solcSelectorWord I)) ≠ ⟨0⟩ by rw [hword]; native_decide)) rd7
-  exact ⟨_, _, by simpa [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_taken_stack, deployedRuntime] using rd8⟩
+  have rd3 := vaultBlocks.vault_block_25_taken (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack]) (by simpa [solcSelectorWord] using! (show (UInt256.gt ⟨773487949⟩ (solcSelectorWord I)) ≠ ⟨0⟩ by rw [hword]; native_decide)) rd2
+  have rd4 := vaultBlocks.vault_block_110_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_taken_stack]) (by simpa [solcSelectorWord] using! (show (UInt256.eq ⟨23599714⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [hword]; native_decide)) rd3
+  have rd5 := vaultBlocks.vault_block_122_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_taken_stack]) (by simpa [solcSelectorWord] using! (show (UInt256.eq ⟨107354813⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [hword]; native_decide)) rd4
+  have rd6 := vaultBlocks.vault_block_133_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_taken_stack]) (by simpa [solcSelectorWord] using! (show (UInt256.eq ⟨615110739⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [hword]; native_decide)) rd5
+  have rd7 := vaultBlocks.vault_block_144_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_taken_stack]) (by simpa [solcSelectorWord] using! (show (UInt256.eq ⟨669136355⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [hword]; native_decide)) rd6
+  have rd8 := vaultBlocks.vault_block_155_taken (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_taken_stack]) (by simpa [solcSelectorWord] using! (show (UInt256.eq ⟨769380666⟩ (solcSelectorWord I)) ≠ ⟨0⟩ by rw [hword]; native_decide)) rd7
+  exact ⟨_, _, by simpa [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_taken_stack, deployedRuntime] using! rd8⟩
 
 /-- Dispatcher path to `withdraw(uint256)` (arm entry pc 293). -/
-theorem vaultReachWithdrawBody {σ σ₀ A I} {g : Sat256} (v : VaultImmutables)
+theorem vaultReachWithdrawBody {σ A I} {g : Sat256} (v : VaultImmutables)
     (hcode : I.code = deployedRuntime v) (hwv : I.weiValue = ⟨0⟩) (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I (vaultSelBytes 5)) :
-    ∃ k C, RD fork (deployedRuntime v) I g (initState σ σ₀ g A I) (UInt256.ofNat 293)
+    ∃ k C, RD fork (deployedRuntime v) I g (initState σ g A I) (UInt256.ofNat 293)
       [(UInt256.shiftRight (uInt256OfByteArray (I.calldata.readBytes (⟨0⟩ : UInt256).toNat 32)) (UInt256.ofNat 224))]
       ((UInt256.ofNat 128).toByteArray.write 0 ByteArray.empty (UInt256.ofNat 64).toNat 32)
       (M (UInt256.ofNat 0) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) ByteArray.empty σ k C := by
   have hword : solcSelectorWord I = ⟨773487949⟩ :=
     solcSelectorWord_eq_of_beq I hsz 0x2e 0x1a 0x7d 0x4d ⟨773487949⟩ (by native_decide)
       (by simpa [vaultSelBytes] using hsel)
-  have rd0 := RD.initState (fork := fork) (g := g) (σ := σ) (σ₀ := σ₀) (A := A) hcode
+  have rd0 := RD.initState (fork := fork) (g := g) (σ := σ) (A := A) hcode
   have rd1 := vaultBlocks.vault_block_0_taken (immWords := wordsOf (immStore v)) (by simp) (by first | (rw [hwv]; decide) | exact isZero_eq_zero_of_ne hwv | exact hwv | simpa using hwv) rd0
   have rd2 := vaultBlocks.vault_block_15_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory]) (by first | exact lt_four_eq_zero_of_ge hsz hsize | exact lt_four_ne_zero_of_lt hshort | exact isZero_eq_zero_of_ne (lt_four_ne_zero_of_lt hshort) | (rw [lt_four_eq_zero_of_ge hsz hsize]; decide) | (rw [isZero_eq_zero_of_ne (lt_four_ne_zero_of_lt hshort)]; decide)) rd1
-  have rd3 := vaultBlocks.vault_block_25_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack]) (by simpa [solcSelectorWord] using (show (UInt256.gt ⟨773487949⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [hword]; native_decide)) rd2
-  have rd4 := vaultBlocks.vault_block_41_taken (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack]) (by simpa [solcSelectorWord] using (show (UInt256.eq ⟨773487949⟩ (solcSelectorWord I)) ≠ ⟨0⟩ by rw [hword]; native_decide)) rd3
-  exact ⟨_, _, by simpa [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack, deployedRuntime] using rd4⟩
+  have rd3 := vaultBlocks.vault_block_25_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack]) (by simpa [solcSelectorWord] using! (show (UInt256.gt ⟨773487949⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [hword]; native_decide)) rd2
+  have rd4 := vaultBlocks.vault_block_41_taken (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack]) (by simpa [solcSelectorWord] using! (show (UInt256.eq ⟨773487949⟩ (solcSelectorWord I)) ≠ ⟨0⟩ by rw [hword]; native_decide)) rd3
+  exact ⟨_, _, by simpa [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack, deployedRuntime] using! rd4⟩
 
 /-- Dispatcher path to `dropLast()` (arm entry pc 312). -/
-theorem vaultReachDropLastBody {σ σ₀ A I} {g : Sat256} (v : VaultImmutables)
+theorem vaultReachDropLastBody {σ A I} {g : Sat256} (v : VaultImmutables)
     (hcode : I.code = deployedRuntime v) (hwv : I.weiValue = ⟨0⟩) (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I (vaultSelBytes 6)) :
-    ∃ k C, RD fork (deployedRuntime v) I g (initState σ σ₀ g A I) (UInt256.ofNat 312)
+    ∃ k C, RD fork (deployedRuntime v) I g (initState σ g A I) (UInt256.ofNat 312)
       [(UInt256.shiftRight (uInt256OfByteArray (I.calldata.readBytes (⟨0⟩ : UInt256).toNat 32)) (UInt256.ofNat 224))]
       ((UInt256.ofNat 128).toByteArray.write 0 ByteArray.empty (UInt256.ofNat 64).toNat 32)
       (M (UInt256.ofNat 0) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) ByteArray.empty σ k C := by
   have hword : solcSelectorWord I = ⟨1311789167⟩ :=
     solcSelectorWord_eq_of_beq I hsz 0x4e 0x30 0x50 0x6f ⟨1311789167⟩ (by native_decide)
       (by simpa [vaultSelBytes] using hsel)
-  have rd0 := RD.initState (fork := fork) (g := g) (σ := σ) (σ₀ := σ₀) (A := A) hcode
+  have rd0 := RD.initState (fork := fork) (g := g) (σ := σ) (A := A) hcode
   have rd1 := vaultBlocks.vault_block_0_taken (immWords := wordsOf (immStore v)) (by simp) (by first | (rw [hwv]; decide) | exact isZero_eq_zero_of_ne hwv | exact hwv | simpa using hwv) rd0
   have rd2 := vaultBlocks.vault_block_15_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory]) (by first | exact lt_four_eq_zero_of_ge hsz hsize | exact lt_four_ne_zero_of_lt hshort | exact isZero_eq_zero_of_ne (lt_four_ne_zero_of_lt hshort) | (rw [lt_four_eq_zero_of_ge hsz hsize]; decide) | (rw [isZero_eq_zero_of_ne (lt_four_ne_zero_of_lt hshort)]; decide)) rd1
-  have rd3 := vaultBlocks.vault_block_25_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack]) (by simpa [solcSelectorWord] using (show (UInt256.gt ⟨773487949⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [hword]; native_decide)) rd2
-  have rd4 := vaultBlocks.vault_block_41_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack]) (by simpa [solcSelectorWord] using (show (UInt256.eq ⟨773487949⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [hword]; native_decide)) rd3
-  have rd5 := vaultBlocks.vault_block_52_taken (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack]) (by simpa [solcSelectorWord] using (show (UInt256.eq ⟨1311789167⟩ (solcSelectorWord I)) ≠ ⟨0⟩ by rw [hword]; native_decide)) rd4
-  exact ⟨_, _, by simpa [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack, deployedRuntime] using rd5⟩
+  have rd3 := vaultBlocks.vault_block_25_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack]) (by simpa [solcSelectorWord] using! (show (UInt256.gt ⟨773487949⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [hword]; native_decide)) rd2
+  have rd4 := vaultBlocks.vault_block_41_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack]) (by simpa [solcSelectorWord] using! (show (UInt256.eq ⟨773487949⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [hword]; native_decide)) rd3
+  have rd5 := vaultBlocks.vault_block_52_taken (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack]) (by simpa [solcSelectorWord] using! (show (UInt256.eq ⟨1311789167⟩ (solcSelectorWord I)) ≠ ⟨0⟩ by rw [hword]; native_decide)) rd4
+  exact ⟨_, _, by simpa [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack, deployedRuntime] using! rd5⟩
 
 /-- Dispatcher path to `owner()` (arm entry pc 320). -/
-theorem vaultReachOwnerBody {σ σ₀ A I} {g : Sat256} (v : VaultImmutables)
+theorem vaultReachOwnerBody {σ A I} {g : Sat256} (v : VaultImmutables)
     (hcode : I.code = deployedRuntime v) (hwv : I.weiValue = ⟨0⟩) (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I (vaultSelBytes 7)) :
-    ∃ k C, RD fork (deployedRuntime v) I g (initState σ σ₀ g A I) (UInt256.ofNat 320)
+    ∃ k C, RD fork (deployedRuntime v) I g (initState σ g A I) (UInt256.ofNat 320)
       [(UInt256.shiftRight (uInt256OfByteArray (I.calldata.readBytes (⟨0⟩ : UInt256).toNat 32)) (UInt256.ofNat 224))]
       ((UInt256.ofNat 128).toByteArray.write 0 ByteArray.empty (UInt256.ofNat 64).toNat 32)
       (M (UInt256.ofNat 0) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) ByteArray.empty σ k C := by
   have hword : solcSelectorWord I = ⟨2376452955⟩ :=
     solcSelectorWord_eq_of_beq I hsz 0x8d 0xa5 0xcb 0x5b ⟨2376452955⟩ (by native_decide)
       (by simpa [vaultSelBytes] using hsel)
-  have rd0 := RD.initState (fork := fork) (g := g) (σ := σ) (σ₀ := σ₀) (A := A) hcode
+  have rd0 := RD.initState (fork := fork) (g := g) (σ := σ) (A := A) hcode
   have rd1 := vaultBlocks.vault_block_0_taken (immWords := wordsOf (immStore v)) (by simp) (by first | (rw [hwv]; decide) | exact isZero_eq_zero_of_ne hwv | exact hwv | simpa using hwv) rd0
   have rd2 := vaultBlocks.vault_block_15_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory]) (by first | exact lt_four_eq_zero_of_ge hsz hsize | exact lt_four_ne_zero_of_lt hshort | exact isZero_eq_zero_of_ne (lt_four_ne_zero_of_lt hshort) | (rw [lt_four_eq_zero_of_ge hsz hsize]; decide) | (rw [isZero_eq_zero_of_ne (lt_four_ne_zero_of_lt hshort)]; decide)) rd1
-  have rd3 := vaultBlocks.vault_block_25_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack]) (by simpa [solcSelectorWord] using (show (UInt256.gt ⟨773487949⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [hword]; native_decide)) rd2
-  have rd4 := vaultBlocks.vault_block_41_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack]) (by simpa [solcSelectorWord] using (show (UInt256.eq ⟨773487949⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [hword]; native_decide)) rd3
-  have rd5 := vaultBlocks.vault_block_52_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack]) (by simpa [solcSelectorWord] using (show (UInt256.eq ⟨1311789167⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [hword]; native_decide)) rd4
-  have rd6 := vaultBlocks.vault_block_63_taken (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack]) (by simpa [solcSelectorWord] using (show (UInt256.eq ⟨2376452955⟩ (solcSelectorWord I)) ≠ ⟨0⟩ by rw [hword]; native_decide)) rd5
-  exact ⟨_, _, by simpa [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack, deployedRuntime] using rd6⟩
+  have rd3 := vaultBlocks.vault_block_25_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack]) (by simpa [solcSelectorWord] using! (show (UInt256.gt ⟨773487949⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [hword]; native_decide)) rd2
+  have rd4 := vaultBlocks.vault_block_41_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack]) (by simpa [solcSelectorWord] using! (show (UInt256.eq ⟨773487949⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [hword]; native_decide)) rd3
+  have rd5 := vaultBlocks.vault_block_52_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack]) (by simpa [solcSelectorWord] using! (show (UInt256.eq ⟨1311789167⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [hword]; native_decide)) rd4
+  have rd6 := vaultBlocks.vault_block_63_taken (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack]) (by simpa [solcSelectorWord] using! (show (UInt256.eq ⟨2376452955⟩ (solcSelectorWord I)) ≠ ⟨0⟩ by rw [hword]; native_decide)) rd5
+  exact ⟨_, _, by simpa [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack, deployedRuntime] using! rd6⟩
 
 /-- Dispatcher path to `deposit(uint256)` (arm entry pc 383). -/
-theorem vaultReachDepositBody {σ σ₀ A I} {g : Sat256} (v : VaultImmutables)
+theorem vaultReachDepositBody {σ A I} {g : Sat256} (v : VaultImmutables)
     (hcode : I.code = deployedRuntime v) (hwv : I.weiValue = ⟨0⟩) (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I (vaultSelBytes 8)) :
-    ∃ k C, RD fork (deployedRuntime v) I g (initState σ σ₀ g A I) (UInt256.ofNat 383)
+    ∃ k C, RD fork (deployedRuntime v) I g (initState σ g A I) (UInt256.ofNat 383)
       [(UInt256.shiftRight (uInt256OfByteArray (I.calldata.readBytes (⟨0⟩ : UInt256).toNat 32)) (UInt256.ofNat 224))]
       ((UInt256.ofNat 128).toByteArray.write 0 ByteArray.empty (UInt256.ofNat 64).toNat 32)
       (M (UInt256.ofNat 0) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) ByteArray.empty σ k C := by
   have hword : solcSelectorWord I = ⟨3065339685⟩ :=
     solcSelectorWord_eq_of_beq I hsz 0xb6 0xb5 0x5f 0x25 ⟨3065339685⟩ (by native_decide)
       (by simpa [vaultSelBytes] using hsel)
-  have rd0 := RD.initState (fork := fork) (g := g) (σ := σ) (σ₀ := σ₀) (A := A) hcode
+  have rd0 := RD.initState (fork := fork) (g := g) (σ := σ) (A := A) hcode
   have rd1 := vaultBlocks.vault_block_0_taken (immWords := wordsOf (immStore v)) (by simp) (by first | (rw [hwv]; decide) | exact isZero_eq_zero_of_ne hwv | exact hwv | simpa using hwv) rd0
   have rd2 := vaultBlocks.vault_block_15_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory]) (by first | exact lt_four_eq_zero_of_ge hsz hsize | exact lt_four_ne_zero_of_lt hshort | exact isZero_eq_zero_of_ne (lt_four_ne_zero_of_lt hshort) | (rw [lt_four_eq_zero_of_ge hsz hsize]; decide) | (rw [isZero_eq_zero_of_ne (lt_four_ne_zero_of_lt hshort)]; decide)) rd1
-  have rd3 := vaultBlocks.vault_block_25_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack]) (by simpa [solcSelectorWord] using (show (UInt256.gt ⟨773487949⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [hword]; native_decide)) rd2
-  have rd4 := vaultBlocks.vault_block_41_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack]) (by simpa [solcSelectorWord] using (show (UInt256.eq ⟨773487949⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [hword]; native_decide)) rd3
-  have rd5 := vaultBlocks.vault_block_52_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack]) (by simpa [solcSelectorWord] using (show (UInt256.eq ⟨1311789167⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [hword]; native_decide)) rd4
-  have rd6 := vaultBlocks.vault_block_63_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack]) (by simpa [solcSelectorWord] using (show (UInt256.eq ⟨2376452955⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [hword]; native_decide)) rd5
-  have rd7 := vaultBlocks.vault_block_74_taken (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack]) (by simpa [solcSelectorWord] using (show (UInt256.eq ⟨3065339685⟩ (solcSelectorWord I)) ≠ ⟨0⟩ by rw [hword]; native_decide)) rd6
-  exact ⟨_, _, by simpa [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack, deployedRuntime] using rd7⟩
+  have rd3 := vaultBlocks.vault_block_25_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack]) (by simpa [solcSelectorWord] using! (show (UInt256.gt ⟨773487949⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [hword]; native_decide)) rd2
+  have rd4 := vaultBlocks.vault_block_41_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack]) (by simpa [solcSelectorWord] using! (show (UInt256.eq ⟨773487949⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [hword]; native_decide)) rd3
+  have rd5 := vaultBlocks.vault_block_52_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack]) (by simpa [solcSelectorWord] using! (show (UInt256.eq ⟨1311789167⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [hword]; native_decide)) rd4
+  have rd6 := vaultBlocks.vault_block_63_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack]) (by simpa [solcSelectorWord] using! (show (UInt256.eq ⟨2376452955⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [hword]; native_decide)) rd5
+  have rd7 := vaultBlocks.vault_block_74_taken (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack]) (by simpa [solcSelectorWord] using! (show (UInt256.eq ⟨3065339685⟩ (solcSelectorWord I)) ≠ ⟨0⟩ by rw [hword]; native_decide)) rd6
+  exact ⟨_, _, by simpa [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack, deployedRuntime] using! rd7⟩
 
 /-- Dispatcher path to `depositors(uint256)` (arm entry pc 402). -/
-theorem vaultReachDepositorsBody {σ σ₀ A I} {g : Sat256} (v : VaultImmutables)
+theorem vaultReachDepositorsBody {σ A I} {g : Sat256} (v : VaultImmutables)
     (hcode : I.code = deployedRuntime v) (hwv : I.weiValue = ⟨0⟩) (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I (vaultSelBytes 9)) :
-    ∃ k C, RD fork (deployedRuntime v) I g (initState σ σ₀ g A I) (UInt256.ofNat 402)
+    ∃ k C, RD fork (deployedRuntime v) I g (initState σ g A I) (UInt256.ofNat 402)
       [(UInt256.shiftRight (uInt256OfByteArray (I.calldata.readBytes (⟨0⟩ : UInt256).toNat 32)) (UInt256.ofNat 224))]
       ((UInt256.ofNat 128).toByteArray.write 0 ByteArray.empty (UInt256.ofNat 64).toNat 32)
       (M (UInt256.ofNat 0) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) ByteArray.empty σ k C := by
   have hword : solcSelectorWord I = ⟨3836935033⟩ :=
     solcSelectorWord_eq_of_beq I hsz 0xe4 0xb2 0xfb 0x79 ⟨3836935033⟩ (by native_decide)
       (by simpa [vaultSelBytes] using hsel)
-  have rd0 := RD.initState (fork := fork) (g := g) (σ := σ) (σ₀ := σ₀) (A := A) hcode
+  have rd0 := RD.initState (fork := fork) (g := g) (σ := σ) (A := A) hcode
   have rd1 := vaultBlocks.vault_block_0_taken (immWords := wordsOf (immStore v)) (by simp) (by first | (rw [hwv]; decide) | exact isZero_eq_zero_of_ne hwv | exact hwv | simpa using hwv) rd0
   have rd2 := vaultBlocks.vault_block_15_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory]) (by first | exact lt_four_eq_zero_of_ge hsz hsize | exact lt_four_ne_zero_of_lt hshort | exact isZero_eq_zero_of_ne (lt_four_ne_zero_of_lt hshort) | (rw [lt_four_eq_zero_of_ge hsz hsize]; decide) | (rw [isZero_eq_zero_of_ne (lt_four_ne_zero_of_lt hshort)]; decide)) rd1
-  have rd3 := vaultBlocks.vault_block_25_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack]) (by simpa [solcSelectorWord] using (show (UInt256.gt ⟨773487949⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [hword]; native_decide)) rd2
-  have rd4 := vaultBlocks.vault_block_41_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack]) (by simpa [solcSelectorWord] using (show (UInt256.eq ⟨773487949⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [hword]; native_decide)) rd3
-  have rd5 := vaultBlocks.vault_block_52_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack]) (by simpa [solcSelectorWord] using (show (UInt256.eq ⟨1311789167⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [hword]; native_decide)) rd4
-  have rd6 := vaultBlocks.vault_block_63_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack]) (by simpa [solcSelectorWord] using (show (UInt256.eq ⟨2376452955⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [hword]; native_decide)) rd5
-  have rd7 := vaultBlocks.vault_block_74_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack]) (by simpa [solcSelectorWord] using (show (UInt256.eq ⟨3065339685⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [hword]; native_decide)) rd6
-  have rd8 := vaultBlocks.vault_block_85_taken (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack]) (by simpa [solcSelectorWord] using (show (UInt256.eq ⟨3836935033⟩ (solcSelectorWord I)) ≠ ⟨0⟩ by rw [hword]; native_decide)) rd7
-  exact ⟨_, _, by simpa [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack, deployedRuntime] using rd8⟩
+  have rd3 := vaultBlocks.vault_block_25_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack]) (by simpa [solcSelectorWord] using! (show (UInt256.gt ⟨773487949⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [hword]; native_decide)) rd2
+  have rd4 := vaultBlocks.vault_block_41_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack]) (by simpa [solcSelectorWord] using! (show (UInt256.eq ⟨773487949⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [hword]; native_decide)) rd3
+  have rd5 := vaultBlocks.vault_block_52_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack]) (by simpa [solcSelectorWord] using! (show (UInt256.eq ⟨1311789167⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [hword]; native_decide)) rd4
+  have rd6 := vaultBlocks.vault_block_63_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack]) (by simpa [solcSelectorWord] using! (show (UInt256.eq ⟨2376452955⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [hword]; native_decide)) rd5
+  have rd7 := vaultBlocks.vault_block_74_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack]) (by simpa [solcSelectorWord] using! (show (UInt256.eq ⟨3065339685⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [hword]; native_decide)) rd6
+  have rd8 := vaultBlocks.vault_block_85_taken (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack]) (by simpa [solcSelectorWord] using! (show (UInt256.eq ⟨3836935033⟩ (solcSelectorWord I)) ≠ ⟨0⟩ by rw [hword]; native_decide)) rd7
+  exact ⟨_, _, by simpa [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack, deployedRuntime] using! rd8⟩
 
 /-- Dispatcher path to `token()` (arm entry pc 421). -/
-theorem vaultReachTokenBody {σ σ₀ A I} {g : Sat256} (v : VaultImmutables)
+theorem vaultReachTokenBody {σ A I} {g : Sat256} (v : VaultImmutables)
     (hcode : I.code = deployedRuntime v) (hwv : I.weiValue = ⟨0⟩) (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I (vaultSelBytes 10)) :
-    ∃ k C, RD fork (deployedRuntime v) I g (initState σ σ₀ g A I) (UInt256.ofNat 421)
+    ∃ k C, RD fork (deployedRuntime v) I g (initState σ g A I) (UInt256.ofNat 421)
       [(UInt256.shiftRight (uInt256OfByteArray (I.calldata.readBytes (⟨0⟩ : UInt256).toNat 32)) (UInt256.ofNat 224))]
       ((UInt256.ofNat 128).toByteArray.write 0 ByteArray.empty (UInt256.ofNat 64).toNat 32)
       (M (UInt256.ofNat 0) (UInt256.ofNat 64) (⟨32⟩ : UInt256)) ByteArray.empty σ k C := by
   have hword : solcSelectorWord I = ⟨4228666474⟩ :=
     solcSelectorWord_eq_of_beq I hsz 0xfc 0x0c 0x54 0x6a ⟨4228666474⟩ (by native_decide)
       (by simpa [vaultSelBytes] using hsel)
-  have rd0 := RD.initState (fork := fork) (g := g) (σ := σ) (σ₀ := σ₀) (A := A) hcode
+  have rd0 := RD.initState (fork := fork) (g := g) (σ := σ) (A := A) hcode
   have rd1 := vaultBlocks.vault_block_0_taken (immWords := wordsOf (immStore v)) (by simp) (by first | (rw [hwv]; decide) | exact isZero_eq_zero_of_ne hwv | exact hwv | simpa using hwv) rd0
   have rd2 := vaultBlocks.vault_block_15_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory]) (by first | exact lt_four_eq_zero_of_ge hsz hsize | exact lt_four_ne_zero_of_lt hshort | exact isZero_eq_zero_of_ne (lt_four_ne_zero_of_lt hshort) | (rw [lt_four_eq_zero_of_ge hsz hsize]; decide) | (rw [isZero_eq_zero_of_ne (lt_four_ne_zero_of_lt hshort)]; decide)) rd1
-  have rd3 := vaultBlocks.vault_block_25_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack]) (by simpa [solcSelectorWord] using (show (UInt256.gt ⟨773487949⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [hword]; native_decide)) rd2
-  have rd4 := vaultBlocks.vault_block_41_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack]) (by simpa [solcSelectorWord] using (show (UInt256.eq ⟨773487949⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [hword]; native_decide)) rd3
-  have rd5 := vaultBlocks.vault_block_52_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack]) (by simpa [solcSelectorWord] using (show (UInt256.eq ⟨1311789167⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [hword]; native_decide)) rd4
-  have rd6 := vaultBlocks.vault_block_63_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack]) (by simpa [solcSelectorWord] using (show (UInt256.eq ⟨2376452955⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [hword]; native_decide)) rd5
-  have rd7 := vaultBlocks.vault_block_74_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack]) (by simpa [solcSelectorWord] using (show (UInt256.eq ⟨3065339685⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [hword]; native_decide)) rd6
-  have rd8 := vaultBlocks.vault_block_85_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack]) (by simpa [solcSelectorWord] using (show (UInt256.eq ⟨3836935033⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [hword]; native_decide)) rd7
-  have rd9 := vaultBlocks.vault_block_96_taken (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack]) (by simpa [solcSelectorWord] using (show (UInt256.eq ⟨4228666474⟩ (solcSelectorWord I)) ≠ ⟨0⟩ by rw [hword]; native_decide)) rd8
-  exact ⟨_, _, by simpa [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack, deployedRuntime] using rd9⟩
+  have rd3 := vaultBlocks.vault_block_25_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack]) (by simpa [solcSelectorWord] using! (show (UInt256.gt ⟨773487949⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [hword]; native_decide)) rd2
+  have rd4 := vaultBlocks.vault_block_41_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack]) (by simpa [solcSelectorWord] using! (show (UInt256.eq ⟨773487949⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [hword]; native_decide)) rd3
+  have rd5 := vaultBlocks.vault_block_52_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack]) (by simpa [solcSelectorWord] using! (show (UInt256.eq ⟨1311789167⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [hword]; native_decide)) rd4
+  have rd6 := vaultBlocks.vault_block_63_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack]) (by simpa [solcSelectorWord] using! (show (UInt256.eq ⟨2376452955⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [hword]; native_decide)) rd5
+  have rd7 := vaultBlocks.vault_block_74_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack]) (by simpa [solcSelectorWord] using! (show (UInt256.eq ⟨3065339685⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [hword]; native_decide)) rd6
+  have rd8 := vaultBlocks.vault_block_85_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack]) (by simpa [solcSelectorWord] using! (show (UInt256.eq ⟨3836935033⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [hword]; native_decide)) rd7
+  have rd9 := vaultBlocks.vault_block_96_taken (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack]) (by simpa [solcSelectorWord] using! (show (UInt256.eq ⟨4228666474⟩ (solcSelectorWord I)) ≠ ⟨0⟩ by rw [hword]; native_decide)) rd8
+  exact ⟨_, _, by simpa [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack, deployedRuntime] using! rd9⟩
 
 /-- `callvalue ≠ 0` reverts in the global non-payable guard -/
-theorem vaultX_callvalue_ne {σ σ₀ A I} {g : Sat256} (v : VaultImmutables)
+theorem vaultX_callvalue_ne {σ A I} {g : Sat256} (v : VaultImmutables)
     (hcode : I.code = deployedRuntime v) (hwv : I.weiValue ≠ ⟨0⟩) :
-    RDrev fork (deployedRuntime v) g (initState σ σ₀ g A I) := by
-  have rd0 := RD.initState (fork := fork) (g := g) (σ := σ) (σ₀ := σ₀) (A := A) hcode
+    RDrev fork (deployedRuntime v) g (initState σ g A I) := by
+  have rd0 := RD.initState (fork := fork) (g := g) (σ := σ) (A := A) hcode
   have rd1 := vaultBlocks.vault_block_0_fallthrough (immWords := wordsOf (immStore v)) (by simp) (by first | (rw [hwv]; decide) | exact isZero_eq_zero_of_ne hwv | exact hwv | simpa using hwv) rd0
   have rd2 := vaultBlocks.vault_block_12 (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_fallthrough_stack, vaultBlocks.vault_block_0_fallthrough_memory]) rd1
-  simpa [vaultBlocks.vault_block_0_fallthrough_stack, vaultBlocks.vault_block_0_fallthrough_memory, deployedRuntime] using rd2
+  simpa [vaultBlocks.vault_block_0_fallthrough_stack, vaultBlocks.vault_block_0_fallthrough_memory, deployedRuntime] using! rd2
 
 /-- Calldata shorter than a selector -/
-theorem vaultX_short {σ σ₀ A I} {g : Sat256} (v : VaultImmutables)
+theorem vaultX_short {σ A I} {g : Sat256} (v : VaultImmutables)
     (hcode : I.code = deployedRuntime v) (hwv : I.weiValue = ⟨0⟩)
     (hshort : I.calldata.size < 4) :
-    RDrev fork (deployedRuntime v) g (initState σ σ₀ g A I) := by
-  have rd0 := RD.initState (fork := fork) (g := g) (σ := σ) (σ₀ := σ₀) (A := A) hcode
+    RDrev fork (deployedRuntime v) g (initState σ g A I) := by
+  have rd0 := RD.initState (fork := fork) (g := g) (σ := σ) (A := A) hcode
   have rd1 := vaultBlocks.vault_block_0_taken (immWords := wordsOf (immStore v)) (by simp) (by first | (rw [hwv]; decide) | exact isZero_eq_zero_of_ne hwv | exact hwv | simpa using hwv) rd0
   have rd2 := vaultBlocks.vault_block_15_taken (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory]) (by first | exact lt_four_eq_zero_of_ge hsz hsize | exact lt_four_ne_zero_of_lt hshort | exact isZero_eq_zero_of_ne (lt_four_ne_zero_of_lt hshort) | (rw [lt_four_eq_zero_of_ge hsz hsize]; decide) | (rw [isZero_eq_zero_of_ne (lt_four_ne_zero_of_lt hshort)]; decide)) rd1
   have rd3 := vaultBlocks.vault_block_166 (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_taken_stack]) rd2
-  simpa [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_taken_stack, deployedRuntime] using rd3
+  simpa [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_taken_stack, deployedRuntime] using! rd3
 
 /-- No selector matches (binary-search dispatcher: case split on each pivot). -/
-theorem vaultX_noMatch {σ σ₀ A I} {g : Sat256} (v : VaultImmutables)
+theorem vaultX_noMatch {σ A I} {g : Sat256} (v : VaultImmutables)
     (hcode : I.code = deployedRuntime v) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hnm : ∀ i, i < 11 → (vaultSelBytes i == I.calldata.extract 0 4) = false) :
-    RDrev fork (deployedRuntime v) g (initState σ σ₀ g A I) := by
-  have rd0 := RD.initState (fork := fork) (g := g) (σ := σ) (σ₀ := σ₀) (A := A) hcode
+    RDrev fork (deployedRuntime v) g (initState σ g A I) := by
+  have rd0 := RD.initState (fork := fork) (g := g) (σ := σ) (A := A) hcode
   by_cases hpiv0 : (UInt256.gt ⟨773487949⟩ (solcSelectorWord I)) = ⟨0⟩
   · -- pivot at pc 40: not taken
     have rd1 := vaultBlocks.vault_block_0_taken (immWords := wordsOf (immStore v)) (by simp) (by first | (rw [hwv]; decide) | exact isZero_eq_zero_of_ne hwv | exact hwv | simpa using hwv) rd0
     have rd2 := vaultBlocks.vault_block_15_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory]) (by first | exact lt_four_eq_zero_of_ge hsz hsize | exact lt_four_ne_zero_of_lt hshort | exact isZero_eq_zero_of_ne (lt_four_ne_zero_of_lt hshort) | (rw [lt_four_eq_zero_of_ge hsz hsize]; decide) | (rw [isZero_eq_zero_of_ne (lt_four_ne_zero_of_lt hshort)]; decide)) rd1
-    have rd3 := vaultBlocks.vault_block_25_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack]) (by simpa [solcSelectorWord] using hpiv0) rd2
-    have rd4 := vaultBlocks.vault_block_41_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack]) (by simpa [solcSelectorWord] using (show (UInt256.eq ⟨773487949⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [solcSelectorWord, withdrawEvmSelector hsz, hnm 5 (by omega)]; decide)) rd3
-    have rd5 := vaultBlocks.vault_block_52_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack]) (by simpa [solcSelectorWord] using (show (UInt256.eq ⟨1311789167⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [solcSelectorWord, dropLastEvmSelector hsz, hnm 6 (by omega)]; decide)) rd4
-    have rd6 := vaultBlocks.vault_block_63_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack]) (by simpa [solcSelectorWord] using (show (UInt256.eq ⟨2376452955⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [solcSelectorWord, ownerEvmSelector hsz, hnm 7 (by omega)]; decide)) rd5
-    have rd7 := vaultBlocks.vault_block_74_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack]) (by simpa [solcSelectorWord] using (show (UInt256.eq ⟨3065339685⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [solcSelectorWord, depositEvmSelector hsz, hnm 8 (by omega)]; decide)) rd6
-    have rd8 := vaultBlocks.vault_block_85_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack]) (by simpa [solcSelectorWord] using (show (UInt256.eq ⟨3836935033⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [solcSelectorWord, depositorsEvmSelector hsz, hnm 9 (by omega)]; decide)) rd7
-    have rd9 := vaultBlocks.vault_block_96_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack]) (by simpa [solcSelectorWord] using (show (UInt256.eq ⟨4228666474⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [solcSelectorWord, tokenEvmSelector hsz, hnm 10 (by omega)]; decide)) rd8
+    have rd3 := vaultBlocks.vault_block_25_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack]) (by simpa [solcSelectorWord] using! hpiv0) rd2
+    have rd4 := vaultBlocks.vault_block_41_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack]) (by simpa [solcSelectorWord] using! (show (UInt256.eq ⟨773487949⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [solcSelectorWord, withdrawEvmSelector hsz, hnm 5 (by omega)]; decide)) rd3
+    have rd5 := vaultBlocks.vault_block_52_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack]) (by simpa [solcSelectorWord] using! (show (UInt256.eq ⟨1311789167⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [solcSelectorWord, dropLastEvmSelector hsz, hnm 6 (by omega)]; decide)) rd4
+    have rd6 := vaultBlocks.vault_block_63_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack]) (by simpa [solcSelectorWord] using! (show (UInt256.eq ⟨2376452955⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [solcSelectorWord, ownerEvmSelector hsz, hnm 7 (by omega)]; decide)) rd5
+    have rd7 := vaultBlocks.vault_block_74_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack]) (by simpa [solcSelectorWord] using! (show (UInt256.eq ⟨3065339685⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [solcSelectorWord, depositEvmSelector hsz, hnm 8 (by omega)]; decide)) rd6
+    have rd8 := vaultBlocks.vault_block_85_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack]) (by simpa [solcSelectorWord] using! (show (UInt256.eq ⟨3836935033⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [solcSelectorWord, depositorsEvmSelector hsz, hnm 9 (by omega)]; decide)) rd7
+    have rd9 := vaultBlocks.vault_block_96_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack]) (by simpa [solcSelectorWord] using! (show (UInt256.eq ⟨4228666474⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [solcSelectorWord, tokenEvmSelector hsz, hnm 10 (by omega)]; decide)) rd8
     have rd10 := vaultBlocks.vault_block_107 (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack]) rd9
-    simpa [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack, deployedRuntime] using rd10
+    simpa [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_fallthrough_stack, deployedRuntime] using! rd10
   · -- pivot at pc 40: taken
     have rd1 := vaultBlocks.vault_block_0_taken (immWords := wordsOf (immStore v)) (by simp) (by first | (rw [hwv]; decide) | exact isZero_eq_zero_of_ne hwv | exact hwv | simpa using hwv) rd0
     have rd2 := vaultBlocks.vault_block_15_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory]) (by first | exact lt_four_eq_zero_of_ge hsz hsize | exact lt_four_ne_zero_of_lt hshort | exact isZero_eq_zero_of_ne (lt_four_ne_zero_of_lt hshort) | (rw [lt_four_eq_zero_of_ge hsz hsize]; decide) | (rw [isZero_eq_zero_of_ne (lt_four_ne_zero_of_lt hshort)]; decide)) rd1
-    have rd3 := vaultBlocks.vault_block_25_taken (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack]) (by simpa [solcSelectorWord] using hpiv0) rd2
-    have rd4 := vaultBlocks.vault_block_110_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_taken_stack]) (by simpa [solcSelectorWord] using (show (UInt256.eq ⟨23599714⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [solcSelectorWord, sweepEvmSelector hsz, hnm 0 (by omega)]; decide)) rd3
-    have rd5 := vaultBlocks.vault_block_122_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_taken_stack]) (by simpa [solcSelectorWord] using (show (UInt256.eq ⟨107354813⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [solcSelectorWord, countEvmSelector hsz, hnm 1 (by omega)]; decide)) rd4
-    have rd6 := vaultBlocks.vault_block_133_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_taken_stack]) (by simpa [solcSelectorWord] using (show (UInt256.eq ⟨615110739⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [solcSelectorWord, feeBpsEvmSelector hsz, hnm 2 (by omega)]; decide)) rd5
-    have rd7 := vaultBlocks.vault_block_144_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_taken_stack]) (by simpa [solcSelectorWord] using (show (UInt256.eq ⟨669136355⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [solcSelectorWord, balancesEvmSelector hsz, hnm 3 (by omega)]; decide)) rd6
-    have rd8 := vaultBlocks.vault_block_155_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_taken_stack]) (by simpa [solcSelectorWord] using (show (UInt256.eq ⟨769380666⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [solcSelectorWord, totalEvmSelector hsz, hnm 4 (by omega)]; decide)) rd7
+    have rd3 := vaultBlocks.vault_block_25_taken (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack]) (by simpa [solcSelectorWord] using! hpiv0) rd2
+    have rd4 := vaultBlocks.vault_block_110_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_taken_stack]) (by simpa [solcSelectorWord] using! (show (UInt256.eq ⟨23599714⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [solcSelectorWord, sweepEvmSelector hsz, hnm 0 (by omega)]; decide)) rd3
+    have rd5 := vaultBlocks.vault_block_122_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_taken_stack]) (by simpa [solcSelectorWord] using! (show (UInt256.eq ⟨107354813⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [solcSelectorWord, countEvmSelector hsz, hnm 1 (by omega)]; decide)) rd4
+    have rd6 := vaultBlocks.vault_block_133_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_taken_stack]) (by simpa [solcSelectorWord] using! (show (UInt256.eq ⟨615110739⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [solcSelectorWord, feeBpsEvmSelector hsz, hnm 2 (by omega)]; decide)) rd5
+    have rd7 := vaultBlocks.vault_block_144_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_taken_stack]) (by simpa [solcSelectorWord] using! (show (UInt256.eq ⟨669136355⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [solcSelectorWord, balancesEvmSelector hsz, hnm 3 (by omega)]; decide)) rd6
+    have rd8 := vaultBlocks.vault_block_155_fallthrough (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_taken_stack]) (by simpa [solcSelectorWord] using! (show (UInt256.eq ⟨769380666⟩ (solcSelectorWord I)) = ⟨0⟩ by rw [solcSelectorWord, totalEvmSelector hsz, hnm 4 (by omega)]; decide)) rd7
     have rd9 := vaultBlocks.vault_block_166 (immWords := wordsOf (immStore v)) (by simp [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_taken_stack]) rd8
-    simpa [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_taken_stack, deployedRuntime] using rd9
+    simpa [vaultBlocks.vault_block_0_taken_stack, vaultBlocks.vault_block_0_taken_memory, vaultBlocks.vault_block_15_fallthrough_stack, vaultBlocks.vault_block_25_taken_stack, deployedRuntime] using! rd9
 
 end Tests.Pipeline.Vault

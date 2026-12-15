@@ -38,14 +38,14 @@ theorem uniswapDecode_burn_ok {I : ExecutionEnv} (hsz36 : 36 ≤ I.calldata.size
       (transitionSignature burnTransition).paramTypes I.calldata = some (burnStore I) := by
   show config.externalABI.decodeCalldata? ["to"] [legacyAddr] I.calldata = _
   simpa [burnStore, burnToValue, burnToWord, calldataWord]
-    using decodeCalldata_legacyAddress_ok (cd := I.calldata) (x := "to") hsz36
+    using! decodeCalldata_legacyAddress_ok (cd := I.calldata) (x := "to") hsz36
 
 theorem uniswapDecode_burn_none_short {I : ExecutionEnv}
     (hsz4 : 4 ≤ I.calldata.size) (hshort : I.calldata.size < 36) :
     config.externalABI.decodeCalldata? (burnTransition.params.map Param.name)
       (transitionSignature burnTransition).paramTypes I.calldata = none := by
   show config.externalABI.decodeCalldata? ["to"] [legacyAddr] I.calldata = none
-  simpa using decodeCalldata_legacyAddress_none_short (cd := I.calldata) (x := "to")
+  simpa using! decodeCalldata_legacyAddress_none_short (cd := I.calldata) (x := "to")
     hsz4 hshort
 
 theorem burnStore_to (I : ExecutionEnv) :
@@ -61,12 +61,12 @@ theorem burnStore_balanceOf (I : ExecutionEnv) :
 
 /-- The optimized external wrapper for `burn(address)` masks legacy-address calldata and jumps to
     the external burn routine at pc 4093. -/
-theorem uniswapBurnX_decoded_masked {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem uniswapBurnX_decoded_masked {σ A I} {g : Sat256} {sel : UInt256}
     (hsz36 : 36 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I g
-      (initState σ σ₀ g A I) ⟨1163⟩ [sel]
+      (initState σ g A I) ⟨1163⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I) ⟨4093⟩
+    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ g A I) ⟨4093⟩
       [burnToMaskedWord I, ⟨1201⟩, sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   obtain ⟨_, _, rd1185⟩ := RD.uniswapOneAddressExternalLenOk
@@ -79,28 +79,28 @@ theorem uniswapBurnX_decoded_masked {σ σ₀ A I} {g : Sat256} {sel : UInt256}
   exact ⟨_, _, by simpa [burnToWord, burnToMaskedWord] using rd4093⟩
 
 /-- Short-calldata path for `burn(address)` from the dispatcher body entry. -/
-theorem uniswapBurnX_shortarg {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem uniswapBurnX_shortarg {σ A I} {g : Sat256} {sel : UInt256}
     (hsz4 : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hshort : I.calldata.size < 36)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I g
-      (initState σ σ₀ g A I) ⟨1163⟩ [sel]
+      (initState σ g A I) ⟨1163⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork uniswapV2PairBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork uniswapV2PairBytecode g (initState σ g A I) := by
   exact RD.uniswapOneAddressExternalShort
     (entry := ⟨1163⟩) (ret := ⟨1201⟩) (routine := ⟨4093⟩)
     hreach uniswap_one_address_external_entry_wf hsz4 hsize hshort
 
 /-- After the external wrapper has decoded `to`, `burn(address)` reverts when the Uniswap lock is
 already held. -/
-theorem uniswapBurnX_locked {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem uniswapBurnX_locked {σ A I} {g : Sat256} {sel : UInt256}
     (hlocked :
       (σ.get? I.codeOwner |>.option ⟨0⟩ (fun acc => acc.storage.getD ⟨12⟩ ⟨0⟩)) ≠
         ⟨1⟩)
     (hdecoded : ∃ k C, RD fork uniswapV2PairBytecode I g
-      (initState σ σ₀ g A I) ⟨4093⟩
+      (initState σ g A I) ⟨4093⟩
       [burnToMaskedWord I, ⟨1201⟩, sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork uniswapV2PairBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork uniswapV2PairBytecode g (initState σ g A I) := by
   obtain ⟨_, _, rd4093⟩ := hdecoded
   have rd4097 := evm_run rd4093 with [jumpdest, push1 ⟨0⟩, dup1]
   exact RD.uniswapLockEnterBodyLocked
@@ -111,16 +111,16 @@ theorem uniswapBurnX_locked {σ σ₀ A I} {g : Sat256} {sel : UInt256}
 
 /-- After the external wrapper has decoded `to`, `burn(address)` successfully enters the
 Uniswap lock when it is not already held. -/
-theorem uniswapBurnX_lockEntered {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem uniswapBurnX_lockEntered {σ A I} {g : Sat256} {sel : UInt256}
     (hperm : I.perm = true)
     (hunlocked :
       (σ.get? I.codeOwner |>.option ⟨0⟩ (fun acc => acc.storage.getD ⟨12⟩ ⟨0⟩)) =
         ⟨1⟩)
     (hdecoded : ∃ k C, RD fork uniswapV2PairBytecode I g
-      (initState σ σ₀ g A I) ⟨4093⟩
+      (initState σ g A I) ⟨4093⟩
       [burnToMaskedWord I, ⟨1201⟩, sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I) ⟨4179⟩
+    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ g A I) ⟨4179⟩
       [⟨0⟩, ⟨0⟩, ⟨0⟩, burnToMaskedWord I, ⟨1201⟩, sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
       (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) k C := by
@@ -131,19 +131,19 @@ theorem uniswapBurnX_lockEntered {σ σ₀ A I} {g : Sat256} {sel : UInt256}
     (R := [⟨0⟩, ⟨0⟩, burnToMaskedWord I, ⟨1201⟩, sel])
     rd4097 uniswap_lock_enter_body_ok_wf hperm hunlocked (by jump_dest)
       (by simp only [List.length_cons, List.length_nil]; omega)
-  exact ⟨_, _, by simpa using rd4179⟩
+  exact ⟨_, _, by simpa using! rd4179⟩
 
 /-- In a static call, `burn(address)` halts at the lock-entry `SSTORE`. -/
-theorem uniswapBurnX_lockEnteredStatic {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem uniswapBurnX_lockEnteredStatic {σ A I} {g : Sat256} {sel : UInt256}
     (hperm : I.perm = false)
     (hunlocked :
       (σ.get? I.codeOwner |>.option ⟨0⟩ (fun acc => acc.storage.getD ⟨12⟩ ⟨0⟩)) =
         ⟨1⟩)
     (hdecoded : ∃ k C, RD fork uniswapV2PairBytecode I g
-      (initState σ σ₀ g A I) ⟨4093⟩
+      (initState σ g A I) ⟨4093⟩
       [burnToMaskedWord I, ⟨1201⟩, sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDstatic fork uniswapV2PairBytecode g (initState σ σ₀ g A I) := by
+    RDstatic fork uniswapV2PairBytecode g (initState σ g A I) := by
   obtain ⟨_, _, rd4093⟩ := hdecoded
   have rd4097 := evm_run rd4093 with [jumpdest, push1 ⟨0⟩, dup1]
   exact RD.uniswapLockEnterBodyOkStatic
@@ -174,20 +174,20 @@ theorem uniswapBurnBodyStatic (evm : EVM.State) (I : ExecutionEnv)
       (execBlock_append_term hlock (by intro f e h; cases h)))
 
 theorem uniswapBurnBodyCoreDecodeFailed_short
-    {σ σ₀ A I} {g : UInt256} {sel : UInt256}
+    {σ A I} {g : UInt256} {sel : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hsz4 : 4 ≤ I.calldata.size) (hshort : I.calldata.size < 36)
     (hdispatch : dispatchMsg contract I.calldata = some burnTransition)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨1163⟩ [sel]
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨1163⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   have hdec := uniswapDecode_burn_none_short (I := I) hsz4 hshort
   exact (uniswapBurnX_shortarg (g := Sat256.ofUInt256 g) hsz4 hsize hshort hreach)
     |>.reEquivDecodingFailed hcode hdispatch hdec
 
 theorem uniswapBurnBodyCoreRevert_locked
-    {σ σ₀ A I} {g : UInt256} {sel : UInt256}
+    {σ A I} {g : UInt256} {sel : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hsz36 : 36 ≤ I.calldata.size)
     (hlocked :
@@ -195,11 +195,11 @@ theorem uniswapBurnBodyCoreRevert_locked
         ⟨1⟩)
     (hdispatch : dispatchMsg contract I.calldata = some burnTransition)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨1163⟩ [sel]
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨1163⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
      :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
-  let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
+    runtimeRefinementFor fork config contract σ g A I := by
+  let evmS := initState σ (Sat256.ofUInt256 g) A I
   have hlockedStele :
       Stele.EVM.storageLoad evmS evmS.executionEnv.codeOwner ⟨12⟩ ≠ ⟨1⟩ := by
     simpa [evmS, initState, Stele.EVM.storageLoad, State.lookupAccount,
@@ -214,19 +214,19 @@ theorem uniswapBurnBodyCoreRevert_locked
     |>.reEquivExecutionRevert hcode hdispatch (uniswapDecode_burn_ok hsz36) hbody
 
 theorem uniswapBurnBodyDecodeFailed_short
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hsel : selIs I ⟨#[0x89, 0xaf, 0xcb, 0x44]⟩)
     (hshort : I.calldata.size < 36)
     (hdispatch : dispatchMsg contract I.calldata = some burnTransition) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   have hsz4 : 4 ≤ I.calldata.size :=
     calldata_size_ge_of_selIs I ⟨#[0x89, 0xaf, 0xcb, 0x44]⟩ rfl hsel
   exact uniswapBurnBodyCoreDecodeFailed_short hcode hsize hsz4 hshort hdispatch
     (uniswapReachBurnBody (g := Sat256.ofUInt256 g) hcode hwv hsz4 hsize hsel)
 
 theorem uniswapBurnBodyRevert_locked
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hsel : selIs I ⟨#[0x89, 0xaf, 0xcb, 0x44]⟩)
     (hsz36 : 36 ≤ I.calldata.size)
@@ -234,7 +234,7 @@ theorem uniswapBurnBodyRevert_locked
       (σ.get? I.codeOwner |>.option ⟨0⟩ (fun acc => acc.storage.getD ⟨12⟩ ⟨0⟩)) ≠
         ⟨1⟩)
     (hdispatch : dispatchMsg contract I.calldata = some burnTransition) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   have hsz4 : 4 ≤ I.calldata.size :=
     calldata_size_ge_of_selIs I ⟨#[0x89, 0xaf, 0xcb, 0x44]⟩ rfl hsel
   exact uniswapBurnBodyCoreRevert_locked hcode hsize hwv hsz36 hlocked hdispatch

@@ -35,12 +35,12 @@ attribute [-simp] Std.ExtTreeMap.get?_eq_getElem?
 balance is below `2^256`, the total balance after the call is at most the one before.  Proved
 by `ethConserved`. -/
 def EthConserved : Prop :=
-  ∀ (fork : Fork) (σ σ₀ : AccountMap) (A : Substate) (s o r : AccountAddress) (c : ToExecute)
-    (g p v v' : UInt256) (d : ByteArray) (e : Fin 1025) (H : BlockHeader)
-    (blobVersionedHashes : List ByteArray) (blocks : ProcessedBlocks) (w : Bool)
+  ∀ (fork : Fork) (σ : AccountMap) (A : Substate) (s r : AccountAddress) (c : ToExecute)
+    (g v v' : UInt256) (d : ByteArray) (e : Fin 1025) (H : BlockEnv)
+    (tx : TransactionEnv) (w : Bool)
     (σ' : AccountMap) (g' : UInt256) (A' : Substate) (z : Bool) (out : ByteArray),
     v.toNat ≤ balOf σ s → totalEth σ < UInt256.size →
-    Θ fork σ σ₀ A s o r c g p v v' d e H blobVersionedHashes blocks w = (σ', g', A', z, out) →
+    Θ fork σ A s r c g v v' d e H tx w = (σ', g', A', z, out) →
     totalEth σ' ≤ totalEth σ
 
 variable {fork : Fork}
@@ -50,34 +50,31 @@ variable {fork : Fork}
 /-- **What a message call returns**: the initial account map, or the map after the value
 transfer (a precompiled contract), or the map of a successful run of code that started after the
 value transfer. -/
-theorem Theta_result {σ σ₀ σ' : AccountMap} {A A' : Substate} {s o r : AccountAddress}
-    {c : ToExecute} {g g' p v v' : UInt256} {d out : ByteArray} {e : Fin 1025}
-    {H : BlockHeader} {blobVersionedHashes : List ByteArray} {blocks : ProcessedBlocks}
+theorem Theta_result {σ σ' : AccountMap} {A A' : Substate} {s r : AccountAddress}
+    {c : ToExecute} {g g' v v' : UInt256} {d out : ByteArray} {e : Fin 1025}
+    {H : BlockEnv} {tx : TransactionEnv}
     {w z : Bool}
-    (h : Θ fork σ σ₀ A s o r c g p v v' d e H blobVersionedHashes blocks w =
+    (h : Θ fork σ A s r c g v v' d e H tx w =
       (σ', g', A', z, out)) :
     σ' = σ ∨ σ' = sendEth r s v true σ ∨
       ∃ (code : ByteArray) (g'' : UInt256) (A'' : Substate) (out' : ByteArray),
-        Ξ fork (sendEth r s v true σ) σ₀ g A
-          { codeOwner := r, sender := o, gasPrice := p.toNat, calldata := d,
+        Ξ fork (sendEth r s v true σ) g A
+          { codeOwner := r, calldata := d,
             source := s, weiValue := v', depth := e, perm := w,
-            code := code, header := H, blobVersionedHashes := blobVersionedHashes,
-            blocks := blocks } = .ok (.success (σ', g'', A'') out') := by
-  have h1 : (Θ fork σ σ₀ A s o r c g p v v' d e H blobVersionedHashes blocks w).1 = σ' := by
+            code := code, block := H, tx := tx } = .ok (.success (σ', g'', A'') out') := by
+  have h1 : (Θ fork σ A s r c g v v' d e H tx w).1 = σ' := by
     rw [h]
   cases c with
   | Precompiled pc =>
-    rcases Theta_precompiled_accountMap (fork := fork) σ σ₀ A s o r pc g p v v' d e H
-        blobVersionedHashes blocks w with h2 | h2
+    rcases Theta_precompiled_accountMap (fork := fork) σ A s r pc g v v' d e H tx w with h2 | h2
     · exact Or.inl (h1.symm.trans h2)
     · exact Or.inr (Or.inl (h1.symm.trans h2))
   | Code code =>
     rw [Theta_code_accountMap] at h1
-    cases hΞ : Ξ fork (sendEth r s v true σ) σ₀ g A
-        { codeOwner := r, sender := o, gasPrice := p.toNat, calldata := d,
+    cases hΞ : Ξ fork (sendEth r s v true σ) g A
+        { codeOwner := r, calldata := d,
           source := s, weiValue := v', depth := e, perm := w,
-          code := code, header := H, blobVersionedHashes := blobVersionedHashes,
-          blocks := blocks } with
+          code := code, block := H, tx := tx } with
     | error err =>
       rw [hΞ] at h1
       left
@@ -104,19 +101,19 @@ run of the initialisation code, with the returned code stored.  The run starts a
 has moved to the new address `a` and the nonce of `a` has been raised
 (`sendEthCreate a s v true σ`).  In the second case the account at `a` had no code and nonce
 zero. -/
-theorem Lambda_result {σ σ₀ σ' : AccountMap} {A A' : Substate} {s o a : AccountAddress}
-    {g g' p v : UInt256} {i out : ByteArray} {e : Fin 1025} {ζ : Option ByteArray}
-    {H : BlockHeader} {blobVersionedHashes : List ByteArray} {blocks : ProcessedBlocks}
+theorem Lambda_result {σ σ' : AccountMap} {A A' : Substate} {s a : AccountAddress}
+    {g g' v : UInt256} {i out : ByteArray} {e : Fin 1025} {ζ : Option ByteArray}
+    {H : BlockEnv} {tx : TransactionEnv}
     {w z : Bool}
-    (h : Lambda fork σ σ₀ A s o g p v i e ζ H blobVersionedHashes blocks w =
+    (h : Lambda fork σ A s g v i e ζ H tx w =
       (a, σ', g', A', z, out)) :
     σ' = σ ∨
       ∃ (code : ByteArray) (AStar : Substate) (σ'' : AccountMap) (g'' : UInt256)
         (A'' : Substate) (ret : ByteArray),
-        Ξ fork (sendEthCreate a s v true σ) σ₀ g AStar
-          { codeOwner := a, sender := o, source := s, weiValue := v, calldata := default,
-            code := code, gasPrice := p.toNat, header := H, depth := e, perm := w,
-            blobVersionedHashes := blobVersionedHashes, blocks := blocks } =
+        Ξ fork (sendEthCreate a s v true σ) g AStar
+          { codeOwner := a, source := s, weiValue := v, calldata := default,
+            code := code, block := H, depth := e, perm := w,
+            tx := tx } =
           .ok (.success (σ'', g'', A'') ret) ∧
         (∀ ac, σ.get? a = some ac → ac.code = ByteArray.empty ∧ ac.nonce = ⟨0⟩) ∧
         σ' = σ''.insert a { σ''.getD a default with code := ret } := by
@@ -241,39 +238,39 @@ theorem totalEth_sendEthCreate {σ : AccountMap} {a s : AccountAddress} {v : UIn
 
 /-- Message calls at depth `k` or deeper do not create ether. -/
 def SupplyΘ (k : ℕ) : Prop :=
-  ∀ (fork : Fork) (σ σ₀ : AccountMap) (A : Substate) (s o r : AccountAddress) (c : ToExecute)
-    (g p v v' : UInt256) (d : ByteArray) (e : Fin 1025) (H : BlockHeader)
-    (blobVersionedHashes : List ByteArray) (blocks : ProcessedBlocks) (w : Bool)
+  ∀ (fork : Fork) (σ : AccountMap) (A : Substate) (s r : AccountAddress) (c : ToExecute)
+    (g v v' : UInt256) (d : ByteArray) (e : Fin 1025) (H : BlockEnv)
+    (tx : TransactionEnv) (w : Bool)
     (σ' : AccountMap) (g' : UInt256) (A' : Substate) (z : Bool) (out : ByteArray),
     k ≤ e.val → v.toNat ≤ balOf σ s → totalEth σ < UInt256.size →
-    Θ fork σ σ₀ A s o r c g p v v' d e H blobVersionedHashes blocks w = (σ', g', A', z, out) →
+    Θ fork σ A s r c g v v' d e H tx w = (σ', g', A', z, out) →
     totalEth σ' ≤ totalEth σ
 
 /-- Contract creations at depth `k` or deeper, by a creator whose nonce is not zero, do not
 create ether. -/
 def SupplyΛ (k : ℕ) : Prop :=
-  ∀ (fork : Fork) (σ σ₀ : AccountMap) (A : Substate) (s o : AccountAddress)
-    (g p v : UInt256) (i : ByteArray) (e : Fin 1025) (ζ : Option ByteArray) (H : BlockHeader)
-    (blobVersionedHashes : List ByteArray) (blocks : ProcessedBlocks) (w : Bool)
+  ∀ (fork : Fork) (σ : AccountMap) (A : Substate) (s : AccountAddress)
+    (g v : UInt256) (i : ByteArray) (e : Fin 1025) (ζ : Option ByteArray) (H : BlockEnv)
+    (tx : TransactionEnv) (w : Bool)
     (a : AccountAddress) (σ' : AccountMap) (g' : UInt256) (A' : Substate) (z : Bool)
     (out : ByteArray),
     k ≤ e.val → (∀ ac, σ.get? s = some ac → ac.nonce ≠ ⟨0⟩) → v.toNat ≤ balOf σ s →
     totalEth σ < UInt256.size →
-    Lambda fork σ σ₀ A s o g p v i e ζ H blobVersionedHashes blocks w =
+    Lambda fork σ A s g v i e ζ H tx w =
       (a, σ', g', A', z, out) →
     totalEth σ' ≤ totalEth σ
 
 theorem SupplyΘ.mono {k₁ k₂ : ℕ} (h : k₁ ≤ k₂) (hs : SupplyΘ k₁) : SupplyΘ k₂ :=
-  fun fork σ σ₀ A s o r c g p v v' d e H bvh blocks w σ' g' A' z out he =>
-    hs fork σ σ₀ A s o r c g p v v' d e H bvh blocks w σ' g' A' z out (Nat.le_trans h he)
+  fun fork σ A s r c g v v' d e H tx w σ' g' A' z out he =>
+    hs fork σ A s r c g v v' d e H tx w σ' g' A' z out (Nat.le_trans h he)
 
 theorem SupplyΛ.mono {k₁ k₂ : ℕ} (h : k₁ ≤ k₂) (hs : SupplyΛ k₁) : SupplyΛ k₂ :=
-  fun fork σ σ₀ A s o g p v i e ζ H bvh blocks w a σ' g' A' z out he =>
-    hs fork σ σ₀ A s o g p v i e ζ H bvh blocks w a σ' g' A' z out (Nat.le_trans h he)
+  fun fork σ A s g v i e ζ H tx w a σ' g' A' z out he =>
+    hs fork σ A s g v i e ζ H tx w a σ' g' A' z out (Nat.le_trans h he)
 
 /-- One step of a run of code at depth `e` does not raise the total, if the calls and creations
 one level deeper do not. -/
-theorem supply_of_act {c : AccountAddress} {e : ℕ} {H : BlockHeader} {σ σ' : AccountMap}
+theorem supply_of_act {c : AccountAddress} {e : ℕ} {H : BlockEnv} {σ σ' : AccountMap}
     (hΘ : SupplyΘ (e + 1)) (hΛ : SupplyΛ (e + 1)) (h : Act fork c e H σ σ')
     (htotal : totalEth σ < UInt256.size) : totalEth σ' ≤ totalEth σ := by
   cases h with
@@ -294,10 +291,10 @@ theorem supply_of_act {c : AccountAddress} {e : ℕ} {H : BlockHeader} {σ σ' :
       omega
     · intro z hzc hzr
       rw [balOf_insert_ne _ _ hzc, balOf_insert_ne _ _ hzr]
-  | @call σ₀ _ A A' s o r t g g' p v v' d out e' bvh blocks w z he hsize hv hkind hΘeq =>
-    exact hΘ fork σ σ₀ A s o r _ g p v v' d e' H bvh blocks w σ' g' A' z out
+  | @call _ A A' s r t g g' v v' d out e' tx w z he hsize hv hkind hΘeq =>
+    exact hΘ fork σ A s r _ g v v' d e' H tx w σ' g' A' z out
       (le_of_eq he.symm) hv htotal hΘeq
-  | @create σ₀ _ A A' o a g g' p v i out e' ζ bvh blocks w z he hv hnonce hΛeq =>
+  | @create _ A A' a g g' v i out e' ζ tx w z he hv hnonce hΛeq =>
     have hbal : ({ (σ.get? c).getD default with
         nonce := ((σ.get? c).getD default).nonce + ⟨1⟩ } : Account).balance.toNat =
         balOf σ c := by
@@ -305,7 +302,7 @@ theorem supply_of_act {c : AccountAddress} {e : ℕ} {H : BlockHeader} {σ σ' :
       rw [get?_getD]
       rfl
     have hstar := totalEth_insert_eq hbal
-    have hle := hΛ fork _ σ₀ A c o g p v i e' ζ H bvh blocks w a σ' g' A' z out
+    have hle := hΛ fork _ A c g v i e' ζ H tx w a σ' g' A' z out
       (le_of_eq he.symm)
       (by
         intro ac hac
@@ -319,7 +316,7 @@ theorem supply_of_act {c : AccountAddress} {e : ℕ} {H : BlockHeader} {σ σ' :
 
 /-- A run of code at depth `e` does not raise the total, if the calls and creations one level
 deeper do not. -/
-theorem supply_of_acts {c : AccountAddress} {e : ℕ} {H : BlockHeader} {σ σ' : AccountMap}
+theorem supply_of_acts {c : AccountAddress} {e : ℕ} {H : BlockEnv} {σ σ' : AccountMap}
     (hΘ : SupplyΘ (e + 1)) (hΛ : SupplyΛ (e + 1)) (h : Acts fork c e H σ σ')
     (htotal : totalEth σ < UInt256.size) : totalEth σ' ≤ totalEth σ := by
   induction h with
@@ -332,17 +329,17 @@ theorem supply_all : ∀ k, SupplyΘ (1025 - k) ∧ SupplyΛ (1025 - k) := by
   induction k with
   | zero =>
     constructor
-    · intro fork σ σ₀ A s o r c g p v v' d e H bvh blocks w σ' g' A' z out he
+    · intro fork σ A s r c g v v' d e H tx w σ' g' A' z out he
       have := e.isLt
       omega
-    · intro fork σ σ₀ A s o g p v i e ζ H bvh blocks w a σ' g' A' z out he
+    · intro fork σ A s g v i e ζ H tx w a σ' g' A' z out he
       have := e.isLt
       omega
   | succ k ih =>
     constructor
-    · intro fork σ σ₀ A s o r c g p v v' d e H bvh blocks w σ' g' A' z out he hv htotal hΘ
+    · intro fork σ A s r c g v v' d e H tx w σ' g' A' z out he hv htotal hΘ
       by_cases hdeep : 1025 - k ≤ e.val
-      · exact ih.1 fork σ σ₀ A s o r c g p v v' d e H bvh blocks w σ' g' A' z out hdeep hv
+      · exact ih.1 fork σ A s r c g v v' d e H tx w σ' g' A' z out hdeep hv
           htotal hΘ
       · have hΘ' : SupplyΘ (e.val + 1) := ih.1.mono (by omega)
         have hΛ' : SupplyΛ (e.val + 1) := ih.2.mono (by omega)
@@ -354,9 +351,9 @@ theorem supply_all : ∀ k, SupplyΘ (1025 - k) ∧ SupplyΛ (1025 - k) := by
         · have hacts : Acts fork r e.val H (sendEth r s v true σ) σ' := acts_of_Xi hXi
           exact le_trans (supply_of_acts hΘ' hΛ' hacts (by rw [hsend]; exact htotal))
             (le_of_eq hsend)
-    · intro fork σ σ₀ A s o g p v i e ζ H bvh blocks w a σ' g' A' z out he hnonce hv htotal hΛ
+    · intro fork σ A s g v i e ζ H tx w a σ' g' A' z out he hnonce hv htotal hΛ
       by_cases hdeep : 1025 - k ≤ e.val
-      · exact ih.2 fork σ σ₀ A s o g p v i e ζ H bvh blocks w a σ' g' A' z out hdeep hnonce hv
+      · exact ih.2 fork σ A s g v i e ζ H tx w a σ' g' A' z out hdeep hnonce hv
           htotal hΛ
       · have hΘ' : SupplyΘ (e.val + 1) := ih.1.mono (by omega)
         have hΛ' : SupplyΛ (e.val + 1) := ih.2.mono (by omega)
@@ -372,9 +369,9 @@ theorem supply_all : ∀ k, SupplyΘ (1025 - k) ∧ SupplyΛ (1025 - k) := by
 
 /-- **Message calls do not create ether.** -/
 theorem ethConserved : EthConserved := by
-  intro fork σ σ₀ A s o r c g p v v' d e H bvh blocks w σ' g' A' z out hv htotal hΘ
+  intro fork σ A s r c g v v' d e H tx w σ' g' A' z out hv htotal hΘ
   have h := (supply_all 1025).1
-  exact h fork σ σ₀ A s o r c g p v v' d e H bvh blocks w σ' g' A' z out (Nat.zero_le _) hv
+  exact h fork σ A s r c g v v' d e H tx w σ' g' A' z out (Nat.zero_le _) hv
     htotal hΘ
 
 end CallDepth

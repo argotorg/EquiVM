@@ -88,7 +88,7 @@ theorem pausableEvalPausedFalse (evm : EVM.State) (locals : Store)
   have hstorageZero :
       UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩) ⟨255⟩ =
         ⟨0⟩ := by
-    simpa [pausedWord, pausedRawWord, Stele.EVM.storageLoad] using hzero
+    simpa [pausedWord, pausedRawWord, Stele.EVM.storageLoad] using! hzero
   have her : evalStorageRef config { contract := contract, locals := locals } evm pausedRef =
       .ok { base := "_paused", steps := [] } := by
     simp [evalStorageRef, evalStorageRefSteps, pausedRef, EvalResult.bind, pure, bind]
@@ -106,7 +106,7 @@ theorem pausableEvalPausedTrue (evm : EVM.State) (locals : Store)
   have hstorageNz :
       UInt256.land (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩) ⟨255⟩ ≠
         ⟨0⟩ := by
-    simpa [pausedWord, pausedRawWord, Stele.EVM.storageLoad] using hnz
+    simpa [pausedWord, pausedRawWord, Stele.EVM.storageLoad] using! hnz
   have her : evalStorageRef config { contract := contract, locals := locals } evm pausedRef =
       .ok { base := "_paused", steps := [] } := by
     simp [evalStorageRef, evalStorageRefSteps, pausedRef, EvalResult.bind, pure, bind]
@@ -166,7 +166,7 @@ theorem pausableMatches {I : ExecutionEnv} (i : ℕ) (hi : i < 5)
     interval_cases i <;> decide
 
 /-- Standard solc prologue/guards/selector-load, then linear dispatch to a body entry. -/
-theorem pausableReachBody {σ σ₀ A I} {g : Sat256}
+theorem pausableReachBody {σ A I} {g : Sat256}
     (i : ℕ) (hi4 : i ≤ 4) (bodyPC : UInt256)
     (hcode : I.code = pausableBenchBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
@@ -182,7 +182,7 @@ theorem pausableReachBody {σ σ₀ A I} {g : Sat256}
     (hjd : (D_J pausableBenchBytecode 0).contains bodyPC = true)
     (hbody : armTgt pausableBenchBytecode
         (nthArmPc pausableBenchBytecode pausableFirstArmPc i) = bodyPC) :
-    ∃ k C, RD fork pausableBenchBytecode I g (initState σ σ₀ g A I) bodyPC
+    ∃ k C, RD fork pausableBenchBytecode I g (initState σ g A I) bodyPC
         [pausableSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
         σ k C := by
   exact solcDispatchReachBody
@@ -232,9 +232,9 @@ theorem pausableBodyReverts_nonPayable
   rcases ht with rfl | rfl | rfl | rfl | rfl <;>
     exact bodyReverts_nonPayable h
 
-theorem pausableX_callvalue_ne {σ σ₀ A I} {g : Sat256}
+theorem pausableX_callvalue_ne {σ A I} {g : Sat256}
     (hcode : I.code = pausableBenchBytecode) (hwv : I.weiValue ≠ ⟨0⟩) :
-    RDrev fork pausableBenchBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork pausableBenchBytecode g (initState σ g A I) := by
   exact solcGuardCallvalueNonzeroRevert
     (ctgt := solcGuardTgt pausableBenchBytecode)
     (opC := solcGuardTgtOp pausableBenchBytecode)
@@ -243,12 +243,11 @@ theorem pausableX_callvalue_ne {σ σ₀ A I} {g : Sat256}
       (by decide) (by decide))
     hwv (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
 
-theorem pausableX_short {σ σ₀ A I} {g : Sat256}
+theorem pausableX_short {σ A I} {g : Sat256}
     (hcode : I.code = pausableBenchBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : I.calldata.size < 4) :
-    RDrev fork pausableBenchBytecode g (initState σ σ₀ g A I) := by
-  have h0 := solcGuardPrologueRD (fork := fork) (σ := σ) (σ₀ := σ₀)
-    (A := A) (g := g) hcode (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+    RDrev fork pausableBenchBytecode g (initState σ g A I) := by
+  have h0 := solcGuardPrologueRD (fork := fork) (σ := σ)     (A := A) (g := g) hcode (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
   obtain ⟨_, _, h1⟩ := solcGuardCallvalueZero
     (ctgt := solcGuardTgt pausableBenchBytecode)
     (opC := solcGuardTgtOp pausableBenchBytecode)
@@ -262,11 +261,11 @@ theorem pausableX_short {σ σ₀ A I} {g : Sat256}
     h1 hsz (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
     (by decide) (by jump_dest) (by decide) (by decide) (by decide)
 
-theorem pausableX_noMatch {σ σ₀ A I} {g : Sat256}
+theorem pausableX_noMatch {σ A I} {g : Sat256}
     (hcode : I.code = pausableBenchBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hnm : ∀ i, i < 5 → (pausableSelBytes i == I.calldata.extract 0 4) = false) :
-    RDrev fork pausableBenchBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork pausableBenchBytecode g (initState σ g A I) := by
   have heq0 : ∀ j, j < 5 →
       UInt256.eq
         (armSelNat pausableBenchBytecode
@@ -276,8 +275,7 @@ theorem pausableX_noMatch {σ σ₀ A I} {g : Sat256}
     rw [pausableArmEq I hsz j hj]
     rw [hnm j hj]
     rfl
-  have h0 := solcGuardPrologueRD (fork := fork) (σ := σ) (σ₀ := σ₀)
-    (A := A) (g := g) hcode (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+  have h0 := solcGuardPrologueRD (fork := fork) (σ := σ)     (A := A) (g := g) hcode (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
   obtain ⟨_, _, h1⟩ := solcGuardCallvalueZero
     (ctgt := solcGuardTgt pausableBenchBytecode)
     (opC := solcGuardTgtOp pausableBenchBytecode)
@@ -291,12 +289,12 @@ theorem pausableX_noMatch {σ σ₀ A I} {g : Sat256}
     h1 hsz hsize (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
   obtain ⟨k3, C3, h3⟩ :=
     solcSelectorLoad h2 (by decide) (by decide) (by decide) (by decide) (by simp)
-  have h4 : RD fork pausableBenchBytecode I g (initState σ σ₀ g A I)
+  have h4 : RD fork pausableBenchBytecode I g (initState σ g A I)
       pausableFirstArmPc [pausableSelWord I] solcFreePtrMem (UInt256.ofNat 3)
       ByteArray.empty σ k3 C3 := by
     simpa [pausableFirstArmPc, pausableSelWord, solcFirstArmPcFromPrefix,
       solcSelectorWord, solcSelectorLoadPc, solcCalldataJumpiPc, solcCalldataRevertPushPc,
-      solcDispatchBodyPc] using h3
+      solcDispatchBodyPc] using! h3
   have h5 := h4
     |>.selectorArmNotTakenAuto (pausableArmsWellFormed 0 (by omega)) (heq0 0 (by omega))
         (by simp)
@@ -309,18 +307,18 @@ theorem pausableX_noMatch {σ σ₀ A I} {g : Sat256}
     |>.selectorArmNotTakenAuto (pausableArmsWellFormed 4 (by omega)) (heq0 4 (by omega))
         (by simp)
   have h85 : ∃ k C, RD fork pausableBenchBytecode I g
-      (initState σ σ₀ g A I) ⟨85⟩ [pausableSelWord I] solcFreePtrMem
+      (initState σ g A I) ⟨85⟩ [pausableSelWord I] solcFreePtrMem
       (UInt256.ofNat 3) ByteArray.empty σ k C := by
     refine ⟨k3 + 5 + 5 + 5 + 5 + 5, C3 + 22 + 22 + 22 + 22 + 22, ?_⟩
     simpa [pausableFirstArmPc, nthArmPc, selArmNextPc, armTgtWidth, armTgt,
-      selArmJumpiPc, selArmPushTgtPc, selArmEqPc, selArmPush4Pc] using h5
+      selArmJumpiPc, selArmPushTgtPc, selArmEqPc, selArmPush4Pc] using! h5
   obtain ⟨_, _, h85rd⟩ := h85
   exact evm_run h85rd with [
     jumpdest, raw revertStub (by decide) (by decide) (by decide) (by evm_ov) ]
 
-theorem pausableNonPayable {σ σ₀ A I} {g : UInt256}
+theorem pausableNonPayable {σ A I} {g : UInt256}
     (hcode : I.code = pausableBenchBytecode) (hwv : I.weiValue ≠ ⟨0⟩) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   exact (pausableX_callvalue_ne (g := Sat256.ofUInt256 g) hcode hwv).reEquivElim hcode
     fun _ _ hrev => by
       by_cases hdisp : dispatchMsg contract I.calldata = none
@@ -335,22 +333,22 @@ theorem pausableNonPayable {σ σ₀ A I} {g : UInt256}
         · obtain ⟨callargs, hca⟩ := Option.ne_none_iff_exists'.mp hdec
           exact reEquiv_execution ht hca
             (pausableBodyReverts_nonPayable t htmem
-              (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+              (initState σ (Sat256.ofUInt256 g) A I)
               callargs (by simp only [initState]; exact hwv))
             (by rw [hrev]; exact execResultsEquiv.revert rfl rfl)
 
-theorem pausableShortRevert {σ σ₀ A I} {g : UInt256}
+theorem pausableShortRevert {σ A I} {g : UInt256}
     (hcode : I.code = pausableBenchBytecode) (_hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hsz : I.calldata.size < 4) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   exact (pausableX_short (g := Sat256.ofUInt256 g) hcode hwv hsz).reEquivNoDispatch hcode
     (pausableDispatch_none_short hsz)
 
-theorem pausableNoDispatch {σ σ₀ A I} {g : UInt256}
+theorem pausableNoDispatch {σ A I} {g : UInt256}
     (hcode : I.code = pausableBenchBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hnm : ∀ i, i < 5 → (pausableSelBytes i == I.calldata.extract 0 4) = false) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   by_cases hsz : 4 ≤ I.calldata.size
   · exact (pausableX_noMatch (g := Sat256.ofUInt256 g) hcode hwv hsz hsize hnm)
       |>.reEquivNoDispatch hcode (pausableDispatch_none_nomatch hnm)
@@ -409,7 +407,7 @@ theorem RD.pausableWhenNotPausedPass {g : Sat256} {s0 : State} {ee : ExecutionEn
   obtain ⟨_, _, rd335⟩ : ∃ k' C',
       RD fork pausableBenchBytecode ee g s0 ⟨335⟩
         (pausedRawWord σ ee :: ret :: R) mem aw rdata σ k' C' := by
-    exact ⟨_, _, by simpa [pausedRawWord] using rd335₀⟩
+    exact ⟨_, _, by simpa [pausedRawWord] using! rd335₀⟩
   have rd339₀ := evm_run rd335 with [push1 ⟨255⟩, and, iszero]
   have hmask : UInt256.land ⟨255⟩ (pausedRawWord σ ee) = pausedWord σ ee := by
     rw [Reasoning.Theory.u256_land_comm]
@@ -434,7 +432,7 @@ theorem RD.pausableWhenNotPausedRevert {g : Sat256} {s0 : State} {ee : Execution
       RD fork pausableBenchBytecode ee g s0 ⟨335⟩
         (pausedRawWord σ ee :: ret :: R) solcFreePtrMem (UInt256.ofNat 3) rdata
         σ k' C' := by
-    exact ⟨_, _, by simpa [pausedRawWord] using rd335₀⟩
+    exact ⟨_, _, by simpa [pausedRawWord] using! rd335₀⟩
   have rd339₀ := evm_run rd335 with [push1 ⟨255⟩, and, iszero]
   have hmask : UInt256.land ⟨255⟩ (pausedRawWord σ ee) = pausedWord σ ee := by
     rw [Reasoning.Theory.u256_land_comm]
@@ -473,7 +471,7 @@ theorem RD.pausableWhenPausedPass {g : Sat256} {s0 : State} {ee : ExecutionEnv}
   obtain ⟨_, _, rd370⟩ : ∃ k' C',
       RD fork pausableBenchBytecode ee g s0 ⟨370⟩
         (pausedRawWord σ ee :: ret :: R) mem aw rdata σ k' C' := by
-    exact ⟨_, _, by simpa [pausedRawWord] using rd370₀⟩
+    exact ⟨_, _, by simpa [pausedRawWord] using! rd370₀⟩
   have rd373₀ := evm_run rd370 with [push1 ⟨255⟩, and]
   have hmask : UInt256.land ⟨255⟩ (pausedRawWord σ ee) = pausedWord σ ee := by
     rw [Reasoning.Theory.u256_land_comm]
@@ -498,7 +496,7 @@ theorem RD.pausableWhenPausedRevert {g : Sat256} {s0 : State} {ee : ExecutionEnv
       RD fork pausableBenchBytecode ee g s0 ⟨370⟩
         (pausedRawWord σ ee :: ret :: R) solcFreePtrMem (UInt256.ofNat 3) rdata
         σ k' C' := by
-    exact ⟨_, _, by simpa [pausedRawWord] using rd370₀⟩
+    exact ⟨_, _, by simpa [pausedRawWord] using! rd370₀⟩
   have rd373₀ := evm_run rd370 with [push1 ⟨255⟩, and]
   have hmask : UInt256.land ⟨255⟩ (pausedRawWord σ ee) = pausedWord σ ee := by
     rw [Reasoning.Theory.u256_land_comm]

@@ -589,6 +589,7 @@ def bytes : List UInt8 := UniswapV2Pair.uniswapV2PairBytecode.data.toList
 /-- The sections with their offsets. -/
 noncomputable def sections : List (Nat × List Instr) := tree.flat []
 
+set_option maxRecDepth 1000000 in
 /-- The sections are the disassembly of the bytes. -/
 theorem check : Checked bytes sections := by decide +kernel
 

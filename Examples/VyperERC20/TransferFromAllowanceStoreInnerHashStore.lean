@@ -10,10 +10,10 @@ set_option linter.unusedSimpArgs false
 
 namespace VyperERC20
 
-theorem erc20X_transferFromAllowanceStoreAfterInnerHashStore {σ σ₀ A I} {g : Sat256}
-    (hreach : ∃ k C, RD fork vyperERC20Bytecode I g (initState σ σ₀ g A I) ⟨473⟩
+theorem erc20X_transferFromAllowanceStoreAfterInnerHashStore {σ A I} {g : Sat256}
+    (hreach : ∃ k C, RD fork vyperERC20Bytecode I g (initState σ g A I) ⟨473⟩
       [⟨1⟩,
-        transferFromAllowanceDebitWord (initState σ σ₀ g A I) I,
+        transferFromAllowanceDebitWord (initState σ g A I) I,
         transferFromSelectorWord]
       (wordAt32Mem (transferFromFromWord I)
         (transferFromFromBalanceHashMem
@@ -21,8 +21,8 @@ theorem erc20X_transferFromAllowanceStoreAfterInnerHashStore {σ σ₀ A I} {g :
           (transferFromCurrentAllowanceRaw σ I)))
       (UInt256.ofNat 5) ByteArray.empty
       σ k C) :
-    ∃ k C, RD fork vyperERC20Bytecode I g (initState σ σ₀ g A I) ⟨475⟩
-      [transferFromAllowanceDebitWord (initState σ σ₀ g A I) I,
+    ∃ k C, RD fork vyperERC20Bytecode I g (initState σ g A I) ⟨475⟩
+      [transferFromAllowanceDebitWord (initState σ g A I) I,
         transferFromSelectorWord]
       (transferFromAllowanceInnerScratchMem
         (transferFromFromWord I) (transferFromToWord I) (approveOwnerWord I)

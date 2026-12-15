@@ -67,13 +67,13 @@ macro "vyper_erc20_runtime_decode" : tactic =>
 macro "vyper_erc20_runtime_jd" : term =>
   `(by native_decide)
 
-theorem vyperRuntimeRevert801 {σ σ₀ A I} {g : Sat256}
+theorem vyperRuntimeRevert801 {σ A I} {g : Sat256}
     {pc stk mem aw rdata acc k C}
-    (hreach : RD fork vyperERC20Bytecode I g (initState σ σ₀ g A I) pc
+    (hreach : RD fork vyperERC20Bytecode I g (initState σ g A I) pc
       stk mem aw rdata acc k C)
     (hpc : pc = ⟨801⟩)
     (hov : stk.length + 2 ≤ 1024) :
-    RDrev fork vyperERC20Bytecode g (initState σ σ₀ g A I) := by
+    RDrev fork vyperERC20Bytecode g (initState σ g A I) := by
   subst pc
   have rd804 := evm_run hreach with [
     jumpdest,
@@ -82,13 +82,13 @@ theorem vyperRuntimeRevert801 {σ σ₀ A I} {g : Sat256}
   exact rd804.rev 0 (by vyper_erc20_runtime_decode)
     (by simp [M, MachineState.M, u256_ofNat_toNat]) (by omega)
 
-theorem vyperRuntimeRevert797 {σ σ₀ A I} {g : Sat256}
+theorem vyperRuntimeRevert797 {σ A I} {g : Sat256}
     {pc stk mem aw rdata acc k C}
-    (hreach : RD fork vyperERC20Bytecode I g (initState σ σ₀ g A I) pc
+    (hreach : RD fork vyperERC20Bytecode I g (initState σ g A I) pc
       stk mem aw rdata acc k C)
     (hpc : pc = ⟨797⟩)
     (hov : stk.length + 2 ≤ 1024) :
-    RDrev fork vyperERC20Bytecode g (initState σ σ₀ g A I) := by
+    RDrev fork vyperERC20Bytecode g (initState σ g A I) := by
   subst pc
   have rd800 := evm_run hreach with [
     jumpdest,
@@ -114,10 +114,10 @@ theorem totalSupplySelectorWord_of_calldata {I : ExecutionEnv}
     have hne : UInt256.ofNat 0 ≠ (⟨1⟩ : UInt256) := by decide
     exact False.elim (hne h)
 
-theorem erc20X_totalSupplyReach {σ σ₀ A I} {g : Sat256}
+theorem erc20X_totalSupplyReach {σ A I} {g : Sat256}
     (hcode : I.code = vyperERC20Bytecode)
     (hsel : ((⟨#[0x18, 0x16, 0x0d, 0xdd]⟩ : ByteArray) == I.calldata.extract 0 4) = true) :
-    ∃ k C, RD fork vyperERC20Bytecode I g (initState σ σ₀ g A I) ⟨769⟩
+    ∃ k C, RD fork vyperERC20Bytecode I g (initState σ g A I) ⟨769⟩
       [totalSupplySelectorWord] runtimeDispatchMem (UInt256.ofNat 1) ByteArray.empty
       σ k C := by
   have hsz : 4 ≤ I.calldata.size := by
@@ -126,8 +126,7 @@ theorem erc20X_totalSupplyReach {σ σ₀ A I} {g : Sat256}
     rw [hleft, ByteArray.size_extract] at hs
     omega
   have hword := totalSupplySelectorWord_of_calldata (I := I) hsz hsel
-  have rd0 := RD.initState (fork := fork) (σ := σ) (σ₀ := σ₀)
-    (A := A) (g := g) hcode
+  have rd0 := RD.initState (fork := fork) (σ := σ)     (A := A) (g := g) hcode
   have rdBeforeCopy0 := evm_run rd0 with [
     push0,
     calldataload,
@@ -159,11 +158,11 @@ theorem erc20X_totalSupplyReach {σ σ₀ A I} {g : Sat256}
       (by decide) (by evm_ov)]
   exact ⟨_, _, rdBeforeJump.jump (by vyper_erc20_runtime_decode) (by jump_dest) (by evm_ov)⟩
 
-theorem erc20X_totalSupplyFromEntry {σ σ₀ A I} {g : Sat256}
+theorem erc20X_totalSupplyFromEntry {σ A I} {g : Sat256}
     (hwv : I.weiValue = ⟨0⟩)
-    (hreach : ∃ k C, RD fork vyperERC20Bytecode I g (initState σ σ₀ g A I) ⟨769⟩
+    (hreach : ∃ k C, RD fork vyperERC20Bytecode I g (initState σ g A I) ⟨769⟩
       [totalSupplySelectorWord] runtimeDispatchMem (UInt256.ofNat 1) ByteArray.empty σ k C) :
-    RDret fork vyperERC20Bytecode g (initState σ σ₀ g A I) σ
+    RDret fork vyperERC20Bytecode g (initState σ g A I) σ
       (UInt256.toByteArray (totalSupplyWord σ I)) := by
   obtain ⟨k, C, rd769⟩ := hreach
   have rdBeforeLoad := evm_run rd769 with [
@@ -223,15 +222,15 @@ theorem erc20Decode_totalSupply {I : ExecutionEnv} (hsz : 4 ≤ I.calldata.size)
   exact decodeCalldata_empty_ok hsz
 
 theorem erc20TotalSupplyBodyCore
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = vyperERC20Bytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsel : ((⟨#[0x18, 0x16, 0x0d, 0xdd]⟩ : ByteArray) == I.calldata.extract 0 4) = true)
     (hreach : ∃ k C, RD fork vyperERC20Bytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨769⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨769⟩
       [totalSupplySelectorWord] runtimeDispatchMem (UInt256.ofNat 1) ByteArray.empty
       σ k C) :
     runtimeRefinementFor fork vyperERC20Config erc20Contract
-      σ σ₀ g A I := by
+      σ g A I := by
   have hsz := erc20TotalSupplySelector_size hsel
   have hd := erc20Dispatch_totalSupply (cd := I.calldata) hsel
   have hdec :
@@ -240,30 +239,30 @@ theorem erc20TotalSupplyBodyCore
         (transitionSignature ERC20.totalSupplyTransition).paramTypes I.calldata =
           some ∅ := by
     simpa [vyperERC20Config, erc20Contract, ERC20.totalSupplyTransition]
-      using
+      using!
       (decodeCalldataWithMode_empty_ok (mode := DecodeMode.vyper) (cd := I.calldata) hsz)
   have hbody :
       ExecTransitionBody fork vyperERC20Config erc20Contract
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅ ERC20.totalSupplyTransition.body
+        (initState σ (Sat256.ofUInt256 g) A I) ∅ ERC20.totalSupplyTransition.body
         (.returned { contract := erc20Contract, locals := ∅ }
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+          (initState σ (Sat256.ofUInt256 g) A I)
           (some [(.int (Int.ofNat (totalSupplyWord σ I).toNat))])) := by
-    simpa [totalSupplyWord, initState, Stele.EVM.storageLoad, State.lookupAccount] using
+    simpa [totalSupplyWord, initState, Stele.EVM.storageLoad, State.lookupAccount] using!
       erc20TotalSupplyBodyReturns
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
+        (initState σ (Sat256.ofUInt256 g) A I) ∅
         (by simp only [initState]; exact hwv) (by simp)
   exact (erc20X_totalSupplyFromEntry (g := Sat256.ofUInt256 g) hwv hreach)
     |>.reEquivExecutionGen hcode hd hdec hbody (by rfl)
       (returnEquiv_of_encode (Reasoning.Theory.uint256ReturnEncoding (totalSupplyWord σ I)))
 
 theorem erc20TotalSupplyRuntime
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = vyperERC20Bytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsel : ((⟨#[0x18, 0x16, 0x0d, 0xdd]⟩ : ByteArray) == I.calldata.extract 0 4) = true) :
     runtimeRefinementFor fork vyperERC20Config erc20Contract
-      σ σ₀ g A I := by
+      σ g A I := by
   exact erc20TotalSupplyBodyCore hcode hwv hsel
     (erc20X_totalSupplyReach (fork := fork) (σ := σ)
-      (σ₀ := σ₀) (A := A) (g := Sat256.ofUInt256 g) hcode hsel)
+      (A := A) (g := Sat256.ofUInt256 g) hcode hsel)
 
 end VyperERC20

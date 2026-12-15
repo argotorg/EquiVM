@@ -13,7 +13,7 @@ namespace Ballot
 /-! ## Delegate tail wrappers after a finite chain exit -/
 
 theorem ballotDelegateTailWeightRevertEquiv_general
-    {σ σ₀ A I}
+    {σ A I}
     {g : UInt256} {sel w : UInt256} {L : Store}
     (hcode : I.code = ballotBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
@@ -26,27 +26,27 @@ theorem ballotDelegateTailWeightRevertEquiv_general
     (hnotself : delegateToWord I ≠ delegateSourceWord I)
     (hwhile :
       ExecStmt fork ballotConfig { contract := ballotContract, locals := delegateWithSenderStore I }
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+        (initState σ (Sat256.ofUInt256 g) A I)
         (.while (.binary .ne (.storage (voterF (.var "to") "delegate")) zeroAddr)
           [ .assign .localVar { base := "to" } (.storage (voterF (.var "to") "delegate")),
             .require (.binary .ne (.var "to") sender) ])
         (.ok { contract := ballotContract, locals := L }
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)))
+          (initState σ (Sat256.ofUInt256 g) A I)))
     (hL : delegateLoopLocals I w L)
     (hdelegateWeight : delegateVoterWeightWord σ I w = ⟨0⟩)
     (hreach : ∃ k C, RD fork ballotBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨1134⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨1134⟩
       [delegateSenderSlot I, w, ⟨156⟩, sel]
       (delegateCurrentLoopMem I w) (UInt256.ofNat 3) ByteArray.empty σ k C) :
     runtimeRefinementFor fork ballotConfig ballotContract
-      σ σ₀ g A I := by
+      σ g A I := by
   have hd := ballotDispatch_delegate (cd := I.calldata) hsel
   have hdec := ballotDecode_delegate_ok (I := I) hsz36 hbig hcanonInit
   have hweightStele := hweight
   have hvotedStele := hvoted
   have hdelegateWeightStele := hdelegateWeight
   have hbody := ballotDelegateBodyReverts_tailDelegateWeight_general
-    (initState σ σ₀ (Sat256.ofUInt256 g) A I) I w L hL
+    (initState σ (Sat256.ofUInt256 g) A I) I w L hL
     (by simp only [initState]; exact hwv)
     (by simp [initState])
     hcanonInit
@@ -55,13 +55,13 @@ theorem ballotDelegateTailWeightRevertEquiv_general
     hnotself hwhile
     (by rw [delegateTailVoterWeightCurrent_init]; exact hdelegateWeightStele)
   exact (ballotDelegateX_tailDelegateWeightRevertFrom1134
-      (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
+      (σ := σ) (A := A) (I := I)
       (g := Sat256.ofUInt256 g) (sel := sel) (w := w) hcanonTail hdelegateWeight hreach)
     |>.reEquivExecutionRevert hcode hd hdec hbody
 
 /-- Static mode (after the delegation chain): both sides halt at the packed sender write. -/
 theorem ballotDelegateTailStaticEquiv_general
-    {σ σ₀ A I}
+    {σ A I}
     {g : UInt256} {sel w : UInt256} {L : Store}
     (hcode : I.code = ballotBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hpf : I.perm = false)
@@ -74,24 +74,24 @@ theorem ballotDelegateTailStaticEquiv_general
     (hnotself : delegateToWord I ≠ delegateSourceWord I)
     (hwhile :
       ExecStmt fork ballotConfig { contract := ballotContract, locals := delegateWithSenderStore I }
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+        (initState σ (Sat256.ofUInt256 g) A I)
         (.while (.binary .ne (.storage (voterF (.var "to") "delegate")) zeroAddr)
           [ .assign .localVar { base := "to" } (.storage (voterF (.var "to") "delegate")),
             .require (.binary .ne (.var "to") sender) ])
         (.ok { contract := ballotContract, locals := L }
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)))
+          (initState σ (Sat256.ofUInt256 g) A I)))
     (hL : delegateLoopLocals I w L)
     (hdelegateWeight : delegateVoterWeightWord σ I w ≠ ⟨0⟩)
     (hreach : ∃ k C, RD fork ballotBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨1134⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨1134⟩
       [delegateSenderSlot I, w, ⟨156⟩, sel]
       (delegateCurrentLoopMem I w) (UInt256.ofNat 3) ByteArray.empty σ k C) :
     runtimeRefinementFor fork ballotConfig ballotContract
-      σ σ₀ g A I := by
+      σ g A I := by
   have hd := ballotDispatch_delegate (cd := I.calldata) hsel
   have hdec := ballotDecode_delegate_ok (I := I) hsz36 hbig hcanonInit
   have hbody := ballotDelegateBodyStatic_tail_general
-    (initState σ σ₀ (Sat256.ofUInt256 g) A I) I w L hL
+    (initState σ (Sat256.ofUInt256 g) A I) I w L hL
     (by simp only [initState]; exact hwv)
     (by simp [initState])
     hcanonInit
@@ -101,12 +101,12 @@ theorem ballotDelegateTailStaticEquiv_general
     (by rw [delegateTailVoterWeightCurrent_init]; exact hdelegateWeight)
     (by simp only [initState]; exact hpf)
   exact (permSplit_false hpf (ballotDelegateX_tailAfterSenderPackedStoreFrom1134
-      (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
+      (σ := σ) (A := A) (I := I)
       (g := Sat256.ofUInt256 g) (sel := sel) (w := w) hcanonTail hdelegateWeight hreach))
     |>.reEquivStaticHalt hcode hd hdec hbody
 
 theorem ballotDelegateTailNotVotedSuccessEquiv_general
-    {σ σ₀ A I}
+    {σ A I}
     {g : UInt256} {sel w : UInt256} {L : Store}
     (hcode : I.code = ballotBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hperm : I.perm = true)
@@ -119,12 +119,12 @@ theorem ballotDelegateTailNotVotedSuccessEquiv_general
     (hnotself : delegateToWord I ≠ delegateSourceWord I)
     (hwhile :
       ExecStmt fork ballotConfig { contract := ballotContract, locals := delegateWithSenderStore I }
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+        (initState σ (Sat256.ofUInt256 g) A I)
         (.while (.binary .ne (.storage (voterF (.var "to") "delegate")) zeroAddr)
           [ .assign .localVar { base := "to" } (.storage (voterF (.var "to") "delegate")),
             .require (.binary .ne (.var "to") sender) ])
         (.ok { contract := ballotContract, locals := L }
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)))
+          (initState σ (Sat256.ofUInt256 g) A I)))
     (hL : delegateLoopLocals I w L)
     (hdelegateWeight : delegateVoterWeightWord σ I w ≠ ⟨0⟩)
     (hdelegateNotVoted :
@@ -134,11 +134,11 @@ theorem ballotDelegateTailNotVotedSuccessEquiv_general
           (delegateSenderWeightWord (delegateTailAfterSenderMap σ I w) I).toNat <
         UInt256.size)
     (hreach : ∃ k C, RD fork ballotBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨1134⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨1134⟩
       [delegateSenderSlot I, w, ⟨156⟩, sel]
       (delegateCurrentLoopMem I w) (UInt256.ofNat 3) ByteArray.empty σ k C) :
     runtimeRefinementFor fork ballotConfig ballotContract
-      σ σ₀ g A I := by
+      σ g A I := by
   have hd := ballotDispatch_delegate (cd := I.calldata) hsel
   have hdec := ballotDecode_delegate_ok (I := I) hsz36 hbig hcanonInit
   have hweightStele := hweight
@@ -153,7 +153,7 @@ theorem ballotDelegateTailNotVotedSuccessEquiv_general
         UInt256.size := by
     exact hfit
   have hbody := ballotDelegateBodyReturns_tailNotVoted_general (fork := fork) (hperm := by assumption)
-    (initState σ σ₀ (Sat256.ofUInt256 g) A I) I w L hL
+    (initState σ (Sat256.ofUInt256 g) A I) I w L hL
     (by simp only [initState]; exact hwv)
     (by simp [initState])
     hcanonInit hcanonTail
@@ -167,20 +167,19 @@ theorem ballotDelegateTailNotVotedSuccessEquiv_general
         delegateTailSenderWeightCurrent_afterSenderState_init]
       exact hfitStele)
   have hreach1211 := permSplit_true hperm <| ballotDelegateX_tailAfterSenderPackedStoreFrom1134
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
+    (σ := σ) (A := A) (I := I)
     (g := Sat256.ofUInt256 g) (sel := sel) (w := w) hcanonTail hdelegateWeight
     hreach
   exact (ballotDelegateX_tailNotVotedSuccessFrom1211
-      (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := Sat256.ofUInt256 g)
+      (σ := σ) (A := A) (I := I) (g := Sat256.ofUInt256 g)
       (sel := sel) (w := w) hperm hdelegateNotVoted hfit hreach1211)
     |>.reEquivExecutionGen hcode hd hdec hbody
       (delegateTailFalseSuccessState_accountMap_eq_init
-        (σ := σ) (σ₀ := σ₀)
-        (A := A) (I := I) (g := Sat256.ofUInt256 g) w)
+        (σ := σ)         (A := A) (I := I) (g := Sat256.ofUInt256 g) w)
       (returnEquiv.fallthrough rfl rfl (by native_decide))
 
 theorem ballotDelegateTailNotVotedOverflowEquiv_general
-    {σ σ₀ A I}
+    {σ A I}
     {g : UInt256} {sel w : UInt256} {L : Store}
     (hcode : I.code = ballotBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hperm : I.perm = true)
@@ -193,12 +192,12 @@ theorem ballotDelegateTailNotVotedOverflowEquiv_general
     (hnotself : delegateToWord I ≠ delegateSourceWord I)
     (hwhile :
       ExecStmt fork ballotConfig { contract := ballotContract, locals := delegateWithSenderStore I }
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+        (initState σ (Sat256.ofUInt256 g) A I)
         (.while (.binary .ne (.storage (voterF (.var "to") "delegate")) zeroAddr)
           [ .assign .localVar { base := "to" } (.storage (voterF (.var "to") "delegate")),
             .require (.binary .ne (.var "to") sender) ])
         (.ok { contract := ballotContract, locals := L }
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)))
+          (initState σ (Sat256.ofUInt256 g) A I)))
     (hL : delegateLoopLocals I w L)
     (hdelegateWeight : delegateVoterWeightWord σ I w ≠ ⟨0⟩)
     (hdelegateNotVoted :
@@ -207,11 +206,11 @@ theorem ballotDelegateTailNotVotedOverflowEquiv_general
       (delegateVoterWeightWord (delegateTailAfterSenderMap σ I w) I w).toNat +
         (delegateSenderWeightWord (delegateTailAfterSenderMap σ I w) I).toNat)
     (hreach : ∃ k C, RD fork ballotBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨1134⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨1134⟩
       [delegateSenderSlot I, w, ⟨156⟩, sel]
       (delegateCurrentLoopMem I w) (UInt256.ofNat 3) ByteArray.empty σ k C) :
     runtimeRefinementFor fork ballotConfig ballotContract
-      σ σ₀ g A I := by
+      σ g A I := by
   have hd := ballotDispatch_delegate (cd := I.calldata) hsel
   have hdec := ballotDecode_delegate_ok (I := I) hsz36 hbig hcanonInit
   have hweightStele := hweight
@@ -225,7 +224,7 @@ theorem ballotDelegateTailNotVotedOverflowEquiv_general
         (delegateSenderWeightWord (delegateTailAfterSenderMap σ I w) I).toNat := by
     exact hover
   have hbody := ballotDelegateBodyReverts_tailNotVotedOverflow_general (fork := fork) (hperm := by assumption)
-    (initState σ σ₀ (Sat256.ofUInt256 g) A I) I w L hL
+    (initState σ (Sat256.ofUInt256 g) A I) I w L hL
     (by simp only [initState]; exact hwv)
     (by simp [initState])
     hcanonInit hcanonTail
@@ -239,16 +238,16 @@ theorem ballotDelegateTailNotVotedOverflowEquiv_general
         delegateTailSenderWeightCurrent_afterSenderState_init]
       exact hoverStele)
   have hreach1211 := permSplit_true hperm <| ballotDelegateX_tailAfterSenderPackedStoreFrom1134
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
+    (σ := σ) (A := A) (I := I)
     (g := Sat256.ofUInt256 g) (sel := sel) (w := w) hcanonTail hdelegateWeight
     hreach
   exact (ballotDelegateX_tailNotVotedOverflowFrom1211
-      (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := Sat256.ofUInt256 g)
+      (σ := σ) (A := A) (I := I) (g := Sat256.ofUInt256 g)
       (sel := sel) (w := w) hdelegateNotVoted hover hreach1211)
     |>.reEquivExecutionRevert hcode hd hdec hbody
 
 theorem ballotDelegateTailVotedSuccessEquiv_general
-    {σ σ₀ A I}
+    {σ A I}
     {g : UInt256} {sel w : UInt256} {L : Store}
     (hcode : I.code = ballotBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hperm : I.perm = true)
@@ -261,12 +260,12 @@ theorem ballotDelegateTailVotedSuccessEquiv_general
     (hnotself : delegateToWord I ≠ delegateSourceWord I)
     (hwhile :
       ExecStmt fork ballotConfig { contract := ballotContract, locals := delegateWithSenderStore I }
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+        (initState σ (Sat256.ofUInt256 g) A I)
         (.while (.binary .ne (.storage (voterF (.var "to") "delegate")) zeroAddr)
           [ .assign .localVar { base := "to" } (.storage (voterF (.var "to") "delegate")),
             .require (.binary .ne (.var "to") sender) ])
         (.ok { contract := ballotContract, locals := L }
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)))
+          (initState σ (Sat256.ofUInt256 g) A I)))
     (hL : delegateLoopLocals I w L)
     (hdelegateWeight : delegateVoterWeightWord σ I w ≠ ⟨0⟩)
     (hdelegateVoted :
@@ -279,11 +278,11 @@ theorem ballotDelegateTailVotedSuccessEquiv_general
           (delegateSenderWeightWord (delegateTailAfterSenderMap σ I w) I).toNat <
         UInt256.size)
     (hreach : ∃ k C, RD fork ballotBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨1134⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨1134⟩
       [delegateSenderSlot I, w, ⟨156⟩, sel]
       (delegateCurrentLoopMem I w) (UInt256.ofNat 3) ByteArray.empty σ k C) :
     runtimeRefinementFor fork ballotConfig ballotContract
-      σ σ₀ g A I := by
+      σ g A I := by
   have hd := ballotDispatch_delegate (cd := I.calldata) hsel
   have hdec := ballotDecode_delegate_ok (I := I) hsz36 hbig hcanonInit
   have hweightStele := hweight
@@ -302,7 +301,7 @@ theorem ballotDelegateTailVotedSuccessEquiv_general
         UInt256.size := by
     exact hfit
   have hbody := ballotDelegateBodyReturns_tailVoted_general (fork := fork) (hperm := by assumption)
-    (initState σ σ₀ (Sat256.ofUInt256 g) A I) I w L hL
+    (initState σ (Sat256.ofUInt256 g) A I) I w L hL
     (by simp only [initState]; exact hwv)
     (by simp [initState])
     hcanonInit hcanonTail
@@ -320,20 +319,19 @@ theorem ballotDelegateTailVotedSuccessEquiv_general
         delegateTailSenderWeightCurrent_afterSenderState_init]
       exact hfitStele)
   have hreach1211 := permSplit_true hperm <| ballotDelegateX_tailAfterSenderPackedStoreFrom1134
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
+    (σ := σ) (A := A) (I := I)
     (g := Sat256.ofUInt256 g) (sel := sel) (w := w) hcanonTail hdelegateWeight
     hreach
   exact (ballotDelegateX_tailVotedSuccessFrom1211
-      (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := Sat256.ofUInt256 g)
+      (σ := σ) (A := A) (I := I) (g := Sat256.ofUInt256 g)
       (sel := sel) (w := w) hperm hdelegateVoted hbound hfit hreach1211)
     |>.reEquivExecutionGen hcode hd hdec hbody
       (delegateTailTrueSuccessState_accountMap_eq_init
-        (σ := σ) (σ₀ := σ₀)
-        (A := A) (I := I) (g := Sat256.ofUInt256 g) w)
+        (σ := σ)         (A := A) (I := I) (g := Sat256.ofUInt256 g) w)
       (returnEquiv.fallthrough rfl rfl (by native_decide))
 
 theorem ballotDelegateTailVotedOobEquiv_general
-    {σ σ₀ A I}
+    {σ A I}
     {g : UInt256} {sel w : UInt256} {L : Store}
     (hcode : I.code = ballotBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hperm : I.perm = true)
@@ -346,12 +344,12 @@ theorem ballotDelegateTailVotedOobEquiv_general
     (hnotself : delegateToWord I ≠ delegateSourceWord I)
     (hwhile :
       ExecStmt fork ballotConfig { contract := ballotContract, locals := delegateWithSenderStore I }
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+        (initState σ (Sat256.ofUInt256 g) A I)
         (.while (.binary .ne (.storage (voterF (.var "to") "delegate")) zeroAddr)
           [ .assign .localVar { base := "to" } (.storage (voterF (.var "to") "delegate")),
             .require (.binary .ne (.var "to") sender) ])
         (.ok { contract := ballotContract, locals := L }
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)))
+          (initState σ (Sat256.ofUInt256 g) A I)))
     (hL : delegateLoopLocals I w L)
     (hdelegateWeight : delegateVoterWeightWord σ I w ≠ ⟨0⟩)
     (hdelegateVoted :
@@ -360,11 +358,11 @@ theorem ballotDelegateTailVotedOobEquiv_general
       (delegateVoterVoteWord (delegateTailAfterSenderMap σ I w) I w).toNat <
         (delegateTailProposalsLengthWord σ I w).toNat)
     (hreach : ∃ k C, RD fork ballotBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨1134⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨1134⟩
       [delegateSenderSlot I, w, ⟨156⟩, sel]
       (delegateCurrentLoopMem I w) (UInt256.ofNat 3) ByteArray.empty σ k C) :
     runtimeRefinementFor fork ballotConfig ballotContract
-      σ σ₀ g A I := by
+      σ g A I := by
   have hd := ballotDispatch_delegate (cd := I.calldata) hsel
   have hdec := ballotDecode_delegate_ok (I := I) hsz36 hbig hcanonInit
   have hweightStele := hweight
@@ -378,7 +376,7 @@ theorem ballotDelegateTailVotedOobEquiv_general
         (delegateTailProposalsLengthWord σ I w).toNat := by
     exact hbound
   have hbody := ballotDelegateBodyReverts_tailVotedOob_general (fork := fork) (hperm := by assumption)
-    (initState σ σ₀ (Sat256.ofUInt256 g) A I) I w L hL
+    (initState σ (Sat256.ofUInt256 g) A I) I w L hL
     (by simp only [initState]; exact hwv)
     (by simp [initState])
     hcanonInit hcanonTail
@@ -392,16 +390,16 @@ theorem ballotDelegateTailVotedOobEquiv_general
         delegateTailProposalsLengthCurrent_afterSenderState_init]
       exact hboundStele)
   have hreach1211 := permSplit_true hperm <| ballotDelegateX_tailAfterSenderPackedStoreFrom1134
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
+    (σ := σ) (A := A) (I := I)
     (g := Sat256.ofUInt256 g) (sel := sel) (w := w) hcanonTail hdelegateWeight
     hreach
   exact (ballotDelegateX_tailVotedOobFrom1211
-      (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := Sat256.ofUInt256 g)
+      (σ := σ) (A := A) (I := I) (g := Sat256.ofUInt256 g)
       (sel := sel) (w := w) hdelegateVoted hbound hreach1211)
     |>.reEquivExecutionRevert hcode hd hdec hbody
 
 theorem ballotDelegateTailVotedOverflowEquiv_general
-    {σ σ₀ A I}
+    {σ A I}
     {g : UInt256} {sel w : UInt256} {L : Store}
     (hcode : I.code = ballotBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hperm : I.perm = true)
@@ -414,12 +412,12 @@ theorem ballotDelegateTailVotedOverflowEquiv_general
     (hnotself : delegateToWord I ≠ delegateSourceWord I)
     (hwhile :
       ExecStmt fork ballotConfig { contract := ballotContract, locals := delegateWithSenderStore I }
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+        (initState σ (Sat256.ofUInt256 g) A I)
         (.while (.binary .ne (.storage (voterF (.var "to") "delegate")) zeroAddr)
           [ .assign .localVar { base := "to" } (.storage (voterF (.var "to") "delegate")),
             .require (.binary .ne (.var "to") sender) ])
         (.ok { contract := ballotContract, locals := L }
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)))
+          (initState σ (Sat256.ofUInt256 g) A I)))
     (hL : delegateLoopLocals I w L)
     (hdelegateWeight : delegateVoterWeightWord σ I w ≠ ⟨0⟩)
     (hdelegateVoted :
@@ -431,11 +429,11 @@ theorem ballotDelegateTailVotedOverflowEquiv_general
       (delegateTailProposalCountWord σ I w).toNat +
         (delegateSenderWeightWord (delegateTailAfterSenderMap σ I w) I).toNat)
     (hreach : ∃ k C, RD fork ballotBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨1134⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨1134⟩
       [delegateSenderSlot I, w, ⟨156⟩, sel]
       (delegateCurrentLoopMem I w) (UInt256.ofNat 3) ByteArray.empty σ k C) :
     runtimeRefinementFor fork ballotConfig ballotContract
-      σ σ₀ g A I := by
+      σ g A I := by
   have hd := ballotDispatch_delegate (cd := I.calldata) hsel
   have hdec := ballotDecode_delegate_ok (I := I) hsz36 hbig hcanonInit
   have hweightStele := hweight
@@ -453,7 +451,7 @@ theorem ballotDelegateTailVotedOverflowEquiv_general
         (delegateSenderWeightWord (delegateTailAfterSenderMap σ I w) I).toNat := by
     exact hover
   have hbody := ballotDelegateBodyReverts_tailVotedOverflow_general (fork := fork) (hperm := by assumption)
-    (initState σ σ₀ (Sat256.ofUInt256 g) A I) I w L hL
+    (initState σ (Sat256.ofUInt256 g) A I) I w L hL
     (by simp only [initState]; exact hwv)
     (by simp [initState])
     hcanonInit hcanonTail
@@ -471,18 +469,18 @@ theorem ballotDelegateTailVotedOverflowEquiv_general
         delegateTailSenderWeightCurrent_afterSenderState_init]
       exact hoverStele)
   have hreach1211 := permSplit_true hperm <| ballotDelegateX_tailAfterSenderPackedStoreFrom1134
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
+    (σ := σ) (A := A) (I := I)
     (g := Sat256.ofUInt256 g) (sel := sel) (w := w) hcanonTail hdelegateWeight
     hreach
   exact (ballotDelegateX_tailVotedOverflowFrom1211
-      (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := Sat256.ofUInt256 g)
+      (σ := σ) (A := A) (I := I) (g := Sat256.ofUInt256 g)
       (sel := sel) (w := w) hdelegateVoted hbound hover hreach1211)
     |>.reEquivExecutionRevert hcode hd hdec hbody
 
 /-! ## Complete delegate loop continuation -/
 
 theorem ballotDelegateChainExitEquiv
-    {σ σ₀ A I}
+    {σ A I}
     {g : UInt256} {sel : UInt256} {target : Nat}
     (hcode : I.code = ballotBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
@@ -498,10 +496,10 @@ theorem ballotDelegateChainExitEquiv
     (hexit : delegateChainExitsAt σ I target)
     (hcontinue : ∀ i, 1 ≤ i → i < target → delegateChainContinuesAt σ I i)
     (hreach : ∃ k C, RD fork ballotBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨245⟩ [sel]
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨245⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
     runtimeRefinementFor fork ballotConfig ballotContract
-      σ σ₀ g A I := by
+      σ g A I := by
   have hnext0Stele : delegateVoterDelegateWord σ I (delegateToWord I) ≠ ⟨0⟩ := by
     exact hnext0
   have hcycle0Stele :
@@ -514,11 +512,11 @@ theorem ballotDelegateChainExitEquiv
     intro i hi hlt
     exact hcontinue i hi hlt
   obtain ⟨L, hwhile, hL⟩ := ballotDelegateStele_chainExit
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
+    (σ := σ) (A := A) (I := I)
     (g := Sat256.ofUInt256 g) (target := target) hnext0Stele hcycle0Stele hexitStele
     hcontinueStele
   have hreachTail0 := ballotDelegateChainReachExitFrom245
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
+    (σ := σ) (A := A) (I := I)
     (g := Sat256.ofUInt256 g) (sel := sel) (target := target)
     hsz36 hsize hbig hcanon hweight hvoted hnotself hnext0 hcycle0 htarget hexit
     hcontinue hreach
@@ -530,7 +528,7 @@ theorem ballotDelegateChainExitEquiv
     dsimp [w]
     exact delegateChainWord_canonical_of_pos σ I (by omega)
   have hreachTail : ∃ k C, RD fork ballotBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨1134⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨1134⟩
       [delegateSenderSlot I, w, ⟨156⟩, sel]
       (delegateCurrentLoopMem I w) (UInt256.ofNat 3) ByteArray.empty σ k C := by
     simpa [w, delegateChainStack, delegateChainExitMem] using hreachTail0
@@ -581,7 +579,7 @@ theorem ballotDelegateChainExitEquiv
           hdelegateNotVoted hbound hreachTail
 
 theorem ballotDelegateChainOOGEquiv
-    {σ σ₀ A I}
+    {σ A I}
     {g : UInt256} {sel : UInt256}
     (hcode : I.code = ballotBytecode) (hsize : I.calldata.size < UInt256.size)
     (hsz36 : 36 ≤ I.calldata.size) (hbig : I.calldata.size < 2 ^ 255 + 4)
@@ -595,19 +593,19 @@ theorem ballotDelegateChainOOGEquiv
       ∀ i, 1 ≤ i → i ≤ (Sat256.ofUInt256 g).toNat + 1 →
         delegateChainContinuesAt σ I i)
     (hreach : ∃ k C, RD fork ballotBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨245⟩ [sel]
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨245⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
     runtimeRefinementFor fork ballotConfig ballotContract
-      σ σ₀ g A I := by
+      σ g A I := by
   have hoog := ballotDelegateChainOOGFrom245
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := Sat256.ofUInt256 g) (sel := sel)
+    (σ := σ) (A := A) (I := I) (g := Sat256.ofUInt256 g) (sel := sel)
     hsz36 hsize hbig hcanon hweight hvoted hnotself hnext0 hcycle0 hcontinue hreach
   exact reEquiv_outOfGas (Xi_error_of_X (g := g) (by
     rw [← hcode] at hoog
-    simpa [initState, Sat256.ofUInt256] using hoog))
+    simpa [initState, Sat256.ofUInt256] using! hoog))
 
 theorem ballotDelegateLoopContinuationEquiv
-    {σ σ₀ A I}
+    {σ A I}
     {g : UInt256} {sel : UInt256}
     (hcode : I.code = ballotBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
@@ -620,10 +618,10 @@ theorem ballotDelegateLoopContinuationEquiv
     (hnext0 : delegateVoterDelegateWord σ I (delegateToWord I) ≠ ⟨0⟩)
     (hcycle0 : delegateVoterDelegateWord σ I (delegateToWord I) ≠ delegateSourceWord I)
     (hreach : ∃ k C, RD fork ballotBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨245⟩ [sel]
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨245⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
     runtimeRefinementFor fork ballotConfig ballotContract
-      σ σ₀ g A I := by
+      σ g A I := by
   let N := (Sat256.ofUInt256 g).toNat + 1
   by_cases hexit :
       ∃ target,
@@ -645,7 +643,7 @@ theorem ballotDelegateLoopContinuationEquiv
         ∀ i, 1 ≤ i → i ≤ N → delegateChainContinuesAt σ I i := by
         intro i hi hle
         induction i using Nat.strong_induction_on with
-        | h i ih =>
+        | ind i ih =>
           have hprefix : ∀ j, 1 ≤ j → j < i → delegateChainContinuesAt σ I j := by
             intro j hj hji
             exact ih j hji hj (by omega)
@@ -660,16 +658,16 @@ theorem ballotDelegateLoopContinuationEquiv
         hnotself hnext0 hcycle0 (by simpa [N] using hcontinueAll) hreach
 
 theorem ballotDelegateBodyCoreComplete
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     {sel : UInt256}
     (hcode : I.code = ballotBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hsel : ((⟨#[0x5c, 0x19, 0xa9, 0x5c]⟩ : ByteArray) == I.calldata.extract 0 4) = true)
     (hreach : ∃ k C, RD fork ballotBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨245⟩ [sel]
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨245⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
     runtimeRefinementFor fork ballotConfig ballotContract
-      σ σ₀ g A I := by
+      σ g A I := by
   refine ballotDelegateBodyCoreLoopFrontier hcode hsize hwv hsel hreach ?_
   intro hsz36 hbig hcanon hweight hvoted hnotself hnext0 hcycle0
   exact ballotDelegateLoopContinuationEquiv hcode hsize hwv hsel hsz36 hbig hcanon

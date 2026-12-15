@@ -253,7 +253,6 @@ theorem uniswapDispatchSwap {I : ExecutionEnv}
   have hcd : I.calldata.extract 0 4 = (⟨#[0x02, 0x2c, 0x0d, 0x9f]⟩ : ByteArray) :=
     (byteArray_eq_of_beq hsel).symm
   simp [dispatchMsg_eq_dispatchList, contract, dispatchList, selectorOf, hcd]
-  native_decide
 
 theorem uniswapDispatchName {I : ExecutionEnv}
     (hsel : selIs I ⟨#[0x06, 0xfd, 0xde, 0x03]⟩) :
@@ -261,7 +260,6 @@ theorem uniswapDispatchName {I : ExecutionEnv}
   have hcd : I.calldata.extract 0 4 = (⟨#[0x06, 0xfd, 0xde, 0x03]⟩ : ByteArray) :=
     (byteArray_eq_of_beq hsel).symm
   simp [dispatchMsg_eq_dispatchList, contract, dispatchList, selectorOf, hcd]
-  native_decide
 
 theorem uniswapDispatchGetReserves {I : ExecutionEnv}
     (hsel : selIs I ⟨#[0x09, 0x02, 0xf1, 0xac]⟩) :
@@ -269,7 +267,6 @@ theorem uniswapDispatchGetReserves {I : ExecutionEnv}
   have hcd : I.calldata.extract 0 4 = (⟨#[0x09, 0x02, 0xf1, 0xac]⟩ : ByteArray) :=
     (byteArray_eq_of_beq hsel).symm
   simp [dispatchMsg_eq_dispatchList, contract, dispatchList, selectorOf, hcd]
-  native_decide
 
 theorem uniswapDispatchApprove {I : ExecutionEnv}
     (hsel : selIs I ⟨#[0x09, 0x5e, 0xa7, 0xb3]⟩) :
@@ -277,7 +274,6 @@ theorem uniswapDispatchApprove {I : ExecutionEnv}
   have hcd : I.calldata.extract 0 4 = (⟨#[0x09, 0x5e, 0xa7, 0xb3]⟩ : ByteArray) :=
     (byteArray_eq_of_beq hsel).symm
   simp [dispatchMsg_eq_dispatchList, contract, dispatchList, selectorOf, hcd]
-  native_decide
 
 theorem uniswapDispatchToken0 {I : ExecutionEnv}
     (hsel : selIs I ⟨#[0x0d, 0xfe, 0x16, 0x81]⟩) :
@@ -285,7 +281,6 @@ theorem uniswapDispatchToken0 {I : ExecutionEnv}
   have hcd : I.calldata.extract 0 4 = (⟨#[0x0d, 0xfe, 0x16, 0x81]⟩ : ByteArray) :=
     (byteArray_eq_of_beq hsel).symm
   simp [dispatchMsg_eq_dispatchList, contract, dispatchList, selectorOf, hcd]
-  native_decide
 
 theorem uniswapDispatchTotalSupply {I : ExecutionEnv}
     (hsel : selIs I ⟨#[0x18, 0x16, 0x0d, 0xdd]⟩) :
@@ -293,7 +288,6 @@ theorem uniswapDispatchTotalSupply {I : ExecutionEnv}
   have hcd : I.calldata.extract 0 4 = (⟨#[0x18, 0x16, 0x0d, 0xdd]⟩ : ByteArray) :=
     (byteArray_eq_of_beq hsel).symm
   simp [dispatchMsg_eq_dispatchList, contract, dispatchList, selectorOf, hcd]
-  native_decide
 
 theorem uniswapDispatchTransferFrom {I : ExecutionEnv}
     (hsel : selIs I ⟨#[0x23, 0xb8, 0x72, 0xdd]⟩) :
@@ -301,7 +295,6 @@ theorem uniswapDispatchTransferFrom {I : ExecutionEnv}
   have hcd : I.calldata.extract 0 4 = (⟨#[0x23, 0xb8, 0x72, 0xdd]⟩ : ByteArray) :=
     (byteArray_eq_of_beq hsel).symm
   simp [dispatchMsg_eq_dispatchList, contract, dispatchList, selectorOf, hcd]
-  native_decide
 
 theorem uniswapDispatchPermitTypehash {I : ExecutionEnv}
     (hsel : selIs I ⟨#[0x30, 0xad, 0xf8, 0x1f]⟩) :
@@ -309,7 +302,6 @@ theorem uniswapDispatchPermitTypehash {I : ExecutionEnv}
   have hcd : I.calldata.extract 0 4 = (⟨#[0x30, 0xad, 0xf8, 0x1f]⟩ : ByteArray) :=
     (byteArray_eq_of_beq hsel).symm
   simp [dispatchMsg_eq_dispatchList, contract, dispatchList, selectorOf, hcd]
-  native_decide
 
 theorem uniswapDispatchDecimals {I : ExecutionEnv}
     (hsel : selIs I ⟨#[0x31, 0x3c, 0xe5, 0x67]⟩) :
@@ -317,7 +309,6 @@ theorem uniswapDispatchDecimals {I : ExecutionEnv}
   have hcd : I.calldata.extract 0 4 = (⟨#[0x31, 0x3c, 0xe5, 0x67]⟩ : ByteArray) :=
     (byteArray_eq_of_beq hsel).symm
   simp [dispatchMsg_eq_dispatchList, contract, dispatchList, selectorOf, hcd]
-  native_decide
 
 theorem uniswapDispatchDomainSeparator {I : ExecutionEnv}
     (hsel : selIs I ⟨#[0x36, 0x44, 0xe5, 0x15]⟩) :
@@ -325,7 +316,6 @@ theorem uniswapDispatchDomainSeparator {I : ExecutionEnv}
   have hcd : I.calldata.extract 0 4 = (⟨#[0x36, 0x44, 0xe5, 0x15]⟩ : ByteArray) :=
     (byteArray_eq_of_beq hsel).symm
   simp [dispatchMsg_eq_dispatchList, contract, dispatchList, selectorOf, hcd]
-  native_decide
 
 theorem uniswapDispatchInitialize {I : ExecutionEnv}
     (hsel : selIs I ⟨#[0x48, 0x5c, 0xc9, 0x55]⟩) :
@@ -333,7 +323,6 @@ theorem uniswapDispatchInitialize {I : ExecutionEnv}
   have hcd : I.calldata.extract 0 4 = (⟨#[0x48, 0x5c, 0xc9, 0x55]⟩ : ByteArray) :=
     (byteArray_eq_of_beq hsel).symm
   simp [dispatchMsg_eq_dispatchList, contract, dispatchList, selectorOf, hcd]
-  native_decide
 
 theorem uniswapDispatchPrice0CumulativeLast {I : ExecutionEnv}
     (hsel : selIs I ⟨#[0x59, 0x09, 0xc0, 0xd5]⟩) :
@@ -341,7 +330,6 @@ theorem uniswapDispatchPrice0CumulativeLast {I : ExecutionEnv}
   have hcd : I.calldata.extract 0 4 = (⟨#[0x59, 0x09, 0xc0, 0xd5]⟩ : ByteArray) :=
     (byteArray_eq_of_beq hsel).symm
   simp [dispatchMsg_eq_dispatchList, contract, dispatchList, selectorOf, hcd]
-  native_decide
 
 theorem uniswapDispatchPrice1CumulativeLast {I : ExecutionEnv}
     (hsel : selIs I ⟨#[0x5a, 0x3d, 0x54, 0x93]⟩) :
@@ -349,7 +337,6 @@ theorem uniswapDispatchPrice1CumulativeLast {I : ExecutionEnv}
   have hcd : I.calldata.extract 0 4 = (⟨#[0x5a, 0x3d, 0x54, 0x93]⟩ : ByteArray) :=
     (byteArray_eq_of_beq hsel).symm
   simp [dispatchMsg_eq_dispatchList, contract, dispatchList, selectorOf, hcd]
-  native_decide
 
 theorem uniswapDispatchMint {I : ExecutionEnv}
     (hsel : selIs I ⟨#[0x6a, 0x62, 0x78, 0x42]⟩) :
@@ -357,7 +344,6 @@ theorem uniswapDispatchMint {I : ExecutionEnv}
   have hcd : I.calldata.extract 0 4 = (⟨#[0x6a, 0x62, 0x78, 0x42]⟩ : ByteArray) :=
     (byteArray_eq_of_beq hsel).symm
   simp [dispatchMsg_eq_dispatchList, contract, dispatchList, selectorOf, hcd]
-  native_decide
 
 theorem uniswapDispatchBalanceOf {I : ExecutionEnv}
     (hsel : selIs I ⟨#[0x70, 0xa0, 0x82, 0x31]⟩) :
@@ -365,7 +351,6 @@ theorem uniswapDispatchBalanceOf {I : ExecutionEnv}
   have hcd : I.calldata.extract 0 4 = (⟨#[0x70, 0xa0, 0x82, 0x31]⟩ : ByteArray) :=
     (byteArray_eq_of_beq hsel).symm
   simp [dispatchMsg_eq_dispatchList, contract, dispatchList, selectorOf, hcd]
-  native_decide
 
 theorem uniswapDispatchKLast {I : ExecutionEnv}
     (hsel : selIs I ⟨#[0x74, 0x64, 0xfc, 0x3d]⟩) :
@@ -373,7 +358,6 @@ theorem uniswapDispatchKLast {I : ExecutionEnv}
   have hcd : I.calldata.extract 0 4 = (⟨#[0x74, 0x64, 0xfc, 0x3d]⟩ : ByteArray) :=
     (byteArray_eq_of_beq hsel).symm
   simp [dispatchMsg_eq_dispatchList, contract, dispatchList, selectorOf, hcd]
-  native_decide
 
 theorem uniswapDispatchNonces {I : ExecutionEnv}
     (hsel : selIs I ⟨#[0x7e, 0xce, 0xbe, 0x00]⟩) :
@@ -381,7 +365,6 @@ theorem uniswapDispatchNonces {I : ExecutionEnv}
   have hcd : I.calldata.extract 0 4 = (⟨#[0x7e, 0xce, 0xbe, 0x00]⟩ : ByteArray) :=
     (byteArray_eq_of_beq hsel).symm
   simp [dispatchMsg_eq_dispatchList, contract, dispatchList, selectorOf, hcd]
-  native_decide
 
 theorem uniswapDispatchBurn {I : ExecutionEnv}
     (hsel : selIs I ⟨#[0x89, 0xaf, 0xcb, 0x44]⟩) :
@@ -389,7 +372,6 @@ theorem uniswapDispatchBurn {I : ExecutionEnv}
   have hcd : I.calldata.extract 0 4 = (⟨#[0x89, 0xaf, 0xcb, 0x44]⟩ : ByteArray) :=
     (byteArray_eq_of_beq hsel).symm
   simp [dispatchMsg_eq_dispatchList, contract, dispatchList, selectorOf, hcd]
-  native_decide
 
 theorem uniswapDispatchSymbol {I : ExecutionEnv}
     (hsel : selIs I ⟨#[0x95, 0xd8, 0x9b, 0x41]⟩) :
@@ -397,7 +379,6 @@ theorem uniswapDispatchSymbol {I : ExecutionEnv}
   have hcd : I.calldata.extract 0 4 = (⟨#[0x95, 0xd8, 0x9b, 0x41]⟩ : ByteArray) :=
     (byteArray_eq_of_beq hsel).symm
   simp [dispatchMsg_eq_dispatchList, contract, dispatchList, selectorOf, hcd]
-  native_decide
 
 theorem uniswapDispatchTransfer {I : ExecutionEnv}
     (hsel : selIs I ⟨#[0xa9, 0x05, 0x9c, 0xbb]⟩) :
@@ -405,7 +386,6 @@ theorem uniswapDispatchTransfer {I : ExecutionEnv}
   have hcd : I.calldata.extract 0 4 = (⟨#[0xa9, 0x05, 0x9c, 0xbb]⟩ : ByteArray) :=
     (byteArray_eq_of_beq hsel).symm
   simp [dispatchMsg_eq_dispatchList, contract, dispatchList, selectorOf, hcd]
-  native_decide
 
 theorem uniswapDispatchMinimumLiquidity {I : ExecutionEnv}
     (hsel : selIs I ⟨#[0xba, 0x9a, 0x7a, 0x56]⟩) :
@@ -413,7 +393,6 @@ theorem uniswapDispatchMinimumLiquidity {I : ExecutionEnv}
   have hcd : I.calldata.extract 0 4 = (⟨#[0xba, 0x9a, 0x7a, 0x56]⟩ : ByteArray) :=
     (byteArray_eq_of_beq hsel).symm
   simp [dispatchMsg_eq_dispatchList, contract, dispatchList, selectorOf, hcd]
-  native_decide
 
 theorem uniswapDispatchSkim {I : ExecutionEnv}
     (hsel : selIs I ⟨#[0xbc, 0x25, 0xcf, 0x77]⟩) :
@@ -421,7 +400,6 @@ theorem uniswapDispatchSkim {I : ExecutionEnv}
   have hcd : I.calldata.extract 0 4 = (⟨#[0xbc, 0x25, 0xcf, 0x77]⟩ : ByteArray) :=
     (byteArray_eq_of_beq hsel).symm
   simp [dispatchMsg_eq_dispatchList, contract, dispatchList, selectorOf, hcd]
-  native_decide
 
 theorem uniswapDispatchFactory {I : ExecutionEnv}
     (hsel : selIs I ⟨#[0xc4, 0x5a, 0x01, 0x55]⟩) :
@@ -429,7 +407,6 @@ theorem uniswapDispatchFactory {I : ExecutionEnv}
   have hcd : I.calldata.extract 0 4 = (⟨#[0xc4, 0x5a, 0x01, 0x55]⟩ : ByteArray) :=
     (byteArray_eq_of_beq hsel).symm
   simp [dispatchMsg_eq_dispatchList, contract, dispatchList, selectorOf, hcd]
-  native_decide
 
 theorem uniswapDispatchToken1 {I : ExecutionEnv}
     (hsel : selIs I ⟨#[0xd2, 0x12, 0x20, 0xa7]⟩) :
@@ -437,7 +414,6 @@ theorem uniswapDispatchToken1 {I : ExecutionEnv}
   have hcd : I.calldata.extract 0 4 = (⟨#[0xd2, 0x12, 0x20, 0xa7]⟩ : ByteArray) :=
     (byteArray_eq_of_beq hsel).symm
   simp [dispatchMsg_eq_dispatchList, contract, dispatchList, selectorOf, hcd]
-  native_decide
 
 theorem uniswapDispatchPermit {I : ExecutionEnv}
     (hsel : selIs I ⟨#[0xd5, 0x05, 0xac, 0xcf]⟩) :
@@ -445,7 +421,6 @@ theorem uniswapDispatchPermit {I : ExecutionEnv}
   have hcd : I.calldata.extract 0 4 = (⟨#[0xd5, 0x05, 0xac, 0xcf]⟩ : ByteArray) :=
     (byteArray_eq_of_beq hsel).symm
   simp [dispatchMsg_eq_dispatchList, contract, dispatchList, selectorOf, hcd]
-  native_decide
 
 theorem uniswapDispatchAllowance {I : ExecutionEnv}
     (hsel : selIs I ⟨#[0xdd, 0x62, 0xed, 0x3e]⟩) :
@@ -453,7 +428,6 @@ theorem uniswapDispatchAllowance {I : ExecutionEnv}
   have hcd : I.calldata.extract 0 4 = (⟨#[0xdd, 0x62, 0xed, 0x3e]⟩ : ByteArray) :=
     (byteArray_eq_of_beq hsel).symm
   simp [dispatchMsg_eq_dispatchList, contract, dispatchList, selectorOf, hcd]
-  native_decide
 
 theorem uniswapDispatchSync {I : ExecutionEnv}
     (hsel : selIs I ⟨#[0xff, 0xf6, 0xca, 0xe9]⟩) :
@@ -461,7 +435,6 @@ theorem uniswapDispatchSync {I : ExecutionEnv}
   have hcd : I.calldata.extract 0 4 = (⟨#[0xff, 0xf6, 0xca, 0xe9]⟩ : ByteArray) :=
     (byteArray_eq_of_beq hsel).symm
   simp [dispatchMsg_eq_dispatchList, contract, dispatchList, selectorOf, hcd]
-  native_decide
 
 theorem uniswapDispatch_none_short {cd : ByteArray} (h : cd.size < 4) :
     dispatchMsg contract cd = none := by
@@ -575,15 +548,15 @@ theorem uniswapBodyReverts_nonPayable (t : TransitionDecl) (ht : t ∈ contract.
 /-! ## Low selector branch reach -/
 
 /-- Standard solc prologue/guards/selector load, stopping at the root selector split. -/
-theorem uniswapReachRootSplit {σ σ₀ A I} {g : Sat256}
+theorem uniswapReachRootSplit {σ A I} {g : Sat256}
     (hcode : I.code = uniswapV2PairBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size) :
-    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I)
+    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ g A I)
         uniswapRootSplitPc [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3)
         ByteArray.empty σ k C := by
   simpa [uniswapRootSplitPc, uniswapSelWord] using
     solcLegacyDispatchReachSelector (σ := σ)
-      (σ₀ := σ₀) (A := A) (g := g) (code := uniswapV2PairBytecode)
+      (A := A) (g := g) (code := uniswapV2PairBytecode)
       (bodyPc := (⟨18⟩ : UInt256)) (loadPc := (⟨26⟩ : UInt256))
       (firstPc := uniswapRootSplitPc) (guardTgt := (⟨16⟩ : UInt256))
       (revertTgt := (⟨425⟩ : UInt256)) (guardWidth := 2) (revertWidth := 2)
@@ -597,11 +570,10 @@ theorem uniswapReachRootSplit {σ σ₀ A I} {g : Sat256}
       (by native_decide) (by native_decide) (by native_decide) (by native_decide)
       (by native_decide) (by native_decide) (by native_decide) (by native_decide)
 
-theorem uniswapX_callvalue_ne {σ σ₀ A I} {g : Sat256}
+theorem uniswapX_callvalue_ne {σ A I} {g : Sat256}
     (hcode : I.code = uniswapV2PairBytecode) (hwv : I.weiValue ≠ ⟨0⟩) :
-    RDrev fork uniswapV2PairBytecode g (initState σ σ₀ g A I) := by
-  have h0 := solcGuardPrologueRD (fork := fork) (σ := σ) (σ₀ := σ₀)
-    (A := A) (g := g) hcode
+    RDrev fork uniswapV2PairBytecode g (initState σ g A I) := by
+  have h0 := solcGuardPrologueRD (fork := fork) (σ := σ)     (A := A) (g := g) hcode
       (by native_decide) (by native_decide) (by native_decide) (by native_decide)
       (by native_decide) (by native_decide)
   have h12 := h0.push2 ⟨16⟩ (by native_decide) (by simp only [List.length]; omega)
@@ -610,12 +582,11 @@ theorem uniswapX_callvalue_ne {σ σ₀ A I} {g : Sat256}
   exact RD.solcPush1Dup1Revert0 h12 (by native_decide) (by native_decide)
     (by native_decide) (by simp only [List.length]; omega)
 
-theorem uniswapX_short {σ σ₀ A I} {g : Sat256}
+theorem uniswapX_short {σ A I} {g : Sat256}
     (hcode : I.code = uniswapV2PairBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : I.calldata.size < 4) :
-    RDrev fork uniswapV2PairBytecode g (initState σ σ₀ g A I) := by
-  have h0 := solcGuardPrologueRD (fork := fork) (σ := σ) (σ₀ := σ₀)
-    (A := A) (g := g) hcode
+    RDrev fork uniswapV2PairBytecode g (initState σ g A I) := by
+  have h0 := solcGuardPrologueRD (fork := fork) (σ := σ)     (A := A) (g := g) hcode
     (by native_decide) (by native_decide) (by native_decide) (by native_decide)
     (by native_decide) (by native_decide)
   obtain ⟨_, _, h18⟩ := solcGuardCallvalueZero
@@ -633,77 +604,74 @@ theorem uniswapX_short {σ σ₀ A I} {g : Sat256}
     (by native_decide) (by simp only [List.length]; omega)
 
 /-- Reach the low-half split from the root split. -/
-theorem uniswapReachLowSplit {σ σ₀ A I} {g : Sat256}
+theorem uniswapReachLowSplit {σ A I} {g : Sat256}
     (hcode : I.code = uniswapV2PairBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hroot :
       UInt256.gt (armSelNat uniswapV2PairBytecode uniswapRootSplitPc) (uniswapSelWord I) ≠ ⟨0⟩) :
-    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I)
+    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ g A I)
         uniswapLowSplitPc [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3)
         ByteArray.empty σ k C := by
   obtain ⟨k32, C32, h32⟩ :=
-    uniswapReachRootSplit (σ := σ) (σ₀ := σ₀)
-      (A := A) (I := I) (g := g) hcode hwv hsz hsize
-  have h249 : RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I)
+    uniswapReachRootSplit (σ := σ)       (A := A) (I := I) (g := g) hcode hwv hsz hsize
+  have h249 : RD fork uniswapV2PairBytecode I g (initState σ g A I)
       (armTgt uniswapV2PairBytecode uniswapRootSplitPc) [uniswapSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ (k32 + 5) (C32 + 22) :=
     RD.selectorSplitTakenAuto h32 uniswapRootSplitWellFormed hroot (by jump_dest) (by simp)
-  have h250 : RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I)
+  have h250 : RD fork uniswapV2PairBytecode I g (initState σ g A I)
       uniswapLowSplitPc [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3)
       ByteArray.empty σ (k32 + 5 + 1) (C32 + 22 + 1) := by
-    simpa [uniswapLowSplitPc, uniswapRootSplitPc, armTgt, pushAt] using
+    simpa [uniswapLowSplitPc, uniswapRootSplitPc, armTgt, pushAt] using!
       h249.jumpdest (by decide) (by simp)
   exact ⟨_, _, h250⟩
 
 /-- Reach the high-half split from the root split. -/
-theorem uniswapReachHighSplit {σ σ₀ A I} {g : Sat256}
+theorem uniswapReachHighSplit {σ A I} {g : Sat256}
     (hcode : I.code = uniswapV2PairBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hroot :
       UInt256.gt (armSelNat uniswapV2PairBytecode uniswapRootSplitPc) (uniswapSelWord I) =
         ⟨0⟩) :
-    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I)
+    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ g A I)
         uniswapHighSplitPc [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3)
         ByteArray.empty σ k C := by
   obtain ⟨k32, C32, h32⟩ :=
-    uniswapReachRootSplit (σ := σ) (σ₀ := σ₀)
-      (A := A) (I := I) (g := g) hcode hwv hsz hsize
-  have h43 : RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I)
+    uniswapReachRootSplit (σ := σ)       (A := A) (I := I) (g := g) hcode hwv hsz hsize
+  have h43 : RD fork uniswapV2PairBytecode I g (initState σ g A I)
       uniswapHighSplitPc [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3)
       ByteArray.empty σ (k32 + 5) (C32 + 22) := by
     simpa [uniswapHighSplitPc, uniswapRootSplitPc, selArmNextPc, armTgtWidth,
-      selArmJumpiPc, selArmPushTgtPc, selArmEqPc, selArmPush4Pc] using
+      selArmJumpiPc, selArmPushTgtPc, selArmEqPc, selArmPush4Pc] using!
       RD.selectorSplitNotTakenAuto h32 uniswapRootSplitWellFormed hroot (by simp)
   exact ⟨_, _, h43⟩
 
 /-- Reach the first arm in Uniswap's lowest selector group. -/
-theorem uniswapReachLowestFirstArm {σ σ₀ A I} {g : Sat256}
+theorem uniswapReachLowestFirstArm {σ A I} {g : Sat256}
     (hcode : I.code = uniswapV2PairBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hroot :
       UInt256.gt (armSelNat uniswapV2PairBytecode uniswapRootSplitPc) (uniswapSelWord I) ≠ ⟨0⟩)
     (hlow :
       UInt256.gt (armSelNat uniswapV2PairBytecode uniswapLowSplitPc) (uniswapSelWord I) ≠ ⟨0⟩) :
-    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I)
+    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ g A I)
         uniswapLowestFirstArmPc [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3)
         ByteArray.empty σ k C := by
   obtain ⟨k250, C250, h250⟩ :=
-    uniswapReachLowSplit (σ := σ) (σ₀ := σ₀)
-      (A := A) (I := I) (g := g) hcode hwv hsz hsize hroot
-  have h358 : RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I)
+    uniswapReachLowSplit (σ := σ)       (A := A) (I := I) (g := g) hcode hwv hsz hsize hroot
+  have h358 : RD fork uniswapV2PairBytecode I g (initState σ g A I)
       (armTgt uniswapV2PairBytecode uniswapLowSplitPc) [uniswapSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ (k250 + 5)
         (C250 + 22) :=
     RD.selectorSplitTakenAuto h250 uniswapLowSplitWellFormed hlow (by jump_dest) (by simp)
-  have h359 : RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I)
+  have h359 : RD fork uniswapV2PairBytecode I g (initState σ g A I)
       uniswapLowestFirstArmPc [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3)
       ByteArray.empty σ (k250 + 5 + 1) (C250 + 22 + 1) := by
     simpa [uniswapLowestFirstArmPc, uniswapLowestJumpdestPc, uniswapLowSplitPc, armTgt, pushAt]
-      using h358.jumpdest (by decide) (by simp)
+      using! h358.jumpdest (by decide) (by simp)
   exact ⟨_, _, h359⟩
 
 /-- Reach the first arm in Uniswap's middle-low selector group. -/
-theorem uniswapReachMidLowFirstArm {σ σ₀ A I} {g : Sat256}
+theorem uniswapReachMidLowFirstArm {σ A I} {g : Sat256}
     (hcode : I.code = uniswapV2PairBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hroot :
@@ -712,32 +680,31 @@ theorem uniswapReachMidLowFirstArm {σ σ₀ A I} {g : Sat256}
       UInt256.gt (armSelNat uniswapV2PairBytecode uniswapLowSplitPc) (uniswapSelWord I) = ⟨0⟩)
     (hmidLow :
       UInt256.gt (armSelNat uniswapV2PairBytecode uniswapMidLowSplitPc) (uniswapSelWord I) ≠ ⟨0⟩) :
-    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I)
+    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ g A I)
         uniswapMidLowFirstArmPc [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3)
         ByteArray.empty σ k C := by
   obtain ⟨k250, C250, h250⟩ :=
-    uniswapReachLowSplit (σ := σ) (σ₀ := σ₀)
-      (A := A) (I := I) (g := g) hcode hwv hsz hsize hroot
-  have h261 : RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I)
+    uniswapReachLowSplit (σ := σ)       (A := A) (I := I) (g := g) hcode hwv hsz hsize hroot
+  have h261 : RD fork uniswapV2PairBytecode I g (initState σ g A I)
       uniswapMidLowSplitPc [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3)
       ByteArray.empty σ (k250 + 5) (C250 + 22) := by
     simpa [uniswapMidLowSplitPc, uniswapLowSplitPc, selArmNextPc, armTgtWidth,
-      selArmJumpiPc, selArmPushTgtPc, selArmEqPc, selArmPush4Pc] using
+      selArmJumpiPc, selArmPushTgtPc, selArmEqPc, selArmPush4Pc] using!
       RD.selectorSplitNotTakenAuto h250 uniswapLowSplitWellFormed hlow (by simp)
-  have h320 : RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I)
+  have h320 : RD fork uniswapV2PairBytecode I g (initState σ g A I)
       (armTgt uniswapV2PairBytecode uniswapMidLowSplitPc) [uniswapSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ (k250 + 5 + 5)
         (C250 + 22 + 22) :=
     RD.selectorSplitTakenAuto h261 uniswapMidLowSplitWellFormed hmidLow (by jump_dest) (by simp)
-  have h321 : RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I)
+  have h321 : RD fork uniswapV2PairBytecode I g (initState σ g A I)
       uniswapMidLowFirstArmPc [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3)
       ByteArray.empty σ (k250 + 5 + 5 + 1) (C250 + 22 + 22 + 1) := by
     simpa [uniswapMidLowFirstArmPc, uniswapMidLowJumpdestPc, uniswapMidLowSplitPc, armTgt, pushAt]
-      using h320.jumpdest (by decide) (by simp)
+      using! h320.jumpdest (by decide) (by simp)
   exact ⟨_, _, h321⟩
 
 /-- Reach the first arm in Uniswap's low-upper selector group. -/
-theorem uniswapReachLowUpperFirstArm {σ σ₀ A I} {g : Sat256}
+theorem uniswapReachLowUpperFirstArm {σ A I} {g : Sat256}
     (hcode : I.code = uniswapV2PairBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hroot :
@@ -747,28 +714,27 @@ theorem uniswapReachLowUpperFirstArm {σ σ₀ A I} {g : Sat256}
     (hmidLow :
       UInt256.gt (armSelNat uniswapV2PairBytecode uniswapMidLowSplitPc) (uniswapSelWord I) =
         ⟨0⟩) :
-    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I)
+    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ g A I)
         uniswapLowUpperFirstArmPc [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3)
         ByteArray.empty σ k C := by
   obtain ⟨k250, C250, h250⟩ :=
-    uniswapReachLowSplit (σ := σ) (σ₀ := σ₀)
-      (A := A) (I := I) (g := g) hcode hwv hsz hsize hroot
-  have h261 : RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I)
+    uniswapReachLowSplit (σ := σ)       (A := A) (I := I) (g := g) hcode hwv hsz hsize hroot
+  have h261 : RD fork uniswapV2PairBytecode I g (initState σ g A I)
       uniswapMidLowSplitPc [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3)
       ByteArray.empty σ (k250 + 5) (C250 + 22) := by
     simpa [uniswapMidLowSplitPc, uniswapLowSplitPc, selArmNextPc, armTgtWidth,
-      selArmJumpiPc, selArmPushTgtPc, selArmEqPc, selArmPush4Pc] using
+      selArmJumpiPc, selArmPushTgtPc, selArmEqPc, selArmPush4Pc] using!
       RD.selectorSplitNotTakenAuto h250 uniswapLowSplitWellFormed hlow (by simp)
-  have h272 : RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I)
+  have h272 : RD fork uniswapV2PairBytecode I g (initState σ g A I)
       uniswapLowUpperFirstArmPc [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3)
       ByteArray.empty σ (k250 + 5 + 5) (C250 + 22 + 22) := by
     simpa [uniswapLowUpperFirstArmPc, uniswapMidLowSplitPc, selArmNextPc, armTgtWidth,
-      selArmJumpiPc, selArmPushTgtPc, selArmEqPc, selArmPush4Pc] using
+      selArmJumpiPc, selArmPushTgtPc, selArmEqPc, selArmPush4Pc] using!
       RD.selectorSplitNotTakenAuto h261 uniswapMidLowSplitWellFormed hmidLow (by simp)
   exact ⟨_, _, h272⟩
 
 /-- Reach the first arm in Uniswap's high-upper selector group. -/
-theorem uniswapReachHighUpperFirstArm {σ σ₀ A I} {g : Sat256}
+theorem uniswapReachHighUpperFirstArm {σ A I} {g : Sat256}
     (hcode : I.code = uniswapV2PairBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hroot :
@@ -780,28 +746,27 @@ theorem uniswapReachHighUpperFirstArm {σ σ₀ A I} {g : Sat256}
     (hhighMid :
       UInt256.gt (armSelNat uniswapV2PairBytecode uniswapHighMidSplitPc) (uniswapSelWord I) =
         ⟨0⟩) :
-    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I)
+    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ g A I)
         uniswapHighUpperFirstArmPc [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3)
         ByteArray.empty σ k C := by
   obtain ⟨k43, C43, h43⟩ :=
-    uniswapReachHighSplit (σ := σ) (σ₀ := σ₀)
-      (A := A) (I := I) (g := g) hcode hwv hsz hsize hroot
-  have h54 : RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I)
+    uniswapReachHighSplit (σ := σ)       (A := A) (I := I) (g := g) hcode hwv hsz hsize hroot
+  have h54 : RD fork uniswapV2PairBytecode I g (initState σ g A I)
       uniswapHighMidSplitPc [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3)
       ByteArray.empty σ (k43 + 5) (C43 + 22) := by
     simpa [uniswapHighMidSplitPc, uniswapHighSplitPc, selArmNextPc, armTgtWidth,
-      selArmJumpiPc, selArmPushTgtPc, selArmEqPc, selArmPush4Pc] using
+      selArmJumpiPc, selArmPushTgtPc, selArmEqPc, selArmPush4Pc] using!
       RD.selectorSplitNotTakenAuto h43 uniswapHighSplitWellFormed hhigh (by simp)
-  have h65 : RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I)
+  have h65 : RD fork uniswapV2PairBytecode I g (initState σ g A I)
       uniswapHighUpperFirstArmPc [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3)
       ByteArray.empty σ (k43 + 5 + 5) (C43 + 22 + 22) := by
     simpa [uniswapHighUpperFirstArmPc, uniswapHighMidSplitPc, selArmNextPc, armTgtWidth,
-      selArmJumpiPc, selArmPushTgtPc, selArmEqPc, selArmPush4Pc] using
+      selArmJumpiPc, selArmPushTgtPc, selArmEqPc, selArmPush4Pc] using!
       RD.selectorSplitNotTakenAuto h54 uniswapHighMidSplitWellFormed hhighMid (by simp)
   exact ⟨_, _, h65⟩
 
 /-- Reach the first arm in Uniswap's high-middle selector group. -/
-theorem uniswapReachHighMiddleFirstArm {σ σ₀ A I} {g : Sat256}
+theorem uniswapReachHighMiddleFirstArm {σ A I} {g : Sat256}
     (hcode : I.code = uniswapV2PairBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hroot :
@@ -813,32 +778,31 @@ theorem uniswapReachHighMiddleFirstArm {σ σ₀ A I} {g : Sat256}
     (hhighMid :
       UInt256.gt (armSelNat uniswapV2PairBytecode uniswapHighMidSplitPc) (uniswapSelWord I) ≠
         ⟨0⟩) :
-    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I)
+    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ g A I)
         uniswapHighMiddleFirstArmPc [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3)
         ByteArray.empty σ k C := by
   obtain ⟨k43, C43, h43⟩ :=
-    uniswapReachHighSplit (σ := σ) (σ₀ := σ₀)
-      (A := A) (I := I) (g := g) hcode hwv hsz hsize hroot
-  have h54 : RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I)
+    uniswapReachHighSplit (σ := σ)       (A := A) (I := I) (g := g) hcode hwv hsz hsize hroot
+  have h54 : RD fork uniswapV2PairBytecode I g (initState σ g A I)
       uniswapHighMidSplitPc [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3)
       ByteArray.empty σ (k43 + 5) (C43 + 22) := by
     simpa [uniswapHighMidSplitPc, uniswapHighSplitPc, selArmNextPc, armTgtWidth,
-      selArmJumpiPc, selArmPushTgtPc, selArmEqPc, selArmPush4Pc] using
+      selArmJumpiPc, selArmPushTgtPc, selArmEqPc, selArmPush4Pc] using!
       RD.selectorSplitNotTakenAuto h43 uniswapHighSplitWellFormed hhigh (by simp)
-  have h113 : RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I)
+  have h113 : RD fork uniswapV2PairBytecode I g (initState σ g A I)
       (armTgt uniswapV2PairBytecode uniswapHighMidSplitPc) [uniswapSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ (k43 + 5 + 5)
         (C43 + 22 + 22) :=
     RD.selectorSplitTakenAuto h54 uniswapHighMidSplitWellFormed hhighMid (by jump_dest) (by simp)
-  have h114 : RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I)
+  have h114 : RD fork uniswapV2PairBytecode I g (initState σ g A I)
       uniswapHighMiddleFirstArmPc [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3)
       ByteArray.empty σ (k43 + 5 + 5 + 1) (C43 + 22 + 22 + 1) := by
     simpa [uniswapHighMiddleFirstArmPc, uniswapHighMiddleJumpdestPc, uniswapHighMidSplitPc,
-      armTgt, pushAt] using h113.jumpdest (by decide) (by simp)
+      armTgt, pushAt] using! h113.jumpdest (by decide) (by simp)
   exact ⟨_, _, h114⟩
 
 /-- Reach the high-lower split in Uniswap's high selector branch. -/
-theorem uniswapReachHighLowerSplit {σ σ₀ A I} {g : Sat256}
+theorem uniswapReachHighLowerSplit {σ A I} {g : Sat256}
     (hcode : I.code = uniswapV2PairBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hroot :
@@ -847,25 +811,24 @@ theorem uniswapReachHighLowerSplit {σ σ₀ A I} {g : Sat256}
     (hhigh :
       UInt256.gt (armSelNat uniswapV2PairBytecode uniswapHighSplitPc) (uniswapSelWord I) ≠
         ⟨0⟩) :
-    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I)
+    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ g A I)
         uniswapHighLowerSplitPc [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3)
         ByteArray.empty σ k C := by
   obtain ⟨k43, C43, h43⟩ :=
-    uniswapReachHighSplit (σ := σ) (σ₀ := σ₀)
-      (A := A) (I := I) (g := g) hcode hwv hsz hsize hroot
-  have h151 : RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I)
+    uniswapReachHighSplit (σ := σ)       (A := A) (I := I) (g := g) hcode hwv hsz hsize hroot
+  have h151 : RD fork uniswapV2PairBytecode I g (initState σ g A I)
       (armTgt uniswapV2PairBytecode uniswapHighSplitPc) [uniswapSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ (k43 + 5) (C43 + 22) :=
     RD.selectorSplitTakenAuto h43 uniswapHighSplitWellFormed hhigh (by jump_dest) (by simp)
-  have h152 : RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I)
+  have h152 : RD fork uniswapV2PairBytecode I g (initState σ g A I)
       uniswapHighLowerSplitPc [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3)
       ByteArray.empty σ (k43 + 5 + 1) (C43 + 22 + 1) := by
     simpa [uniswapHighLowerSplitPc, uniswapHighLowerJumpdestPc, uniswapHighSplitPc, armTgt,
-      pushAt] using h151.jumpdest (by decide) (by simp)
+      pushAt] using! h151.jumpdest (by decide) (by simp)
   exact ⟨_, _, h152⟩
 
 /-- Reach the first arm in Uniswap's high-lower selector group. -/
-theorem uniswapReachHighLowerFirstArm {σ σ₀ A I} {g : Sat256}
+theorem uniswapReachHighLowerFirstArm {σ A I} {g : Sat256}
     (hcode : I.code = uniswapV2PairBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hroot :
@@ -877,22 +840,21 @@ theorem uniswapReachHighLowerFirstArm {σ σ₀ A I} {g : Sat256}
     (hlower :
       UInt256.gt (armSelNat uniswapV2PairBytecode uniswapHighLowerSplitPc) (uniswapSelWord I) =
         ⟨0⟩) :
-    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I)
+    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ g A I)
         uniswapHighLowerFirstArmPc [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3)
         ByteArray.empty σ k C := by
   obtain ⟨k152, C152, h152⟩ :=
-    uniswapReachHighLowerSplit (σ := σ) (σ₀ := σ₀)
-      (A := A) (I := I) (g := g) hcode hwv hsz hsize hroot hhigh
-  have h163 : RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I)
+    uniswapReachHighLowerSplit (σ := σ)       (A := A) (I := I) (g := g) hcode hwv hsz hsize hroot hhigh
+  have h163 : RD fork uniswapV2PairBytecode I g (initState σ g A I)
       uniswapHighLowerFirstArmPc [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3)
       ByteArray.empty σ (k152 + 5) (C152 + 22) := by
     simpa [uniswapHighLowerFirstArmPc, uniswapHighLowerSplitPc, selArmNextPc,
-      armTgtWidth, selArmJumpiPc, selArmPushTgtPc, selArmEqPc, selArmPush4Pc] using
+      armTgtWidth, selArmJumpiPc, selArmPushTgtPc, selArmEqPc, selArmPush4Pc] using!
       RD.selectorSplitNotTakenAuto h152 uniswapHighLowerSplitWellFormed hlower (by simp)
   exact ⟨_, _, h163⟩
 
 /-- Reach the first arm in Uniswap's high-lowest selector group. -/
-theorem uniswapReachHighLowestFirstArm {σ σ₀ A I} {g : Sat256}
+theorem uniswapReachHighLowestFirstArm {σ A I} {g : Sat256}
     (hcode : I.code = uniswapV2PairBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hroot :
@@ -904,41 +866,40 @@ theorem uniswapReachHighLowestFirstArm {σ σ₀ A I} {g : Sat256}
     (hlower :
       UInt256.gt (armSelNat uniswapV2PairBytecode uniswapHighLowerSplitPc) (uniswapSelWord I) ≠
         ⟨0⟩) :
-    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I)
+    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ g A I)
         uniswapHighLowestFirstArmPc [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3)
         ByteArray.empty σ k C := by
   obtain ⟨k152, C152, h152⟩ :=
-    uniswapReachHighLowerSplit (σ := σ) (σ₀ := σ₀)
-      (A := A) (I := I) (g := g) hcode hwv hsz hsize hroot hhigh
-  have h211 : RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I)
+    uniswapReachHighLowerSplit (σ := σ)       (A := A) (I := I) (g := g) hcode hwv hsz hsize hroot hhigh
+  have h211 : RD fork uniswapV2PairBytecode I g (initState σ g A I)
       (armTgt uniswapV2PairBytecode uniswapHighLowerSplitPc) [uniswapSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ (k152 + 5) (C152 + 22) :=
     RD.selectorSplitTakenAuto h152 uniswapHighLowerSplitWellFormed hlower (by jump_dest) (by simp)
-  have h212 : RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I)
+  have h212 : RD fork uniswapV2PairBytecode I g (initState σ g A I)
       uniswapHighLowestFirstArmPc [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3)
       ByteArray.empty σ (k152 + 5 + 1) (C152 + 22 + 1) := by
     simpa [uniswapHighLowestFirstArmPc, uniswapHighLowestJumpdestPc, uniswapHighLowerSplitPc,
-      armTgt, pushAt] using h211.jumpdest (by decide) (by simp)
+      armTgt, pushAt] using! h211.jumpdest (by decide) (by simp)
   exact ⟨_, _, h212⟩
 
-theorem uniswapJumpToNoMatchRevert {σ σ₀ A I} {g : Sat256}
+theorem uniswapJumpToNoMatchRevert {σ A I} {g : Sat256}
     {pc : UInt256} {k C : ℕ}
-    (h : RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I) pc
+    (h : RD fork uniswapV2PairBytecode I g (initState σ g A I) pc
       [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
     (hpush : decode uniswapV2PairBytecode pc = some (.Push .PUSH2, some (⟨425⟩, 2)))
     (hjump : decode uniswapV2PairBytecode (pc + UInt256.ofNat 3) = some (.JUMP, .none)) :
-    RDrev fork uniswapV2PairBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork uniswapV2PairBytecode g (initState σ g A I) := by
   have h425 := h.push2 ⟨425⟩ hpush (by simp only [List.length_singleton]; omega)
     |>.jump hjump (by jump_dest) (by evm_ov)
     |>.jumpdest (by native_decide) (by simp only [List.length_singleton]; omega)
   exact RD.solcPush1Dup1Revert0 h425 (by native_decide) (by native_decide)
     (by native_decide) (by simp only [List.length_singleton]; omega)
 
-theorem uniswapX_noMatch {σ σ₀ A I} {g : Sat256}
+theorem uniswapX_noMatch {σ A I} {g : Sat256}
     (hcode : I.code = uniswapV2PairBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hnm : ∀ i, i < 27 → (uniswapSelBytes i == I.calldata.extract 0 4) = false) :
-    RDrev fork uniswapV2PairBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork uniswapV2PairBytecode g (initState σ g A I) := by
   have hselectorNoMatch (i : ℕ) (hi : i < 27) (c0 c1 c2 c3 : UInt8) (sel : UInt256)
       (hsel : (fromBytesBigEndian [c0, c1, c2, c3] : ℕ) = sel.toNat)
       (hbytes : uniswapSelBytes i = (⟨#[c0, c1, c2, c3]⟩ : ByteArray)) :
@@ -1034,7 +995,7 @@ theorem uniswapX_noMatch {σ σ₀ A I} {g : Sat256}
           UInt256.gt (armSelNat uniswapV2PairBytecode uniswapHighMidSplitPc) (uniswapSelWord I) =
             ⟨0⟩
       · obtain ⟨_, _, h65⟩ := uniswapReachHighUpperFirstArm (fork := fork)
-          (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)
+          (σ := σ) (A := A) (I := I) (g := g)
           hcode hwv hsz hsize hroot hhigh hhighMid
         have h109 := h65
           |>.selectorArmNotTakenAuto (uniswapHighUpperArmsWellFormed 0 (by omega))
@@ -1047,7 +1008,7 @@ theorem uniswapX_noMatch {σ σ₀ A I} {g : Sat256}
               (heqHighUpper 3 (by omega)) (by simp)
         exact uniswapJumpToNoMatchRevert h109 (by native_decide) (by native_decide)
       · obtain ⟨_, _, h114⟩ := uniswapReachHighMiddleFirstArm (fork := fork)
-          (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)
+          (σ := σ) (A := A) (I := I) (g := g)
           hcode hwv hsz hsize hroot hhigh hhighMid
         have h147 := h114
           |>.selectorArmNotTakenAuto (uniswapHighMiddleArmsWellFormed 0 (by omega))
@@ -1061,7 +1022,7 @@ theorem uniswapX_noMatch {σ σ₀ A I} {g : Sat256}
         UInt256.gt (armSelNat uniswapV2PairBytecode uniswapHighLowerSplitPc) (uniswapSelWord I) =
           ⟨0⟩
       · obtain ⟨_, _, h163⟩ := uniswapReachHighLowerFirstArm (fork := fork)
-          (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)
+          (σ := σ) (A := A) (I := I) (g := g)
           hcode hwv hsz hsize hroot hhigh hlower
         have h207 := h163
           |>.selectorArmNotTakenAuto (uniswapHighLowerArmsWellFormed 0 (by omega))
@@ -1074,7 +1035,7 @@ theorem uniswapX_noMatch {σ σ₀ A I} {g : Sat256}
               (heqHighLower 3 (by omega)) (by simp)
         exact uniswapJumpToNoMatchRevert h207 (by native_decide) (by native_decide)
       · obtain ⟨_, _, h212⟩ := uniswapReachHighLowestFirstArm (fork := fork)
-          (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)
+          (σ := σ) (A := A) (I := I) (g := g)
           hcode hwv hsz hsize hroot hhigh hlower
         have h245 := h212
           |>.selectorArmNotTakenAuto (uniswapHighLowestArmsWellFormed 0 (by omega))
@@ -1091,7 +1052,7 @@ theorem uniswapX_noMatch {σ σ₀ A I} {g : Sat256}
         UInt256.gt (armSelNat uniswapV2PairBytecode uniswapMidLowSplitPc) (uniswapSelWord I) =
           ⟨0⟩
       · obtain ⟨_, _, h272⟩ := uniswapReachLowUpperFirstArm (fork := fork)
-          (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)
+          (σ := σ) (A := A) (I := I) (g := g)
           hcode hwv hsz hsize hroot hlow hmidLow
         have h316 := h272
           |>.selectorArmNotTakenAuto (uniswapLowUpperArmsWellFormed 0 (by omega))
@@ -1104,7 +1065,7 @@ theorem uniswapX_noMatch {σ σ₀ A I} {g : Sat256}
               (heqLowUpper 3 (by omega)) (by simp)
         exact uniswapJumpToNoMatchRevert h316 (by native_decide) (by native_decide)
       · obtain ⟨_, _, h321⟩ := uniswapReachMidLowFirstArm (fork := fork)
-          (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)
+          (σ := σ) (A := A) (I := I) (g := g)
           hcode hwv hsz hsize hroot hlow hmidLow
         have h354 := h321
           |>.selectorArmNotTakenAuto (uniswapMidLowArmsWellFormed 0 (by omega))
@@ -1115,7 +1076,7 @@ theorem uniswapX_noMatch {σ σ₀ A I} {g : Sat256}
               (heqMidLow 2 (by omega)) (by simp)
         exact uniswapJumpToNoMatchRevert h354 (by native_decide) (by native_decide)
     · obtain ⟨_, _, h359⟩ := uniswapReachLowestFirstArm (fork := fork)
-        (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)
+        (σ := σ) (A := A) (I := I) (g := g)
         hcode hwv hsz hsize hroot hlow
       have h425 := h359
         |>.selectorArmNotTakenAuto (uniswapLowestArmsWellFormed 0 (by omega))
@@ -1134,9 +1095,9 @@ theorem uniswapX_noMatch {σ σ₀ A I} {g : Sat256}
       exact RD.solcPush1Dup1Revert0 h426 (by native_decide) (by native_decide)
         (by native_decide) (by simp only [List.length_singleton]; omega)
 
-theorem uniswapNonPayable {σ σ₀ A I} {g : UInt256}
+theorem uniswapNonPayable {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hwv : I.weiValue ≠ ⟨0⟩) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   exact (uniswapX_callvalue_ne (g := Sat256.ofUInt256 g) hcode hwv).reEquivElim hcode
     fun _ _ hrev => by
       by_cases hdisp : dispatchMsg contract I.calldata = none
@@ -1151,22 +1112,22 @@ theorem uniswapNonPayable {σ σ₀ A I} {g : UInt256}
         · obtain ⟨callargs, hca⟩ := Option.ne_none_iff_exists'.mp hdec
           exact reEquiv_execution ht hca
             (uniswapBodyReverts_nonPayable t htmem
-              (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+              (initState σ (Sat256.ofUInt256 g) A I)
               callargs (by simp only [initState]; exact hwv))
             (by rw [hrev]; exact execResultsEquiv.revert rfl rfl)
 
-theorem uniswapShortRevert {σ σ₀ A I} {g : UInt256}
+theorem uniswapShortRevert {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (_hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hsz : I.calldata.size < 4) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   exact (uniswapX_short (g := Sat256.ofUInt256 g) hcode hwv hsz).reEquivNoDispatch hcode
     (uniswapDispatch_none_short hsz)
 
-theorem uniswapNoDispatch {σ σ₀ A I} {g : UInt256}
+theorem uniswapNoDispatch {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hnm : ∀ i, i < 27 → (uniswapSelBytes i == I.calldata.extract 0 4) = false) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   by_cases hsz : 4 ≤ I.calldata.size
   · exact (uniswapX_noMatch (g := Sat256.ofUInt256 g) hcode hwv hsz hsize hnm)
       |>.reEquivNoDispatch hcode (uniswapDispatch_none_nomatch hnm)
@@ -1175,7 +1136,7 @@ theorem uniswapNoDispatch {σ σ₀ A I} {g : UInt256}
       |>.reEquivNoDispatch hcode (uniswapDispatch_none_short hshort)
 
 /-- Reach a selected body in Uniswap's lowest selector group. -/
-theorem uniswapReachLowestBody {σ σ₀ A I} {g : Sat256}
+theorem uniswapReachLowestBody {σ A I} {g : Sat256}
     (i : ℕ) (hi : i ≤ 5) (bodyPC : UInt256)
     (hcode : I.code = uniswapV2PairBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
@@ -1197,11 +1158,10 @@ theorem uniswapReachLowestBody {σ σ₀ A I} {g : Sat256}
     (hbody :
       armTgt uniswapV2PairBytecode
         (nthArmPc uniswapV2PairBytecode uniswapLowestFirstArmPc i) = bodyPC) :
-    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I) bodyPC
+    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ g A I) bodyPC
         [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   obtain ⟨_, _, h359⟩ :=
-    uniswapReachLowestFirstArm (σ := σ) (σ₀ := σ₀)
-      (A := A) (I := I) (g := g) hcode hwv hsz hsize hroot hlow
+    uniswapReachLowestFirstArm (σ := σ)       (A := A) (I := I) (g := g) hcode hwv hsz hsize hroot hlow
   exact RD.dispatchTo bodyPC i h359
     (fun j hj => uniswapLowestArmsWellFormed j (le_trans hj hi))
     heq0 htake
@@ -1210,7 +1170,7 @@ theorem uniswapReachLowestBody {σ σ₀ A I} {g : Sat256}
     (by simp)
 
 /-- Reach a selected body in Uniswap's middle-low selector group. -/
-theorem uniswapReachMidLowBody {σ σ₀ A I} {g : Sat256}
+theorem uniswapReachMidLowBody {σ A I} {g : Sat256}
     (i : ℕ) (hi : i ≤ 2) (bodyPC : UInt256)
     (hcode : I.code = uniswapV2PairBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
@@ -1234,11 +1194,10 @@ theorem uniswapReachMidLowBody {σ σ₀ A I} {g : Sat256}
     (hbody :
       armTgt uniswapV2PairBytecode
         (nthArmPc uniswapV2PairBytecode uniswapMidLowFirstArmPc i) = bodyPC) :
-    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I) bodyPC
+    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ g A I) bodyPC
         [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   obtain ⟨_, _, h321⟩ :=
-    uniswapReachMidLowFirstArm (σ := σ) (σ₀ := σ₀)
-      (A := A) (I := I) (g := g) hcode hwv hsz hsize hroot hlow hmidLow
+    uniswapReachMidLowFirstArm (σ := σ)       (A := A) (I := I) (g := g) hcode hwv hsz hsize hroot hlow hmidLow
   exact RD.dispatchTo bodyPC i h321
     (fun j hj => uniswapMidLowArmsWellFormed j (le_trans hj hi))
     heq0 htake
@@ -1247,7 +1206,7 @@ theorem uniswapReachMidLowBody {σ σ₀ A I} {g : Sat256}
     (by simp)
 
 /-- Reach a selected body in Uniswap's low-upper selector group. -/
-theorem uniswapReachLowUpperBody {σ σ₀ A I} {g : Sat256}
+theorem uniswapReachLowUpperBody {σ A I} {g : Sat256}
     (i : ℕ) (hi : i ≤ 3) (bodyPC : UInt256)
     (hcode : I.code = uniswapV2PairBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
@@ -1272,11 +1231,10 @@ theorem uniswapReachLowUpperBody {σ σ₀ A I} {g : Sat256}
     (hbody :
       armTgt uniswapV2PairBytecode
         (nthArmPc uniswapV2PairBytecode uniswapLowUpperFirstArmPc i) = bodyPC) :
-    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I) bodyPC
+    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ g A I) bodyPC
         [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   obtain ⟨_, _, h272⟩ :=
-    uniswapReachLowUpperFirstArm (σ := σ) (σ₀ := σ₀)
-      (A := A) (I := I) (g := g) hcode hwv hsz hsize hroot hlow hmidLow
+    uniswapReachLowUpperFirstArm (σ := σ)       (A := A) (I := I) (g := g) hcode hwv hsz hsize hroot hlow hmidLow
   exact RD.dispatchTo bodyPC i h272
     (fun j hj => uniswapLowUpperArmsWellFormed j (le_trans hj hi))
     heq0 htake
@@ -1285,7 +1243,7 @@ theorem uniswapReachLowUpperBody {σ σ₀ A I} {g : Sat256}
     (by simp)
 
 /-- Reach a selected body in Uniswap's high-upper selector group. -/
-theorem uniswapReachHighUpperBody {σ σ₀ A I} {g : Sat256}
+theorem uniswapReachHighUpperBody {σ A I} {g : Sat256}
     (i : ℕ) (hi : i ≤ 3) (bodyPC : UInt256)
     (hcode : I.code = uniswapV2PairBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
@@ -1312,11 +1270,10 @@ theorem uniswapReachHighUpperBody {σ σ₀ A I} {g : Sat256}
     (hbody :
       armTgt uniswapV2PairBytecode
         (nthArmPc uniswapV2PairBytecode uniswapHighUpperFirstArmPc i) = bodyPC) :
-    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I) bodyPC
+    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ g A I) bodyPC
         [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   obtain ⟨_, _, h65⟩ :=
-    uniswapReachHighUpperFirstArm (σ := σ) (σ₀ := σ₀)
-      (A := A) (I := I) (g := g) hcode hwv hsz hsize hroot hhigh hhighMid
+    uniswapReachHighUpperFirstArm (σ := σ)       (A := A) (I := I) (g := g) hcode hwv hsz hsize hroot hhigh hhighMid
   exact RD.dispatchTo bodyPC i h65
     (fun j hj => uniswapHighUpperArmsWellFormed j (le_trans hj hi))
     heq0 htake
@@ -1325,7 +1282,7 @@ theorem uniswapReachHighUpperBody {σ σ₀ A I} {g : Sat256}
     (by simp)
 
 /-- Reach a selected body in Uniswap's high-middle selector group. -/
-theorem uniswapReachHighMiddleBody {σ σ₀ A I} {g : Sat256}
+theorem uniswapReachHighMiddleBody {σ A I} {g : Sat256}
     (i : ℕ) (hi : i ≤ 2) (bodyPC : UInt256)
     (hcode : I.code = uniswapV2PairBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
@@ -1352,11 +1309,10 @@ theorem uniswapReachHighMiddleBody {σ σ₀ A I} {g : Sat256}
     (hbody :
       armTgt uniswapV2PairBytecode
         (nthArmPc uniswapV2PairBytecode uniswapHighMiddleFirstArmPc i) = bodyPC) :
-    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I) bodyPC
+    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ g A I) bodyPC
         [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   obtain ⟨_, _, h114⟩ :=
-    uniswapReachHighMiddleFirstArm (σ := σ) (σ₀ := σ₀)
-      (A := A) (I := I) (g := g) hcode hwv hsz hsize hroot hhigh hhighMid
+    uniswapReachHighMiddleFirstArm (σ := σ)       (A := A) (I := I) (g := g) hcode hwv hsz hsize hroot hhigh hhighMid
   exact RD.dispatchTo bodyPC i h114
     (fun j hj => uniswapHighMiddleArmsWellFormed j (le_trans hj hi))
     heq0 htake
@@ -1365,7 +1321,7 @@ theorem uniswapReachHighMiddleBody {σ σ₀ A I} {g : Sat256}
     (by simp)
 
 /-- Reach a selected body in Uniswap's high-lower selector group. -/
-theorem uniswapReachHighLowerBody {σ σ₀ A I} {g : Sat256}
+theorem uniswapReachHighLowerBody {σ A I} {g : Sat256}
     (i : ℕ) (hi : i ≤ 3) (bodyPC : UInt256)
     (hcode : I.code = uniswapV2PairBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
@@ -1392,11 +1348,10 @@ theorem uniswapReachHighLowerBody {σ σ₀ A I} {g : Sat256}
     (hbody :
       armTgt uniswapV2PairBytecode
         (nthArmPc uniswapV2PairBytecode uniswapHighLowerFirstArmPc i) = bodyPC) :
-    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I) bodyPC
+    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ g A I) bodyPC
         [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   obtain ⟨_, _, h163⟩ :=
-    uniswapReachHighLowerFirstArm (σ := σ) (σ₀ := σ₀)
-      (A := A) (I := I) (g := g) hcode hwv hsz hsize hroot hhigh hlower
+    uniswapReachHighLowerFirstArm (σ := σ)       (A := A) (I := I) (g := g) hcode hwv hsz hsize hroot hhigh hlower
   exact RD.dispatchTo bodyPC i h163
     (fun j hj => uniswapHighLowerArmsWellFormed j (le_trans hj hi))
     heq0 htake
@@ -1405,7 +1360,7 @@ theorem uniswapReachHighLowerBody {σ σ₀ A I} {g : Sat256}
     (by simp)
 
 /-- Reach a selected body in Uniswap's high-lowest selector group. -/
-theorem uniswapReachHighLowestBody {σ σ₀ A I} {g : Sat256}
+theorem uniswapReachHighLowestBody {σ A I} {g : Sat256}
     (i : ℕ) (hi : i ≤ 2) (bodyPC : UInt256)
     (hcode : I.code = uniswapV2PairBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
@@ -1432,11 +1387,10 @@ theorem uniswapReachHighLowestBody {σ σ₀ A I} {g : Sat256}
     (hbody :
       armTgt uniswapV2PairBytecode
         (nthArmPc uniswapV2PairBytecode uniswapHighLowestFirstArmPc i) = bodyPC) :
-    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I) bodyPC
+    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ g A I) bodyPC
         [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   obtain ⟨_, _, h212⟩ :=
-    uniswapReachHighLowestFirstArm (σ := σ) (σ₀ := σ₀)
-      (A := A) (I := I) (g := g) hcode hwv hsz hsize hroot hhigh hlower
+    uniswapReachHighLowestFirstArm (σ := σ)       (A := A) (I := I) (g := g) hcode hwv hsz hsize hroot hhigh hlower
   exact RD.dispatchTo bodyPC i h212
     (fun j hj => uniswapHighLowestArmsWellFormed j (le_trans hj hi))
     heq0 htake
@@ -1445,11 +1399,11 @@ theorem uniswapReachHighLowestBody {σ σ₀ A I} {g : Sat256}
     (by simp)
 
 /-- Reach the `PERMIT_TYPEHASH()` body entry through the optimized dispatcher. -/
-theorem uniswapReachPermitTypehashBody {σ σ₀ A I} {g : Sat256}
+theorem uniswapReachPermitTypehashBody {σ A I} {g : Sat256}
     (hcode : I.code = uniswapV2PairBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I ⟨#[0x30, 0xad, 0xf8, 0x1f]⟩) :
-    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I) ⟨933⟩
+    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ g A I) ⟨933⟩
         [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   have hword : uniswapSelWord I = ⟨0x30adf81f⟩ :=
     uniswapSelWord_eq_of_beq I hsz 0x30 0xad 0xf8 0x1f ⟨0x30adf81f⟩ (by decide) hsel
@@ -1468,11 +1422,11 @@ theorem uniswapReachPermitTypehashBody {σ σ₀ A I} {g : Sat256}
     (by decide)
 
 /-- Reach the `decimals()` body entry through the optimized dispatcher. -/
-theorem uniswapReachDecimalsBody {σ σ₀ A I} {g : Sat256}
+theorem uniswapReachDecimalsBody {σ A I} {g : Sat256}
     (hcode : I.code = uniswapV2PairBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I ⟨#[0x31, 0x3c, 0xe5, 0x67]⟩) :
-    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I) ⟨941⟩
+    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ g A I) ⟨941⟩
         [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   have hword : uniswapSelWord I = ⟨0x313ce567⟩ :=
     uniswapSelWord_eq_of_beq I hsz 0x31 0x3c 0xe5 0x67 ⟨0x313ce567⟩ (by decide) hsel
@@ -1491,11 +1445,11 @@ theorem uniswapReachDecimalsBody {σ σ₀ A I} {g : Sat256}
     (by decide)
 
 /-- Reach the `transferFrom(address,address,uint256)` body entry through the optimized dispatcher. -/
-theorem uniswapReachTransferFromBody {σ σ₀ A I} {g : Sat256}
+theorem uniswapReachTransferFromBody {σ A I} {g : Sat256}
     (hcode : I.code = uniswapV2PairBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I ⟨#[0x23, 0xb8, 0x72, 0xdd]⟩) :
-    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I) ⟨879⟩
+    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ g A I) ⟨879⟩
         [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   have hword : uniswapSelWord I = ⟨0x23b872dd⟩ :=
     uniswapSelWord_eq_of_beq I hsz 0x23 0xb8 0x72 0xdd ⟨0x23b872dd⟩ (by decide) hsel
@@ -1511,11 +1465,11 @@ theorem uniswapReachTransferFromBody {σ σ₀ A I} {g : Sat256}
     (by decide)
 
 /-- Reach the `DOMAIN_SEPARATOR()` body entry through the optimized dispatcher. -/
-theorem uniswapReachDomainSeparatorBody {σ σ₀ A I} {g : Sat256}
+theorem uniswapReachDomainSeparatorBody {σ A I} {g : Sat256}
     (hcode : I.code = uniswapV2PairBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I ⟨#[0x36, 0x44, 0xe5, 0x15]⟩) :
-    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I) ⟨971⟩
+    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ g A I) ⟨971⟩
         [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   have hword : uniswapSelWord I = ⟨0x3644e515⟩ :=
     uniswapSelWord_eq_of_beq I hsz 0x36 0x44 0xe5 0x15 ⟨0x3644e515⟩ (by decide) hsel
@@ -1531,11 +1485,11 @@ theorem uniswapReachDomainSeparatorBody {σ σ₀ A I} {g : Sat256}
     (by decide)
 
 /-- Reach the `initialize(address,address)` body entry through the optimized dispatcher. -/
-theorem uniswapReachInitializeBody {σ σ₀ A I} {g : Sat256}
+theorem uniswapReachInitializeBody {σ A I} {g : Sat256}
     (hcode : I.code = uniswapV2PairBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I ⟨#[0x48, 0x5c, 0xc9, 0x55]⟩) :
-    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I) ⟨979⟩
+    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ g A I) ⟨979⟩
         [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   have hword : uniswapSelWord I = ⟨0x485cc955⟩ :=
     uniswapSelWord_eq_of_beq I hsz 0x48 0x5c 0xc9 0x55 ⟨0x485cc955⟩ (by decide) hsel
@@ -1554,11 +1508,11 @@ theorem uniswapReachInitializeBody {σ σ₀ A I} {g : Sat256}
     (by decide)
 
 /-- Reach the `price0CumulativeLast()` body entry through the optimized dispatcher. -/
-theorem uniswapReachPrice0CumulativeLastBody {σ σ₀ A I} {g : Sat256}
+theorem uniswapReachPrice0CumulativeLastBody {σ A I} {g : Sat256}
     (hcode : I.code = uniswapV2PairBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I ⟨#[0x59, 0x09, 0xc0, 0xd5]⟩) :
-    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I) ⟨1025⟩
+    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ g A I) ⟨1025⟩
         [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   have hword : uniswapSelWord I = ⟨0x5909c0d5⟩ :=
     uniswapSelWord_eq_of_beq I hsz 0x59 0x09 0xc0 0xd5 ⟨0x5909c0d5⟩ (by decide) hsel
@@ -1577,11 +1531,11 @@ theorem uniswapReachPrice0CumulativeLastBody {σ σ₀ A I} {g : Sat256}
     (by decide)
 
 /-- Reach the `price1CumulativeLast()` body entry through the optimized dispatcher. -/
-theorem uniswapReachPrice1CumulativeLastBody {σ σ₀ A I} {g : Sat256}
+theorem uniswapReachPrice1CumulativeLastBody {σ A I} {g : Sat256}
     (hcode : I.code = uniswapV2PairBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I ⟨#[0x5a, 0x3d, 0x54, 0x93]⟩) :
-    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I) ⟨1033⟩
+    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ g A I) ⟨1033⟩
         [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   have hword : uniswapSelWord I = ⟨0x5a3d5493⟩ :=
     uniswapSelWord_eq_of_beq I hsz 0x5a 0x3d 0x54 0x93 ⟨0x5a3d5493⟩ (by decide) hsel
@@ -1600,11 +1554,11 @@ theorem uniswapReachPrice1CumulativeLastBody {σ σ₀ A I} {g : Sat256}
     (by decide)
 
 /-- Reach the `balanceOf(address)` body entry through the optimized dispatcher. -/
-theorem uniswapReachBalanceOfBody {σ σ₀ A I} {g : Sat256}
+theorem uniswapReachBalanceOfBody {σ A I} {g : Sat256}
     (hcode : I.code = uniswapV2PairBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I ⟨#[0x70, 0xa0, 0x82, 0x31]⟩) :
-    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I) ⟨1079⟩
+    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ g A I) ⟨1079⟩
         [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   have hword : uniswapSelWord I = ⟨0x70a08231⟩ :=
     uniswapSelWord_eq_of_beq I hsz 0x70 0xa0 0x82 0x31 ⟨0x70a08231⟩ (by decide) hsel
@@ -1623,11 +1577,11 @@ theorem uniswapReachBalanceOfBody {σ σ₀ A I} {g : Sat256}
     (by decide)
 
 /-- Reach the `kLast()` body entry through the optimized dispatcher. -/
-theorem uniswapReachKLastBody {σ σ₀ A I} {g : Sat256}
+theorem uniswapReachKLastBody {σ A I} {g : Sat256}
     (hcode : I.code = uniswapV2PairBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I ⟨#[0x74, 0x64, 0xfc, 0x3d]⟩) :
-    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I) ⟨1117⟩
+    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ g A I) ⟨1117⟩
         [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   have hword : uniswapSelWord I = ⟨0x7464fc3d⟩ :=
     uniswapSelWord_eq_of_beq I hsz 0x74 0x64 0xfc 0x3d ⟨0x7464fc3d⟩ (by decide) hsel
@@ -1646,11 +1600,11 @@ theorem uniswapReachKLastBody {σ σ₀ A I} {g : Sat256}
     (by decide)
 
 /-- Reach the `nonces(address)` body entry through the optimized dispatcher. -/
-theorem uniswapReachNoncesBody {σ σ₀ A I} {g : Sat256}
+theorem uniswapReachNoncesBody {σ A I} {g : Sat256}
     (hcode : I.code = uniswapV2PairBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I ⟨#[0x7e, 0xce, 0xbe, 0x00]⟩) :
-    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I) ⟨1125⟩
+    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ g A I) ⟨1125⟩
         [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   have hword : uniswapSelWord I = ⟨0x7ecebe00⟩ :=
     uniswapSelWord_eq_of_beq I hsz 0x7e 0xce 0xbe 0x00 ⟨0x7ecebe00⟩ (by decide) hsel
@@ -1666,11 +1620,11 @@ theorem uniswapReachNoncesBody {σ σ₀ A I} {g : Sat256}
     (by decide)
 
 /-- Reach the `MINIMUM_LIQUIDITY()` body entry through the optimized dispatcher. -/
-theorem uniswapReachMinimumLiquidityBody {σ σ₀ A I} {g : Sat256}
+theorem uniswapReachMinimumLiquidityBody {σ A I} {g : Sat256}
     (hcode : I.code = uniswapV2PairBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I ⟨#[0xba, 0x9a, 0x7a, 0x56]⟩) :
-    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I) ⟨1278⟩
+    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ g A I) ⟨1278⟩
         [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   have hword : uniswapSelWord I = ⟨0xba9a7a56⟩ :=
     uniswapSelWord_eq_of_beq I hsz 0xba 0x9a 0x7a 0x56 ⟨0xba9a7a56⟩ (by decide) hsel
@@ -1686,11 +1640,11 @@ theorem uniswapReachMinimumLiquidityBody {σ σ₀ A I} {g : Sat256}
     (by decide)
 
 /-- Reach the `factory()` body entry through the optimized dispatcher. -/
-theorem uniswapReachFactoryBody {σ σ₀ A I} {g : Sat256}
+theorem uniswapReachFactoryBody {σ A I} {g : Sat256}
     (hcode : I.code = uniswapV2PairBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I ⟨#[0xc4, 0x5a, 0x01, 0x55]⟩) :
-    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I) ⟨1324⟩
+    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ g A I) ⟨1324⟩
         [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   have hword : uniswapSelWord I = ⟨0xc45a0155⟩ :=
     uniswapSelWord_eq_of_beq I hsz 0xc4 0x5a 0x01 0x55 ⟨0xc45a0155⟩ (by decide) hsel
@@ -1709,11 +1663,11 @@ theorem uniswapReachFactoryBody {σ σ₀ A I} {g : Sat256}
     (by decide)
 
 /-- Reach the `token1()` body entry through the optimized dispatcher. -/
-theorem uniswapReachToken1Body {σ σ₀ A I} {g : Sat256}
+theorem uniswapReachToken1Body {σ A I} {g : Sat256}
     (hcode : I.code = uniswapV2PairBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I ⟨#[0xd2, 0x12, 0x20, 0xa7]⟩) :
-    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I) ⟨1332⟩
+    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ g A I) ⟨1332⟩
         [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   have hword : uniswapSelWord I = ⟨0xd21220a7⟩ :=
     uniswapSelWord_eq_of_beq I hsz 0xd2 0x12 0x20 0xa7 ⟨0xd21220a7⟩ (by decide) hsel
@@ -1729,11 +1683,11 @@ theorem uniswapReachToken1Body {σ σ₀ A I} {g : Sat256}
     (by decide)
 
 /-- Reach the `allowance(address,address)` body entry through the optimized dispatcher. -/
-theorem uniswapReachAllowanceBody {σ σ₀ A I} {g : Sat256}
+theorem uniswapReachAllowanceBody {σ A I} {g : Sat256}
     (hcode : I.code = uniswapV2PairBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I ⟨#[0xdd, 0x62, 0xed, 0x3e]⟩) :
-    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I) ⟨1421⟩
+    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ g A I) ⟨1421⟩
         [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   have hword : uniswapSelWord I = ⟨0xdd62ed3e⟩ :=
     uniswapSelWord_eq_of_beq I hsz 0xdd 0x62 0xed 0x3e ⟨0xdd62ed3e⟩ (by decide) hsel
@@ -1752,11 +1706,11 @@ theorem uniswapReachAllowanceBody {σ σ₀ A I} {g : Sat256}
     (by decide)
 
 /-- Reach the `sync()` body entry through the optimized dispatcher. -/
-theorem uniswapReachSyncBody {σ σ₀ A I} {g : Sat256}
+theorem uniswapReachSyncBody {σ A I} {g : Sat256}
     (hcode : I.code = uniswapV2PairBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I ⟨#[0xff, 0xf6, 0xca, 0xe9]⟩) :
-    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I) ⟨1467⟩
+    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ g A I) ⟨1467⟩
         [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   have hword : uniswapSelWord I = ⟨0xfff6cae9⟩ :=
     uniswapSelWord_eq_of_beq I hsz 0xff 0xf6 0xca 0xe9 ⟨0xfff6cae9⟩ (by decide) hsel
@@ -1775,11 +1729,11 @@ theorem uniswapReachSyncBody {σ σ₀ A I} {g : Sat256}
     (by decide)
 
 /-- Reach the `skim(address)` body entry through the optimized dispatcher. -/
-theorem uniswapReachSkimBody {σ σ₀ A I} {g : Sat256}
+theorem uniswapReachSkimBody {σ A I} {g : Sat256}
     (hcode : I.code = uniswapV2PairBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I ⟨#[0xbc, 0x25, 0xcf, 0x77]⟩) :
-    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I) ⟨1286⟩
+    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ g A I) ⟨1286⟩
         [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   have hword : uniswapSelWord I = ⟨0xbc25cf77⟩ :=
     uniswapSelWord_eq_of_beq I hsz 0xbc 0x25 0xcf 0x77 ⟨0xbc25cf77⟩ (by decide) hsel
@@ -1798,11 +1752,11 @@ theorem uniswapReachSkimBody {σ σ₀ A I} {g : Sat256}
     (by decide)
 
 /-- Reach the `getReserves()` body entry through the optimized dispatcher. -/
-theorem uniswapReachGetReservesBody {σ σ₀ A I} {g : Sat256}
+theorem uniswapReachGetReservesBody {σ A I} {g : Sat256}
     (hcode : I.code = uniswapV2PairBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I ⟨#[0x09, 0x02, 0xf1, 0xac]⟩) :
-    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I) ⟨697⟩
+    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ g A I) ⟨697⟩
         [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   have hword : uniswapSelWord I = ⟨0x0902f1ac⟩ :=
     uniswapSelWord_eq_of_beq I hsz 0x09 0x02 0xf1 0xac ⟨0x0902f1ac⟩ (by decide) hsel
@@ -1819,11 +1773,11 @@ theorem uniswapReachGetReservesBody {σ σ₀ A I} {g : Sat256}
     (by decide)
 
 /-- Reach the `token0()` body entry through the optimized dispatcher. -/
-theorem uniswapReachToken0Body {σ σ₀ A I} {g : Sat256}
+theorem uniswapReachToken0Body {σ A I} {g : Sat256}
     (hcode : I.code = uniswapV2PairBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I ⟨#[0x0d, 0xfe, 0x16, 0x81]⟩) :
-    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I) ⟨817⟩
+    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ g A I) ⟨817⟩
         [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   have hword : uniswapSelWord I = ⟨0x0dfe1681⟩ :=
     uniswapSelWord_eq_of_beq I hsz 0x0d 0xfe 0x16 0x81 ⟨0x0dfe1681⟩ (by decide) hsel
@@ -1840,11 +1794,11 @@ theorem uniswapReachToken0Body {σ σ₀ A I} {g : Sat256}
     (by decide)
 
 /-- Reach the `approve(address,uint256)` body entry through the optimized dispatcher. -/
-theorem uniswapReachApproveBody {σ σ₀ A I} {g : Sat256}
+theorem uniswapReachApproveBody {σ A I} {g : Sat256}
     (hcode : I.code = uniswapV2PairBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I ⟨#[0x09, 0x5e, 0xa7, 0xb3]⟩) :
-    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I) ⟨753⟩
+    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ g A I) ⟨753⟩
         [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   have hword : uniswapSelWord I = ⟨0x095ea7b3⟩ :=
     uniswapSelWord_eq_of_beq I hsz 0x09 0x5e 0xa7 0xb3 ⟨0x095ea7b3⟩ (by decide) hsel
@@ -1862,11 +1816,11 @@ theorem uniswapReachApproveBody {σ σ₀ A I} {g : Sat256}
     (by decide)
 
 /-- Reach the `totalSupply()` body entry through the optimized dispatcher. -/
-theorem uniswapReachTotalSupplyBody {σ σ₀ A I} {g : Sat256}
+theorem uniswapReachTotalSupplyBody {σ A I} {g : Sat256}
     (hcode : I.code = uniswapV2PairBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I ⟨#[0x18, 0x16, 0x0d, 0xdd]⟩) :
-    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I) ⟨853⟩
+    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ g A I) ⟨853⟩
         [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   have hword : uniswapSelWord I = ⟨0x18160ddd⟩ :=
     uniswapSelWord_eq_of_beq I hsz 0x18 0x16 0x0d 0xdd ⟨0x18160ddd⟩ (by decide) hsel
@@ -1889,11 +1843,11 @@ theorem uniswapReachTotalSupplyBody {σ σ₀ A I} {g : Sat256}
     (by decide)
 
 /-- Reach the `transfer(address,uint256)` body entry through the optimized dispatcher. -/
-theorem uniswapReachTransferBody {σ σ₀ A I} {g : Sat256}
+theorem uniswapReachTransferBody {σ A I} {g : Sat256}
     (hcode : I.code = uniswapV2PairBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I ⟨#[0xa9, 0x05, 0x9c, 0xbb]⟩) :
-    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I) ⟨1234⟩
+    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ g A I) ⟨1234⟩
         [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   have hword : uniswapSelWord I = ⟨0xa9059cbb⟩ :=
     uniswapSelWord_eq_of_beq I hsz 0xa9 0x05 0x9c 0xbb ⟨0xa9059cbb⟩ (by decide) hsel

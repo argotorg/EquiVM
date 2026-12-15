@@ -46,21 +46,21 @@ theorem evalLt {cfg : Config} {C : ContractDecl} {L : Stele.Store} {evm : EVM.St
     (hi : L.get? "i" = some (.int a)) (hn : L.get? "n" = some (.int b)) :
     evalExpr? cfg { contract := C, locals := L } evm (.binary .lt (.var "i") (.var "n"))
       = .ok (.bool (a < b)) := by
-  simp only [evalExpr?, EvalResult.bind, bind, evalBinaryOp?, EvalResult.ofOption, hi, hn]
+  simp only [evalExpr?, EvalResult.bind, bind, pure, evalBinaryOp?, EvalResult.ofOption, hi, hn]
 
 /-- `r * 2` evaluates from the locals. -/
 theorem evalMul2 {cfg : Config} {C : ContractDecl} {L : Stele.Store} {evm : EVM.State} {a : Int}
     (hr : L.get? "r" = some (.int a)) :
     evalExpr? cfg { contract := C, locals := L } evm (.binary .mul (.var "r") (.intLit 2))
       = .ok (.int (a * 2)) := by
-  simp only [evalExpr?, EvalResult.bind, bind, evalBinaryOp?, EvalResult.ofOption, hr]
+  simp only [evalExpr?, EvalResult.bind, bind, pure, evalBinaryOp?, EvalResult.ofOption, hr]
 
 /-- `i + 1` evaluates from the locals. -/
 theorem evalAdd1 {cfg : Config} {C : ContractDecl} {L : Stele.Store} {evm : EVM.State} {a : Int}
     (hi : L.get? "i" = some (.int a)) :
     evalExpr? cfg { contract := C, locals := L } evm (.binary .add (.var "i") (.intLit 1))
       = .ok (.int (a + 1)) := by
-  simp only [evalExpr?, EvalResult.bind, bind, evalBinaryOp?, EvalResult.ofOption, hi]
+  simp only [evalExpr?, EvalResult.bind, bind, pure, evalBinaryOp?, EvalResult.ofOption, hi]
 
 /-- The loop body of `pow2`. -/
 def powLoopBody : List Stmt :=
@@ -76,7 +76,7 @@ theorem evalReqN {cfg : Config} {C : ContractDecl} {L : Stele.Store} {evm : EVM.
     evalExpr? cfg { contract := C, locals := L } evm
         (.binary .lt (.var "n") (.intLit 256)) = .ok (.bool true) := by
   have h : (Int.ofNat N < (256 : Int)) := by simp only [Int.ofNat_eq_natCast]; omega
-  simp only [evalExpr?, EvalResult.bind, bind, evalBinaryOp?, EvalResult.ofOption, hn]
+  simp only [evalExpr?, EvalResult.bind, bind, pure, evalBinaryOp?, EvalResult.ofOption, hn]
   rw [decide_eq_true h]
 
 end Pow
@@ -188,11 +188,11 @@ theorem powMatch_eq (I : ExecutionEnv) (hsz : 4 ≤ I.calldata.size) :
 /-- **Machinery driver (proven).**  `cv = 0`, `size ≥ 4`, matching selector: prologue → callvalue
     guard → calldata-ok → selector load → `RD.dispatchTo` over the single arm, reaching the `pow2`
     body entry at pc 45 with the selector word on the stack. -/
-theorem powReachBody {σ σ₀ A I} {g : Sat256}
+theorem powReachBody {σ A I} {g : Sat256}
     (hcode : I.code = powBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hmatch : ((⟨#[0x44, 0x2b, 0x7f, 0xfb]⟩ : ByteArray) == I.calldata.extract 0 4) = true) :
-    ∃ k C, RD fork powBytecode I g (initState σ σ₀ g A I) ⟨45⟩
+    ∃ k C, RD fork powBytecode I g (initState σ g A I) ⟨45⟩
         [powSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   exact solcDispatchReachBody
     (firstArmPc := powFirstArmPc) (bodyPC := ⟨45⟩) (i := 0)
@@ -282,10 +282,10 @@ the free-pointer memory in place.  Mirrors `truthX_cvz_*` but with PUSH2 jump ta
 /-- **Dispatcher prefix → the selector `EQ` (pc 37).**  Contract-agnostic of whether the selector
     matches: reaches pc 37 with `[eq(0x442b7ffb, sel), sel]` on the stack (`sel` = the decoded
     4-byte selector).  Shared by the `match` path (`powX_disp`) and the `nomatch` revert. -/
-theorem powX_dispToEq {σ σ₀ A I} {g : Sat256}
+theorem powX_dispToEq {σ A I} {g : Sat256}
     (hcode : I.code = powBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size) :
-    RD fork powBytecode I g (initState σ σ₀ g A I) ⟨37⟩
+    RD fork powBytecode I g (initState σ g A I) ⟨37⟩
         [UInt256.eq ⟨1143701499⟩
             (UInt256.shiftRight (uInt256OfByteArray (I.calldata.readBytes 0 32)) ⟨224⟩),
           UInt256.shiftRight (uInt256OfByteArray (I.calldata.readBytes 0 32)) ⟨224⟩]
@@ -297,8 +297,7 @@ theorem powX_dispToEq {σ σ₀ A I} {g : Sat256}
     ult_zero (by rw [hsztoNat]; exact le_trans (show (⟨4⟩ : UInt256).toNat ≤ 4 by decide) hsz)
   -- prologue → PUSH2·JUMPI(t)·JUMPDEST·POP·PUSH1·CALLDATASIZE·LT·PUSH2·JUMPI(nt)·PUSH0·
   --   CALLDATALOAD·PUSH1·SHR·DUP1·PUSH4·EQ, reaching the selector compare at pc 37, as one `RD` chain
-  have rd := evm_run (solcGuardPrologueRD (fork := fork) (σ := σ) (σ₀ := σ₀)
-        (A := A) (g := g) hcode (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+  have rd := evm_run (solcGuardPrologueRD (fork := fork) (σ := σ)         (A := A) (g := g) hcode (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
       with [
       push2 ⟨15⟩,
       jumpiT (by rw [hwv]; decide)
@@ -313,15 +312,15 @@ theorem powX_dispToEq {σ σ₀ A I} {g : Sat256}
 /-- **The dispatcher (match path).**  Reuses `powX_dispToEq`, then resolves the selector `EQ`
     to `1` (via `powEvmSelector` + `hmatch`) and takes the `JUMPI` to the function body at
     `0x2d = 45`.  Same statement as before the refactor; only the prefix is now shared. -/
-theorem powX_disp {σ σ₀ A I} {g : Sat256}
+theorem powX_disp {σ A I} {g : Sat256}
     (hcode : I.code = powBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hmatch : ((⟨#[0x44, 0x2b, 0x7f, 0xfb]⟩ : ByteArray) == I.calldata.extract 0 4) = true) :
-    RD fork powBytecode I g (initState σ σ₀ g A I) ⟨45⟩
+    RD fork powBytecode I g (initState σ g A I) ⟨45⟩
         [UInt256.shiftRight (uInt256OfByteArray (I.calldata.readBytes 0 32)) ⟨224⟩]
         solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ 24 96 := by
   -- the selector compare resolves to `1` (match), then PUSH2 0x2d · JUMPI (taken) → body at pc 45
-  have rd := powX_dispToEq (fork := fork) (σ := σ) (σ₀ := σ₀) (A := A) (g := g)
+  have rd := powX_dispToEq (fork := fork) (σ := σ) (A := A) (g := g)
     hcode hwv hsz hsize
   rw [show UInt256.eq ⟨1143701499⟩
         (UInt256.shiftRight (uInt256OfByteArray (I.calldata.readBytes 0 32)) ⟨224⟩) = ⟨1⟩
@@ -580,12 +579,12 @@ Composes the six forward segments (dispatcher → decode → require → loop �
 well-formed `pow2(n)` call with `callvalue = 0`, `calldatasize ≥ 36`, matching selector, and
 `n < 256`.  Either the run OOGs, or it succeeds returning the 32-byte big-endian word `2^n`. -/
 set_option maxHeartbeats 1000000 in
-theorem powX_success {σ σ₀ A I} {g : Sat256}
+theorem powX_success {σ A I} {g : Sat256}
     (hcode : I.code = powBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz36 : 36 ≤ I.calldata.size) (hsz255 : I.calldata.size < 2 ^ 255 + 4)
     (hmatch : ((⟨#[0x44, 0x2b, 0x7f, 0xfb]⟩ : ByteArray) == I.calldata.extract 0 4) = true)
     (hn : (uInt256OfByteArray (I.calldata.readBytes 4 32)).toNat < 256) :
-    RDret fork powBytecode g (initState σ σ₀ g A I) σ
+    RDret fork powBytecode g (initState σ g A I) σ
         (UInt256.toByteArray
           (UInt256.ofNat (2 ^ (uInt256OfByteArray (I.calldata.readBytes 4 32)).toNat))) := by
   have hsize : I.calldata.size < UInt256.size := by
@@ -602,8 +601,7 @@ theorem powX_success {σ σ₀ A I} {g : Sat256}
     exact Nat.mod_eq_of_lt (by have := pow_lt_size (show (8:ℕ) < 256 by norm_num); norm_num at this; exact this)
   have hltval : UInt256.lt arg ⟨256⟩ = ⟨1⟩ := ult_one (by rw [h256]; exact hn)
   -- dispatcher (generic machinery) → decoder → cf → require → loop → loop-exit, threaded as one `RD`
-  obtain ⟨_, _, rdDisp⟩ := powReachBody (fork := fork) (σ := σ) (σ₀ := σ₀)
-        (A := A) (g := g) hcode hwv (by omega) hsize hmatch
+  obtain ⟨_, _, rdDisp⟩ := powReachBody (fork := fork) (σ := σ)         (A := A) (g := g) hcode hwv (by omega) hsize hmatch
   have rdDec := rdDisp
       |>.routinedecodeToCf (by omega) hsize
       |>.routinecf hsltval (by jump_dest)
@@ -661,9 +659,9 @@ theorem powDecode_none_huge {I : Ethereum.ExecutionEnv} (hbig : 2 ^ 255 + 4 ≤ 
 
 /-- **`callvalue ≠ 0`**: the non-payable guard fails — `ISZERO` gives `0`, the `JUMPI` is not
     taken, and execution reverts at `PUSH0; PUSH0; REVERT`. -/
-theorem powX_callvalue_ne {σ σ₀ A I} {g : Sat256}
+theorem powX_callvalue_ne {σ A I} {g : Sat256}
     (hcode : I.code = powBytecode) (hwv : I.weiValue ≠ ⟨0⟩) :
-    RDrev fork powBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork powBytecode g (initState σ g A I) := by
   -- prologue → PUSH2 0x0f · JUMPI (not taken: callvalue ≠ 0 ⇒ iszero = 0) → revert stub, one `RD`
   exact evm_run (solcGuardPrologueRD hcode (by decide) (by decide) (by decide) (by decide)
         (by decide) (by decide)) with [
@@ -675,9 +673,9 @@ theorem powX_callvalue_ne {σ σ₀ A I} {g : Sat256}
 
 /-- **`callvalue = 0`, `calldatasize < 4`**: the guard passes, but the calldata-size check
     (`lt(size, 4)`) takes the `JUMPI` to the `0x29` revert stub. -/
-theorem powX_short {σ σ₀ A I} {g : Sat256}
+theorem powX_short {σ A I} {g : Sat256}
     (hcode : I.code = powBytecode) (hwv : I.weiValue = ⟨0⟩) (hsz : I.calldata.size < 4) :
-    RDrev fork powBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork powBytecode g (initState σ g A I) := by
   -- prologue → guard JUMPI (taken, cv=0) → JUMPDEST·POP·PUSH1 4·CALLDATASIZE·LT (=1, size<4)·PUSH2 41·
   --   JUMPI (taken → 41)·JUMPDEST → revert stub at pc 42, as one `RD`
   exact evm_run (solcGuardPrologueRD hcode (by decide) (by decide) (by decide) (by decide)
@@ -695,12 +693,12 @@ theorem powX_short {σ σ₀ A I} {g : Sat256}
 
 /-- **`callvalue = 0`, valid selector, `calldatasize ≥ 36`, `n ≥ 256`**: dispatch and decode
     succeed (reusing the dispatcher/decoder), then `require(n < 256)` reverts. -/
-theorem powX_nlarge {σ σ₀ A I} {g : Sat256}
+theorem powX_nlarge {σ A I} {g : Sat256}
     (hcode : I.code = powBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz36 : 36 ≤ I.calldata.size) (hsz255 : I.calldata.size < 2 ^ 255 + 4)
     (hmatch : ((⟨#[0x44, 0x2b, 0x7f, 0xfb]⟩ : ByteArray) == I.calldata.extract 0 4) = true)
     (hn : 256 ≤ (uInt256OfByteArray (I.calldata.readBytes 4 32)).toNat) :
-    RDrev fork powBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork powBytecode g (initState σ g A I) := by
   have hsize : I.calldata.size < UInt256.size := by
     have hp : (2:ℕ)^255 + 4 < UInt256.size := by norm_num [UInt256.size]
     omega
@@ -713,7 +711,7 @@ theorem powX_nlarge {σ σ₀ A I} {g : Sat256}
     exact Nat.mod_eq_of_lt (by have := pow_lt_size (show (8:ℕ) < 256 by norm_num); norm_num at this; exact this)
   have hltval : UInt256.lt arg ⟨256⟩ = ⟨0⟩ := ult_zero (by rw [h256]; exact hn)
   -- dispatcher → decoder → cf → require-revert (n ≥ 256), threaded as one `RD` ⇒ `RDrev`
-  have rdDec := powX_disp (fork := fork) (σ := σ) (σ₀ := σ₀) (A := A) (g := g)
+  have rdDec := powX_disp (fork := fork) (σ := σ) (A := A) (g := g)
         hcode hwv (by omega) hsize hmatch
       |>.routinedecodeToCf (by omega) hsize
       |>.routinecf hsltval0 (by jump_dest)
@@ -725,13 +723,13 @@ theorem powX_nlarge {σ σ₀ A I} {g : Sat256}
 
 /-- **`callvalue = 0`, `calldatasize ≥ 4`, selector mismatch**: reuses `powX_dispToEq`, then the
     `EQ` is `0`, the dispatch `JUMPI` is not taken, and execution reverts at `0x29`. -/
-theorem powX_nomatch {σ σ₀ A I} {g : Sat256}
+theorem powX_nomatch {σ A I} {g : Sat256}
     (hcode : I.code = powBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hmatch : ((⟨#[0x44, 0x2b, 0x7f, 0xfb]⟩ : ByteArray) == I.calldata.extract 0 4) = false) :
-    RDrev fork powBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork powBytecode g (initState σ g A I) := by
   -- selector compare resolves to `0` (mismatch); the dispatch JUMPI falls through to the revert stub
-  have rd := powX_dispToEq (fork := fork) (σ := σ) (σ₀ := σ₀) (A := A) (g := g)
+  have rd := powX_dispToEq (fork := fork) (σ := σ) (A := A) (g := g)
     hcode hwv hsz hsize
   rw [show UInt256.eq ⟨1143701499⟩
         (UInt256.shiftRight (uInt256OfByteArray (I.calldata.readBytes 0 32)) ⟨224⟩) = ⟨0⟩
@@ -746,11 +744,11 @@ theorem powX_nomatch {σ σ₀ A I} {g : Sat256}
 /-- **`callvalue = 0`, valid selector, `4 ≤ calldatasize < 36`**: dispatch and the decode
     call-setup succeed (reusing `powX_disp` + `powX_decodeToCf`), then the decoder's bounds check
     (`SLT(size−4, 32) = 1`) reverts. -/
-theorem powX_shortarg {σ σ₀ A I} {g : Sat256}
+theorem powX_shortarg {σ A I} {g : Sat256}
     (hcode : I.code = powBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz4 : 4 ≤ I.calldata.size) (hsz36 : I.calldata.size < 36)
     (hmatch : ((⟨#[0x44, 0x2b, 0x7f, 0xfb]⟩ : ByteArray) == I.calldata.extract 0 4) = true) :
-    RDrev fork powBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork powBytecode g (initState σ g A I) := by
   have hsize : I.calldata.size < UInt256.size := lt_size_of_lt256 (by omega)
   have hsltval : UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨32⟩ = ⟨1⟩ :=
     solcDecodeLenCheckShort_4_32 hsz4 hsz36 hsize
@@ -766,11 +764,11 @@ theorem powX_shortarg {σ σ₀ A I} {g : Sat256}
     here because `size − 4 ≥ 2^255` is a negative two's-complement word.  Mirrors `powX_shortarg`
     (same trace, using the high signed-word `SLT` case); the matching Stele failure is
     `powDecode_none_huge`. -/
-theorem powX_hugearg {σ σ₀ A I} {g : Sat256}
+theorem powX_hugearg {σ A I} {g : Sat256}
     (hcode : I.code = powBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hbig : 2 ^ 255 + 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hmatch : ((⟨#[0x44, 0x2b, 0x7f, 0xfb]⟩ : ByteArray) == I.calldata.extract 0 4) = true) :
-    RDrev fork powBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork powBytecode g (initState σ g A I) := by
   have hsltval : UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨32⟩ = ⟨1⟩ :=
     solcDecodeLenCheckHuge_4_32 hbig hsize
   -- dispatcher → decoder set-up → Cf-revert (SLT bounds check fails), threaded as one `RD` ⇒ `RDrev`
@@ -842,7 +840,7 @@ theorem powBodyReverts_n (evm : EVM.State) (locals : Stele.Store) {N : ℕ}
     (ABlock.start.requireStep (evalCallvalueEq_true hwv)).requireRevert (by
       have h : ¬ (Int.ofNat N < (256 : Int)) := by simp only [Int.ofNat_eq_natCast]; omega
       show evalExpr? powConfig _ evm (.binary .lt (.var "n") (.intLit 256)) = .ok (.bool false)
-      simp only [evalExpr?, EvalResult.bind, bind, evalBinaryOp?, EvalResult.ofOption, hn]
+      simp only [evalExpr?, EvalResult.bind, bind, pure, evalBinaryOp?, EvalResult.ofOption, hn]
       rw [decide_eq_false h])
 
 /-! ## ABI encoding of the `uint256` return value `2^n` -/
@@ -857,10 +855,10 @@ private def powCallargs (I : Ethereum.ExecutionEnv) : Stele.Store :=
 
 /-- **`callvalue = 0` case**: split on calldata size and the selector to produce `.noMatch`,
     `.decodingFailed`, or a function-body result. -/
-theorem powReEquiv_callvalueZero {σ σ₀ A I} {g : Sat256}
+theorem powReEquiv_callvalueZero {σ A I} {g : Sat256}
     (hcode : I.code = powBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsize : I.calldata.size < UInt256.size) :
-    runtimeRefinementFor fork powConfig Pow.powContract σ σ₀ g.toUInt256 A I := by
+    runtimeRefinementFor fork powConfig Pow.powContract σ g.toUInt256 A I := by
   by_cases hsz4 : I.calldata.size < 4
   · -- short calldata ⇒ noMatch
     exact (powX_short hcode hwv hsz4).reEquivNoDispatch hcode (powDispatch.none_short hsz4)
@@ -881,7 +879,7 @@ theorem powReEquiv_callvalueZero {σ σ₀ A I} {g : Sat256}
           by_cases hn : (uInt256OfByteArray (I.calldata.readBytes 4 32)).toNat < 256
           · -- success: EVM returns 2^n, Stele body returns 2^n
             obtain ⟨L', hbody⟩ :=
-              powBodyReturns (initState σ σ₀ g A I) (powCallargs I)
+              powBodyReturns (initState σ g A I) (powCallargs I)
                 (by simp only [initState]; exact hwv) hn (by rw [powCallargs, store_get_self])
             exact (powX_success hcode hwv hsz36 hbig hmatch hn).reEquivExecution hcode hd
               (powDecode_n hsz36 hbig) hbody
@@ -890,7 +888,7 @@ theorem powReEquiv_callvalueZero {σ σ₀ A I} {g : Sat256}
             rw [not_lt] at hn
             exact (powX_nlarge hcode hwv hsz36 hbig hmatch hn).reEquivExecutionRevert hcode hd
               (powDecode_n hsz36 hbig)
-              (powBodyReverts_n (initState σ σ₀ g A I) (powCallargs I)
+              (powBodyReverts_n (initState σ g A I) (powCallargs I)
                 (by simp only [initState]; exact hwv) hn (by rw [powCallargs, store_get_self]))
     · -- wrong selector ⇒ noMatch
       rw [Bool.not_eq_true] at hmatch
@@ -902,21 +900,21 @@ theorem powReEquiv_callvalueZero {σ σ₀ A I} {g : Sat256}
 Built when the plan was to reuse a verified callee's behavior in a caller proof.  The external-call
 proof instead treats the sub-call as opaque (the caller has no runtime guarantee that the callee is
 Pow), so this is **not** used by `Caller`; retained for now. -/
-theorem powXiSuccess {σ σ₀ A I} {g : Sat256}
+theorem powXiSuccess {σ A I} {g : Sat256}
     (hcode : I.code = powBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hsz36 : 36 ≤ I.calldata.size) (hsz255 : I.calldata.size < 2 ^ 255 + 4)
     (hmatch : ((⟨#[0x44, 0x2b, 0x7f, 0xfb]⟩ : ByteArray) == I.calldata.extract 0 4) = true)
     (hn : (uInt256OfByteArray (I.calldata.readBytes 4 32)).toNat < 256) :
-    Ξ fork σ σ₀ g.toUInt256 A I = .error .OutOfGass
+    Ξ fork σ g.toUInt256 A I = .error .OutOfGass
     ∨ ∃ (g' : UInt256) (A' : Substate),
-        Ξ fork σ σ₀ g.toUInt256 A I = .ok (.success (σ, g', A')
+        Ξ fork σ g.toUInt256 A I = .ok (.success (σ, g', A')
           (UInt256.toByteArray
             (UInt256.ofNat (2 ^ (uInt256OfByteArray (I.calldata.readBytes 4 32)).toNat)))) :=
   (powX_success hcode hwv hsz36 hsz255 hmatch hn).xiResult hcode
 
 /-- **Runtime equivalence of `Pow.sol`'s `pow2` bytecode and its Stele specification.** -/
 theorem powCorrect : runtimeRefinement powConfig powBytecode Pow.powContract := by
-  refine ⟨fun fork _hfork σ σ₀ g A I hcode hsize => ?_⟩
+  refine ⟨fun fork _hfork σ g A I hcode hsize => ?_⟩
   by_cases hwv : I.weiValue = ⟨0⟩
   · exact powReEquiv_callvalueZero (g := Sat256.ofUInt256 g) hcode hwv hsize
   · -- callvalue ≠ 0: the non-payable guard reverts; the generic helper handles the Stele coupling
@@ -971,12 +969,12 @@ theorem powFinal_read :
   exact powInitcode_runtime_window
 
 set_option maxHeartbeats 400000 in
-theorem powInitcodeRun {σ σ₀ A I} {g : Sat256}
+theorem powInitcodeRun {σ A I} {g : Sat256}
     (hcode : I.code = powInitcode) :
     RDret fork powInitcode g
-      (initState σ σ₀ g A I) σ
+      (initState σ g A I) σ
       powBytecode := by
-  set s0 := initState σ σ₀ g A I with hs0
+  set s0 := initState σ g A I with hs0
   have rd0 :
       RD fork powInitcode I g s0 ⟨0⟩ [] ByteArray.empty (UInt256.ofNat 0) ByteArray.empty
         σ 0 0 := by

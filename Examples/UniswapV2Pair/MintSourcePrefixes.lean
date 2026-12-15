@@ -1256,7 +1256,7 @@ theorem uniswapMintAfterMintFeeProportionalFeeOffReturn_of_call
   have hthrough := execBlock_append hprefix htail
   simpa only [mintTransition, mintLiquidityBranchStmt, mintInitialLiquidityBranchStmts,
     mintProportionalLiquidityBranchStmts, mintAfterLiquidityTailStmts, List.append_assoc,
-    afterTotalSupplyLocals, totalSupply, reserve0, reserve1] using hthrough
+    afterTotalSupplyLocals, totalSupply, reserve0, reserve1] using! hthrough
 
 theorem uniswapMintAfterMintFeeProportionalFeeOffCumulativeReturn_of_call
     (evm evm0 evm1 evmAfter : EVM.State) (I : ExecutionEnv) (nextLocals : Store)
@@ -1456,7 +1456,7 @@ theorem uniswapMintAfterMintFeeProportionalFeeOffCumulativeReturn_of_call
   have hthrough := execBlock_append hprefix htail
   simpa only [mintTransition, mintLiquidityBranchStmt, mintInitialLiquidityBranchStmts,
     mintProportionalLiquidityBranchStmts, mintAfterLiquidityTailStmts, List.append_assoc,
-    afterTotalSupplyLocals, totalSupply, reserve0, reserve1] using hthrough
+    afterTotalSupplyLocals, totalSupply, reserve0, reserve1] using! hthrough
 
 set_option maxHeartbeats 1000000 in
 theorem uniswapMintAfterMintFeeProportionalFeeOnReturn_of_call
@@ -1668,7 +1668,7 @@ theorem uniswapMintAfterMintFeeProportionalFeeOnReturn_of_call
   have hthrough := execBlock_append hprefix htail
   simpa only [mintTransition, mintLiquidityBranchStmt, mintInitialLiquidityBranchStmts,
     mintProportionalLiquidityBranchStmts, mintAfterLiquidityTailStmts, List.append_assoc,
-    afterTotalSupplyLocals, totalSupply, reserve0, reserve1] using hthrough
+    afterTotalSupplyLocals, totalSupply, reserve0, reserve1] using! hthrough
 
 theorem uniswapMintAfterMintFeeProportionalFeeOnCumulativeReturn_of_call
     (evm evm0 evm1 evmAfter : EVM.State) (I : ExecutionEnv) (nextLocals : Store)

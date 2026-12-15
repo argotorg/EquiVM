@@ -183,13 +183,13 @@ theorem RD.uniswapPermitEcrecoverStaticcallMade {g : Sat256} {s0 : State}
     ∃ (σ' : AccountMap)
       (z : Bool) (o : ByteArray) (A_in : Substate) (callGas : UInt256) (k' C' : ℕ),
       (∃ (g'' : UInt256) (A' : Substate),
-        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork σ s0.σ₀ A_in
-          (AccountAddress.ofUInt256 (UInt256.ofNat ee.codeOwner)) ee.sender
+        (σ', g'', A', z, o) = Ethereum.EVM.Θ fork σ A_in
+          (AccountAddress.ofUInt256 (UInt256.ofNat ee.codeOwner))
           (AccountAddress.ofUInt256 (⟨1⟩ : UInt256))
           (toExecute fork σ (AccountAddress.ofUInt256 (⟨1⟩ : UInt256)))
-          callGas (UInt256.ofNat ee.gasPrice) ⟨0⟩ ⟨0⟩
+          callGas ⟨0⟩ ⟨0⟩
           ((permitRuntimeEcrecoverInputMem baseMem digest v r s).readWithPadding 482 128)
-          (ee.depth + 1) ee.header ee.blobVersionedHashes ee.blocks false)
+          (ee.depth + 1) ee.block ee.tx false)
       ∧ RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨5814⟩
           ((if z then ⟨1⟩ else ⟨0⟩) :: ⟨610⟩ :: ⟨1⟩ :: ⟨0⟩ ::
             digest :: s :: r :: v :: deadline :: value :: spender :: owner :: ret :: R)
@@ -258,9 +258,9 @@ theorem RD.uniswapPermitEcrecoverStaticcallMade {g : Sat256} {s0 : State}
       UInt256.ofNat 20 := by
     native_decide
   refine ⟨σ', z, o, A_in, callGas, k', C', ?_, ?_, houtSize⟩
-  · simpa using htheta
+  · simpa using! htheta
   · rw [haw] at rd5814
-    simpa using rd5814
+    simpa using! rd5814
 
 set_option maxHeartbeats 1000000 in
 theorem RD.uniswapPermitEcrecoverStaticcallDepthReverts {g : Sat256} {s0 : State}
@@ -343,7 +343,7 @@ theorem RD.uniswapPermitEcrecoverStaticcallDepthReverts {g : Sat256} {s0 : State
         value :: spender :: owner :: ret :: R)
       (permitRuntimeEcrecoverStaticcallMem baseMem digest v r s ByteArray.empty)
       (UInt256.ofNat 20) ByteArray.empty σ k' C' := by
-    simpa [permitRuntimeEcrecoverStaticcallMem] using rd5814
+    simpa [permitRuntimeEcrecoverStaticcallMem] using! rd5814
   exact RD.solcCallSuccessGuardMissing (okPc := ⟨5830⟩) rd5814' rfl
     (by native_decide) (by native_decide) (by native_decide) (by native_decide)
     (by native_decide) (by native_decide) (by native_decide)
@@ -557,7 +557,7 @@ theorem RD.uniswapPermitApproveInnerHash20 {g : Sat256} {s0 : State} {ee : Execu
     raw dup1 hd26 (by evm_ov),
     raw dup4 hd27 (by evm_ov)]
   exact ⟨_, _, by
-    simpa [solcNestedMappingStoreInnerHashOutPc] using
+    simpa [solcNestedMappingStoreInnerHashOutPc] using!
       rdInnerHashPrefix.keccak256 0 (mapSlot owner ⟨2⟩)
         (UInt256.ofNat 20) hd28 mem_cost hslot (by native_decide) (by evm_ov)⟩
 
@@ -621,7 +621,7 @@ theorem RD.uniswapPermitApproveStore20 {g : Sat256} {s0 : State} {ee : Execution
     raw swap1 hd14 (by evm_ov)]
   obtain ⟨_, _, rdOut⟩ := rdBeforeStore.sstore hperm hd15
     (by simp only [List.length_cons]; omega)
-  exact ⟨_, _, by simpa [solcNestedMappingStoreOuterSstoreOutPc] using rdOut⟩
+  exact ⟨_, _, by simpa [solcNestedMappingStoreOuterSstoreOutPc] using! rdOut⟩
 
 set_option maxHeartbeats 1000000 in
 theorem RD.uniswapPermitApproveEmitAndJump20 {g : Sat256} {s0 : State} {ee : ExecutionEnv}

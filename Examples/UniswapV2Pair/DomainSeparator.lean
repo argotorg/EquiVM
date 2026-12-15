@@ -31,11 +31,11 @@ theorem uniswapDomainSeparatorBodyReturns (evm : EVM.State) (locals : Store)
       (by decide) (by rfl)
 
 /-- From `DOMAIN_SEPARATOR()`'s external body entry (pc 971), the bytecode returns slot 3. -/
-theorem uniswapX_domainSeparator {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem uniswapX_domainSeparator {σ A I} {g : Sat256} {sel : UInt256}
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I g
-      (initState σ σ₀ g A I) ⟨971⟩ [sel]
+      (initState σ g A I) ⟨971⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDret fork uniswapV2PairBytecode g (initState σ σ₀ g A I) σ
+    RDret fork uniswapV2PairBytecode g (initState σ g A I) σ
       (UInt256.toByteArray (domainSeparatorWord σ I)) := by
   exact RD.uniswapWordGetterExternal (entry := ⟨971⟩) (routine := ⟨3133⟩)
     (slot := ⟨3⟩) hreach uniswap_word_getter_entry_wf uniswap_word_slot_getter_wf
@@ -49,28 +49,28 @@ theorem uniswapDecode_domainSeparator {I : ExecutionEnv} (hsz : 4 ≤ I.calldata
 
 /-- `DOMAIN_SEPARATOR()` body core, parameterized by dispatcher/decode facts owned by `Correct`. -/
 theorem uniswapDomainSeparatorBodyCore
-    {σ σ₀ A I} {g : UInt256} {sel : UInt256}
+    {σ A I} {g : UInt256} {sel : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hwv : I.weiValue = ⟨0⟩)
     (hdispatch : dispatchMsg contract I.calldata = some domainSeparatorTransition)
     (hdecode :
       config.externalABI.decodeCalldata? (domainSeparatorTransition.params.map Param.name)
         (transitionSignature domainSeparatorTransition).paramTypes I.calldata = some ∅)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨971⟩ [sel]
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨971⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   have hbody :
       ExecTransitionBody fork config contract
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
+        (initState σ (Sat256.ofUInt256 g) A I) ∅
         domainSeparatorTransition.body
         (.returned { contract := contract, locals := ∅ }
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+          (initState σ (Sat256.ofUInt256 g) A I)
           (some [(.fixedBytes ⟨31, by decide⟩
             (EVM.Word.toBytesBE (domainSeparatorWord σ I)))])) := by
     simpa [domainSeparatorWord, solcSlotWordAt, solcSlotWord, initState, Stele.EVM.storageLoad,
-      State.lookupAccount] using
+      State.lookupAccount] using!
       uniswapDomainSeparatorBodyReturns
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
+        (initState σ (Sat256.ofUInt256 g) A I) ∅
         (by simp only [initState]; exact hwv) (by simp)
   exact uniswapBytes32GetterBodyCore (entry := ⟨971⟩) (routine := ⟨3133⟩) (slot := ⟨3⟩)
     hcode hdispatch hdecode hreach uniswap_word_getter_entry_wf
@@ -79,11 +79,11 @@ theorem uniswapDomainSeparatorBodyCore
 
 /-- `DOMAIN_SEPARATOR()` body wrapper for top-level routing: selector match supplies decode and reach. -/
 theorem uniswapDomainSeparatorBody
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hsel : selIs I ⟨#[0x36, 0x44, 0xe5, 0x15]⟩)
     (hdispatch : dispatchMsg contract I.calldata = some domainSeparatorTransition) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   have hsz : 4 ≤ I.calldata.size :=
     calldata_size_ge_of_selIs I ⟨#[0x36, 0x44, 0xe5, 0x15]⟩ rfl hsel
   exact uniswapDomainSeparatorBodyCore hcode hwv hdispatch

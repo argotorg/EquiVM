@@ -6,18 +6,18 @@ set_option maxRecDepth 2000000
 set_option maxHeartbeats 2000000
 namespace UniswapV2Pair
 
-theorem uniswapSwapX_shortHead {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem uniswapSwapX_shortHead {σ A I} {g : Sat256} {sel : UInt256}
     (hsz4 : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hshort : I.calldata.size < 132)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I g
-      (initState σ σ₀ g A I) ⟨430⟩ [sel]
+      (initState σ g A I) ⟨430⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork uniswapV2PairBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork uniswapV2PairBytecode g (initState σ g A I) := by
   have hlt :
       UInt256.lt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨128⟩ = ⟨1⟩ := by
     apply ult_one
     rw [show (⟨128⟩ : UInt256).toNat = 128 from by decide,
-      usub_ofNat_word_toNat (c := (⟨4⟩ : UInt256)) (by simpa using hsz4) hsize,
+      usub_ofNat_word_toNat (c := (⟨4⟩ : UInt256)) (by simpa using! hsz4) hsize,
       show (⟨4⟩ : UInt256).toNat = 4 from by decide]
     omega
   exact RD.solcExternalStaticArgsShortReverts
@@ -29,16 +29,16 @@ theorem uniswapSwapX_shortHead {σ σ₀ A I} {g : Sat256} {sel : UInt256}
     (by native_decide) (by native_decide) (by native_decide) (by native_decide)
     (by native_decide) (by native_decide) (by native_decide) hlt
 
-theorem uniswapSwapX_offsetHuge {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem uniswapSwapX_offsetHuge {σ A I} {g : Sat256} {sel : UInt256}
     (hsize : I.calldata.size < UInt256.size) (hsz132 : 132 ≤ I.calldata.size)
     (hoff : solcLegacyMaxU32 < swapDataOffset I)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I g
-      (initState σ σ₀ g A I) ⟨430⟩ [sel]
+      (initState σ g A I) ⟨430⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork uniswapV2PairBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork uniswapV2PairBytecode g (initState σ g A I) := by
   have hlt :
       UInt256.lt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨128⟩ = ⟨0⟩ := by
-    exact solcDecodeLenCheckOkUnsigned (by simpa using hsz132) hsize
+    exact solcDecodeLenCheckOkUnsigned (by simpa using! hsz132) hsize
   obtain ⟨_, _, rd452⟩ := RD.solcExternalStaticArgsLenOk
     (code := uniswapV2PairBytecode) (entry := ⟨430⟩) (ret := ⟨570⟩)
     (decoded := ⟨452⟩) (need := ⟨128⟩)
@@ -59,7 +59,7 @@ theorem uniswapSwapX_offsetHuge {σ σ₀ A I} {g : Sat256} {sel : UInt256}
     apply ugt_one
     rw [show (⟨4294967296⟩ : UInt256).toNat = 4294967296 from by decide]
     have hoff' : 4294967296 < swapDataOffset I := by
-      simpa [solcLegacyMaxU32] using hoff
+      simpa [solcLegacyMaxU32] using! hoff
     simpa [swapDataOffset, swapDataOffsetWord, calldataWord,
       show (((⟨4⟩ : UInt256) + ⟨96⟩).toNat) = 100 from by decide] using hoff'
   have rd496 := rd490.pushConst ⟨4294967296⟩ (width := 5) (op := .PUSH5)
@@ -78,17 +78,17 @@ theorem uniswapSwapX_offsetHuge {σ σ₀ A I} {g : Sat256} {sel : UInt256}
   have rd506 := rd505.dup1 (by native_decide) (by evm_ov)
   exact rd506.rev 0 (by native_decide) mem_cost (by evm_ov)
 
-theorem uniswapSwapX_lengthShort {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem uniswapSwapX_lengthShort {σ A I} {g : Sat256} {sel : UInt256}
     (hsize : I.calldata.size < UInt256.size) (hsz132 : 132 ≤ I.calldata.size)
     (hoffMax : ¬ solcLegacyMaxU32 < swapDataOffset I)
     (hlenShort : I.calldata.size < 4 + swapDataOffset I + 32)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I g
-      (initState σ σ₀ g A I) ⟨430⟩ [sel]
+      (initState σ g A I) ⟨430⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork uniswapV2PairBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork uniswapV2PairBytecode g (initState σ g A I) := by
   have hlt :
       UInt256.lt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨128⟩ = ⟨0⟩ := by
-    exact solcDecodeLenCheckOkUnsigned (by simpa using hsz132) hsize
+    exact solcDecodeLenCheckOkUnsigned (by simpa using! hsz132) hsize
   obtain ⟨_, _, rd452⟩ := RD.solcExternalStaticArgsLenOk
     (code := uniswapV2PairBytecode) (entry := ⟨430⟩) (ret := ⟨570⟩)
     (decoded := ⟨452⟩) (need := ⟨128⟩)
@@ -110,7 +110,7 @@ theorem uniswapSwapX_lengthShort {σ σ₀ A I} {g : Sat256} {sel : UInt256}
     rw [show (⟨4294967296⟩ : UInt256).toNat = 4294967296 from by decide]
     have hoffLe : swapDataOffset I ≤ 4294967296 := by
       have : ¬ 4294967296 < swapDataOffset I := by
-        simpa [solcLegacyMaxU32] using hoffMax
+        simpa [solcLegacyMaxU32] using! hoffMax
       omega
     simpa [swapDataOffset, swapDataOffsetWord, calldataWord,
       show (((⟨4⟩ : UInt256) + ⟨96⟩).toNat) = 100 from by decide] using hoffLe
@@ -144,7 +144,7 @@ theorem uniswapSwapX_lengthShort {σ σ₀ A I} {g : Sat256} {sel : UInt256}
         show (((⟨4⟩ : UInt256) + ⟨96⟩).toNat) = 100 from by decide]
     have hoffLe : swapDataOffset I ≤ 4294967296 := by
       have : ¬ 4294967296 < swapDataOffset I := by
-        simpa [solcLegacyMaxU32] using hoffMax
+        simpa [solcLegacyMaxU32] using! hoffMax
       omega
     have hleft1 :
         (((⟨4⟩ : UInt256) +
@@ -190,15 +190,15 @@ theorem uniswapSwapX_lengthShort {σ σ₀ A I} {g : Sat256} {sel : UInt256}
   have rd524 := rd523.dup1 (by native_decide) (by evm_ov)
   exact rd524.rev 0 (by native_decide) mem_cost (by evm_ov)
 
-theorem uniswapSwapX_lengthHuge {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem uniswapSwapX_lengthHuge {σ A I} {g : Sat256} {sel : UInt256}
     (hsize : I.calldata.size < UInt256.size) (hsz132 : 132 ≤ I.calldata.size)
     (hoffMax : ¬ solcLegacyMaxU32 < swapDataOffset I)
     (hlenWord : 4 + swapDataOffset I + 32 ≤ I.calldata.size)
     (hlenHuge : solcLegacyMaxU32 < swapDataSize I)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I g
-      (initState σ σ₀ g A I) ⟨430⟩ [sel]
+      (initState σ g A I) ⟨430⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork uniswapV2PairBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork uniswapV2PairBytecode g (initState σ g A I) := by
   obtain ⟨_, _, rd540⟩ := uniswapSwapDecodeToPayloadGuard hsize hsz132 hoffMax hlenWord hreach
   dsimp only [swapPayloadGuardStack, swapRuntimeDataSizeWord, swapRuntimePayloadPtr,
     swapRuntimeCalldataEnd, swapDataOffsetWord, swapToWord, swapAmount1OutWord, swapAmount0OutWord, calldataWord] at rd540
@@ -224,7 +224,7 @@ theorem uniswapSwapX_lengthHuge {σ σ₀ A I} {g : Sat256} {sel : UInt256}
         show (((⟨4⟩ : UInt256) + ⟨96⟩).toNat) = 100 from by decide]
     have hoffLe : swapDataOffset I ≤ 4294967296 := by
       have : ¬ 4294967296 < swapDataOffset I := by
-        simpa [solcLegacyMaxU32] using hoffMax
+        simpa [solcLegacyMaxU32] using! hoffMax
       omega
     have hlenOffset :
         (((⟨4⟩ : UInt256) +
@@ -245,7 +245,7 @@ theorem uniswapSwapX_lengthHuge {σ σ₀ A I} {g : Sat256} {sel : UInt256}
             32)).toNat = swapDataSize I := by
       simp [swapDataSize, swapDataSizeWord, calldataWord, hlenOffset]
     rw [hread]
-    simpa [solcLegacyMaxU32] using hlenHuge
+    simpa [solcLegacyMaxU32] using! hlenHuge
   have rd548 := rd548₀
   rw [show (((⟨4⟩ : UInt256) + ⟨96⟩).toNat) = 100 by rfl] at hgtHuge
   rw [hgtHuge] at rd548
@@ -260,7 +260,7 @@ theorem uniswapSwapX_lengthHuge {σ σ₀ A I} {g : Sat256} {sel : UInt256}
   have rd557 := rd556.dup1 (by native_decide) (by evm_ov)
   exact rd557.rev 0 (by native_decide) mem_cost (by evm_ov)
 
-theorem uniswapSwapX_payloadShort {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem uniswapSwapX_payloadShort {σ A I} {g : Sat256} {sel : UInt256}
     (hsize : I.calldata.size < UInt256.size) (hsz132 : 132 ≤ I.calldata.size)
     (hoffMax : ¬ solcLegacyMaxU32 < swapDataOffset I)
     (hlenWord : 4 + swapDataOffset I + 32 ≤ I.calldata.size)
@@ -268,9 +268,9 @@ theorem uniswapSwapX_payloadShort {σ σ₀ A I} {g : Sat256} {sel : UInt256}
     (hpayload : (((I.calldata.toList.drop 4).drop (swapDataOffset I + 32)).take
       (swapDataSize I)).length ≠ swapDataSize I)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I g
-      (initState σ σ₀ g A I) ⟨430⟩ [sel]
+      (initState σ g A I) ⟨430⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork uniswapV2PairBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork uniswapV2PairBytecode g (initState σ g A I) := by
   obtain ⟨_, _, rd540⟩ := uniswapSwapDecodeToPayloadGuard hsize hsz132 hoffMax hlenWord hreach
   dsimp only [swapPayloadGuardStack, swapRuntimeDataSizeWord, swapRuntimePayloadPtr,
     swapRuntimeCalldataEnd, swapDataOffsetWord, swapToWord, swapAmount1OutWord, swapAmount0OutWord, calldataWord] at rd540
@@ -300,11 +300,11 @@ theorem uniswapSwapX_payloadShort {σ σ₀ A I} {g : Sat256} {sel : UInt256}
         show (((⟨4⟩ : UInt256) + ⟨96⟩).toNat) = 100 from by decide]
     have hoffLe : swapDataOffset I ≤ 4294967296 := by
       have : ¬ 4294967296 < swapDataOffset I := by
-        simpa [solcLegacyMaxU32] using hoffMax
+        simpa [solcLegacyMaxU32] using! hoffMax
       omega
     have hlenLe : swapDataSize I ≤ 4294967296 := by
       have : ¬ 4294967296 < swapDataSize I := by
-        simpa [solcLegacyMaxU32] using hlenMax
+        simpa [solcLegacyMaxU32] using! hlenMax
       omega
     have hlenOffset :
         (((⟨4⟩ : UInt256) +
@@ -398,80 +398,80 @@ theorem uniswapSwapX_payloadShort {σ σ₀ A I} {g : Sat256} {sel : UInt256}
   exact rd557.rev 0 (by native_decide) mem_cost (by evm_ov)
 
 theorem uniswapSwapBodyCoreDecodeFailed_headShort
-    {σ σ₀ A I} {g : UInt256} {sel : UInt256}
+    {σ A I} {g : UInt256} {sel : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hsz4 : 4 ≤ I.calldata.size) (hshort : I.calldata.size < 132)
     (hdispatch : dispatchMsg contract I.calldata = some swapTransition)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨430⟩ [sel]
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨430⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   have hdec := uniswapDecode_swap_none_head_short (I := I) hsz4 hshort
   exact (uniswapSwapX_shortHead (g := Sat256.ofUInt256 g) hsz4 hsize hshort hreach)
     |>.reEquivDecodingFailed hcode hdispatch hdec
 
 theorem uniswapSwapBodyDecodeFailed_headShort
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hsel : selIs I ⟨#[0x02, 0x2c, 0x0d, 0x9f]⟩)
     (hshort : I.calldata.size < 132)
     (hdispatch : dispatchMsg contract I.calldata = some swapTransition) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   have hsz4 : 4 ≤ I.calldata.size :=
     calldata_size_ge_of_selIs I ⟨#[0x02, 0x2c, 0x0d, 0x9f]⟩ rfl hsel
   exact uniswapSwapBodyCoreDecodeFailed_headShort hcode hsize hsz4 hshort hdispatch
     (uniswapReachSwapBody (g := Sat256.ofUInt256 g) hcode hwv hsz4 hsize hsel)
 
 theorem uniswapSwapBodyCoreDecodeFailed_offsetHuge
-    {σ σ₀ A I} {g : UInt256} {sel : UInt256}
+    {σ A I} {g : UInt256} {sel : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hsz132 : 132 ≤ I.calldata.size) (hoff : solcLegacyMaxU32 < swapDataOffset I)
     (hdispatch : dispatchMsg contract I.calldata = some swapTransition)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨430⟩ [sel]
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨430⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   have hdec := uniswapDecode_swap_none_offset_huge (I := I) hsz132 hoff
   exact (uniswapSwapX_offsetHuge (g := Sat256.ofUInt256 g)
       hsize hsz132 hoff hreach)
     |>.reEquivDecodingFailed hcode hdispatch hdec
 
 theorem uniswapSwapBodyDecodeFailed_offsetHuge
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hsel : selIs I ⟨#[0x02, 0x2c, 0x0d, 0x9f]⟩)
     (hsz132 : 132 ≤ I.calldata.size) (hoff : solcLegacyMaxU32 < swapDataOffset I)
     (hdispatch : dispatchMsg contract I.calldata = some swapTransition) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   have hsz4 : 4 ≤ I.calldata.size :=
     calldata_size_ge_of_selIs I ⟨#[0x02, 0x2c, 0x0d, 0x9f]⟩ rfl hsel
   exact uniswapSwapBodyCoreDecodeFailed_offsetHuge hcode hsize hsz132 hoff hdispatch
     (uniswapReachSwapBody (g := Sat256.ofUInt256 g) hcode hwv hsz4 hsize hsel)
 
 theorem uniswapSwapBodyCoreDecodeFailed_lengthShort
-    {σ σ₀ A I} {g : UInt256} {sel : UInt256}
+    {σ A I} {g : UInt256} {sel : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hsz132 : 132 ≤ I.calldata.size)
     (hoffMax : ¬ solcLegacyMaxU32 < swapDataOffset I)
     (hlenShort : I.calldata.size < 4 + swapDataOffset I + 32)
     (hdispatch : dispatchMsg contract I.calldata = some swapTransition)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨430⟩ [sel]
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨430⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   have hdec := uniswapDecode_swap_none_length_short (I := I) hsz132 hoffMax hlenShort
   exact (uniswapSwapX_lengthShort (g := Sat256.ofUInt256 g)
       hsize hsz132 hoffMax hlenShort hreach)
     |>.reEquivDecodingFailed hcode hdispatch hdec
 
 theorem uniswapSwapBodyDecodeFailed_lengthShort
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hsel : selIs I ⟨#[0x02, 0x2c, 0x0d, 0x9f]⟩)
     (hsz132 : 132 ≤ I.calldata.size) (hoffMax : ¬ solcLegacyMaxU32 < swapDataOffset I)
     (hlenShort : I.calldata.size < 4 + swapDataOffset I + 32)
     (hdispatch : dispatchMsg contract I.calldata = some swapTransition) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   have hsz4 : 4 ≤ I.calldata.size :=
     calldata_size_ge_of_selIs I ⟨#[0x02, 0x2c, 0x0d, 0x9f]⟩ rfl hsel
   exact uniswapSwapBodyCoreDecodeFailed_lengthShort hcode hsize hsz132 hoffMax hlenShort
@@ -479,7 +479,7 @@ theorem uniswapSwapBodyDecodeFailed_lengthShort
     (uniswapReachSwapBody (g := Sat256.ofUInt256 g) hcode hwv hsz4 hsize hsel)
 
 theorem uniswapSwapBodyCoreDecodeFailed_lengthHuge
-    {σ σ₀ A I} {g : UInt256} {sel : UInt256}
+    {σ A I} {g : UInt256} {sel : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hsz132 : 132 ≤ I.calldata.size)
     (hoffMax : ¬ solcLegacyMaxU32 < swapDataOffset I)
@@ -487,23 +487,23 @@ theorem uniswapSwapBodyCoreDecodeFailed_lengthHuge
     (hlenHuge : solcLegacyMaxU32 < swapDataSize I)
     (hdispatch : dispatchMsg contract I.calldata = some swapTransition)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨430⟩ [sel]
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨430⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   have hdec := uniswapDecode_swap_none_length_huge (I := I) hsz132 hoffMax hlenWord hlenHuge
   exact (uniswapSwapX_lengthHuge (g := Sat256.ofUInt256 g)
       hsize hsz132 hoffMax hlenWord hlenHuge hreach)
     |>.reEquivDecodingFailed hcode hdispatch hdec
 
 theorem uniswapSwapBodyDecodeFailed_lengthHuge
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hsel : selIs I ⟨#[0x02, 0x2c, 0x0d, 0x9f]⟩)
     (hsz132 : 132 ≤ I.calldata.size) (hoffMax : ¬ solcLegacyMaxU32 < swapDataOffset I)
     (hlenWord : 4 + swapDataOffset I + 32 ≤ I.calldata.size)
     (hlenHuge : solcLegacyMaxU32 < swapDataSize I)
     (hdispatch : dispatchMsg contract I.calldata = some swapTransition) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   have hsz4 : 4 ≤ I.calldata.size :=
     calldata_size_ge_of_selIs I ⟨#[0x02, 0x2c, 0x0d, 0x9f]⟩ rfl hsel
   exact uniswapSwapBodyCoreDecodeFailed_lengthHuge hcode hsize hsz132 hoffMax hlenWord
@@ -511,7 +511,7 @@ theorem uniswapSwapBodyDecodeFailed_lengthHuge
     (uniswapReachSwapBody (g := Sat256.ofUInt256 g) hcode hwv hsz4 hsize hsel)
 
 theorem uniswapSwapBodyCoreDecodeFailed_payloadShort
-    {σ σ₀ A I} {g : UInt256} {sel : UInt256}
+    {σ A I} {g : UInt256} {sel : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hsz132 : 132 ≤ I.calldata.size)
     (hoffMax : ¬ solcLegacyMaxU32 < swapDataOffset I)
@@ -521,9 +521,9 @@ theorem uniswapSwapBodyCoreDecodeFailed_payloadShort
       (swapDataSize I)).length ≠ swapDataSize I)
     (hdispatch : dispatchMsg contract I.calldata = some swapTransition)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨430⟩ [sel]
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨430⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   have hdec := uniswapDecode_swap_none_payload_short (I := I) hsz132 hoffMax hlenWord
     hlenMax hpayload
   exact (uniswapSwapX_payloadShort (g := Sat256.ofUInt256 g)
@@ -531,7 +531,7 @@ theorem uniswapSwapBodyCoreDecodeFailed_payloadShort
     |>.reEquivDecodingFailed hcode hdispatch hdec
 
 theorem uniswapSwapBodyDecodeFailed_payloadShort
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩) (hsel : selIs I ⟨#[0x02, 0x2c, 0x0d, 0x9f]⟩)
     (hsz132 : 132 ≤ I.calldata.size) (hoffMax : ¬ solcLegacyMaxU32 < swapDataOffset I)
@@ -540,7 +540,7 @@ theorem uniswapSwapBodyDecodeFailed_payloadShort
     (hpayload : (((I.calldata.toList.drop 4).drop (swapDataOffset I + 32)).take
       (swapDataSize I)).length ≠ swapDataSize I)
     (hdispatch : dispatchMsg contract I.calldata = some swapTransition) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   have hsz4 : 4 ≤ I.calldata.size :=
     calldata_size_ge_of_selIs I ⟨#[0x02, 0x2c, 0x0d, 0x9f]⟩ rfl hsel
   exact uniswapSwapBodyCoreDecodeFailed_payloadShort hcode hsize hsz132 hoffMax hlenWord

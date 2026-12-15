@@ -354,11 +354,11 @@ theorem permitRecoveredAddress_ne_owner_of_mask_ne {I : ExecutionEnv} {o : ByteA
   apply u256_inj
   have hcanonRecovered :
       (UInt256.land (UInt256.ofNat recovered) solcAddrMask).toNat < AccountAddress.size := by
-    simpa [AccountAddress.size, EVM.addressModulus] using
+    simpa [AccountAddress.size, EVM.addressModulus] using!
       solcAddrMask_result_canonical (UInt256.ofNat recovered)
   have hcanonOwner :
       (permitOwnerMaskedWord I).toNat < AccountAddress.size := by
-    simpa [permitOwnerMaskedWord, u256_land_comm, AccountAddress.size, EVM.addressModulus] using
+    simpa [permitOwnerMaskedWord, u256_land_comm, AccountAddress.size, EVM.addressModulus] using!
       solcAddrMask_result_canonical (permitOwnerWord I)
   have hval := congrArg Fin.val haddr
   unfold AccountAddress.ofNat at hval
@@ -413,11 +413,11 @@ theorem permitRecoveredPaddedAddress_ne_owner_of_mask_ne {I : ExecutionEnv} {o :
   apply u256_inj
   have hcanonRecovered :
       (UInt256.land (UInt256.ofNat recovered) solcAddrMask).toNat < AccountAddress.size := by
-    simpa [AccountAddress.size, EVM.addressModulus] using
+    simpa [AccountAddress.size, EVM.addressModulus] using!
       solcAddrMask_result_canonical (UInt256.ofNat recovered)
   have hcanonOwner :
       (permitOwnerMaskedWord I).toNat < AccountAddress.size := by
-    simpa [permitOwnerMaskedWord, u256_land_comm, AccountAddress.size, EVM.addressModulus] using
+    simpa [permitOwnerMaskedWord, u256_land_comm, AccountAddress.size, EVM.addressModulus] using!
       solcAddrMask_result_canonical (permitOwnerWord I)
   have hval := congrArg Fin.val haddr
   unfold AccountAddress.ofNat at hval
@@ -705,18 +705,18 @@ theorem uniswapDecode_permit_none_short {I : ExecutionEnv}
 
 This covers calldata with a selector present but fewer than the seven static ABI words expected by
 the optimized external wrapper. -/
-theorem uniswapPermitX_shortarg {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem uniswapPermitX_shortarg {σ A I} {g : Sat256} {sel : UInt256}
     (hsz4 : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hshort : I.calldata.size < 228)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I g
-      (initState σ σ₀ g A I) ⟨1340⟩ [sel]
+      (initState σ g A I) ⟨1340⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork uniswapV2PairBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork uniswapV2PairBytecode g (initState σ g A I) := by
   have hlt :
       UInt256.lt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨224⟩ = ⟨1⟩ := by
     apply ult_one
     rw [show (⟨224⟩ : UInt256).toNat = 224 from by decide,
-      usub_ofNat_word_toNat (c := (⟨4⟩ : UInt256)) (by simpa using hsz4) hsize,
+      usub_ofNat_word_toNat (c := (⟨4⟩ : UInt256)) (by simpa using! hsz4) hsize,
       show (⟨4⟩ : UInt256).toNat = 4 from by decide]
     omega
   exact RD.solcExternalStaticArgsShortReverts
@@ -730,18 +730,18 @@ theorem uniswapPermitX_shortarg {σ σ₀ A I} {g : Sat256} {sel : UInt256}
 
 /-- The optimized external wrapper for `permit` decodes the seven static ABI words and jumps to
 the shared permit routine at pc 5473. Legacy address words are masked before the jump. -/
-theorem uniswapPermitX_decoded_masked {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem uniswapPermitX_decoded_masked {σ A I} {g : Sat256} {sel : UInt256}
     (hsz228 : 228 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I g
-      (initState σ σ₀ g A I) ⟨1340⟩ [sel]
+      (initState σ g A I) ⟨1340⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I) ⟨5473⟩
+    ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ g A I) ⟨5473⟩
       [permitSWord I, permitRWord I, permitVWord I, permitDeadlineWord I,
         permitValueWord I, permitSpenderMaskedWord I, permitOwnerMaskedWord I, ⟨570⟩, sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   have hlt :
       UInt256.lt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨224⟩ = ⟨0⟩ := by
-    exact solcDecodeLenCheckOkUnsigned (by simpa using hsz228) hsize
+    exact solcDecodeLenCheckOkUnsigned (by simpa using! hsz228) hsize
   obtain ⟨_, _, rd1362⟩ := RD.solcExternalStaticArgsLenOk
     (code := uniswapV2PairBytecode) (entry := ⟨1340⟩) (ret := ⟨570⟩)
     (decoded := ⟨1362⟩) (need := ⟨224⟩)
@@ -760,6 +760,6 @@ theorem uniswapPermitX_decoded_masked {σ σ₀ A I} {g : Sat256} {sel : UInt256
   exact ⟨_, _, by
     simpa [permitOwnerWord, permitOwnerMaskedWord, permitSpenderWord, permitSpenderMaskedWord,
       permitValueWord, permitDeadlineWord, permitVRawWord, permitVWord, permitRWord,
-      permitSWord] using rd5473⟩
+      permitSWord] using! rd5473⟩
 
 end UniswapV2Pair

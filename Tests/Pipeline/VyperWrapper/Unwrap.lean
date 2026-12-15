@@ -43,13 +43,13 @@ abbrev uStore (I : ExecutionEnv) : Store := (∅ : Store).insert "sharesOut" (ui
 theorem uDecode_ok {I : ExecutionEnv} (hsz36 : 36 ≤ I.calldata.size) :
     config.externalABI.decodeCalldata? (unwrapTransition.params.map Param.name)
       (transitionSignature unwrapTransition).paramTypes I.calldata = some (uStore I) := by
-  simpa [config, contract, Syntax.contractSyntax, unwrapTransition, uStore, argWord_eq] using
+  simpa [config, contract, Syntax.contractSyntax, unwrapTransition, uStore, argWord_eq] using!
     decodeMode_uint256_ok "sharesOut" I.calldata hsz36
 
 theorem uDecode_short {I : ExecutionEnv} (hsz : 4 ≤ I.calldata.size) (hshort : I.calldata.size < 36) :
     config.externalABI.decodeCalldata? (unwrapTransition.params.map Param.name)
       (transitionSignature unwrapTransition).paramTypes I.calldata = none := by
-  simpa [config, contract, Syntax.contractSyntax, unwrapTransition] using
+  simpa [config, contract, Syntax.contractSyntax, unwrapTransition] using!
     decodeMode_uint256_none_short "sharesOut" I.calldata hsz hshort
 
 /-- `shares[msg.sender] := v` through the backend. -/
@@ -107,16 +107,16 @@ theorem uM6_read96 (t : UInt256) (I : ExecutionEnv) (hw amt : UInt256) :
     toByteArray_write_read_back_of_gap _ _ 96 (by rw [h3]; exact lt_usize _ (by decide))]
 
 /-- `unwrap(uint256)`: the theorem `Correct.lean` routes selector 5 to. -/
-theorem wrapperUnwrapBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit : immutablesFit contract imms)
+theorem wrapperUnwrapBody {σ A I} {g : UInt256} (imms : Store) (hfit : immutablesFit contract imms)
     (hwf : storageWF σ I)
     (hcode : I.code = immutableLayout.deployed wrapperBytecode imms) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I (wrapperSelBytes 5)) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I (restrictImmutables contract imms) := by
+    runtimeRefinementFor fork config contract σ g A I (restrictImmutables contract imms) := by
   have hsz : 4 ≤ I.calldata.size := calldata_size_ge_of_selIs I (wrapperSelBytes 5) rfl hsel
   have hcode' : I.code = wrapperBytecode ++ immutableLayout.suffixWords (wordsOf imms) := by
     rw [hcode, deployed_of_fit hfit]
   obtain ⟨a, hget⟩ := token_of_fit hfit
-  obtain ⟨_, _, rd⟩ := wrapperReachUnwrapBody (σ := σ) (σ₀ := σ₀) (A := A) (g := Sat256.ofUInt256 g) hcode' hsz hsize hsel
+  obtain ⟨_, _, rd⟩ := wrapperReachUnwrapBody (σ := σ) (A := A) (g := Sat256.ofUInt256 g) hcode' hsz hsize hsel
   have hd : dispatchMsg contract I.calldata = some unwrapTransition :=
     wrapperDispatch_unwrap (selIs_exclusive (by native_decide) hsel) (selIs_exclusive (by native_decide) hsel)
       (selIs_exclusive (by native_decide) hsel) (selIs_exclusive (by native_decide) hsel)
@@ -136,12 +136,12 @@ theorem wrapperUnwrapBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit : im
       (fun _ => by rw [unwrapBody_eq]; exact bodyReverts_nonPayable (by simpa [initState] using hwv)) rd2
   have rd1 := wrapperBlocks.wrapper_block_909_fallthrough (by simp) (guard_ok hwv hsz36 hsize) rd
   have hdec := uDecode_ok (I := I) hsz36
-  have hcv : evalExpr? config (frame imms (uStore I)) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+  have hcv : evalExpr? config (frame imms (uStore I)) (initState σ (Sat256.ofUInt256 g) A I)
       (.binary .eq (.env .callvalue) (.intLit 0)) = .ok (.bool true) :=
     evalCallvalueEq_true (by simpa [initState] using hwv)
   have hso0 : ∀ evm, evalExpr? config (frame imms (uStore I)) evm (.var "sharesOut") = .ok (uint256Value (argWord I)) :=
     fun evm => evalVar imms _ _ "sharesOut" _ (store_get_self _ _ _)
-  have hsh0 : evalExpr? config (frame imms (uStore I)) (initState σ σ₀ (Sat256.ofUInt256 g) A I) (.storage shRef) =
+  have hsh0 : evalExpr? config (frame imms (uStore I)) (initState σ (Sat256.ofUInt256 g) A I) (.storage shRef) =
       .ok (uint256Value (solcSlotWordAt (sharesSlot I.source) σ I)) := by
     rw [evalSharesCallerRead imms _ _ (by simp), storageLoad_initState_ofUInt256_solcSlotWordAt]
     rfl
@@ -160,7 +160,7 @@ theorem wrapperUnwrapBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit : im
     rw [unwrapBody_eq]
     exact ExecFuncBody.execBlockRevert (ExecBlock.consNormal (ExecStmt.requireTrue hcv)
       (ExecBlock.consRevert (ExecStmt.requireFalse (by rw [hge, decide_eq_false hbal]))))
-  have hgeT : evalExpr? config (frame imms (uStore I)) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+  have hgeT : evalExpr? config (frame imms (uStore I)) (initState σ (Sat256.ofUInt256 g) A I)
       (.binary .ge (.storage shRef) (.var "sharesOut")) = .ok (.bool true) := by
     rw [hge, decide_eq_true hbal]
   obtain ⟨_, _, rd2⟩ := wrapperBlocks.wrapper_block_919_taken (by simp)
@@ -185,11 +185,11 @@ theorem wrapperUnwrapBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit : im
   rw [ofUInt256_ofNat_eq_address] at hcall
   have rd5 := RD.normalizePC (pc' := UInt256.ofNat 1086) rd4 (by native_decide)
   set L1 : Store := (uStore I).insert "__a0" (.address a) with hL1
-  have hrecv : evalExpr? config (frame imms L1) (initState σ σ₀ (Sat256.ofUInt256 g) A I) (.var "__a0") = .ok (.address a) :=
+  have hrecv : evalExpr? config (frame imms L1) (initState σ (Sat256.ofUInt256 g) A I) (.var "__a0") = .ok (.address a) :=
     evalVar imms _ _ "__a0" _ (by rw [hL1]; exact store_get_self _ _ _)
-  have heth : evalExpr? config (frame imms L1) (initState σ σ₀ (Sat256.ofUInt256 g) A I) (.intLit 0) = .ok (.int 0) := by
+  have heth : evalExpr? config (frame imms L1) (initState σ (Sat256.ofUInt256 g) A I) (.intLit 0) = .ok (.int 0) := by
     rw [evalExpr?]; rfl
-  have hargs : evalExprs? config (frame imms L1) (initState σ σ₀ (Sat256.ofUInt256 g) A I) [.env .this] =
+  have hargs : evalExprs? config (frame imms L1) (initState σ (Sat256.ofUInt256 g) A I) [.env .this] =
       .ok [.address I.codeOwner] := by
     rw [evalExprs?, evalThis, evalExprs?]; rfl
   cases z with
@@ -234,9 +234,9 @@ theorem wrapperUnwrapBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit : im
   set L2 : Store := L1.insert "held" (uint256Value hw) with hL2
   have hdecode : config.externalABI.decode? "balanceOf" out = some [uint256Value hw] := by
     rw [decode_balanceOf, decodeReturn_uint256_ok out h32 (by omega), hhw]; rfl
-  have hcallS : ExecStmt fork config (frame imms L1) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+  have hcallS : ExecStmt fork config (frame imms L1) (initState σ (Sat256.ofUInt256 g) A I)
       (.externalCall (.var "__a0") "balanceOf" (.intLit 0) [.env .this] "held" false) (.ok (frame imms L2) evm') :=
-    @ExecStmt.externalCallSuccess (hperm := Or.inl rfl) fork config 0 (frame imms L1) (initState σ σ₀ (Sat256.ofUInt256 g) A I) (.var "__a0") a
+    @ExecStmt.externalCallSuccess (hperm := Or.inl rfl) fork config 0 (frame imms L1) (initState σ (Sat256.ofUInt256 g) A I) (.var "__a0") a
       (.intLit 0) [.env .this] [.address I.codeOwner] "balanceOf" evm' out false [uint256Value hw] "held"
       hrecv heth hargs hcall hdecode
   have hso : ∀ evm, evalExpr? config (frame imms L2) evm (.var "sharesOut") = .ok (uint256Value (argWord I)) := fun evm =>
@@ -346,7 +346,7 @@ theorem wrapperUnwrapBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit : im
       .ok (frame imms L3, Stele.EVM.storageStore evm' I.codeOwner (sharesSlot I.source) sh1) := by
     rw [assignSharesCaller imms _ _ _ (by simp [hL3, hL2, hL1]), hs'.env]
   set evm1 := Stele.EVM.storageStore evm' I.codeOwner (sharesSlot I.source) sh1 with hevm1
-  have hs1 : SourceState (initState σ σ₀ (Sat256.ofUInt256 g) A I) I (sstoreAccountMap I.codeOwner σ' (sharesSlot I.source) sh1) evm1 :=
+  have hs1 : SourceState I (sstoreAccountMap I.codeOwner σ' (sharesSlot I.source) sh1) evm1 :=
     hs'.storageWrite _ _
   by_cases hperm : I.perm = true
   swap
@@ -414,7 +414,7 @@ theorem wrapperUnwrapBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit : im
       .ok (frame imms L3, Stele.EVM.storageStore evm1 I.codeOwner (UInt256.ofNat 2) ts2) := by
     rw [assignTs imms _ _ _ (by simp [hL3, hL2, hL1]), hs1.env]
   set evm2 := Stele.EVM.storageStore evm1 I.codeOwner (UInt256.ofNat 2) ts2 with hevm2
-  have hs2 : SourceState (initState σ σ₀ (Sat256.ofUInt256 g) A I) I
+  have hs2 : SourceState I
       (sstoreAccountMap I.codeOwner (sstoreAccountMap I.codeOwner σ' (sharesSlot I.source) sh1) (UInt256.ofNat 2) ts2) evm2 :=
     hs1.storageWrite _ _
   -- pc 1209: the `totalShares` store and the `CALL` at 1254
@@ -449,7 +449,7 @@ theorem wrapperUnwrapBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit : im
   have hprefix : ∀ result, ExecBlock fork config (frame imms L4) evm2
       [.externalCall (.var "__a2") "transfer" (.intLit 0) [.env .caller, .var "amount"] "ok" true,
        .require (.var "ok"), .emit "Unwrapped" [.env .caller, .var "amount"], .return [.var "amount"]] result →
-      ExecBlock fork config (frame imms (uStore I)) (initState σ σ₀ (Sat256.ofUInt256 g) A I) unwrapTransition.body result := by
+      ExecBlock fork config (frame imms (uStore I)) (initState σ (Sat256.ofUInt256 g) A I) unwrapTransition.body result := by
     intro result h
     rw [unwrapBody_eq]
     exact ExecBlock.consNormal (ExecStmt.requireTrue hcv)
@@ -569,7 +569,7 @@ theorem wrapperUnwrapBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit : im
   have hemit : evalExprs? config (frame imms L5) evm3 [.env .caller, .var "amount"] = .ok [.address I.source, uint256Value amt] := by
     rw [evalExprs?, evalExpr_caller, hs3.env, evalExprs?, hamt5, evalExprs?]
     rfl
-  have hbody : ExecTransitionBody fork config contract (initState σ σ₀ (Sat256.ofUInt256 g) A I) (uStore I) unwrapTransition.body
+  have hbody : ExecTransitionBody fork config contract (initState σ (Sat256.ofUInt256 g) A I) (uStore I) unwrapTransition.body
       (.returned (frame imms L5) evm3 (some [uint256Value amt])) (restrictImmutables contract imms) :=
     ExecFuncBody.execBlockRet (hprefix _ (ExecBlock.consNormal hcall2S
       (ExecBlock.consNormal (ExecStmt.requireTrue hokT)

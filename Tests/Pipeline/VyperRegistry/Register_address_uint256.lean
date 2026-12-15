@@ -25,13 +25,13 @@ theorem rauDecode_ok {I : ExecutionEnv} (hsz68 : 68 ≤ I.calldata.size)
     config.externalABI.decodeCalldata? (register_address_uint256Transition.params.map Param.name)
       (transitionSignature register_address_uint256Transition).paramTypes I.calldata = some (rauStore I) := by
   rw [argWord_eq] at hcanon
-  simpa [config, contract, Syntax.contractSyntax, register_address_uint256Transition, rauStore, argWord_eq, argWord2_eq] using
+  simpa [config, contract, Syntax.contractSyntax, register_address_uint256Transition, rauStore, argWord_eq, argWord2_eq] using!
     decodeCalldataWithMode_vyper_addr_uint256_ok (cd := I.calldata) (x := "account") (y := "weight") hsz68 hcanon
 
 theorem rauDecode_short {I : ExecutionEnv} (hsz : 4 ≤ I.calldata.size) (hshort : I.calldata.size < 68) :
     config.externalABI.decodeCalldata? (register_address_uint256Transition.params.map Param.name)
       (transitionSignature register_address_uint256Transition).paramTypes I.calldata = none := by
-  simpa [config, contract, Syntax.contractSyntax, register_address_uint256Transition] using
+  simpa [config, contract, Syntax.contractSyntax, register_address_uint256Transition] using!
     decodeCalldataWithMode_vyper_addr_uint256_none_short (cd := I.calldata) (x := "account") (y := "weight") hsz hshort
 
 theorem rauDecode_noncanon {I : ExecutionEnv} (hsz68 : 68 ≤ I.calldata.size)
@@ -39,16 +39,16 @@ theorem rauDecode_noncanon {I : ExecutionEnv} (hsz68 : 68 ≤ I.calldata.size)
     config.externalABI.decodeCalldata? (register_address_uint256Transition.params.map Param.name)
       (transitionSignature register_address_uint256Transition).paramTypes I.calldata = none := by
   rw [argWord_eq] at hnc
-  simpa [config, contract, Syntax.contractSyntax, register_address_uint256Transition] using
+  simpa [config, contract, Syntax.contractSyntax, register_address_uint256Transition] using!
     decodeCalldataWithMode_vyper_addr_uint256_none_noncanon (cd := I.calldata) (x := "account") (y := "weight") hsz68 hnc
 
 /-- `register(address,uint256)`: the theorem `Correct.lean` routes selector 3 to. -/
-theorem registryRegister_address_uint256Body {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I)
+theorem registryRegister_address_uint256Body {σ A I} {g : UInt256} (hwf : storageWF σ I)
     (hcode : I.code = registryBytecode) (hsize : I.calldata.size < UInt256.size)
     (hsel : selIs I (registrySelBytes 3)) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   have hsz : 4 ≤ I.calldata.size := calldata_size_ge_of_selIs I (registrySelBytes 3) rfl hsel
-  obtain ⟨_, _, rd⟩ := registryReachRegister_address_uint256Body (σ := σ) (σ₀ := σ₀) (A := A) (g := Sat256.ofUInt256 g) hcode hsz hsize hsel
+  obtain ⟨_, _, rd⟩ := registryReachRegister_address_uint256Body (σ := σ) (A := A) (g := Sat256.ofUInt256 g) hcode hsz hsize hsel
   have hd : dispatchMsg contract I.calldata = some register_address_uint256Transition :=
     registryDispatch_register_address_uint256 (selIs_exclusive (by native_decide) hsel)
       (selIs_exclusive (by native_decide) hsel) (selIs_exclusive (by native_decide) hsel) hsel
@@ -74,7 +74,7 @@ theorem registryRegister_address_uint256Body {σ σ₀ A I} {g : UInt256} (hwf :
     exact RDrev.reEquivDecodingFailed hcode rd4 hd (rauDecode_noncanon hsz68 hcanon)
   have rd3 := registryBlocks.registry_block_793_fallthrough (by simp) (u256_shiftRight160_zero_of_lt _ hcanon) rd2
   simp only [registryBlocks.registry_block_793_fallthrough_stack] at rd3
-  have hcv : evalExpr? config (frame (rauStore I)) (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+  have hcv : evalExpr? config (frame (rauStore I)) (initState σ (Sat256.ofUInt256 g) A I)
       (.binary .eq (.env .callvalue) (.intLit 0)) = .ok (.bool true) :=
     evalCallvalueEq_true (by simpa [initState] using hwv)
   refine registerTail hwf hcode 7 (by decide) (argWord2 I) rd3 hcanon register_address_uint256Transition hd (rauStore I)

@@ -291,7 +291,7 @@ theorem revokeRoleAssignTarget (evm : EVM.State) (I : ExecutionEnv)
           storageLayout_hasRole (revokeRoleRoleKey I) (revokeRoleAccountKey I))
       (hleaf := Or.inl ⟨_, rfl⟩)
       (hstore := by
-        simpa [boolLoc, boolOffset0Loc, revokeRoleClearLowByteWord] using
+        simpa [boolLoc, boolOffset0Loc, revokeRoleClearLowByteWord] using!
           storageLocStore_bool_false_offset0 evm (revokeRoleTargetSlot I))
 
 theorem accessControlRevokeRoleBodyReturns_write (evm : EVM.State) (I : ExecutionEnv)
@@ -450,11 +450,11 @@ theorem accessControlDecode_revokeRole_none_noncanon_account {I : ExecutionEnv}
     using decodeCalldata_bytes32_address_none_noncanon (cd := I.calldata) (x := "role")
       (y := "account") hsz68 hbig hncAccount
 
-theorem accessControlRevokeRoleX_toDecoder {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem accessControlRevokeRoleX_toDecoder {σ A I} {g : Sat256} {sel : UInt256}
     (hreach : ∃ k C, RD fork accessControlBenchBytecode I g
-      (initState σ σ₀ g A I) ⟨280⟩ [sel]
+      (initState σ g A I) ⟨280⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    ∃ k C, RD fork accessControlBenchBytecode I g (initState σ σ₀ g A I) ⟨922⟩
+    ∃ k C, RD fork accessControlBenchBytecode I g (initState σ g A I) ⟨922⟩
         [⟨4⟩, UInt256.ofNat I.calldata.size, ⟨294⟩, ⟨233⟩, sel]
         solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   obtain ⟨_, _, rd⟩ := hreach
@@ -462,14 +462,14 @@ theorem accessControlRevokeRoleX_toDecoder {σ σ₀ A I} {g : Sat256} {sel : UI
     jumpdest, push2 ⟨233⟩, push2 ⟨294⟩, calldatasize, push1 ⟨4⟩,
     push2 ⟨922⟩, jump (by jump_dest) ]⟩
 
-theorem accessControlRevokeRoleX_decoded {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem accessControlRevokeRoleX_decoded {σ A I} {g : Sat256} {sel : UInt256}
     (hsz68 : 68 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hszhi : I.calldata.size < 2 ^ 255 + 4)
     (hcanonAccount : (revokeRoleAccountWord I).toNat < EVM.addressModulus)
     (hreach : ∃ k C, RD fork accessControlBenchBytecode I g
-      (initState σ σ₀ g A I) ⟨280⟩ [sel]
+      (initState σ g A I) ⟨280⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    ∃ k C, RD fork accessControlBenchBytecode I g (initState σ σ₀ g A I) ⟨491⟩
+    ∃ k C, RD fork accessControlBenchBytecode I g (initState σ g A I) ⟨491⟩
         [revokeRoleAccountWord I, revokeRoleRoleWord I, ⟨233⟩, sel]
         solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   have hslt : UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨64⟩ = ⟨0⟩ :=
@@ -478,7 +478,7 @@ theorem accessControlRevokeRoleX_decoded {σ σ₀ A I} {g : Sat256} {sel : UInt
       (UInt256.land (revokeRoleAccountWord I) solcAddrMask) = ⟨1⟩ :=
     solcAddrCanon_eq hcanonAccount
   obtain ⟨_, _, rd922⟩ := accessControlRevokeRoleX_toDecoder
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel) hreach
+    (σ := σ) (A := A) (g := g) (sel := sel) hreach
   have hmask : UInt256.sub (UInt256.shiftLeft (⟨1⟩ : UInt256) ⟨160⟩) ⟨1⟩ =
       solcAddrMask := by
     decide
@@ -494,58 +494,58 @@ theorem accessControlRevokeRoleX_decoded {σ σ₀ A I} {g : Sat256} {sel : UInt
           (UInt256.land
             (uInt256OfByteArray (I.calldata.readBytes ((⟨4⟩ : UInt256) + ⟨32⟩).toNat 32))
             solcAddrMask) = ⟨1⟩ := by
-        simpa [revokeRoleAccountWord, calldataWord] using hclean
+        simpa [revokeRoleAccountWord, calldataWord] using! hclean
       rw [hc]
       decide) (by jump_dest),
     jumpdest, dup1, swap2, pop, pop, swap3, pop, swap3, swap1, pop, jump (by jump_dest),
     jumpdest, push2 ⟨491⟩, jump (by jump_dest) ]⟩
 
-theorem accessControlRevokeRoleX_shortarg {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem accessControlRevokeRoleX_shortarg {σ A I} {g : Sat256} {sel : UInt256}
     (hsz4 : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hshort : I.calldata.size < 68)
     (hreach : ∃ k C, RD fork accessControlBenchBytecode I g
-      (initState σ σ₀ g A I) ⟨280⟩ [sel]
+      (initState σ g A I) ⟨280⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork accessControlBenchBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork accessControlBenchBytecode g (initState σ g A I) := by
   have hslt : UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨64⟩ = ⟨1⟩ :=
     solcDecodeLenCheckShort_4_64 hsz4 hshort hsize
   obtain ⟨_, _, rd922⟩ := accessControlRevokeRoleX_toDecoder
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel) hreach
+    (σ := σ) (A := A) (g := g) (sel := sel) hreach
   exact evm_run rd922 with [
     jumpdest, push0, push0, push1 ⟨64⟩, dup4, dup6, sub, slt, iszero,
     push2 ⟨939⟩, jumpiNT (by rw [hslt]; decide),
     raw revertStub (by decide) (by decide) (by decide) (by evm_ov) ]
 
-theorem accessControlRevokeRoleX_hugearg {σ σ₀ A I} {g : Sat256} {sel : UInt256}
+theorem accessControlRevokeRoleX_hugearg {σ A I} {g : Sat256} {sel : UInt256}
     (hsz4 : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hbig : 2 ^ 255 + 4 ≤ I.calldata.size)
     (hreach : ∃ k C, RD fork accessControlBenchBytecode I g
-      (initState σ σ₀ g A I) ⟨280⟩ [sel]
+      (initState σ g A I) ⟨280⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork accessControlBenchBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork accessControlBenchBytecode g (initState σ g A I) := by
   have hslt : UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨64⟩ = ⟨1⟩ :=
     solcDecodeLenCheckHuge_4_64 hbig hsize
   obtain ⟨_, _, rd922⟩ := accessControlRevokeRoleX_toDecoder
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel) hreach
+    (σ := σ) (A := A) (g := g) (sel := sel) hreach
   exact evm_run rd922 with [
     jumpdest, push0, push0, push1 ⟨64⟩, dup4, dup6, sub, slt, iszero,
     push2 ⟨939⟩, jumpiNT (by rw [hslt]; decide),
     raw revertStub (by decide) (by decide) (by decide) (by evm_ov) ]
 
-theorem accessControlRevokeRoleX_noncanon_account {σ σ₀ A I} {g : Sat256}
+theorem accessControlRevokeRoleX_noncanon_account {σ A I} {g : Sat256}
     {sel : UInt256}
     (hsz68 : 68 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hszhi : I.calldata.size < 2 ^ 255 + 4)
     (hnc : UInt256.eq (revokeRoleAccountWord I)
       (UInt256.land (revokeRoleAccountWord I) solcAddrMask) = ⟨0⟩)
     (hreach : ∃ k C, RD fork accessControlBenchBytecode I g
-      (initState σ σ₀ g A I) ⟨280⟩ [sel]
+      (initState σ g A I) ⟨280⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork accessControlBenchBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork accessControlBenchBytecode g (initState σ g A I) := by
   have hslt : UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨64⟩ = ⟨0⟩ :=
     solcDecodeLenCheckOk_4_64 hsz68 hszhi hsize
   obtain ⟨_, _, rd922⟩ := accessControlRevokeRoleX_toDecoder
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel) hreach
+    (σ := σ) (A := A) (g := g) (sel := sel) hreach
   have hmask : UInt256.sub (UInt256.shiftLeft (⟨1⟩ : UInt256) ⟨160⟩) ⟨1⟩ =
       solcAddrMask := by
     decide
@@ -556,7 +556,7 @@ theorem accessControlRevokeRoleX_noncanon_account {σ σ₀ A I} {g : Sat256}
     calldataload, push1 ⟨1⟩, push1 ⟨1⟩, push1 ⟨160⟩, shl, sub, dup2, and,
     dup2, eq, push2 ⟨968⟩, jumpiNT (by
       rw [hmask]
-      simpa [revokeRoleAccountWord, calldataWord] using hnc),
+      simpa [revokeRoleAccountWord, calldataWord] using! hnc),
     raw revertStub (by decide) (by decide) (by decide) (by evm_ov) ]
 
 def revokeRoleStorageWordAt (σ : AccountMap) (owner : AccountAddress) (slot : UInt256) : UInt256 :=
@@ -846,7 +846,7 @@ theorem revokeRoleAdminHasRoleKeccakSlotFrom (adminRole account : UInt256) (mem 
   exact mappingSlot_single account
     (roleDataSlot (.fixedBytes bytes32Width (EVM.Word.toBytesBE adminRole)))
 
-theorem accessControlX_hasRole_internal {σ σ₀ A I} {g : Sat256}
+theorem accessControlX_hasRole_internal {σ A I} {g : Sat256}
     {role account ret : UInt256} {R : List UInt256} {mem0 : ByteArray}
     (hmem0 : mem0.size = 96)
     (hread64 : mem0.readWithPadding 64 32 = UInt256.toByteArray ⟨128⟩)
@@ -858,9 +858,9 @@ theorem accessControlX_hasRole_internal {σ σ₀ A I} {g : Sat256}
       roleHasRoleSlot (.fixedBytes bytes32Width (EVM.Word.toBytesBE role))
         (.address (AccountAddress.ofNat account.toNat)))
     (hreach : ∃ k C, RD fork accessControlBenchBytecode I g
-      (initState σ σ₀ g A I) ⟨451⟩ (account :: role :: ret :: R)
+      (initState σ g A I) ⟨451⟩ (account :: role :: ret :: R)
       mem0 (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    ∃ k C, RD fork accessControlBenchBytecode I g (initState σ σ₀ g A I) ret
+    ∃ k C, RD fork accessControlBenchBytecode I g (initState σ g A I) ret
       (UInt256.land
         (revokeRoleStorageWordAt σ I.codeOwner
           (roleHasRoleSlot (.fixedBytes bytes32Width (EVM.Word.toBytesBE role))
@@ -917,7 +917,7 @@ theorem accessControlX_hasRole_internal {σ σ₀ A I} {g : Sat256}
               (.address (AccountAddress.ofNat account.toNat)))) ⟨255⟩ := by
     exact u256_land_comm ⟨255⟩ _
   have rdret := evm_run rd486 with [push1 ⟨255⟩, and, swap1, jump hret]
-  change RD fork accessControlBenchBytecode I g (initState σ σ₀ g A I) ret
+  change RD fork accessControlBenchBytecode I g (initState σ g A I) ret
     (UInt256.land ⟨255⟩
       (revokeRoleStorageWordAt σ I.codeOwner
         (roleHasRoleSlot (.fixedBytes bytes32Width (EVM.Word.toBytesBE role))
@@ -1099,14 +1099,14 @@ theorem revokeRoleUnauthorizedMemFrom_mload64 {mem : ByteArray}
          (⟨64⟩ : UInt256).toNat 32))) = ⟨128⟩ :=
   mloadFreePtrValue (by rw [revokeRoleUnauthorizedMemFrom_size _ _ hmem]; decide) (revokeRoleUnauthorizedMemFrom_read64 account role hmem hread64)
 
-theorem accessControlRevokeRoleX_adminLoaded {σ σ₀ A I} {g : Sat256}
+theorem accessControlRevokeRoleX_adminLoaded {σ A I} {g : Sat256}
     {sel : UInt256}
     (hsz68 : 68 ≤ I.calldata.size)
     (hreach : ∃ k C, RD fork accessControlBenchBytecode I g
-      (initState σ σ₀ g A I) ⟨491⟩
+      (initState σ g A I) ⟨491⟩
       [revokeRoleAccountWord I, revokeRoleRoleWord I, ⟨233⟩, sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    ∃ k C, RD fork accessControlBenchBytecode I g (initState σ σ₀ g A I) ⟨527⟩
+    ∃ k C, RD fork accessControlBenchBytecode I g (initState σ g A I) ⟨527⟩
       [revokeRoleAdminStorageWord σ I, ⟨517⟩, revokeRoleAdminStorageWord σ I,
         revokeRoleAccountWord I, revokeRoleRoleWord I, ⟨233⟩, sel]
       (revokeRoleBaseHashMem (revokeRoleRoleWord I)) (UInt256.ofNat 3) ByteArray.empty
@@ -1129,7 +1129,7 @@ theorem accessControlRevokeRoleX_adminLoaded {σ σ₀ A I} {g : Sat256}
     push1 ⟨1⟩, add]
   obtain ⟨_, _, rd509₀⟩ := rd508pre.sload (by decide) (by evm_ov)
   have rd509 :
-      ∃ k C, RD fork accessControlBenchBytecode I g (initState σ σ₀ g A I)
+      ∃ k C, RD fork accessControlBenchBytecode I g (initState σ g A I)
         (⟨491⟩ + ⟨1⟩ + ⟨1⟩ + ⟨1⟩ + ⟨1⟩ + ⟨1⟩ + UInt256.ofNat 2 +
                       ⟨1⟩ +
                     ⟨1⟩ +
@@ -1146,22 +1146,22 @@ theorem accessControlRevokeRoleX_adminLoaded {σ σ₀ A I} {g : Sat256}
         σ k C := by
     exact ⟨_, _, by
       simpa [revokeRoleAdminStorageWord, revokeRoleAdminSlot_evm I hsz68,
-        u256_add_comm] using rd509₀⟩
+        u256_add_comm] using! rd509₀⟩
   obtain ⟨_, _, rd509⟩ := rd509
   exact ⟨_, _, evm_run rd509 with [
     push2 ⟨517⟩, dup2, push2 ⟨527⟩, jump (by jump_dest) ]⟩
 
-theorem accessControlRevokeRoleX_onlyRole_ok {σ σ₀ A I} {g : Sat256}
+theorem accessControlRevokeRoleX_onlyRole_ok {σ A I} {g : Sat256}
     {sel : UInt256}
     (hadmin :
       UInt256.land (revokeRoleAdminHasRoleStorageWord σ I) ⟨255⟩ ≠ ⟨0⟩)
     (hreach : ∃ k C, RD fork accessControlBenchBytecode I g
-      (initState σ σ₀ g A I) ⟨527⟩
+      (initState σ g A I) ⟨527⟩
       [revokeRoleAdminStorageWord σ I, ⟨517⟩, revokeRoleAdminStorageWord σ I,
         revokeRoleAccountWord I, revokeRoleRoleWord I, ⟨233⟩, sel]
       (revokeRoleBaseHashMem (revokeRoleRoleWord I)) (UInt256.ofNat 3) ByteArray.empty
       σ k C) :
-    ∃ k C, RD fork accessControlBenchBytecode I g (initState σ σ₀ g A I) ⟨517⟩
+    ∃ k C, RD fork accessControlBenchBytecode I g (initState σ g A I) ⟨517⟩
       [revokeRoleAdminStorageWord σ I, revokeRoleAccountWord I, revokeRoleRoleWord I,
         ⟨233⟩, sel]
       (revokeRoleHasRoleSlotHashMemFrom (revokeRoleAdminStorageWord σ I)
@@ -1173,7 +1173,7 @@ theorem accessControlRevokeRoleX_onlyRole_ok {σ σ₀ A I} {g : Sat256}
   have rd451 := evm_run rd788 with [
     jumpdest, push2 ⟨798⟩, dup3, dup3, push2 ⟨451⟩, jump (by jump_dest) ]
   have rd451' :
-      ∃ k C, RD fork accessControlBenchBytecode I g (initState σ σ₀ g A I) ⟨451⟩
+      ∃ k C, RD fork accessControlBenchBytecode I g (initState σ g A I) ⟨451⟩
         [revokeRoleSourceWord I, revokeRoleAdminStorageWord σ I, ⟨798⟩,
           revokeRoleSourceWord I, revokeRoleAdminStorageWord σ I, ⟨537⟩,
           revokeRoleAdminStorageWord σ I, ⟨517⟩, revokeRoleAdminStorageWord σ I,
@@ -1185,7 +1185,7 @@ theorem accessControlRevokeRoleX_onlyRole_ok {σ σ₀ A I} {g : Sat256}
     (revokeRoleSourceWord I) (revokeRoleBaseHashMem (revokeRoleRoleWord I))
     (revokeRoleBaseHashMem_size _) (revokeRoleSourceWord_canonical I)
   obtain ⟨_, _, rd798₀⟩ := accessControlX_hasRole_internal
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
+    (σ := σ) (A := A) (I := I)
     (g := g) (role := revokeRoleAdminStorageWord σ I)
     (account := revokeRoleSourceWord I) (ret := ⟨798⟩)
     (mem0 := revokeRoleBaseHashMem (revokeRoleRoleWord I))
@@ -1195,7 +1195,7 @@ theorem accessControlRevokeRoleX_onlyRole_ok {σ σ₀ A I} {g : Sat256}
     (revokeRoleBaseHashMem_size _) (revokeRoleBaseHashMem_read64 _)
     (revokeRoleSourceWord_canonical I) (by jump_dest) (by simp) hslot rd451'
   have rd798 :
-      ∃ k C, RD fork accessControlBenchBytecode I g (initState σ σ₀ g A I) ⟨798⟩
+      ∃ k C, RD fork accessControlBenchBytecode I g (initState σ g A I) ⟨798⟩
         (UInt256.land (revokeRoleAdminHasRoleStorageWord σ I) ⟨255⟩ ::
           revokeRoleSourceWord I :: revokeRoleAdminStorageWord σ I :: ⟨537⟩ ::
           revokeRoleAdminStorageWord σ I :: ⟨517⟩ :: revokeRoleAdminStorageWord σ I ::
@@ -1214,17 +1214,17 @@ theorem accessControlRevokeRoleX_onlyRole_ok {σ σ₀ A I} {g : Sat256}
   exact ⟨_, _, evm_run rd537 with [
     jumpdest, pop, jump (by jump_dest) ]⟩
 
-theorem accessControlRevokeRoleX_onlyRole_revert {σ σ₀ A I} {g : Sat256}
+theorem accessControlRevokeRoleX_onlyRole_revert {σ A I} {g : Sat256}
     {sel : UInt256}
     (hadmin :
       UInt256.land (revokeRoleAdminHasRoleStorageWord σ I) ⟨255⟩ = ⟨0⟩)
     (hreach : ∃ k C, RD fork accessControlBenchBytecode I g
-      (initState σ σ₀ g A I) ⟨527⟩
+      (initState σ g A I) ⟨527⟩
       [revokeRoleAdminStorageWord σ I, ⟨517⟩, revokeRoleAdminStorageWord σ I,
         revokeRoleAccountWord I, revokeRoleRoleWord I, ⟨233⟩, sel]
       (revokeRoleBaseHashMem (revokeRoleRoleWord I)) (UInt256.ofNat 3) ByteArray.empty
       σ k C) :
-    RDrev fork accessControlBenchBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork accessControlBenchBytecode g (initState σ g A I) := by
   obtain ⟨_, _, rd527⟩ := hreach
   have rd788 := evm_run rd527 with [
     jumpdest, push2 ⟨537⟩, dup2, caller, push2 ⟨788⟩, jump (by jump_dest) ]
@@ -1235,7 +1235,7 @@ theorem accessControlRevokeRoleX_onlyRole_revert {σ σ₀ A I} {g : Sat256}
     revokeRoleHasRoleSlotHashMemFrom (revokeRoleAdminStorageWord σ I)
       (revokeRoleSourceWord I) memAdminBase
   have rd451' :
-      ∃ k C, RD fork accessControlBenchBytecode I g (initState σ σ₀ g A I) ⟨451⟩
+      ∃ k C, RD fork accessControlBenchBytecode I g (initState σ g A I) ⟨451⟩
         [revokeRoleSourceWord I, revokeRoleAdminStorageWord σ I, ⟨798⟩,
           revokeRoleSourceWord I, revokeRoleAdminStorageWord σ I, ⟨537⟩,
           revokeRoleAdminStorageWord σ I, ⟨517⟩, revokeRoleAdminStorageWord σ I,
@@ -1246,7 +1246,7 @@ theorem accessControlRevokeRoleX_onlyRole_revert {σ σ₀ A I} {g : Sat256}
     (revokeRoleSourceWord I) memAdminBase
     (revokeRoleBaseHashMem_size _) (revokeRoleSourceWord_canonical I)
   obtain ⟨_, _, rd798₀⟩ := accessControlX_hasRole_internal
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
+    (σ := σ) (A := A) (I := I)
     (g := g) (role := revokeRoleAdminStorageWord σ I)
     (account := revokeRoleSourceWord I) (ret := ⟨798⟩)
     (mem0 := memAdminBase)
@@ -1256,7 +1256,7 @@ theorem accessControlRevokeRoleX_onlyRole_revert {σ σ₀ A I} {g : Sat256}
     (revokeRoleBaseHashMem_size _) (revokeRoleBaseHashMem_read64 _)
     (revokeRoleSourceWord_canonical I) (by jump_dest) (by simp) hslot rd451'
   have rd798 :
-      ∃ k C, RD fork accessControlBenchBytecode I g (initState σ σ₀ g A I) ⟨798⟩
+      ∃ k C, RD fork accessControlBenchBytecode I g (initState σ g A I) ⟨798⟩
         (UInt256.land (revokeRoleAdminHasRoleStorageWord σ I) ⟨255⟩ ::
           revokeRoleSourceWord I :: revokeRoleAdminStorageWord σ I :: ⟨537⟩ ::
           revokeRoleAdminStorageWord σ I :: ⟨517⟩ :: revokeRoleAdminStorageWord σ I ::
@@ -1327,19 +1327,19 @@ theorem accessControlRevokeRoleX_onlyRole_revert {σ σ₀ A I} {g : Sat256}
       native_decide)
     (by simp)
 
-theorem accessControlRevokeRoleX_revoke_noop {σ σ₀ A I} {g : Sat256}
+theorem accessControlRevokeRoleX_revoke_noop {σ A I} {g : Sat256}
     {sel : UInt256}
     (hsz68 : 68 ≤ I.calldata.size)
     (hcanonAccount : (revokeRoleAccountWord I).toNat < EVM.addressModulus)
     (htarget : UInt256.land (revokeRoleTargetStorageWord σ I) ⟨255⟩ = ⟨0⟩)
     (hreach : ∃ k C, RD fork accessControlBenchBytecode I g
-      (initState σ σ₀ g A I) ⟨517⟩
+      (initState σ g A I) ⟨517⟩
       [revokeRoleAdminStorageWord σ I, revokeRoleAccountWord I, revokeRoleRoleWord I,
         ⟨233⟩, sel]
       (revokeRoleHasRoleSlotHashMemFrom (revokeRoleAdminStorageWord σ I)
         (revokeRoleSourceWord I) (revokeRoleBaseHashMem (revokeRoleRoleWord I)))
       (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDret fork accessControlBenchBytecode g (initState σ σ₀ g A I)
+    RDret fork accessControlBenchBytecode g (initState σ g A I)
       σ ByteArray.empty := by
   obtain ⟨_, _, rd517⟩ := hreach
   have rd683 := evm_run rd517 with [
@@ -1358,7 +1358,7 @@ theorem accessControlRevokeRoleX_revoke_noop {σ σ₀ A I} {g : Sat256}
       (revokeRoleBaseHashMem_size (revokeRoleRoleWord I))
       (revokeRoleBaseHashMem_read64 (revokeRoleRoleWord I))
   have rd451' :
-      ∃ k C, RD fork accessControlBenchBytecode I g (initState σ σ₀ g A I) ⟨451⟩
+      ∃ k C, RD fork accessControlBenchBytecode I g (initState σ g A I) ⟨451⟩
         [revokeRoleAccountWord I, revokeRoleRoleWord I, ⟨694⟩, ⟨0⟩,
           revokeRoleAccountWord I, revokeRoleRoleWord I, ⟨389⟩,
           revokeRoleAdminStorageWord σ I, revokeRoleAccountWord I, revokeRoleRoleWord I,
@@ -1376,7 +1376,7 @@ theorem accessControlRevokeRoleX_revoke_noop {σ σ₀ A I} {g : Sat256}
           (.address (AccountAddress.ofNat (revokeRoleAccountWord I).toNat)) := by
     rw [hslot, htargetSlotEq]
   obtain ⟨_, _, rd694₀⟩ := accessControlX_hasRole_internal
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
+    (σ := σ) (A := A) (I := I)
     (g := g) (role := revokeRoleRoleWord I) (account := revokeRoleAccountWord I)
     (ret := ⟨694⟩) (mem0 := memOnlyRole)
     (R := [⟨0⟩, revokeRoleAccountWord I, revokeRoleRoleWord I, ⟨389⟩,
@@ -1384,7 +1384,7 @@ theorem accessControlRevokeRoleX_revoke_noop {σ σ₀ A I} {g : Sat256}
       ⟨233⟩, sel])
     hmemOnlyRole hreadOnlyRole hcanonAccount (by jump_dest) (by simp) hslot' rd451'
   have rd694 :
-      ∃ k C, RD fork accessControlBenchBytecode I g (initState σ σ₀ g A I) ⟨694⟩
+      ∃ k C, RD fork accessControlBenchBytecode I g (initState σ g A I) ⟨694⟩
         (UInt256.land (revokeRoleTargetStorageWord σ I) ⟨255⟩ :: ⟨0⟩ ::
           revokeRoleAccountWord I :: revokeRoleRoleWord I :: ⟨389⟩ ::
           revokeRoleAdminStorageWord σ I :: revokeRoleAccountWord I :: revokeRoleRoleWord I ::
@@ -1404,21 +1404,21 @@ theorem accessControlRevokeRoleX_revoke_noop {σ σ₀ A I} {g : Sat256}
     jumpdest]
   exact rd233.stop (by decide) (by evm_ov)
 
-theorem accessControlRevokeRoleX_revoke_write {σ σ₀ A I} {g : Sat256}
+theorem accessControlRevokeRoleX_revoke_write {σ A I} {g : Sat256}
     {sel : UInt256}
     (hsz68 : 68 ≤ I.calldata.size)
     (hcanonAccount : (revokeRoleAccountWord I).toNat < EVM.addressModulus)
     (htarget : UInt256.land (revokeRoleTargetStorageWord σ I) ⟨255⟩ ≠ ⟨0⟩)
     (hreach : ∃ k C, RD fork accessControlBenchBytecode I g
-      (initState σ σ₀ g A I) ⟨517⟩
+      (initState σ g A I) ⟨517⟩
       [revokeRoleAdminStorageWord σ I, revokeRoleAccountWord I, revokeRoleRoleWord I,
         ⟨233⟩, sel]
       (revokeRoleHasRoleSlotHashMemFrom (revokeRoleAdminStorageWord σ I)
         (revokeRoleSourceWord I) (revokeRoleBaseHashMem (revokeRoleRoleWord I)))
       (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    (I.perm = true ∧ RDret fork accessControlBenchBytecode g (initState σ σ₀ g A I)
+    (I.perm = true ∧ RDret fork accessControlBenchBytecode g (initState σ g A I)
       (revokeRolePostMap σ I) ByteArray.empty)
-    ∨ (I.perm = false ∧ RDstatic fork accessControlBenchBytecode g (initState σ σ₀ g A I)) := by
+    ∨ (I.perm = false ∧ RDstatic fork accessControlBenchBytecode g (initState σ g A I)) := by
   obtain ⟨_, _, rd517⟩ := hreach
   have rd683 := evm_run rd517 with [
     jumpdest, push2 ⟨389⟩, dup4, dup4, push2 ⟨683⟩, jump (by jump_dest) ]
@@ -1436,7 +1436,7 @@ theorem accessControlRevokeRoleX_revoke_write {σ σ₀ A I} {g : Sat256}
       (revokeRoleBaseHashMem_size (revokeRoleRoleWord I))
       (revokeRoleBaseHashMem_read64 (revokeRoleRoleWord I))
   have rd451' :
-      ∃ k C, RD fork accessControlBenchBytecode I g (initState σ σ₀ g A I) ⟨451⟩
+      ∃ k C, RD fork accessControlBenchBytecode I g (initState σ g A I) ⟨451⟩
         [revokeRoleAccountWord I, revokeRoleRoleWord I, ⟨694⟩, ⟨0⟩,
           revokeRoleAccountWord I, revokeRoleRoleWord I, ⟨389⟩,
           revokeRoleAdminStorageWord σ I, revokeRoleAccountWord I, revokeRoleRoleWord I,
@@ -1454,7 +1454,7 @@ theorem accessControlRevokeRoleX_revoke_write {σ σ₀ A I} {g : Sat256}
           (.address (AccountAddress.ofNat (revokeRoleAccountWord I).toNat)) := by
     rw [hslotBase, htargetSlotEq]
   obtain ⟨_, _, rd694₀⟩ := accessControlX_hasRole_internal
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
+    (σ := σ) (A := A) (I := I)
     (g := g) (role := revokeRoleRoleWord I) (account := revokeRoleAccountWord I)
     (ret := ⟨694⟩) (mem0 := memOnlyRole)
     (R := [⟨0⟩, revokeRoleAccountWord I, revokeRoleRoleWord I, ⟨389⟩,
@@ -1465,7 +1465,7 @@ theorem accessControlRevokeRoleX_revoke_write {σ σ₀ A I} {g : Sat256}
     revokeRoleHasRoleSlotHashMemFrom (revokeRoleRoleWord I) (revokeRoleAccountWord I)
       memOnlyRole
   have rd694 :
-      ∃ k C, RD fork accessControlBenchBytecode I g (initState σ σ₀ g A I) ⟨694⟩
+      ∃ k C, RD fork accessControlBenchBytecode I g (initState σ g A I) ⟨694⟩
         (UInt256.land (revokeRoleTargetStorageWord σ I) ⟨255⟩ :: ⟨0⟩ ::
           revokeRoleAccountWord I :: revokeRoleRoleWord I :: ⟨389⟩ ::
           revokeRoleAdminStorageWord σ I :: revokeRoleAccountWord I :: revokeRoleRoleWord I ::
@@ -1530,7 +1530,7 @@ theorem accessControlRevokeRoleX_revoke_write {σ σ₀ A I} {g : Sat256}
     dup1]
   obtain ⟨_, _, rd733₀⟩ := rd732.sload (by decide) (by evm_ov)
   have rd733 :
-      ∃ k C, RD fork accessControlBenchBytecode I g (initState σ σ₀ g A I) ⟨734⟩
+      ∃ k C, RD fork accessControlBenchBytecode I g (initState σ g A I) ⟨734⟩
         [revokeRoleTargetStorageWord σ I, revokeRoleTargetSlot I, ⟨64⟩,
           revokeRoleAccountWord I, ⟨0⟩, ⟨0⟩, revokeRoleAccountWord I,
           revokeRoleRoleWord I, ⟨389⟩, revokeRoleAdminStorageWord σ I,
@@ -1539,7 +1539,7 @@ theorem accessControlRevokeRoleX_revoke_write {σ σ₀ A I} {g : Sat256}
           memTarget)
         (UInt256.ofNat 3) ByteArray.empty σ k C := by
     exact ⟨_, _, by
-      simpa [revokeRoleTargetStorageWord, revokeRoleStorageWordAt] using rd733₀⟩
+      simpa [revokeRoleTargetStorageWord, revokeRoleStorageWordAt] using! rd733₀⟩
   obtain ⟨_, _, rd733⟩ := rd733
   have hclearComm :
       UInt256.land (UInt256.lnot ⟨255⟩) (revokeRoleTargetStorageWord σ I) =
@@ -1556,14 +1556,14 @@ theorem accessControlRevokeRoleX_revoke_write {σ σ₀ A I} {g : Sat256}
   refine Or.inl ⟨hp, ?_⟩
   obtain ⟨_, _, rd740₀⟩ := rd739pre.sstore hp (by decide) (by evm_ov)
   have rd740 :
-      ∃ k C, RD fork accessControlBenchBytecode I g (initState σ σ₀ g A I) ⟨740⟩
+      ∃ k C, RD fork accessControlBenchBytecode I g (initState σ g A I) ⟨740⟩
         [⟨64⟩, revokeRoleAccountWord I, ⟨0⟩, ⟨0⟩, revokeRoleAccountWord I,
           revokeRoleRoleWord I, ⟨389⟩, revokeRoleAdminStorageWord σ I,
           revokeRoleAccountWord I, revokeRoleRoleWord I, ⟨233⟩, sel]
         (revokeRoleHasRoleSlotHashMemFrom (revokeRoleRoleWord I) (revokeRoleAccountWord I)
           memTarget)
         (UInt256.ofNat 3) ByteArray.empty (revokeRolePostMap σ I) k C := by
-    exact ⟨_, _, by simpa [revokeRolePostMap] using rd740₀⟩
+    exact ⟨_, _, by simpa [revokeRolePostMap] using! rd740₀⟩
   obtain ⟨_, _, rd740⟩ := rd740
   have hmemEvent :
       (revokeRoleHasRoleSlotHashMemFrom (revokeRoleRoleWord I) (revokeRoleAccountWord I)
@@ -1594,21 +1594,21 @@ theorem accessControlRevokeRoleX_revoke_write {σ σ₀ A I} {g : Sat256}
     jumpdest]
   exact rd233.stop (by decide) (by evm_ov)
 
-theorem accessControlRevokeRoleBody {σ σ₀ A I}
+theorem accessControlRevokeRoleBody {σ A I}
     {g : UInt256}
     (hcode : I.code = accessControlBenchBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hsel : selIs I ⟨#[0xd5, 0x47, 0x74, 0x1f]⟩)
     (hreach : ∃ k C, RD fork accessControlBenchBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨280⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨280⟩
       [accessControlSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
       σ k C) :
     runtimeRefinementFor fork config contract
-      σ σ₀ g A I := by
+      σ g A I := by
   have hsz4 := revokeRoleSelector_size (by simpa [selIs] using hsel)
   have hd := accessControlDispatch_revokeRole (cd := I.calldata)
     (by simpa [selIs] using hsel)
-  let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
+  let evmS := initState σ (Sat256.ofUInt256 g) A I
   by_cases hsz68 : 68 ≤ I.calldata.size
   · by_cases hbig : I.calldata.size < 2 ^ 255 + 4
     · by_cases hcanonAccount : (revokeRoleAccountWord I).toNat < EVM.addressModulus
@@ -1627,7 +1627,7 @@ theorem accessControlRevokeRoleBody {σ σ₀ A I}
               revokeRoleAdminHasRoleStorageWord, revokeRoleStorageWordAt,
               revokeRoleAdminHasRoleSlotFromWord, revokeRoleAdminHasRoleSlot,
               revokeRoleAdminKey, revokeRoleAdminWord, revokeRoleAdminStorageWord,
-              revokeRoleSenderKey] using hadmin
+              revokeRoleSenderKey] using! hadmin
           have hbody := accessControlRevokeRoleBodyReverts_admin (fork := fork) evmS I
             (by simp only [evmS, initState]; exact hwv) hsz68 hadminStele
           exact (accessControlRevokeRoleX_onlyRole_revert (g := Sat256.ofUInt256 g)
@@ -1645,7 +1645,7 @@ theorem accessControlRevokeRoleBody {σ σ₀ A I}
               revokeRoleAdminHasRoleStorageWord, revokeRoleStorageWordAt,
               revokeRoleAdminHasRoleSlotFromWord, revokeRoleAdminHasRoleSlot,
               revokeRoleAdminKey, revokeRoleAdminWord, revokeRoleAdminStorageWord,
-              revokeRoleSenderKey] using hadminNonzero
+              revokeRoleSenderKey] using! hadminNonzero
           by_cases htarget :
               UInt256.land (revokeRoleTargetStorageWord σ I) ⟨255⟩ = ⟨0⟩
           · have htargetStele :
@@ -1653,7 +1653,7 @@ theorem accessControlRevokeRoleBody {σ σ₀ A I}
                   (Stele.EVM.storageLoad evmS evmS.executionEnv.codeOwner
                     (revokeRoleTargetSlot I)) ⟨255⟩ = ⟨0⟩ := by
               simpa [evmS, initState, Stele.EVM.storageLoad, State.lookupAccount,
-                revokeRoleTargetStorageWord, revokeRoleStorageWordAt] using htarget
+                revokeRoleTargetStorageWord, revokeRoleStorageWordAt] using! htarget
             have hbody := accessControlRevokeRoleBodyReturns_noop (fork := fork) evmS I
               (by simp only [evmS, initState]; exact hwv) hsz68 hadminStele htargetStele
             exact (accessControlRevokeRoleX_revoke_noop (g := Sat256.ofUInt256 g)
@@ -1666,7 +1666,7 @@ theorem accessControlRevokeRoleBody {σ σ₀ A I}
                   (Stele.EVM.storageLoad evmS evmS.executionEnv.codeOwner
                     (revokeRoleTargetSlot I)) ⟨255⟩ ≠ ⟨0⟩ := by
               simpa [evmS, initState, Stele.EVM.storageLoad, State.lookupAccount,
-                revokeRoleTargetStorageWord, revokeRoleStorageWordAt] using htargetNonzero
+                revokeRoleTargetStorageWord, revokeRoleStorageWordAt] using! htargetNonzero
             by_cases hperm : I.perm = true
             · have hbody := accessControlRevokeRoleBodyReturns_write (fork := fork) (hperm := hperm) evmS I
                 (by simp only [evmS, initState]; exact hwv) hsz68 hadminStele htargetStele

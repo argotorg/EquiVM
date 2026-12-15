@@ -16,12 +16,12 @@ namespace UniswapV2Pair
 
 set_option maxHeartbeats 1500000 in
 theorem uniswapBurnBody
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hperm : I.perm = true) (hwv : I.weiValue = ⟨0⟩)
     (hsel : selIs I ⟨#[0x89, 0xaf, 0xcb, 0x44]⟩)
     (hdispatch : dispatchMsg contract I.calldata = some burnTransition) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   by_cases hsz36 : 36 ≤ I.calldata.size
   · by_cases hlocked :
       (σ.get? I.codeOwner |>.option ⟨0⟩ (fun acc => acc.storage.getD ⟨12⟩ ⟨0⟩)) ≠
@@ -35,7 +35,7 @@ theorem uniswapBurnBody
       have hsz4 : 4 ≤ I.calldata.size :=
         calldata_size_ge_of_selIs I ⟨#[0x89, 0xaf, 0xcb, 0x44]⟩ rfl hsel
       have hreach : ∃ k C, RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨1163⟩
+          (initState σ (Sat256.ofUInt256 g) A I) ⟨1163⟩
           [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
           σ k C :=
         uniswapReachBurnBody (g := Sat256.ofUInt256 g) hcode hwv hsz4 hsize hsel
@@ -43,7 +43,7 @@ theorem uniswapBurnBody
         hsz36 hsize hreach
       have hlockEntered := uniswapBurnX_lockEntered (g := Sat256.ofUInt256 g)
         hperm hunlocked hdecoded
-      let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
+      let evmS := initState σ (Sat256.ofUInt256 g) A I
       have hunlockedStele :
           Stele.EVM.storageLoad evmS evmS.executionEnv.codeOwner ⟨12⟩ = ⟨1⟩ := by
         simpa [evmS, initState, Stele.EVM.storageLoad,
@@ -69,7 +69,7 @@ theorem uniswapBurnBody
             (solcSlotWordAt ⟨6⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I)) = ⟨0⟩
       · have hbody := uniswapBurnBodyReverts_firstNoCode (fork := fork) (hperm := hperm) evmS I
           (by simpa only [evmS, initState] using hwv) hunlockedStele
-          (by simpa only [hnoCode] using hguard)
+          (by simpa only [hnoCode] using! hguard)
         exact (uniswapBurnRuntimeFirstBalanceOfMissingCodeReverts rd4267 hnoCode
           (by simp only [List.length_cons, List.length_nil]; omega)).reEquivExecutionRevert
             hcode hdispatch (uniswapDecode_burn_ok hsz36) hbody
@@ -89,12 +89,9 @@ theorem uniswapBurnBody
         · obtain ⟨σ0, z, out, A_in, callGas, hΘ, hrev, hshortRev, hcont, houtSize⟩ :=
             uniswapBurnRuntimeFirstBalanceOfResultBranchesOfTail rd4267 hdepth hnoCode
               (by simp only [List.length_cons, List.length_nil]; omega)
-          obtain ⟨evm0, hcallRaw, ha0, he0, hs0⟩ :=
+          obtain ⟨evm0, hcallRaw, ha0, he0⟩ :=
             uniswapBalanceTypedCallFromState_source (evm1S := evmL) (inOff := ⟨128⟩)
-              hpost
-              (by simp only [evmL, uniswapLockEnteredState, uniswapUnlockedState,
-                storageStore_σ0, evmS, initState])
-              he hdepth (balanceOfThisCalldataMem_encode I.codeOwner) hΘ
+              hpost he hdepth (balanceOfThisCalldataMem_encode I.codeOwner) hΘ
           have hcall : typedCallViaEVM fork config evmL
               (EVM.address (uniswapAddressAtSlot evmL ⟨6⟩)) "balanceOf" 0
               [.address evmL.executionEnv.codeOwner] (z, evm0, out) false := by
@@ -156,7 +153,7 @@ theorem uniswapBurnBody
               by_cases hnoCode1 : extCodeSizeWord σ0 token1 = ⟨0⟩
               · have hsecond := checkedExternalCallVarNoCode (fork := fork) (retVar := "balance1")
                   (name := "balanceOf") (sendVal := 0) (args := [this]) (perm := false)
-                  (by simpa only [hnoCode1] using hguard1)
+                  (by simpa only [hnoCode1] using! hguard1)
                 exact (uniswapBurnRuntimeSecondBalanceOfMissingCodeReverts rd4387 hnoCode1
                   (by simp only [List.length_cons, List.length_nil]; omega)).reEquivExecutionRevert
                     hcode hdispatch (uniswapDecode_burn_ok hsz36)
@@ -170,15 +167,11 @@ theorem uniswapBurnBody
                   rd4387 hdepth hnoCode1 hout32 houtSize
                   (by simp only [List.length_cons, List.length_nil]; omega)
                 have he0I := he0.trans he
-                have hσ0L : evmL.σ₀ = σ₀ := by
-                  simpa [evmL, uniswapLockEnteredState, uniswapUnlockedState, evmS,
-                    initState] using
-                    storageStore_σ0 evmS evmS.executionEnv.codeOwner ⟨12⟩ ⟨0⟩
-                obtain ⟨evm1, hcallRaw1, ha1, he1, hs1⟩ :=
+                obtain ⟨evm1, hcallRaw1, ha1, he1⟩ :=
                   uniswapBalanceTypedCallFromState_source (evm1S := evm0) (inOff := ⟨128⟩)
-                    ha0.symm hs0 he0I hdepth
+                    ha0.symm he0I hdepth
                     (balanceOfThisRebuiltCalldataMem_encode I.codeOwner out hout32 houtSize)
-                    (by simpa [hσ0L, initState] using hΘ1)
+                    (by simpa [initState] using! hΘ1)
                 have hcall1 : typedCallViaEVM fork config evm0
                     (EVM.address (uniswapAddressAtSlot evmL ⟨7⟩)) "balanceOf" 0
                     [.address evm0.executionEnv.codeOwner] (z1, evm1, out1) false := by
@@ -233,12 +226,12 @@ theorem uniswapBurnBody
                     have hr0 : uniswapReserve0Word evmL =
                         reserve0Word (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I := by
                       simpa only [evmL, evmS] using mintReserve0Word_initState_eq_evm
-                        (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
+                        (σ := σ) (A := A) (I := I)
                         (g := Sat256.ofUInt256 g)
                     have hr1 : uniswapReserve1Word evmL =
                         reserve1Word (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I := by
                       simpa only [evmL, evmS] using mintReserve1Word_initState_eq_evm
-                        (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
+                        (σ := σ) (A := A) (I := I)
                         (g := Sat256.ofUInt256 g)
                     have hfeeArgs := evalExprs_burn_mintFeeArgs evmL evm1 I balance0 balance1
                     rw [hr0, hr1] at hfeeArgs
@@ -251,7 +244,7 @@ theorem uniswapBurnBody
                         reserve112Mask = reserve1Word (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I :=
                       reserve112Mask_clean_of_lt _ (reserve112Word_lt _)
                     rcases uniswapMintFeeCallRuntimeCasesWithMemory (retVar := "feeOn") evm1 rfl hfeeArgs rd7696
-                        ha1.symm he1I (by simpa [initState] using (hs1.trans hs0).trans hσ0L)
+                        ha1.symm he1I
                         hdepth hcleanR0 hcleanR1 hperm
                         ((uniswapInternalMintBalanceHashMem_size_of_ge64
                           (UInt256.ofNat I.codeOwner.val) (by rw [hbaseSize]; omega)).trans hbaseSize)
@@ -259,7 +252,7 @@ theorem uniswapBurnBody
                           (UInt256.ofNat I.codeOwner.val) (by rw [hbaseSize]; omega) hbaseRead)
                         (by jump_dest) (by simp only [List.length_cons, List.length_nil]; omega) with
                       ⟨hfee, rdRev⟩ | ⟨feeOn, evmFee, σFee, memFee, dataFee, kFee, CFee,
-                        hfee, haFee, heFee, hsFee, rd4472, hmFee, h64Fee, h96Fee⟩
+                        hfee, haFee, heFee, rd4472, hmFee, h64Fee, h96Fee⟩
                     · exact rdRev.reEquivExecutionRevert hcode hdispatch (uniswapDecode_burn_ok hsz36)
                         (uniswapBurnBodyReverts_mintFeeBlock evmS evm1 I balance0 balance1 hprefix hfee)
                     · have h96FeeZero : memFee.readWithPadding 96 32 = UInt256.toByteArray ⟨0⟩ :=
@@ -304,9 +297,6 @@ theorem uniswapBurnBody
                           have heBurn : evmBurn.executionEnv = I := by
                             simpa only [evmBurn, burnFunctionPostState, burnFunctionAfterBalanceState,
                               storageStore_executionEnv] using heFee
-                          have hsBurn : evmBurn.σ₀ = σ₀ := by
-                            simpa only [evmBurn, burnFunctionPostState, burnFunctionAfterBalanceState,
-                              storageStore_σ0, initState] using hsFee
                           obtain ⟨_, _, rd6370⟩ := uniswapBurnRuntimeFirstSafeTransferEntry rd4617
                             (by simp only [List.length_cons, List.length_nil]; omega)
                           have htransferArgs := evalExprs_burn_firstSafeTransferArgs
@@ -326,11 +316,11 @@ theorem uniswapBurnBody
                               (keyValueToWord_address_ofNat_mask (burnToWord I))
                           rcases uniswapSafeTransferCallRuntimeCases (retVar := "ok0") evmBurn
                               (uniswapAddressAtSlot evmL ⟨6⟩) (AccountAddress.ofNat (burnToWord I).toNat)
-                              rd6370 haBurn heBurn hsBurn rfl htransferArgs
+                              rd6370 haBurn heBurn rfl htransferArgs
                               htarget0 hrecipient hdepth hperm hmBurn h64Burn h96BurnZero
                               (by jump_dest) (by simp only [List.length_cons, List.length_nil]; omega) with
                             ⟨htransfer0, rdRev⟩ | ⟨evmTransfer0, σTransfer0, outTransfer0,
-                              kTransfer0, CTransfer0, htransfer0, haTransfer0, hsTransfer0,
+                              kTransfer0, CTransfer0, htransfer0, haTransfer0,
                               heTransfer0, houtTransfer0, rd4628⟩
                           · exact rdRev.reEquivExecutionRevert hcode hdispatch (uniswapDecode_burn_ok hsz36)
                               (uniswapBurnBodyReverts_firstTransfer evmS evmBurn I _ hbeforeTransfers htransfer0)
@@ -353,13 +343,13 @@ theorem uniswapBurnBody
                                   (solcAddrMask_idem_left_left _)).symm
                             rcases uniswapSafeTransferDynamicCallRuntimeCases (ptr := ptr1) (retVar := "ok1") evmTransfer0
                                 (uniswapAddressAtSlot evmL ⟨7⟩) (AccountAddress.ofNat (burnToWord I).toNat)
-                                rd6370Second haTransfer0 heTransfer0 hsTransfer0
+                                rd6370Second haTransfer0 heTransfer0
                                 rfl htransferArgs1 htarget1 hrecipient hdepth hperm
                                 hmTransfer0 hgapTransfer0 hptrTransfer0 hbaseTransfer0 hcapTransfer0
                                 hawTransfer0 hawLoTransfer0 h64Transfer0 h96Transfer0
                                 (by jump_dest) (by simp only [List.length_cons, List.length_nil]; omega) with
                               ⟨htransfer1, rdRev⟩ | ⟨evmTransfer1, σTransfer1, outTransfer1,
-                                kTransfer1, CTransfer1, htransfer1, haTransfer1, hsTransfer1,
+                                kTransfer1, CTransfer1, htransfer1, haTransfer1,
                                 heTransfer1, houtTransfer1, rd4639⟩
                             · exact rdRev.reEquivExecutionRevert hcode hdispatch (uniswapDecode_burn_ok hsz36)
                                 (uniswapBurnBodyReverts_secondTransfer evmS evmBurn evmTransfer0 I _
@@ -387,12 +377,12 @@ theorem uniswapBurnBody
                                 (by simp only [List.length_cons, List.length_nil]; omega)
                               rcases uniswapBurnUpdatedBalanceCallRuntimeCases (second := false)
                                   evmTransfer1 (uniswapAddressAtSlot evmL ⟨6⟩) localsTransfers "_token0" "newBalance0"
-                                  rd4697 haTransfer1 heTransfer1 hsTransfer1 hreceiver2
+                                  rd4697 haTransfer1 heTransfer1 hreceiver2
                                   (by simpa only [address_of_val] using htarget0) hdepth
                                   (le_trans (by decide) hmTransfer1) hgapTransfer1 (by omega) hawTransfer1 hfitPtr2 h64Transfer1
                                   (by simp only [List.length_cons, List.length_nil]; omega) with
                                 ⟨hbalance2, rdRev⟩ | ⟨evmBalance2, σBalance2, outBalance2, kBalance2, CBalance2,
-                                  hbalance2, haBalance2, hsBalance2, heBalance2,
+                                  hbalance2, haBalance2, heBalance2,
                                   houtBalance2Lo, houtBalance2, rd4754⟩
                               · exact rdRev.reEquivExecutionRevert hcode hdispatch (uniswapDecode_burn_ok hsz36)
                                   (uniswapBurnBodyReverts_updatedBalance0 evmS evmTransfer1 I _ hbeforeBalances hbalance2)
@@ -426,12 +416,12 @@ theorem uniswapBurnBody
                                   (by simp only [List.length_cons, List.length_nil]; omega)
                                 rcases uniswapBurnUpdatedBalanceCallRuntimeCases (second := true)
                                     evmBalance2 (uniswapAddressAtSlot evmL ⟨7⟩) localsBalance0 "_token1" "newBalance1"
-                                    rd4815 haBalance2 heBalance2 hsBalance2 hreceiver3
+                                    rd4815 haBalance2 heBalance2 hreceiver3
                                     (by simpa only [address_of_val] using htarget1) hdepth
                                     (le_trans (by decide) hmBalance2) hgapBalance2 (by omega) hawBalance2 hfitPtr2 h64Balance2
                                     (by simp only [List.length_cons, List.length_nil]; omega) with
                                   ⟨hbalance3, rdRev⟩ | ⟨evmBalance3, σBalance3, outBalance3, kBalance3, CBalance3,
-                                    hbalance3, haBalance3, hsBalance3, heBalance3,
+                                    hbalance3, haBalance3, heBalance3,
                                     houtBalance3Lo, houtBalance3, rd4872⟩
                                 · exact rdRev.reEquivExecutionRevert hcode hdispatch (uniswapDecode_burn_ok hsz36)
                                     (uniswapBurnBodyReverts_beforeUpdate evmS I
@@ -517,12 +507,12 @@ theorem uniswapBurnBody
 
 /-- `burn` with any call permission; a static call halts at the lock-entry `SSTORE`. -/
 theorem uniswapBurnBodyAnyPerm
-    {σ σ₀ A I} {g : UInt256}
+    {σ A I} {g : UInt256}
     (hcode : I.code = uniswapV2PairBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hsel : selIs I ⟨#[0x89, 0xaf, 0xcb, 0x44]⟩)
     (hdispatch : dispatchMsg contract I.calldata = some burnTransition) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I := by
+    runtimeRefinementFor fork config contract σ g A I := by
   by_cases hperm : I.perm = true
   · exact uniswapBurnBody hcode hsize hperm hwv hsel hdispatch
   replace hperm : I.perm = false := by simpa using hperm
@@ -539,11 +529,11 @@ theorem uniswapBurnBodyAnyPerm
       have hsz4 : 4 ≤ I.calldata.size :=
         calldata_size_ge_of_selIs I ⟨#[0x89, 0xaf, 0xcb, 0x44]⟩ rfl hsel
       have hreach : ∃ k C, RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨1163⟩
+          (initState σ (Sat256.ofUInt256 g) A I) ⟨1163⟩
           [uniswapSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
           σ k C :=
         uniswapReachBurnBody (g := Sat256.ofUInt256 g) hcode hwv hsz4 hsize hsel
-      let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
+      let evmS := initState σ (Sat256.ofUInt256 g) A I
       have hunlockedStele :
           Stele.EVM.storageLoad evmS evmS.executionEnv.codeOwner ⟨12⟩ = ⟨1⟩ := by
         simpa [evmS, initState, Stele.EVM.storageLoad,

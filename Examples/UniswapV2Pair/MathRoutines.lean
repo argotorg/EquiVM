@@ -35,7 +35,7 @@ theorem evalExpr_sqrtFunction_outer_false (evm : EVM.State) (y : UInt256)
     (hsmall : y.toNat ≤ 3) :
     evalExpr? config { contract := contract, locals := sqrtFunctionCallStore y } evm
       (.binary .gt (.var "y") (.intLit 3)) = .ok (.bool false) := by
-  simp only [evalExpr?, evalExpr_sqrtFunction_y evm y, EvalResult.bind, bind]
+  simp only [evalExpr?, evalExpr_sqrtFunction_y evm y, EvalResult.bind, bind, pure]
   simp [evalBinaryOp?]
   omega
 
@@ -43,14 +43,14 @@ theorem evalExpr_sqrtFunction_inner_true (evm : EVM.State) (y : UInt256)
     (hy : y.toNat ≠ 0) :
     evalExpr? config { contract := contract, locals := sqrtFunctionCallStore y } evm
       (.binary .ne (.var "y") (.intLit 0)) = .ok (.bool true) := by
-  simp only [evalExpr?, evalExpr_sqrtFunction_y evm y, EvalResult.bind, bind]
+  simp only [evalExpr?, evalExpr_sqrtFunction_y evm y, EvalResult.bind, bind, pure]
   simp [evalBinaryOp?, sqrtFunctionYValue, uniswapUint256Value, uint256Value, hy]
 
 theorem evalExpr_sqrtFunction_inner_false (evm : EVM.State) (y : UInt256)
     (hy : y.toNat = 0) :
     evalExpr? config { contract := contract, locals := sqrtFunctionCallStore y } evm
       (.binary .ne (.var "y") (.intLit 0)) = .ok (.bool false) := by
-  simp only [evalExpr?, evalExpr_sqrtFunction_y evm y, EvalResult.bind, bind]
+  simp only [evalExpr?, evalExpr_sqrtFunction_y evm y, EvalResult.bind, bind, pure]
   simp [evalBinaryOp?, sqrtFunctionYValue, uniswapUint256Value, uint256Value, hy]
 
 theorem evalExpr_sqrtFunction_return_one (evm : EVM.State) (y : UInt256)
@@ -166,7 +166,7 @@ theorem evalExpr_sqrtFunction_outer_true (evm : EVM.State) (y : UInt256)
     (hlarge : 3 < y.toNat) :
     evalExpr? config { contract := contract, locals := sqrtFunctionCallStore y } evm
       (.binary .gt (.var "y") (.intLit 3)) = .ok (.bool true) := by
-  simp only [evalExpr?, evalExpr_sqrtFunction_y evm y, EvalResult.bind, bind]
+  simp only [evalExpr?, evalExpr_sqrtFunction_y evm y, EvalResult.bind, bind, pure]
   simp [evalBinaryOp?]
   omega
 
@@ -175,7 +175,7 @@ theorem evalExpr_sqrtFunction_initX (evm : EVM.State) (y : UInt256) :
       (.binary .add (.binary .div (.var "y") (.intLit 2)) (.intLit 1)) =
         .ok (.int (sqrtFunctionInitialX y)) := by
   simp only [sqrtFunctionAfterZStore, sqrtFunctionInitialX, sqrtFunctionYInt, evalExpr?,
-    EvalResult.ofOption, EvalResult.bind, bind]
+    EvalResult.ofOption, EvalResult.bind, bind, pure]
   rw [store_get_ne _ _ (by decide), sqrtFunctionCallStore_y]
   simp [evalBinaryOp?]
 
@@ -206,7 +206,7 @@ theorem evalExpr_sqrtLoopCond_true (evm : EVM.State) (locals : Store) (x z : Int
     (hlt : x < z) :
     evalExpr? config ({ contract := contract, locals := locals } : Frame) evm sqrtLoopCond =
       .ok (.bool true) := by
-  simp only [sqrtLoopCond, evalExpr?, EvalResult.ofOption, EvalResult.bind, bind]
+  simp only [sqrtLoopCond, evalExpr?, EvalResult.ofOption, EvalResult.bind, bind, pure]
   rw [hx, hz]
   simp [evalBinaryOp?, hlt]
 
@@ -215,7 +215,7 @@ theorem evalExpr_sqrtLoopCond_false (evm : EVM.State) (locals : Store) (x z : In
     (hnlt : ¬ x < z) :
     evalExpr? config ({ contract := contract, locals := locals } : Frame) evm sqrtLoopCond =
       .ok (.bool false) := by
-  simp only [sqrtLoopCond, evalExpr?, EvalResult.ofOption, EvalResult.bind, bind]
+  simp only [sqrtLoopCond, evalExpr?, EvalResult.ofOption, EvalResult.bind, bind, pure]
   rw [hx, hz]
   simp [evalBinaryOp?, hnlt]
 
@@ -293,7 +293,7 @@ theorem execBlock_sqrtLoopBody (evm : EVM.State) (locals : Store) (y x z : Int)
       evalExpr? config
         ({ contract := contract, locals := sqrtLoopAfterZStore locals x } : Frame) evm
         sqrtLoopNextXExpr = .ok (.int (sqrtLoopNextX y x)) := by
-    simp only [sqrtLoopNextXExpr, evalExpr?, EvalResult.ofOption, EvalResult.bind, bind]
+    simp only [sqrtLoopNextXExpr, evalExpr?, EvalResult.ofOption, EvalResult.bind, bind, pure]
     rw [sqrtLoopAfterZStore_y locals y x hy, sqrtLoopAfterZStore_x locals x hx]
     simp [evalBinaryOp?, sqrtLoopNextX, hx0]
   have hAssignX := assign_sqrtLoop_x evm locals y x hx
@@ -317,7 +317,7 @@ theorem execStmt_sqrtLoopTerminates (evm : EVM.State) (y : Int) (hypos : 0 < y) 
         locals'.get? "z" = some (.int result) := by
   intro fuel
   induction fuel using Nat.strong_induction_on with
-  | h fuel ih =>
+  | ind fuel ih =>
       intro locals x z hzFuel hxpos hznonneg hy hx hz
       by_cases hlt : x < z
       · have hcond := evalExpr_sqrtLoopCond_true evm locals x z hx hz hlt
@@ -349,7 +349,7 @@ theorem execStmt_sqrtLoopTerminates_bound (evm : EVM.State) (y : Int) (hypos : 0
         0 ≤ result ∧ result.toNat ≤ fuel := by
   intro fuel
   induction fuel using Nat.strong_induction_on with
-  | h fuel ih =>
+  | ind fuel ih =>
       intro locals x z hzFuel hxpos hznonneg hy hx hz
       by_cases hlt : x < z
       · have hcond := evalExpr_sqrtLoopCond_true evm locals x z hx hz hlt
@@ -635,7 +635,7 @@ theorem evalExpr_minFunction_cond_true (evm : EVM.State) (x y : UInt256)
     evalExpr? config { contract := contract, locals := minFunctionCallStore x y } evm
       (.binary .lt (.var "x") (.var "y")) = .ok (.bool true) := by
   simp only [evalExpr?, evalExpr_minFunction_x evm x y, evalExpr_minFunction_y evm x y,
-    EvalResult.bind, bind]
+    EvalResult.bind, bind, pure]
   simp [evalBinaryOp?]
   exact hlt
 
@@ -645,7 +645,7 @@ theorem evalExpr_minFunction_cond_false (evm : EVM.State) (x y : UInt256)
       (.binary .lt (.var "x") (.var "y")) = .ok (.bool false) := by
   have hge : y.toNat ≤ x.toNat := by omega
   simp only [evalExpr?, evalExpr_minFunction_x evm x y, evalExpr_minFunction_y evm x y,
-    EvalResult.bind, bind]
+    EvalResult.bind, bind, pure]
   simp [evalBinaryOp?]
   exact hge
 
@@ -654,7 +654,7 @@ theorem evalExpr_minFunction_return_true (evm : EVM.State) (x y : UInt256)
     evalExpr? config { contract := contract, locals := minFunctionCallStore x y } evm
       (.ite (.binary .lt (.var "x") (.var "y")) (.var "x") (.var "y")) =
         .ok (minFunctionResultValue x y) := by
-  simp only [evalExpr?, evalExpr_minFunction_cond_true evm x y hlt, EvalResult.bind, bind]
+  simp only [evalExpr?, evalExpr_minFunction_cond_true evm x y hlt, EvalResult.bind, bind, pure]
   rw [minFunctionCallStore_x]
   simp [EvalResult.ofOption, minFunctionResultValue, minFunctionResultWord, hlt]
 
@@ -663,7 +663,7 @@ theorem evalExpr_minFunction_return_false (evm : EVM.State) (x y : UInt256)
     evalExpr? config { contract := contract, locals := minFunctionCallStore x y } evm
       (.ite (.binary .lt (.var "x") (.var "y")) (.var "x") (.var "y")) =
         .ok (minFunctionResultValue x y) := by
-  simp only [evalExpr?, evalExpr_minFunction_cond_false evm x y hnlt, EvalResult.bind, bind]
+  simp only [evalExpr?, evalExpr_minFunction_cond_false evm x y hnlt, EvalResult.bind, bind, pure]
   rw [minFunctionCallStore_y]
   simp [EvalResult.ofOption, minFunctionResultValue, minFunctionResultWord, hnlt]
 

@@ -40,9 +40,9 @@ theorem vaultBodyReverts_nonPayable (v : VaultImmutables) (t : TransitionDecl)
     exact ExecFuncBody.execBlockRevert (blockReverts_nonPayable hwv)
 
 /-- `callvalue ≠ 0` makes the global non-payable guard revert before dispatch. -/
-theorem vaultNonPayable {σ σ₀ A I} {g : UInt256} (v : VaultImmutables)
+theorem vaultNonPayable {σ A I} {g : UInt256} (v : VaultImmutables)
     (hcode : I.code = deployedRuntime v) (hwv : I.weiValue ≠ ⟨0⟩) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I (immStore v) := by
+    runtimeRefinementFor fork config contract σ g A I (immStore v) := by
   exact (vaultX_callvalue_ne (g := Sat256.ofUInt256 g) v hcode hwv).reEquivElim hcode
     fun _ _ hrev => by
       by_cases hdisp : dispatchMsg contract I.calldata = none
@@ -57,14 +57,14 @@ theorem vaultNonPayable {σ σ₀ A I} {g : UInt256} (v : VaultImmutables)
         · obtain ⟨callargs, hca⟩ := Option.ne_none_iff_exists'.mp hdec
           exact reEquiv_execution ht hca
             (vaultBodyReverts_nonPayable v t htmem
-              (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+              (initState σ (Sat256.ofUInt256 g) A I)
               callargs (by simp only [initState]; exact hwv))
             (by rw [hrev]; exact execResultsEquiv.revert rfl rfl)
 
-theorem vaultNoDispatch {σ σ₀ A I} {g : UInt256} (v : VaultImmutables)
+theorem vaultNoDispatch {σ A I} {g : UInt256} (v : VaultImmutables)
     (hcode : I.code = deployedRuntime v) (hsize : I.calldata.size < UInt256.size) (hwv : I.weiValue = ⟨0⟩)
     (hnm : ∀ i, i < 11 → (vaultSelBytes i == I.calldata.extract 0 4) = false) :
-    runtimeRefinementFor fork config contract σ σ₀ g A I (immStore v) := by
+    runtimeRefinementFor fork config contract σ g A I (immStore v) := by
   by_cases hsz : 4 ≤ I.calldata.size
   · exact (vaultX_noMatch (g := Sat256.ofUInt256 g) v hcode hwv hsz hsize hnm)
       |>.reEquivNoDispatch hcode (vaultDispatch_none_nomatch hnm)
@@ -91,7 +91,7 @@ theorem vaultNoSelectorMatches {I : ExecutionEnv}
 
 theorem vaultCorrect (v : VaultImmutables) :
     runtimeRefinement config (deployedRuntime v) contract (immStore v) := by
-  refine ⟨fun fork _hfork σ σ₀ g A I hcode hsize ↦ ?_⟩
+  refine ⟨fun fork _hfork σ g A I hcode hsize ↦ ?_⟩
   by_cases hwv : I.weiValue = ⟨0⟩
   · by_cases h0 : selIs I (vaultSelBytes 0)
     · exact vaultSweepBody v hcode hsize hwv h0

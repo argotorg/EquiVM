@@ -16,7 +16,6 @@ theorem uniswapSwapTransfersCases
       (token1 :: token0 :: scratch1 :: scratch0 :: reserve1 :: reserve0 :: dataLen :: dataPtr ::
         toWord :: amount1Out :: amount0Out :: R) mem aw rdata σ k C)
     (hAccounts : σ = evm.accountMap) (henv : evm.executionEnv = I)
-    (hσ0 : evm.σ₀ = s0.σ₀)
     (hcaller : caller.contract = contract)
     (ht0 : caller.locals.get? "_token0" = some (.address token0Addr))
     (ht1 : caller.locals.get? "_token1" = some (.address token1Addr))
@@ -36,14 +35,14 @@ theorem uniswapSwapTransfersCases
     (∃ evm' σ' mem' aw' ptr' data' k' C',
       ExecBlock fork config caller evm [swapFirstTransferStmt, swapSecondTransferStmt]
         (.ok (swapAfterTransfersFrame caller amount0Out amount1Out) evm') ∧
-      σ' = evm'.accountMap ∧ evm'.σ₀ = s0.σ₀ ∧ evm'.executionEnv = I ∧
+      σ' = evm'.accountMap ∧ evm'.executionEnv = I ∧
       SafeTransferMemoryReady mem' aw' ptr' ∧ ptr'.toNat ≤ freePtr.toNat + 2 * (2 ^ 138 + 227) ∧
       RD fork uniswapV2PairBytecode I g s0 ⟨1904⟩
         (token1 :: token0 :: scratch1 :: scratch0 :: reserve1 :: reserve0 :: dataLen :: dataPtr ::
           toWord :: amount1Out :: amount0Out :: R) mem' aw' data' σ' k' C') := by
   have _ := hdepth
   exact uniswapSwapTransfersAnyDepthCases evm token0Addr token1Addr recipient rd1870
-    hAccounts henv hσ0 hcaller ht0 ht1 hto ha0 ha1 htoken0 htoken1
+    hAccounts henv hcaller ht0 ht1 hto ha0 ha1 htoken0 htoken1
     hrecipient hperm hready hcap hov
 
 end UniswapV2Pair

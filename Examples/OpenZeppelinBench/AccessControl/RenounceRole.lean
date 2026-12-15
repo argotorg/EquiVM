@@ -433,7 +433,7 @@ theorem renounceRoleAssignTarget (evm : EVM.State) (I : ExecutionEnv)
             (renounceRoleCallerKey I))
       (hleaf := Or.inl ⟨_, rfl⟩)
       (hstore := by
-        simpa [boolLoc, boolOffset0Loc, renounceRoleClearLowByteWord] using
+        simpa [boolLoc, boolOffset0Loc, renounceRoleClearLowByteWord] using!
           storageLocStore_bool_false_offset0 evm (renounceRoleTargetSlot I))
 
 theorem accessControlRenounceRoleBodyReturns_write (evm : EVM.State) (I : ExecutionEnv)
@@ -518,12 +518,12 @@ theorem accessControlRenounceRoleBodyReverts_caller (evm : EVM.State) (I : Execu
 def renounceRoleBadConfirmationSelector : UInt256 :=
   UInt256.shiftLeft (⟨860608793⟩ : UInt256) ⟨225⟩
 
-theorem accessControlRenounceRoleX_toDecoder {σ σ₀ A I} {g : Sat256}
+theorem accessControlRenounceRoleX_toDecoder {σ A I} {g : Sat256}
     {sel : UInt256}
     (hreach : ∃ k C, RD fork accessControlBenchBytecode I g
-      (initState σ σ₀ g A I) ⟨235⟩ [sel]
+      (initState σ g A I) ⟨235⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    ∃ k C, RD fork accessControlBenchBytecode I g (initState σ σ₀ g A I) ⟨922⟩
+    ∃ k C, RD fork accessControlBenchBytecode I g (initState σ g A I) ⟨922⟩
       [⟨4⟩, UInt256.ofNat I.calldata.size, ⟨249⟩, ⟨233⟩, sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   obtain ⟨_, _, rd⟩ := hreach
@@ -531,15 +531,15 @@ theorem accessControlRenounceRoleX_toDecoder {σ σ₀ A I} {g : Sat256}
     jumpdest, push2 ⟨233⟩, push2 ⟨249⟩, calldatasize, push1 ⟨4⟩,
     push2 ⟨922⟩, jump (by jump_dest) ]⟩
 
-theorem accessControlRenounceRoleX_decoded {σ σ₀ A I} {g : Sat256}
+theorem accessControlRenounceRoleX_decoded {σ A I} {g : Sat256}
     {sel : UInt256}
     (hsz68 : 68 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hszhi : I.calldata.size < 2 ^ 255 + 4)
     (hcanon : (renounceRoleCallerWord I).toNat < EVM.addressModulus)
     (hreach : ∃ k C, RD fork accessControlBenchBytecode I g
-      (initState σ σ₀ g A I) ⟨235⟩ [sel]
+      (initState σ g A I) ⟨235⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    ∃ k C, RD fork accessControlBenchBytecode I g (initState σ σ₀ g A I) ⟨395⟩
+    ∃ k C, RD fork accessControlBenchBytecode I g (initState σ g A I) ⟨395⟩
       [renounceRoleCallerWord I, renounceRoleRoleWord I, ⟨233⟩, sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   have hslt : UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨64⟩ = ⟨0⟩ :=
@@ -548,7 +548,7 @@ theorem accessControlRenounceRoleX_decoded {σ σ₀ A I} {g : Sat256}
       (UInt256.land (renounceRoleCallerWord I) solcAddrMask) = ⟨1⟩ :=
     solcAddrCanon_eq hcanon
   obtain ⟨_, _, rd922⟩ := accessControlRenounceRoleX_toDecoder
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel) hreach
+    (σ := σ) (A := A) (g := g) (sel := sel) hreach
   have hmask : UInt256.sub (UInt256.shiftLeft (⟨1⟩ : UInt256) ⟨160⟩) ⟨1⟩ =
       solcAddrMask := by
     decide
@@ -564,60 +564,60 @@ theorem accessControlRenounceRoleX_decoded {σ σ₀ A I} {g : Sat256}
           (UInt256.land
             (uInt256OfByteArray (I.calldata.readBytes ((⟨4⟩ : UInt256) + ⟨32⟩).toNat 32))
             solcAddrMask) = ⟨1⟩ := by
-        simpa [renounceRoleCallerWord, calldataWord] using hclean
+        simpa [renounceRoleCallerWord, calldataWord] using! hclean
       rw [hc]
       decide) (by jump_dest),
     jumpdest, dup1, swap2, pop, pop, swap3, pop, swap3, swap1, pop, jump (by jump_dest),
     jumpdest, push2 ⟨395⟩, jump (by jump_dest) ]⟩
 
-theorem accessControlRenounceRoleX_shortarg {σ σ₀ A I} {g : Sat256}
+theorem accessControlRenounceRoleX_shortarg {σ A I} {g : Sat256}
     {sel : UInt256}
     (hsz4 : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hshort : I.calldata.size < 68)
     (hreach : ∃ k C, RD fork accessControlBenchBytecode I g
-      (initState σ σ₀ g A I) ⟨235⟩ [sel]
+      (initState σ g A I) ⟨235⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork accessControlBenchBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork accessControlBenchBytecode g (initState σ g A I) := by
   have hslt : UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨64⟩ = ⟨1⟩ :=
     solcDecodeLenCheckShort_4_64 hsz4 hshort hsize
   obtain ⟨_, _, rd922⟩ := accessControlRenounceRoleX_toDecoder
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel) hreach
+    (σ := σ) (A := A) (g := g) (sel := sel) hreach
   exact evm_run rd922 with [
     jumpdest, push0, push0, push1 ⟨64⟩, dup4, dup6, sub, slt, iszero,
     push2 ⟨939⟩, jumpiNT (by rw [hslt]; decide),
     raw revertStub (by decide) (by decide) (by decide) (by evm_ov) ]
 
-theorem accessControlRenounceRoleX_hugearg {σ σ₀ A I} {g : Sat256}
+theorem accessControlRenounceRoleX_hugearg {σ A I} {g : Sat256}
     {sel : UInt256}
     (hsz4 : 4 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hbig : 2 ^ 255 + 4 ≤ I.calldata.size)
     (hreach : ∃ k C, RD fork accessControlBenchBytecode I g
-      (initState σ σ₀ g A I) ⟨235⟩ [sel]
+      (initState σ g A I) ⟨235⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork accessControlBenchBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork accessControlBenchBytecode g (initState σ g A I) := by
   have hslt : UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨64⟩ = ⟨1⟩ :=
     solcDecodeLenCheckHuge_4_64 hbig hsize
   obtain ⟨_, _, rd922⟩ := accessControlRenounceRoleX_toDecoder
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel) hreach
+    (σ := σ) (A := A) (g := g) (sel := sel) hreach
   exact evm_run rd922 with [
     jumpdest, push0, push0, push1 ⟨64⟩, dup4, dup6, sub, slt, iszero,
     push2 ⟨939⟩, jumpiNT (by rw [hslt]; decide),
     raw revertStub (by decide) (by decide) (by decide) (by evm_ov) ]
 
-theorem accessControlRenounceRoleX_noncanon_caller {σ σ₀ A I} {g : Sat256}
+theorem accessControlRenounceRoleX_noncanon_caller {σ A I} {g : Sat256}
     {sel : UInt256}
     (hsz68 : 68 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hszhi : I.calldata.size < 2 ^ 255 + 4)
     (hnc : UInt256.eq (renounceRoleCallerWord I)
       (UInt256.land (renounceRoleCallerWord I) solcAddrMask) = ⟨0⟩)
     (hreach : ∃ k C, RD fork accessControlBenchBytecode I g
-      (initState σ σ₀ g A I) ⟨235⟩ [sel]
+      (initState σ g A I) ⟨235⟩ [sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork accessControlBenchBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork accessControlBenchBytecode g (initState σ g A I) := by
   have hslt : UInt256.slt (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩) ⟨64⟩ = ⟨0⟩ :=
     solcDecodeLenCheckOk_4_64 hsz68 hszhi hsize
   obtain ⟨_, _, rd922⟩ := accessControlRenounceRoleX_toDecoder
-    (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel) hreach
+    (σ := σ) (A := A) (g := g) (sel := sel) hreach
   have hmask : UInt256.sub (UInt256.shiftLeft (⟨1⟩ : UInt256) ⟨160⟩) ⟨1⟩ =
       solcAddrMask := by
     decide
@@ -628,18 +628,18 @@ theorem accessControlRenounceRoleX_noncanon_caller {σ σ₀ A I} {g : Sat256}
     calldataload, push1 ⟨1⟩, push1 ⟨1⟩, push1 ⟨160⟩, shl, sub, dup2, and,
     dup2, eq, push2 ⟨968⟩, jumpiNT (by
       rw [hmask]
-      simpa [renounceRoleCallerWord, calldataWord] using hnc),
+      simpa [renounceRoleCallerWord, calldataWord] using! hnc),
     raw revertStub (by decide) (by decide) (by decide) (by evm_ov) ]
 
-theorem accessControlRenounceRoleX_caller_ok {σ σ₀ A I} {g : Sat256}
+theorem accessControlRenounceRoleX_caller_ok {σ A I} {g : Sat256}
     {sel : UInt256}
     (hcanon : (renounceRoleCallerWord I).toNat < EVM.addressModulus)
     (hcaller : AccountAddress.ofNat (renounceRoleCallerWord I).toNat = I.source)
     (hreach : ∃ k C, RD fork accessControlBenchBytecode I g
-      (initState σ σ₀ g A I) ⟨395⟩
+      (initState σ g A I) ⟨395⟩
       [renounceRoleCallerWord I, renounceRoleRoleWord I, ⟨233⟩, sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    ∃ k C, RD fork accessControlBenchBytecode I g (initState σ σ₀ g A I) ⟨436⟩
+    ∃ k C, RD fork accessControlBenchBytecode I g (initState σ g A I) ⟨436⟩
       [renounceRoleCallerWord I, renounceRoleRoleWord I, ⟨233⟩, sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
   obtain ⟨_, _, rd395⟩ := hreach
@@ -659,15 +659,15 @@ theorem accessControlRenounceRoleX_caller_ok {σ σ₀ A I} {g : Sat256}
       rw [u256_eq_refl]
       decide) (by jump_dest) ]⟩
 
-theorem accessControlRenounceRoleX_caller_revert {σ σ₀ A I} {g : Sat256}
+theorem accessControlRenounceRoleX_caller_revert {σ A I} {g : Sat256}
     {sel : UInt256}
     (hcanon : (renounceRoleCallerWord I).toNat < EVM.addressModulus)
     (hcaller : AccountAddress.ofNat (renounceRoleCallerWord I).toNat ≠ I.source)
     (hreach : ∃ k C, RD fork accessControlBenchBytecode I g
-      (initState σ σ₀ g A I) ⟨395⟩
+      (initState σ g A I) ⟨395⟩
       [renounceRoleCallerWord I, renounceRoleRoleWord I, ⟨233⟩, sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDrev fork accessControlBenchBytecode g (initState σ σ₀ g A I) := by
+    RDrev fork accessControlBenchBytecode g (initState σ g A I) := by
   obtain ⟨_, _, rd395⟩ := hreach
   have haddrMask : UInt256.sub (UInt256.shiftLeft (⟨1⟩ : UInt256) ⟨160⟩) ⟨1⟩ =
       solcAddrMask := by
@@ -713,16 +713,16 @@ theorem accessControlRenounceRoleX_caller_revert {σ σ₀ A I} {g : Sat256}
       native_decide)
     (by simp)
 
-theorem accessControlRenounceRoleX_revoke_noop {σ σ₀ A I} {g : Sat256}
+theorem accessControlRenounceRoleX_revoke_noop {σ A I} {g : Sat256}
     {sel : UInt256}
     (hsz68 : 68 ≤ I.calldata.size)
     (hcanon : (renounceRoleCallerWord I).toNat < EVM.addressModulus)
     (htarget : renounceRoleMaskedWord σ I = ⟨0⟩)
     (hreach : ∃ k C, RD fork accessControlBenchBytecode I g
-      (initState σ σ₀ g A I) ⟨436⟩
+      (initState σ g A I) ⟨436⟩
       [renounceRoleCallerWord I, renounceRoleRoleWord I, ⟨233⟩, sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    RDret fork accessControlBenchBytecode g (initState σ σ₀ g A I)
+    RDret fork accessControlBenchBytecode g (initState σ g A I)
       σ ByteArray.empty := by
   obtain ⟨_, _, rd436⟩ := hreach
   have rd683 := evm_run rd436 with [
@@ -730,7 +730,7 @@ theorem accessControlRenounceRoleX_revoke_noop {σ σ₀ A I} {g : Sat256}
   have rd451 := evm_run rd683 with [
     jumpdest, push0, push2 ⟨694⟩, dup4, dup4, push2 ⟨451⟩, jump (by jump_dest) ]
   have rd451' :
-      ∃ k C, RD fork accessControlBenchBytecode I g (initState σ σ₀ g A I) ⟨451⟩
+      ∃ k C, RD fork accessControlBenchBytecode I g (initState σ g A I) ⟨451⟩
         [renounceRoleCallerWord I, renounceRoleRoleWord I, ⟨694⟩, ⟨0⟩,
           renounceRoleCallerWord I, renounceRoleRoleWord I, ⟨446⟩,
           renounceRoleCallerWord I, renounceRoleRoleWord I, ⟨233⟩, sel]
@@ -739,7 +739,7 @@ theorem accessControlRenounceRoleX_revoke_noop {σ σ₀ A I} {g : Sat256}
   have hslot := revokeRoleAdminHasRoleKeccakSlotFrom (renounceRoleRoleWord I)
     (renounceRoleCallerWord I) solcFreePtrMem solcFreePtrMem_size hcanon
   obtain ⟨_, _, rd694₀⟩ := accessControlX_hasRole_internal
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
+    (σ := σ) (A := A) (I := I)
     (g := g) (role := renounceRoleRoleWord I) (account := renounceRoleCallerWord I)
     (ret := ⟨694⟩) (mem0 := solcFreePtrMem)
     (R := [⟨0⟩, renounceRoleCallerWord I, renounceRoleRoleWord I, ⟨446⟩,
@@ -747,7 +747,7 @@ theorem accessControlRenounceRoleX_revoke_noop {σ σ₀ A I} {g : Sat256}
     solcFreePtrMem_size solcFreePtrMem_read64 hcanon (by jump_dest) (by simp) hslot rd451'
   have htargetSlotEq := renounceRoleTargetSlot_fixedBytes32 I hsz68 hcanon
   have rd694 :
-      ∃ k C, RD fork accessControlBenchBytecode I g (initState σ σ₀ g A I) ⟨694⟩
+      ∃ k C, RD fork accessControlBenchBytecode I g (initState σ g A I) ⟨694⟩
         (renounceRoleMaskedWord σ I :: ⟨0⟩ :: renounceRoleCallerWord I ::
           renounceRoleRoleWord I :: ⟨446⟩ :: renounceRoleCallerWord I ::
           renounceRoleRoleWord I :: ⟨233⟩ :: sel :: [])
@@ -766,25 +766,25 @@ theorem accessControlRenounceRoleX_revoke_noop {σ σ₀ A I} {g : Sat256}
     jumpdest]
   exact rd233.stop (by decide) (by evm_ov)
 
-theorem accessControlRenounceRoleX_revoke_write {σ σ₀ A I} {g : Sat256}
+theorem accessControlRenounceRoleX_revoke_write {σ A I} {g : Sat256}
     {sel : UInt256}
     (hsz68 : 68 ≤ I.calldata.size)
     (hcanon : (renounceRoleCallerWord I).toNat < EVM.addressModulus)
     (htarget : renounceRoleMaskedWord σ I ≠ ⟨0⟩)
     (hreach : ∃ k C, RD fork accessControlBenchBytecode I g
-      (initState σ σ₀ g A I) ⟨436⟩
+      (initState σ g A I) ⟨436⟩
       [renounceRoleCallerWord I, renounceRoleRoleWord I, ⟨233⟩, sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
-    (I.perm = true ∧ RDret fork accessControlBenchBytecode g (initState σ σ₀ g A I)
+    (I.perm = true ∧ RDret fork accessControlBenchBytecode g (initState σ g A I)
       (renounceRolePostMap σ I) ByteArray.empty)
-    ∨ (I.perm = false ∧ RDstatic fork accessControlBenchBytecode g (initState σ σ₀ g A I)) := by
+    ∨ (I.perm = false ∧ RDstatic fork accessControlBenchBytecode g (initState σ g A I)) := by
   obtain ⟨_, _, rd436⟩ := hreach
   have rd683 := evm_run rd436 with [
     jumpdest, push2 ⟨446⟩, dup3, dup3, push2 ⟨683⟩, jump (by jump_dest) ]
   have rd451 := evm_run rd683 with [
     jumpdest, push0, push2 ⟨694⟩, dup4, dup4, push2 ⟨451⟩, jump (by jump_dest) ]
   have rd451' :
-      ∃ k C, RD fork accessControlBenchBytecode I g (initState σ σ₀ g A I) ⟨451⟩
+      ∃ k C, RD fork accessControlBenchBytecode I g (initState σ g A I) ⟨451⟩
         [renounceRoleCallerWord I, renounceRoleRoleWord I, ⟨694⟩, ⟨0⟩,
           renounceRoleCallerWord I, renounceRoleRoleWord I, ⟨446⟩,
           renounceRoleCallerWord I, renounceRoleRoleWord I, ⟨233⟩, sel]
@@ -793,7 +793,7 @@ theorem accessControlRenounceRoleX_revoke_write {σ σ₀ A I} {g : Sat256}
   have hslot := revokeRoleAdminHasRoleKeccakSlotFrom (renounceRoleRoleWord I)
     (renounceRoleCallerWord I) solcFreePtrMem solcFreePtrMem_size hcanon
   obtain ⟨_, _, rd694₀⟩ := accessControlX_hasRole_internal
-    (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
+    (σ := σ) (A := A) (I := I)
     (g := g) (role := renounceRoleRoleWord I) (account := renounceRoleCallerWord I)
     (ret := ⟨694⟩) (mem0 := solcFreePtrMem)
     (R := [⟨0⟩, renounceRoleCallerWord I, renounceRoleRoleWord I, ⟨446⟩,
@@ -804,7 +804,7 @@ theorem accessControlRenounceRoleX_revoke_write {σ σ₀ A I} {g : Sat256}
       solcFreePtrMem
   have htargetSlotEq := renounceRoleTargetSlot_fixedBytes32 I hsz68 hcanon
   have rd694 :
-      ∃ k C, RD fork accessControlBenchBytecode I g (initState σ σ₀ g A I) ⟨694⟩
+      ∃ k C, RD fork accessControlBenchBytecode I g (initState σ g A I) ⟨694⟩
         (renounceRoleMaskedWord σ I :: ⟨0⟩ :: renounceRoleCallerWord I ::
           renounceRoleRoleWord I :: ⟨446⟩ :: renounceRoleCallerWord I ::
           renounceRoleRoleWord I :: ⟨233⟩ :: sel :: [])
@@ -874,7 +874,7 @@ theorem accessControlRenounceRoleX_revoke_write {σ σ₀ A I} {g : Sat256}
     dup1]
   obtain ⟨_, _, rd733₀⟩ := rd732.sload (by decide) (by evm_ov)
   have rd733 :
-      ∃ k C, RD fork accessControlBenchBytecode I g (initState σ σ₀ g A I) ⟨734⟩
+      ∃ k C, RD fork accessControlBenchBytecode I g (initState σ g A I) ⟨734⟩
         [renounceRoleStorageWord σ I, renounceRoleTargetSlot I, ⟨64⟩,
           renounceRoleCallerWord I, ⟨0⟩, ⟨0⟩, renounceRoleCallerWord I,
           renounceRoleRoleWord I, ⟨446⟩, renounceRoleCallerWord I,
@@ -882,7 +882,7 @@ theorem accessControlRenounceRoleX_revoke_write {σ σ₀ A I} {g : Sat256}
         (revokeRoleHasRoleSlotHashMemFrom (renounceRoleRoleWord I) (renounceRoleCallerWord I)
           memTarget)
         (UInt256.ofNat 3) ByteArray.empty σ k C := by
-    exact ⟨_, _, by simpa [renounceRoleStorageWord, revokeRoleStorageWordAt] using rd733₀⟩
+    exact ⟨_, _, by simpa [renounceRoleStorageWord, revokeRoleStorageWordAt] using! rd733₀⟩
   obtain ⟨_, _, rd733⟩ := rd733
   have hclearComm :
       UInt256.land (UInt256.lnot ⟨255⟩) (renounceRoleStorageWord σ I) =
@@ -899,14 +899,14 @@ theorem accessControlRenounceRoleX_revoke_write {σ σ₀ A I} {g : Sat256}
   refine Or.inl ⟨hp, ?_⟩
   obtain ⟨_, _, rd740₀⟩ := rd739pre.sstore hp (by decide) (by evm_ov)
   have rd740 :
-      ∃ k C, RD fork accessControlBenchBytecode I g (initState σ σ₀ g A I) ⟨740⟩
+      ∃ k C, RD fork accessControlBenchBytecode I g (initState σ g A I) ⟨740⟩
         [⟨64⟩, renounceRoleCallerWord I, ⟨0⟩, ⟨0⟩, renounceRoleCallerWord I,
           renounceRoleRoleWord I, ⟨446⟩, renounceRoleCallerWord I,
           renounceRoleRoleWord I, ⟨233⟩, sel]
         (revokeRoleHasRoleSlotHashMemFrom (renounceRoleRoleWord I) (renounceRoleCallerWord I)
           memTarget)
         (UInt256.ofNat 3) ByteArray.empty (renounceRolePostMap σ I) k C := by
-    exact ⟨_, _, by simpa [renounceRolePostMap] using rd740₀⟩
+    exact ⟨_, _, by simpa [renounceRolePostMap] using! rd740₀⟩
   obtain ⟨_, _, rd740⟩ := rd740
   have hmemEvent :
       (revokeRoleHasRoleSlotHashMemFrom (renounceRoleRoleWord I) (renounceRoleCallerWord I)
@@ -937,21 +937,21 @@ theorem accessControlRenounceRoleX_revoke_write {σ σ₀ A I} {g : Sat256}
     jumpdest]
   exact rd233.stop (by decide) (by evm_ov)
 
-theorem accessControlRenounceRoleBody {σ σ₀ A I}
+theorem accessControlRenounceRoleBody {σ A I}
     {g : UInt256}
     (hcode : I.code = accessControlBenchBytecode) (hsize : I.calldata.size < UInt256.size)
     (hwv : I.weiValue = ⟨0⟩)
     (hsel : selIs I ⟨#[0x36, 0x56, 0x8a, 0xbe]⟩)
     (hreach : ∃ k C, RD fork accessControlBenchBytecode I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨235⟩
+      (initState σ (Sat256.ofUInt256 g) A I) ⟨235⟩
       [accessControlSelWord I] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
       σ k C) :
     runtimeRefinementFor fork config contract
-      σ σ₀ g A I := by
+      σ g A I := by
   have hsz4 := renounceRoleSelector_size (by simpa [selIs] using hsel)
   have hd := accessControlDispatch_renounceRole (cd := I.calldata)
     (by simpa [selIs] using hsel)
-  let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
+  let evmS := initState σ (Sat256.ofUInt256 g) A I
   by_cases hsz68 : 68 ≤ I.calldata.size
   · by_cases hbig : I.calldata.size < 2 ^ 255 + 4
     · by_cases hcanon : (renounceRoleCallerWord I).toNat < EVM.addressModulus
@@ -971,7 +971,7 @@ theorem accessControlRenounceRoleBody {σ σ₀ A I}
                   (Stele.EVM.storageLoad evmS evmS.executionEnv.codeOwner
                     (renounceRoleTargetSlot I)) ⟨255⟩ = ⟨0⟩ := by
               simpa [renounceRoleMaskedWord, renounceRoleStorageWord, evmS, initState,
-                Stele.EVM.storageLoad, State.lookupAccount] using htarget
+                Stele.EVM.storageLoad, State.lookupAccount] using! htarget
             have hbody := accessControlRenounceRoleBodyReturns_noop (fork := fork) evmS I hsz68
               (by simp only [evmS, initState]; exact hwv) hcallerStele htargetStele
             exact (accessControlRenounceRoleX_revoke_noop (g := Sat256.ofUInt256 g)
@@ -983,7 +983,7 @@ theorem accessControlRenounceRoleBody {σ σ₀ A I}
                   (Stele.EVM.storageLoad evmS evmS.executionEnv.codeOwner
                     (renounceRoleTargetSlot I)) ⟨255⟩ ≠ ⟨0⟩ := by
               simpa [renounceRoleMaskedWord, renounceRoleStorageWord, evmS, initState,
-                Stele.EVM.storageLoad, State.lookupAccount] using htargetNonzero
+                Stele.EVM.storageLoad, State.lookupAccount] using! htargetNonzero
             by_cases hperm : I.perm = true
             · have hbody := accessControlRenounceRoleBodyReturns_write (fork := fork) (hperm := hperm) evmS I hsz68
                 (by simp only [evmS, initState]; exact hwv) hcallerStele htargetStele
