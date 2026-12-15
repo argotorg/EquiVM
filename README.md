@@ -243,9 +243,8 @@ trusted base is small and explicit. Accepting a certificate means trusting:
   EVM Yellow Paper. The model is executable and passes the official EVM
   conformance test suite, but its faithfulness to the EVM is trusted.
 - **The refinement relation.** [`Stele/Refine.lean`](Stele/Refine.lean) defines
-  what equivalence means. It compares the final account maps, the logs, and
-  the return data. It deliberately does not compare gas consumption, the rest
-  of the substate, or revert payloads.
+  what equivalence means. It deliberately does not compare gas consumption,
+  the substate other than its logs, or revert payloads.
 
 Everything else is untrusted: the proof-producing LLM agent, the tactics, the
 macros, and the elaborator can all be arbitrarily wrong without compromising a
