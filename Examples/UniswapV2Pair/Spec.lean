@@ -9,8 +9,7 @@ Stele benchmark spec for the unmodified upstream `UniswapV2Pair` contract from
 `Uniswap/v2-core` tag `v1.0.1`.
 
 The benchmark intentionally targets the full production Pair runtime, including the inherited
-`UniswapV2ERC20` LP-token surface.  The storage layout, ABI surface and events are explicit and
-complete.
+`UniswapV2ERC20` LP-token surface.  The storage layout and ABI surface are explicit and complete.
 -/
 
 open Stele ABI Ethereum
