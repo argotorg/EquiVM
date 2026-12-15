@@ -10,7 +10,7 @@ This is the Stele-level specification for the core ERC20 surface:
 `totalSupply`, `balanceOf`, `allowance`, `approve`, `transfer`, and `transferFrom`.
 The bodies follow `ERC20.sol`, including its constructor event and fresh storage reads at each
 compound assignment. Revert messages are not compared by the refinement relation.
-The checked-in creation wrapper is hand assembled; it emits the constructor event.
+The checked-in creation wrapper is hand assembled.
 -/
 
 open Stele ABI

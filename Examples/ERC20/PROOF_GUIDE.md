@@ -142,10 +142,6 @@ post-allowance balance subtraction. `transfer`'s sender debit and the allowance 
 explicit range assertion: their preceding guards bound the operands and there is no intervening
 write that can change them. No changes to the frontend's arithmetic semantics are needed.
 
-The constructor event is present in the spec to match `ERC20.sol`. The hand-assembled creation
-wrapper in `Initcode.lean` emits it with `LOG3`: the refinement relation compares storage, logs and
-deployed code, but not revert payloads.
-
 ### Avoiding New Axioms
 
 Before adding any axiom, run through this checklist:
