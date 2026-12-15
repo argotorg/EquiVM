@@ -2,7 +2,7 @@ import Reasoning.Reach
 import Reasoning.Initcode
 import Tests.Pipeline.Vault.CreationBytecode
 
-variable {fork : Ethereum.Fork}
+variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}
 
 open Stele ABI Ethereum Ethereum.EVM
 open Reasoning.Theory Reasoning.Reach
@@ -17,8 +17,8 @@ private abbrev j := Reasoning.Theory.D_J_contains_append_left Tests.Pipeline.Vau
 theorem vaultCreation_block_379_fallthrough {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
     (hcond : (UInt256.eq (UInt256.ofNat 107354813) x0) = (UInt256.ofNat 0))
-    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 379) (x0 :: R) mem aw rdata σ k C)
-    : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 390) (x0 :: R) mem aw rdata σ (k + 5) (C + ((22))) := by
+    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 379) (x0 :: R) mem aw rdata σ k C logs)
+    : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 390) (x0 :: R) mem aw rdata σ (k + 5) (C + ((22))) logs := by
   let r0 := h
   have d0 := (Tests.Pipeline.Vault.CreationBytecode.decodes_code tail (t := 367) rfl).drop 6 379 rfl
   have r1 := r0.dup1 d0.head (by evm_ov)
@@ -36,8 +36,8 @@ theorem vaultCreation_block_379_fallthrough {tail : ByteArray} {ee : ExecutionEn
 theorem vaultCreation_block_379_fallthrough_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
     (hcond : (UInt256.eq (UInt256.ofNat 107354813) x0) = (UInt256.ofNat 0))
-    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 379) (x0 :: R) mem aw rdata σ k C)
-    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 390) (x0 :: R) mem aw' rdata σ k' C' := by
+    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 379) (x0 :: R) mem aw rdata σ k C logs)
+    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 390) (x0 :: R) mem aw' rdata σ k' C' logs := by
   obtain ⟨k', C', h'⟩ := RD.pack (vaultCreation_block_379_fallthrough hstack hcond h)
   exact ⟨_, k', C', h'⟩
 
@@ -46,8 +46,8 @@ theorem vaultCreation_block_390_taken {tail : ByteArray} {ee : ExecutionEnv} {g 
     (hstack : R.length + 3 ≤ 1024)
     (hcond : (UInt256.eq (UInt256.ofNat 615110739) x0) ≠ (UInt256.ofNat 0))
     (hvalid : (D_J Tests.Pipeline.Vault.vaultCreationBytecode 0).contains (UInt256.ofNat 214) = true)
-    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 390) (x0 :: R) mem aw rdata σ k C)
-    : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 214) (x0 :: R) mem aw rdata σ (k + 5) (C + ((22))) := by
+    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 390) (x0 :: R) mem aw rdata σ k C logs)
+    : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 214) (x0 :: R) mem aw rdata σ (k + 5) (C + ((22))) logs := by
   let r0 := h
   have d0 := (Tests.Pipeline.Vault.CreationBytecode.decodes_code tail (t := 367) rfl).drop 11 390 rfl
   have r1 := r0.dup1 d0.head (by evm_ov)
@@ -66,8 +66,8 @@ theorem vaultCreation_block_390_taken_packed {tail : ByteArray} {ee : ExecutionE
     (hstack : R.length + 3 ≤ 1024)
     (hcond : (UInt256.eq (UInt256.ofNat 615110739) x0) ≠ (UInt256.ofNat 0))
     (hvalid : (D_J Tests.Pipeline.Vault.vaultCreationBytecode 0).contains (UInt256.ofNat 214) = true)
-    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 390) (x0 :: R) mem aw rdata σ k C)
-    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 214) (x0 :: R) mem aw' rdata σ k' C' := by
+    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 390) (x0 :: R) mem aw rdata σ k C logs)
+    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 214) (x0 :: R) mem aw' rdata σ k' C' logs := by
   obtain ⟨k', C', h'⟩ := RD.pack (vaultCreation_block_390_taken hstack hcond hvalid h)
   exact ⟨_, k', C', h'⟩
 
@@ -75,8 +75,8 @@ theorem vaultCreation_block_390_taken_packed {tail : ByteArray} {ee : ExecutionE
 theorem vaultCreation_block_390_fallthrough {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
     (hcond : (UInt256.eq (UInt256.ofNat 615110739) x0) = (UInt256.ofNat 0))
-    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 390) (x0 :: R) mem aw rdata σ k C)
-    : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 401) (x0 :: R) mem aw rdata σ (k + 5) (C + ((22))) := by
+    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 390) (x0 :: R) mem aw rdata σ k C logs)
+    : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 401) (x0 :: R) mem aw rdata σ (k + 5) (C + ((22))) logs := by
   let r0 := h
   have d0 := (Tests.Pipeline.Vault.CreationBytecode.decodes_code tail (t := 367) rfl).drop 11 390 rfl
   have r1 := r0.dup1 d0.head (by evm_ov)
@@ -94,8 +94,8 @@ theorem vaultCreation_block_390_fallthrough {tail : ByteArray} {ee : ExecutionEn
 theorem vaultCreation_block_390_fallthrough_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
     (hcond : (UInt256.eq (UInt256.ofNat 615110739) x0) = (UInt256.ofNat 0))
-    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 390) (x0 :: R) mem aw rdata σ k C)
-    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 401) (x0 :: R) mem aw' rdata σ k' C' := by
+    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 390) (x0 :: R) mem aw rdata σ k C logs)
+    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 401) (x0 :: R) mem aw' rdata σ k' C' logs := by
   obtain ⟨k', C', h'⟩ := RD.pack (vaultCreation_block_390_fallthrough hstack hcond h)
   exact ⟨_, k', C', h'⟩
 
@@ -104,8 +104,8 @@ theorem vaultCreation_block_401_taken {tail : ByteArray} {ee : ExecutionEnv} {g 
     (hstack : R.length + 3 ≤ 1024)
     (hcond : (UInt256.eq (UInt256.ofNat 669136355) x0) ≠ (UInt256.ofNat 0))
     (hvalid : (D_J Tests.Pipeline.Vault.vaultCreationBytecode 0).contains (UInt256.ofNat 253) = true)
-    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 401) (x0 :: R) mem aw rdata σ k C)
-    : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 253) (x0 :: R) mem aw rdata σ (k + 5) (C + ((22))) := by
+    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 401) (x0 :: R) mem aw rdata σ k C logs)
+    : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 253) (x0 :: R) mem aw rdata σ (k + 5) (C + ((22))) logs := by
   let r0 := h
   have d0 := (Tests.Pipeline.Vault.CreationBytecode.decodes_code tail (t := 367) rfl).drop 16 401 rfl
   have r1 := r0.dup1 d0.head (by evm_ov)
@@ -124,8 +124,8 @@ theorem vaultCreation_block_401_taken_packed {tail : ByteArray} {ee : ExecutionE
     (hstack : R.length + 3 ≤ 1024)
     (hcond : (UInt256.eq (UInt256.ofNat 669136355) x0) ≠ (UInt256.ofNat 0))
     (hvalid : (D_J Tests.Pipeline.Vault.vaultCreationBytecode 0).contains (UInt256.ofNat 253) = true)
-    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 401) (x0 :: R) mem aw rdata σ k C)
-    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 253) (x0 :: R) mem aw' rdata σ k' C' := by
+    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 401) (x0 :: R) mem aw rdata σ k C logs)
+    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 253) (x0 :: R) mem aw' rdata σ k' C' logs := by
   obtain ⟨k', C', h'⟩ := RD.pack (vaultCreation_block_401_taken hstack hcond hvalid h)
   exact ⟨_, k', C', h'⟩
 
@@ -133,8 +133,8 @@ theorem vaultCreation_block_401_taken_packed {tail : ByteArray} {ee : ExecutionE
 theorem vaultCreation_block_401_fallthrough {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
     (hcond : (UInt256.eq (UInt256.ofNat 669136355) x0) = (UInt256.ofNat 0))
-    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 401) (x0 :: R) mem aw rdata σ k C)
-    : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 412) (x0 :: R) mem aw rdata σ (k + 5) (C + ((22))) := by
+    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 401) (x0 :: R) mem aw rdata σ k C logs)
+    : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 412) (x0 :: R) mem aw rdata σ (k + 5) (C + ((22))) logs := by
   let r0 := h
   have d0 := (Tests.Pipeline.Vault.CreationBytecode.decodes_code tail (t := 367) rfl).drop 16 401 rfl
   have r1 := r0.dup1 d0.head (by evm_ov)
@@ -152,8 +152,8 @@ theorem vaultCreation_block_401_fallthrough {tail : ByteArray} {ee : ExecutionEn
 theorem vaultCreation_block_401_fallthrough_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
     (hcond : (UInt256.eq (UInt256.ofNat 669136355) x0) = (UInt256.ofNat 0))
-    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 401) (x0 :: R) mem aw rdata σ k C)
-    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 412) (x0 :: R) mem aw' rdata σ k' C' := by
+    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 401) (x0 :: R) mem aw rdata σ k C logs)
+    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 412) (x0 :: R) mem aw' rdata σ k' C' logs := by
   obtain ⟨k', C', h'⟩ := RD.pack (vaultCreation_block_401_fallthrough hstack hcond h)
   exact ⟨_, k', C', h'⟩
 
@@ -162,8 +162,8 @@ theorem vaultCreation_block_412_taken {tail : ByteArray} {ee : ExecutionEnv} {g 
     (hstack : R.length + 3 ≤ 1024)
     (hcond : (UInt256.eq (UInt256.ofNat 769380666) x0) ≠ (UInt256.ofNat 0))
     (hvalid : (D_J Tests.Pipeline.Vault.vaultCreationBytecode 0).contains (UInt256.ofNat 284) = true)
-    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 412) (x0 :: R) mem aw rdata σ k C)
-    : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 284) (x0 :: R) mem aw rdata σ (k + 5) (C + ((22))) := by
+    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 412) (x0 :: R) mem aw rdata σ k C logs)
+    : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 284) (x0 :: R) mem aw rdata σ (k + 5) (C + ((22))) logs := by
   let r0 := h
   have d0 := (Tests.Pipeline.Vault.CreationBytecode.decodes_code tail (t := 367) rfl).drop 21 412 rfl
   have r1 := r0.dup1 d0.head (by evm_ov)
@@ -182,8 +182,8 @@ theorem vaultCreation_block_412_taken_packed {tail : ByteArray} {ee : ExecutionE
     (hstack : R.length + 3 ≤ 1024)
     (hcond : (UInt256.eq (UInt256.ofNat 769380666) x0) ≠ (UInt256.ofNat 0))
     (hvalid : (D_J Tests.Pipeline.Vault.vaultCreationBytecode 0).contains (UInt256.ofNat 284) = true)
-    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 412) (x0 :: R) mem aw rdata σ k C)
-    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 284) (x0 :: R) mem aw' rdata σ k' C' := by
+    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 412) (x0 :: R) mem aw rdata σ k C logs)
+    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 284) (x0 :: R) mem aw' rdata σ k' C' logs := by
   obtain ⟨k', C', h'⟩ := RD.pack (vaultCreation_block_412_taken hstack hcond hvalid h)
   exact ⟨_, k', C', h'⟩
 
@@ -191,8 +191,8 @@ theorem vaultCreation_block_412_taken_packed {tail : ByteArray} {ee : ExecutionE
 theorem vaultCreation_block_412_fallthrough {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
     (hcond : (UInt256.eq (UInt256.ofNat 769380666) x0) = (UInt256.ofNat 0))
-    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 412) (x0 :: R) mem aw rdata σ k C)
-    : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 423) (x0 :: R) mem aw rdata σ (k + 5) (C + ((22))) := by
+    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 412) (x0 :: R) mem aw rdata σ k C logs)
+    : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 423) (x0 :: R) mem aw rdata σ (k + 5) (C + ((22))) logs := by
   let r0 := h
   have d0 := (Tests.Pipeline.Vault.CreationBytecode.decodes_code tail (t := 367) rfl).drop 21 412 rfl
   have r1 := r0.dup1 d0.head (by evm_ov)
@@ -210,15 +210,15 @@ theorem vaultCreation_block_412_fallthrough {tail : ByteArray} {ee : ExecutionEn
 theorem vaultCreation_block_412_fallthrough_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
     (hcond : (UInt256.eq (UInt256.ofNat 769380666) x0) = (UInt256.ofNat 0))
-    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 412) (x0 :: R) mem aw rdata σ k C)
-    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 423) (x0 :: R) mem aw' rdata σ k' C' := by
+    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 412) (x0 :: R) mem aw rdata σ k C logs)
+    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 423) (x0 :: R) mem aw' rdata σ k' C' logs := by
   obtain ⟨k', C', h'⟩ := RD.pack (vaultCreation_block_412_fallthrough hstack hcond h)
   exact ⟨_, k', C', h'⟩
 
 /-- Automatically generated RD summary for bytecode block at pc 423. -/
 theorem vaultCreation_block_423 {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 2 ≤ 1024)
-    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 423) R mem aw rdata σ k C)
+    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 423) R mem aw rdata σ k C logs)
     : RDrev fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) g s0 := by
   let r0 := h
   have d0 := Tests.Pipeline.Vault.CreationBytecode.decodes_code tail (t := 423) rfl
@@ -238,8 +238,8 @@ def vaultCreation_block_427_stack {ee : ExecutionEnv} {R : List UInt256} : List 
 theorem vaultCreation_block_427 {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 5 ≤ 1024)
     (hvalid : (D_J Tests.Pipeline.Vault.vaultCreationBytecode 0).contains (UInt256.ofNat 2067) = true)
-    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 427) R mem aw rdata σ k C)
-    : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 2067) (vaultCreation_block_427_stack (ee := ee) (R := R)) mem aw rdata σ (k + 7) (C + ((23))) := by
+    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 427) R mem aw rdata σ k C logs)
+    : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 2067) (vaultCreation_block_427_stack (ee := ee) (R := R)) mem aw rdata σ (k + 7) (C + ((23))) logs := by
   let r0 := h
   have d0 := Tests.Pipeline.Vault.CreationBytecode.decodes_code tail (t := 427) rfl
   have r1 := r0.jumpdest d0.head (by evm_ov)
@@ -261,8 +261,8 @@ theorem vaultCreation_block_427 {tail : ByteArray} {ee : ExecutionEnv} {g : Sat2
 theorem vaultCreation_block_427_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 5 ≤ 1024)
     (hvalid : (D_J Tests.Pipeline.Vault.vaultCreationBytecode 0).contains (UInt256.ofNat 2067) = true)
-    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 427) R mem aw rdata σ k C)
-    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 2067) (vaultCreation_block_427_stack (ee := ee) (R := R)) mem aw' rdata σ k' C' := by
+    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 427) R mem aw rdata σ k C logs)
+    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 2067) (vaultCreation_block_427_stack (ee := ee) (R := R)) mem aw' rdata σ k' C' logs := by
   obtain ⟨k', C', h'⟩ := RD.pack (vaultCreation_block_427 hstack hvalid h)
   exact ⟨_, k', C', h'⟩
 
@@ -270,8 +270,8 @@ theorem vaultCreation_block_427_packed {tail : ByteArray} {ee : ExecutionEnv} {g
 theorem vaultCreation_block_441 {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 1 ≤ 1024)
     (hvalid : (D_J Tests.Pipeline.Vault.vaultCreationBytecode 0).contains (UInt256.ofNat 439) = true)
-    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 441) R mem aw rdata σ k C)
-    : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 439) R mem aw rdata σ (k + 3) (C + ((12))) := by
+    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 441) R mem aw rdata σ k C logs)
+    : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 439) R mem aw rdata σ (k + 3) (C + ((12))) logs := by
   let r0 := h
   have d0 := Tests.Pipeline.Vault.CreationBytecode.decodes_code tail (t := 441) rfl
   have r1 := r0.jumpdest d0.head (by evm_ov)
@@ -285,16 +285,16 @@ theorem vaultCreation_block_441 {tail : ByteArray} {ee : ExecutionEnv} {g : Sat2
 theorem vaultCreation_block_441_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 1 ≤ 1024)
     (hvalid : (D_J Tests.Pipeline.Vault.vaultCreationBytecode 0).contains (UInt256.ofNat 439) = true)
-    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 441) R mem aw rdata σ k C)
-    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 439) R mem aw' rdata σ k' C' := by
+    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 441) R mem aw rdata σ k C logs)
+    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 439) R mem aw' rdata σ k' C' logs := by
   obtain ⟨k', C', h'⟩ := RD.pack (vaultCreation_block_441 hstack hvalid h)
   exact ⟨_, k', C', h'⟩
 
 /-- Automatically generated RD summary for bytecode block at pc 446. -/
 theorem vaultCreation_block_446 {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 0 ≤ 1024)
-    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 446) R mem aw rdata σ k C)
-    : RDret fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) g s0 σ ByteArray.empty := by
+    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 446) R mem aw rdata σ k C logs)
+    : RDret fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) g s0 σ ByteArray.empty logs := by
   let r0 := h
   have d0 := Tests.Pipeline.Vault.CreationBytecode.decodes_code tail (t := 446) rfl
   have r1 := r0.jumpdest d0.head (by evm_ov)
@@ -308,8 +308,8 @@ def vaultCreation_block_448_stack {ee : ExecutionEnv} {σ : AccountMap} {R : Lis
 /-- Automatically generated RD summary for bytecode block at pc 448. -/
 theorem vaultCreation_block_448 {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 1 ≤ 1024)
-    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 448) R mem aw rdata σ k C)
-    : ∃ (k' C' : ℕ), RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 452) (vaultCreation_block_448_stack (ee := ee) (σ := σ) (R := R)) mem aw rdata σ k' C' := by
+    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 448) R mem aw rdata σ k C logs)
+    : ∃ (k' C' : ℕ), RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 452) (vaultCreation_block_448_stack (ee := ee) (σ := σ) (R := R)) mem aw rdata σ k' C' logs := by
   let r0 := h
   have d0 := Tests.Pipeline.Vault.CreationBytecode.decodes_code tail (t := 448) rfl
   have r1 := r0.jumpdest d0.head (by evm_ov)
@@ -322,8 +322,8 @@ theorem vaultCreation_block_448 {tail : ByteArray} {ee : ExecutionEnv} {g : Sat2
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem vaultCreation_block_448_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 1 ≤ 1024)
-    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 448) R mem aw rdata σ k C)
-    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 452) (vaultCreation_block_448_stack (ee := ee) (σ := σ) (R := R)) mem aw' rdata σ k' C' := by
+    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 448) R mem aw rdata σ k C logs)
+    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 452) (vaultCreation_block_448_stack (ee := ee) (σ := σ) (R := R)) mem aw' rdata σ k' C' logs := by
   obtain ⟨k0, C0, h0⟩ := vaultCreation_block_448 hstack h
   obtain ⟨k', C', h'⟩ := RD.pack h0
   exact ⟨_, k', C', h'⟩
@@ -339,8 +339,8 @@ def vaultCreation_block_452_memory {mem : ByteArray} {x0 : UInt256} : ByteArray 
 /-- Automatically generated RD summary for bytecode block at pc 452. -/
 theorem vaultCreation_block_452 {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
-    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 452) (x0 :: R) mem aw rdata σ k C)
-    : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 462) (vaultCreation_block_452_stack (mem := mem) (R := R)) (vaultCreation_block_452_memory (mem := mem) (x0 := x0)) (M (M aw (UInt256.ofNat 64) (⟨32⟩ : UInt256)) (memLoad (UInt256.ofNat 64) mem) (⟨32⟩ : UInt256)) rdata σ (k + 8) (C + ((22) + (memExpansionCost aw (UInt256.ofNat 64) (⟨32⟩ : UInt256)) + (memExpansionCost (M aw (UInt256.ofNat 64) (⟨32⟩ : UInt256)) (memLoad (UInt256.ofNat 64) mem) (⟨32⟩ : UInt256)))) := by
+    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 452) (x0 :: R) mem aw rdata σ k C logs)
+    : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 462) (vaultCreation_block_452_stack (mem := mem) (R := R)) (vaultCreation_block_452_memory (mem := mem) (x0 := x0)) (M (M aw (UInt256.ofNat 64) (⟨32⟩ : UInt256)) (memLoad (UInt256.ofNat 64) mem) (⟨32⟩ : UInt256)) rdata σ (k + 8) (C + ((22) + (memExpansionCost aw (UInt256.ofNat 64) (⟨32⟩ : UInt256)) + (memExpansionCost (M aw (UInt256.ofNat 64) (⟨32⟩ : UInt256)) (memLoad (UInt256.ofNat 64) mem) (⟨32⟩ : UInt256)))) logs := by
   let r0 := h
   have d0 := Tests.Pipeline.Vault.CreationBytecode.decodes_code tail (t := 452) rfl
   have r1 := r0.jumpdest d0.head (by evm_ov)
@@ -363,16 +363,16 @@ theorem vaultCreation_block_452 {tail : ByteArray} {ee : ExecutionEnv} {g : Sat2
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem vaultCreation_block_452_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
-    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 452) (x0 :: R) mem aw rdata σ k C)
-    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 462) (vaultCreation_block_452_stack (mem := mem) (R := R)) (vaultCreation_block_452_memory (mem := mem) (x0 := x0)) aw' rdata σ k' C' := by
+    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 452) (x0 :: R) mem aw rdata σ k C logs)
+    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 462) (vaultCreation_block_452_stack (mem := mem) (R := R)) (vaultCreation_block_452_memory (mem := mem) (x0 := x0)) aw' rdata σ k' C' logs := by
   obtain ⟨k', C', h'⟩ := RD.pack (vaultCreation_block_452 hstack h)
   exact ⟨_, k', C', h'⟩
 
 /-- Automatically generated RD summary for bytecode block at pc 462. -/
 theorem vaultCreation_block_462 {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
-    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 462) (x0 :: R) mem aw rdata σ k C)
-    : RDret fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) g s0 σ (mem.readWithPadding (memLoad (UInt256.ofNat 64) mem).toNat (UInt256.sub x0 (memLoad (UInt256.ofNat 64) mem)).toNat) := by
+    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 462) (x0 :: R) mem aw rdata σ k C logs)
+    : RDret fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) g s0 σ (mem.readWithPadding (memLoad (UInt256.ofNat 64) mem).toNat (UInt256.sub x0 (memLoad (UInt256.ofNat 64) mem)).toNat) logs := by
   let r0 := h
   have d0 := Tests.Pipeline.Vault.CreationBytecode.decodes_code tail (t := 462) rfl
   have r1 := r0.jumpdest d0.head (by evm_ov)
@@ -399,8 +399,8 @@ def vaultCreation_block_471_stack {R : List UInt256} : List UInt256 :=
 theorem vaultCreation_block_471 {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
     (hvalid : (D_J Tests.Pipeline.Vault.vaultCreationBytecode 0).contains (UInt256.ofNat 195) = true)
-    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 471) R mem aw rdata σ k C)
-    : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 195) (vaultCreation_block_471_stack (R := R)) mem aw rdata σ (k + 5) (C + ((18))) := by
+    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 471) R mem aw rdata σ k C logs)
+    : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 195) (vaultCreation_block_471_stack (R := R)) mem aw rdata σ (k + 5) (C + ((18))) logs := by
   let r0 := h
   have d0 := Tests.Pipeline.Vault.CreationBytecode.decodes_code tail (t := 471) rfl
   have r1 := r0.jumpdest d0.head (by evm_ov)
@@ -418,8 +418,8 @@ theorem vaultCreation_block_471 {tail : ByteArray} {ee : ExecutionEnv} {g : Sat2
 theorem vaultCreation_block_471_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
     (hvalid : (D_J Tests.Pipeline.Vault.vaultCreationBytecode 0).contains (UInt256.ofNat 195) = true)
-    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 471) R mem aw rdata σ k C)
-    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 195) (vaultCreation_block_471_stack (R := R)) mem aw' rdata σ k' C' := by
+    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 471) R mem aw rdata σ k C logs)
+    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 195) (vaultCreation_block_471_stack (R := R)) mem aw' rdata σ k' C' logs := by
   obtain ⟨k', C', h'⟩ := RD.pack (vaultCreation_block_471 hstack hvalid h)
   exact ⟨_, k', C', h'⟩
 
@@ -431,8 +431,8 @@ def vaultCreation_block_510_stack {ee : ExecutionEnv} {R : List UInt256} : List 
 theorem vaultCreation_block_510 {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 5 ≤ 1024)
     (hvalid : (D_J Tests.Pipeline.Vault.vaultCreationBytecode 0).contains (UInt256.ofNat 2067) = true)
-    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 510) R mem aw rdata σ k C)
-    : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 2067) (vaultCreation_block_510_stack (ee := ee) (R := R)) mem aw rdata σ (k + 7) (C + ((23))) := by
+    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 510) R mem aw rdata σ k C logs)
+    : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 2067) (vaultCreation_block_510_stack (ee := ee) (R := R)) mem aw rdata σ (k + 7) (C + ((23))) logs := by
   let r0 := h
   have d0 := Tests.Pipeline.Vault.CreationBytecode.decodes_code tail (t := 510) rfl
   have r1 := r0.jumpdest d0.head (by evm_ov)
@@ -454,8 +454,8 @@ theorem vaultCreation_block_510 {tail : ByteArray} {ee : ExecutionEnv} {g : Sat2
 theorem vaultCreation_block_510_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 5 ≤ 1024)
     (hvalid : (D_J Tests.Pipeline.Vault.vaultCreationBytecode 0).contains (UInt256.ofNat 2067) = true)
-    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 510) R mem aw rdata σ k C)
-    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 2067) (vaultCreation_block_510_stack (ee := ee) (R := R)) mem aw' rdata σ k' C' := by
+    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 510) R mem aw rdata σ k C logs)
+    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 2067) (vaultCreation_block_510_stack (ee := ee) (R := R)) mem aw' rdata σ k' C' logs := by
   obtain ⟨k', C', h'⟩ := RD.pack (vaultCreation_block_510 hstack hvalid h)
   exact ⟨_, k', C', h'⟩
 
@@ -471,8 +471,8 @@ def vaultCreation_block_524_memory {mem : ByteArray} {x0 : UInt256} : ByteArray 
 theorem vaultCreation_block_524 {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 : UInt256} {R : List UInt256}
     (hstack : R.length + 4 ≤ 1024)
     (hvalid : (D_J Tests.Pipeline.Vault.vaultCreationBytecode 0).contains x1 = true)
-    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 524) (x0 :: x1 :: R) mem aw rdata σ k C)
-    : ∃ (k' C' : ℕ), RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 x1 (vaultCreation_block_524_stack (ee := ee) (mem := mem) (σ := σ) (x0 := x0) (x1 := x1) (R := R)) (vaultCreation_block_524_memory (mem := mem) (x0 := x0)) (M (M (M aw (UInt256.ofNat 32) (⟨32⟩ : UInt256)) (⟨0⟩ : UInt256) (⟨32⟩ : UInt256)) (⟨0⟩ : UInt256) (UInt256.ofNat 64)) rdata σ k' C' := by
+    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 524) (x0 :: x1 :: R) mem aw rdata σ k C logs)
+    : ∃ (k' C' : ℕ), RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 x1 (vaultCreation_block_524_stack (ee := ee) (mem := mem) (σ := σ) (x0 := x0) (x1 := x1) (R := R)) (vaultCreation_block_524_memory (mem := mem) (x0 := x0)) (M (M (M aw (UInt256.ofNat 32) (⟨32⟩ : UInt256)) (⟨0⟩ : UInt256) (⟨32⟩ : UInt256)) (⟨0⟩ : UInt256) (UInt256.ofNat 64)) rdata σ k' C' logs := by
   let r0 := h
   have d0 := Tests.Pipeline.Vault.CreationBytecode.decodes_code tail (t := 524) rfl
   have r1 := r0.jumpdest d0.head (by evm_ov)
@@ -508,8 +508,8 @@ theorem vaultCreation_block_524 {tail : ByteArray} {ee : ExecutionEnv} {g : Sat2
 theorem vaultCreation_block_524_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 : UInt256} {R : List UInt256}
     (hstack : R.length + 4 ≤ 1024)
     (hvalid : (D_J Tests.Pipeline.Vault.vaultCreationBytecode 0).contains x1 = true)
-    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 524) (x0 :: x1 :: R) mem aw rdata σ k C)
-    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 x1 (vaultCreation_block_524_stack (ee := ee) (mem := mem) (σ := σ) (x0 := x0) (x1 := x1) (R := R)) (vaultCreation_block_524_memory (mem := mem) (x0 := x0)) aw' rdata σ k' C' := by
+    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 524) (x0 :: x1 :: R) mem aw rdata σ k C logs)
+    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 x1 (vaultCreation_block_524_stack (ee := ee) (mem := mem) (σ := σ) (x0 := x0) (x1 := x1) (R := R)) (vaultCreation_block_524_memory (mem := mem) (x0 := x0)) aw' rdata σ k' C' logs := by
   obtain ⟨k0, C0, h0⟩ := vaultCreation_block_524 hstack hvalid h
   obtain ⟨k', C', h'⟩ := RD.pack h0
   exact ⟨_, k', C', h'⟩
@@ -522,8 +522,8 @@ def vaultCreation_block_541_stack {ee : ExecutionEnv} {σ : AccountMap} {R : Lis
 theorem vaultCreation_block_541 {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
     (hvalid : (D_J Tests.Pipeline.Vault.vaultCreationBytecode 0).contains (UInt256.ofNat 195) = true)
-    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 541) R mem aw rdata σ k C)
-    : ∃ (k' C' : ℕ), RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 195) (vaultCreation_block_541_stack (ee := ee) (σ := σ) (R := R)) mem aw rdata σ k' C' := by
+    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 541) R mem aw rdata σ k C logs)
+    : ∃ (k' C' : ℕ), RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 195) (vaultCreation_block_541_stack (ee := ee) (σ := σ) (R := R)) mem aw rdata σ k' C' logs := by
   let r0 := h
   have d0 := Tests.Pipeline.Vault.CreationBytecode.decodes_code tail (t := 541) rfl
   have r1 := r0.jumpdest d0.head (by evm_ov)
@@ -543,8 +543,8 @@ theorem vaultCreation_block_541 {tail : ByteArray} {ee : ExecutionEnv} {g : Sat2
 theorem vaultCreation_block_541_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
     (hvalid : (D_J Tests.Pipeline.Vault.vaultCreationBytecode 0).contains (UInt256.ofNat 195) = true)
-    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 541) R mem aw rdata σ k C)
-    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 195) (vaultCreation_block_541_stack (ee := ee) (σ := σ) (R := R)) mem aw' rdata σ k' C' := by
+    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 541) R mem aw rdata σ k C logs)
+    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 195) (vaultCreation_block_541_stack (ee := ee) (σ := σ) (R := R)) mem aw' rdata σ k' C' logs := by
   obtain ⟨k0, C0, h0⟩ := vaultCreation_block_541 hstack hvalid h
   obtain ⟨k', C', h'⟩ := RD.pack h0
   exact ⟨_, k', C', h'⟩
@@ -557,8 +557,8 @@ def vaultCreation_block_550_stack {ee : ExecutionEnv} {R : List UInt256} : List 
 theorem vaultCreation_block_550 {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 5 ≤ 1024)
     (hvalid : (D_J Tests.Pipeline.Vault.vaultCreationBytecode 0).contains (UInt256.ofNat 2112) = true)
-    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 550) R mem aw rdata σ k C)
-    : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 2112) (vaultCreation_block_550_stack (ee := ee) (R := R)) mem aw rdata σ (k + 7) (C + ((23))) := by
+    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 550) R mem aw rdata σ k C logs)
+    : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 2112) (vaultCreation_block_550_stack (ee := ee) (R := R)) mem aw rdata σ (k + 7) (C + ((23))) logs := by
   let r0 := h
   have d0 := Tests.Pipeline.Vault.CreationBytecode.decodes_code tail (t := 550) rfl
   have r1 := r0.jumpdest d0.head (by evm_ov)
@@ -580,8 +580,8 @@ theorem vaultCreation_block_550 {tail : ByteArray} {ee : ExecutionEnv} {g : Sat2
 theorem vaultCreation_block_550_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 5 ≤ 1024)
     (hvalid : (D_J Tests.Pipeline.Vault.vaultCreationBytecode 0).contains (UInt256.ofNat 2112) = true)
-    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 550) R mem aw rdata σ k C)
-    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 2112) (vaultCreation_block_550_stack (ee := ee) (R := R)) mem aw' rdata σ k' C' := by
+    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 550) R mem aw rdata σ k C logs)
+    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 2112) (vaultCreation_block_550_stack (ee := ee) (R := R)) mem aw' rdata σ k' C' logs := by
   obtain ⟨k', C', h'⟩ := RD.pack (vaultCreation_block_550 hstack hvalid h)
   exact ⟨_, k', C', h'⟩
 
@@ -589,8 +589,8 @@ theorem vaultCreation_block_550_packed {tail : ByteArray} {ee : ExecutionEnv} {g
 theorem vaultCreation_block_564 {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 1 ≤ 1024)
     (hvalid : (D_J Tests.Pipeline.Vault.vaultCreationBytecode 0).contains (UInt256.ofNat 953) = true)
-    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 564) R mem aw rdata σ k C)
-    : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 953) R mem aw rdata σ (k + 3) (C + ((12))) := by
+    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 564) R mem aw rdata σ k C logs)
+    : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 953) R mem aw rdata σ (k + 3) (C + ((12))) logs := by
   let r0 := h
   have d0 := Tests.Pipeline.Vault.CreationBytecode.decodes_code tail (t := 564) rfl
   have r1 := r0.jumpdest d0.head (by evm_ov)
@@ -604,8 +604,8 @@ theorem vaultCreation_block_564 {tail : ByteArray} {ee : ExecutionEnv} {g : Sat2
 theorem vaultCreation_block_564_packed {tail : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 1 ≤ 1024)
     (hvalid : (D_J Tests.Pipeline.Vault.vaultCreationBytecode 0).contains (UInt256.ofNat 953) = true)
-    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 564) R mem aw rdata σ k C)
-    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 953) R mem aw' rdata σ k' C' := by
+    (h : RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 564) R mem aw rdata σ k C logs)
+    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Tests.Pipeline.Vault.vaultCreationBytecode ++ tail) ee g s0 (UInt256.ofNat 953) R mem aw' rdata σ k' C' logs := by
   obtain ⟨k', C', h'⟩ := RD.pack (vaultCreation_block_564 hstack hvalid h)
   exact ⟨_, k', C', h'⟩
 
