@@ -454,15 +454,24 @@ theorem transferAssignTo (evm : EVM.State) (I : ExecutionEnv)
   erw [storageLocStore_uint256]
   simp [transferPostState, transferToSlot, transferAfterDebit_codeOwner]
 
+/-- The `Transfer(msg.sender, to, value)` log of `transfer`. -/
+abbrev transferLog (evm : EVM.State) (I : ExecutionEnv) : LogEntry :=
+  ERC20.transferEventLog evm.executionEnv.codeOwner (UInt256.ofNat evm.executionEnv.source.val)
+    (transferToWord I) (transferValueWord I)
+
 theorem erc20TransferBodyReturns (evm : EVM.State) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (henough : (transferValueWord I).toNat ≤ (transferFromBalanceWord evm).toNat)
     (hfit : transferNewToNat evm I < UInt256.size)
+    (hcanon : (transferToWord I).toNat < EVM.addressModulus)
     (hperm : evm.executionEnv.perm = true) :
     ExecTransitionBody fork vyperERC20Config erc20Contract evm (transferStore I)
       transferTransition.body
       (.returned { contract := erc20Contract, locals := transferStoreNewToBalance evm I }
-        (transferPostState evm I) (some [(.bool true)])) := by
+        (appendLog (transferPostState evm I) (transferLog evm I)) (some [(.bool true)])) := by
+  have hto : UInt256.ofNat (AccountAddress.ofNat (transferToWord I).toNat).val =
+      transferToWord I :=
+    addressWord_eq_ofNat_address hcanon
   refine ExecFuncBody.execBlockRet ?_
   refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv)) ?_
   refine ExecBlock.consNormal (ExecStmt.letDecl (evalExpr_transfer_sender_balance evm I)) ?_
@@ -482,7 +491,9 @@ theorem erc20TransferBodyReturns (evm : EVM.State) (I : ExecutionEnv)
   refine ExecBlock.consNormal
     (ExecStmt.emit
       (hperm := by simpa [transferPostState, transferAfterDebitState] using hperm)
-      (evalExprs_transfer_event evm (transferPostState evm I) I)) ?_
+      (evalExprs_transfer_event evm (transferPostState evm I) I)
+      (by rw [emitLog?_transfer, hto, transferPostState, storageStore_executionEnv,
+        transferAfterDebitState, storageStore_executionEnv])) ?_
   exact ExecBlock.consReturn (ExecStmt.return (by simp [evalExprs?, evalExpr?, EvalResult.bind, bind, pure]))
 
 /-- Static mode: the body halts at its first storage write (the sender debit). -/
@@ -1341,12 +1352,16 @@ theorem erc20X_transferAfterLog {σ σ₀ A I} {g : Sat256}
       (sstoreAccountMap I.codeOwner
         (sstoreAccountMap I.codeOwner σ (transferSenderSlotI I)
           (transferDebitWord (initState σ σ₀ g A I) I))
-        (transferToSlot I) (transferNewToWord (initState σ σ₀ g A I) I)) k C := by
+        (transferToSlot I) (transferNewToWord (initState σ σ₀ g A I) I)) k C
+      ((initState σ σ₀ g A I).substate.logSeries.push
+        (ERC20.transferEventLog I.codeOwner (approveOwnerWord I) (transferToWord I)
+          (transferValueWord I))) := by
+  rw [transferEventLog_eq_logEntry I _ _ _ ⟨96⟩ (transferLogMem_read96 _ (approveOwnerWord I) _)]
   obtain ⟨k, C, rd195⟩ := hreach
   exact ⟨_, _, rd195.log3 0 (UInt256.ofNat 4)
     (by vyper_erc20_transfer_decode) hperm mem_cost (by decide) (by evm_ov)⟩
 
-theorem erc20X_transferReturnFromAfterLog {σ σ₀ A I} {g : Sat256}
+theorem erc20X_transferReturnFromAfterLog {σ σ₀ A I} {g : Sat256} {logs : LogSeries}
     (hreach : ∃ k C, RD fork vyperERC20Bytecode I g (initState σ σ₀ g A I) ⟨196⟩
       [transferSelectorWord]
       (transferLogMem (transferToWord I) (approveOwnerWord I) (transferValueWord I))
@@ -1354,13 +1369,13 @@ theorem erc20X_transferReturnFromAfterLog {σ σ₀ A I} {g : Sat256}
       (sstoreAccountMap I.codeOwner
         (sstoreAccountMap I.codeOwner σ (transferSenderSlotI I)
           (transferDebitWord (initState σ σ₀ g A I) I))
-        (transferToSlot I) (transferNewToWord (initState σ σ₀ g A I) I)) k C) :
+        (transferToSlot I) (transferNewToWord (initState σ σ₀ g A I) I)) k C logs) :
     RDret fork vyperERC20Bytecode g (initState σ σ₀ g A I)
       (sstoreAccountMap I.codeOwner
         (sstoreAccountMap I.codeOwner σ (transferSenderSlotI I)
           (transferDebitWord (initState σ σ₀ g A I) I))
         (transferToSlot I) (transferNewToWord (initState σ σ₀ g A I) I))
-      (UInt256.toByteArray (⟨1⟩ : UInt256)) := by
+      (UInt256.toByteArray (⟨1⟩ : UInt256)) logs := by
   obtain ⟨k, C, rd196⟩ := hreach
   have rdBeforeReturn := evm_run rd196 with [
     push1 ⟨1⟩, push1 ⟨96⟩,
@@ -1391,7 +1406,10 @@ theorem erc20X_transferFromEntry {σ σ₀ A I} {g : Sat256}
         (sstoreAccountMap I.codeOwner σ (transferSenderSlotI I)
           (transferDebitWord (initState σ σ₀ g A I) I))
         (transferToSlot I) (transferNewToWord (initState σ σ₀ g A I) I))
-      (UInt256.toByteArray (⟨1⟩ : UInt256)) := by
+      (UInt256.toByteArray (⟨1⟩ : UInt256))
+      ((initState σ σ₀ g A I).substate.logSeries.push
+        (ERC20.transferEventLog I.codeOwner (approveOwnerWord I) (transferToWord I)
+          (transferValueWord I))) := by
   have h80 := erc20X_transferAfterBalanceGuard
     (σ := σ) (σ₀ := σ₀) (A := A) (g := g)
     hwv hsz68 hsize hcanonTo henough hreach
@@ -1743,16 +1761,18 @@ theorem erc20TransferBodyCore
             simpa [hFromBalance] using henough
           have hbody := erc20TransferBodyReturns (fork := fork) (hperm := by assumption) evmS I
             (by simp only [evmS, initState]; exact hwv) henoughS
-            (by simpa [hNewToNat] using hfit)
+            (by simpa [hNewToNat] using hfit) hcanonTo
           exact (erc20X_transferFromEntry (g := Sat256.ofUInt256 g)
               hwv hperm hsz68 hsize hcanonTo
               (by simpa [evmE] using henough)
               (by simpa [evmE] using hfit) hreach)
             |>.reEquivExecutionGen hcode hd hdec hbody
-              (by simp [evmE, evmS, initState, transferPostState, transferAfterDebitState,
-                transferSenderSlot, transferSenderSlotI, transferToSlot,
+              (by simp [evmE, evmS, initState, appendLog, transferPostState,
+                transferAfterDebitState, transferSenderSlot, transferSenderSlotI, transferToSlot,
                 storageStore_accountMap])
               (returnEquiv_of_encode Reasoning.Theory.boolTrueReturnEncoding)
+              (hLogs := by simp [evmE, evmS, appendLog, transferPostState,
+                transferAfterDebitState, storageStore_substate, initState])
         · have hover : UInt256.size ≤ transferNewToNat evmE I := by omega
           have henoughS : (transferValueWord I).toNat ≤ (transferFromBalanceWord evmS).toNat := by
             simpa [hFromBalance] using henough

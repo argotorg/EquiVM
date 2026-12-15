@@ -33,6 +33,11 @@ theorem transferFromLogActualMemI_size (σ : AccountMap) (I : ExecutionEnv) :
   rw [hbase] at hw
   simpa using hw
 
+theorem transferFromLogActualMemI_read160 (σ : AccountMap) (I : ExecutionEnv) :
+    (transferFromLogActualMemI σ I).readWithPadding 160 32 =
+      UInt256.toByteArray (transferFromValueWord I) :=
+  writeWord_sparse_read_back _ _ _
+
 theorem transferFromReturnActualMemI_read160 (σ : AccountMap) (I : ExecutionEnv) :
     (transferFromReturnActualMemI σ I).readWithPadding 160 32 =
       UInt256.toByteArray (⟨1⟩ : UInt256) := by
@@ -163,12 +168,16 @@ theorem erc20X_transferFromAfterLog {σ σ₀ A I} {g : Sat256}
         (transferFromAllowanceDebitI σ σ₀ A I g)
         (transferFromBalanceDebitWord
           (transferFromAfterAllowanceState (initState σ σ₀ g A I) I) I)
-        (transferFromNewToWord (initState σ σ₀ g A I) I)) k C := by
+        (transferFromNewToWord (initState σ σ₀ g A I) I)) k C
+      ((initState σ σ₀ g A I).substate.logSeries.push
+        (ERC20.transferEventLog I.codeOwner (transferFromFromWord I) (transferFromToWord I)
+          (transferFromValueWord I))) := by
+  rw [transferEventLog_eq_logEntry I _ _ _ ⟨160⟩ (transferFromLogActualMemI_read160 σ I)]
   obtain ⟨k, C, rd612⟩ := hreach
   exact ⟨_, _, rd612.log3 0 (UInt256.ofNat 6)
     (by vyper_erc20_transferFrom_decode) hperm mem_cost (by decide) (by evm_ov)⟩
 
-theorem erc20X_transferFromReturnFromAfterLog {σ σ₀ A I} {g : Sat256}
+theorem erc20X_transferFromReturnFromAfterLog {σ σ₀ A I} {g : Sat256} {logs : LogSeries}
     (hreach : ∃ k C, RD fork vyperERC20Bytecode I g (initState σ σ₀ g A I) ⟨613⟩
       [transferFromSelectorWord]
       (transferFromLogActualMemI σ I)
@@ -177,14 +186,14 @@ theorem erc20X_transferFromReturnFromAfterLog {σ σ₀ A I} {g : Sat256}
         (transferFromAllowanceDebitI σ σ₀ A I g)
         (transferFromBalanceDebitWord
           (transferFromAfterAllowanceState (initState σ σ₀ g A I) I) I)
-        (transferFromNewToWord (initState σ σ₀ g A I) I)) k C) :
+        (transferFromNewToWord (initState σ σ₀ g A I) I)) k C logs) :
     RDret fork vyperERC20Bytecode g (initState σ σ₀ g A I)
       (transferFromAccountMapAfterToI σ I
         (transferFromAllowanceDebitI σ σ₀ A I g)
         (transferFromBalanceDebitWord
           (transferFromAfterAllowanceState (initState σ σ₀ g A I) I) I)
         (transferFromNewToWord (initState σ σ₀ g A I) I))
-      (UInt256.toByteArray (⟨1⟩ : UInt256)) := by
+      (UInt256.toByteArray (⟨1⟩ : UInt256)) logs := by
   obtain ⟨k, C, rd613⟩ := hreach
   have rdBeforeReturn := evm_run rd613 with [
     push1 ⟨1⟩, push1 ⟨160⟩,

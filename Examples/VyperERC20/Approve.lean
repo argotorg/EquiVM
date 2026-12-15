@@ -1,4 +1,5 @@
 import Examples.VyperERC20.Allowance
+import Examples.VyperERC20.Events
 import Examples.ERC20.Approve
 
 variable {fork : Ethereum.Fork}
@@ -154,11 +155,20 @@ theorem erc20Decode_approve_none_noncanon {I : ExecutionEnv}
     using decodeCalldataWithMode_vyper_addr_uint256_none_noncanon
       (cd := I.calldata) (x := "spender") (y := "value") hsz68 hnc
 
+/-- The `Approval(msg.sender, spender, value)` log of `approve`. -/
+abbrev approveLog (evm : EVM.State) (I : ExecutionEnv) : LogEntry :=
+  ERC20.approvalEventLog evm.executionEnv.codeOwner (UInt256.ofNat evm.executionEnv.source.val)
+    (approveSpenderWord I) (approveValueWord I)
+
 theorem erc20ApproveBodyReturns (evm : EVM.State) (I : ExecutionEnv)
-    (h : evm.executionEnv.weiValue = ⟨0⟩) (hperm : evm.executionEnv.perm = true) :
+    (h : evm.executionEnv.weiValue = ⟨0⟩) (hperm : evm.executionEnv.perm = true)
+    (hcanon : (approveSpenderWord I).toNat < EVM.addressModulus) :
     ExecTransitionBody fork vyperERC20Config erc20Contract evm (approveStore I) ERC20.approveTransition.body
       (.returned { contract := erc20Contract, locals := approveStore I }
-        (approvePostState evm I) (some [(.bool true)])) := by
+        (appendLog (approvePostState evm I) (approveLog evm I)) (some [(.bool true)])) := by
+  have hspender : UInt256.ofNat (AccountAddress.ofNat (approveSpenderWord I).toNat).val =
+      approveSpenderWord I :=
+    addressWord_eq_ofNat_address hcanon
   refine ExecFuncBody.execBlockRet ?_
   refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true h)) ?_
   refine ExecBlock.consNormal (ExecStmt.assign
@@ -166,7 +176,8 @@ theorem erc20ApproveBodyReturns (evm : EVM.State) (I : ExecutionEnv)
     (evalExpr_approve_value evm I) (approveAssign evm I)) ?_
   refine ExecBlock.consNormal (ExecStmt.emit
     (hperm := by simpa [approvePostState] using hperm)
-    (evalExprs_approve_event (approvePostState evm I) I)) ?_
+    (evalExprs_approve_event (approvePostState evm I) I)
+    (by rw [emitLog?_approval, hspender, approvePostState, storageStore_executionEnv])) ?_
   exact ExecBlock.consReturn (ExecStmt.return (by simp [evalExprs?, evalExpr?, EvalResult.bind, bind, pure]))
 
 /-- Static mode: the body halts at the allowance write. -/
@@ -441,7 +452,10 @@ theorem erc20X_approveFromEntry {σ σ₀ A I} {g : Sat256}
       [approveSelectorWord] approveDispatchMem (UInt256.ofNat 1) ByteArray.empty σ k C) :
     (I.perm = true ∧ RDret fork vyperERC20Bytecode g (initState σ σ₀ g A I)
       (sstoreAccountMap I.codeOwner σ (approveSlotI I) (approveValueWord I))
-      (UInt256.toByteArray (⟨1⟩ : UInt256)))
+      (UInt256.toByteArray (⟨1⟩ : UInt256))
+      ((initState σ σ₀ g A I).substate.logSeries.push
+        (ERC20.approvalEventLog I.codeOwner (approveOwnerWord I) (approveSpenderWord I)
+          (approveValueWord I))))
     ∨ (I.perm = false ∧ RDstatic fork vyperERC20Bytecode g (initState σ σ₀ g A I)) := by
   obtain ⟨k, C, rd206⟩ := hreach
   have hslot := approveOuterKeccakSlot I hcanonSpender
@@ -498,6 +512,7 @@ theorem erc20X_approveFromEntry {σ σ₀ A I} {g : Sat256}
   · have hpf : I.perm = false := by simpa using hp
     exact Or.inr ⟨hpf, rdBeforeStore.sstoreStatic hpf (by vyper_erc20_approve_decode) (by evm_ov)⟩
   refine Or.inl ⟨hp, ?_⟩
+  rw [approvalEventLog_eq_logEntry I _ _ _ ⟨96⟩ (approveLogMem_read96 (approveOwnerWord I) _ _)]
   obtain ⟨k1, C1, rdAfterStore⟩ :=
     rdBeforeStore.sstore hp (by vyper_erc20_approve_decode) (by evm_ov)
   have rdAfterTopic := (evm_run rdAfterStore with [
@@ -663,13 +678,15 @@ theorem erc20ApproveBodyCore
         simpa [vyperERC20Config] using hdec0
       by_cases hperm : I.perm = true
       · have hbody := erc20ApproveBodyReturns (fork := fork) evm I
-          (by simp only [evm, initState]; exact hwv) hperm
+          (by simp only [evm, initState]; exact hwv) hperm hcanonSpender
         exact (permSplit_true hperm (erc20X_approveFromEntry (g := Sat256.ofUInt256 g)
             hwv hsz68 hsize hcanonSpender hreach))
           |>.reEquivExecutionGen hcode hd hdec hbody
-            (by simp [evm, approvePostState, approveSlot, approveSlotI, initState,
+            (by simp [evm, appendLog, approvePostState, approveSlot, approveSlotI, initState,
               storageStore_accountMap])
             (returnEquiv_of_encode Reasoning.Theory.boolTrueReturnEncoding)
+            (hLogs := by simp [evm, appendLog, approvePostState, storageStore_substate,
+              initState])
       · have hpf : I.perm = false := by simpa using hperm
         exact (permSplit_false hpf (erc20X_approveFromEntry (g := Sat256.ofUInt256 g)
             hwv hsz68 hsize hcanonSpender hreach))

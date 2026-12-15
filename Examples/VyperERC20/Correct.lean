@@ -280,6 +280,21 @@ theorem erc20SteleCtorExecReverts_nonpayable
   · exact bodyReverts_nonPayable (cfg := config) (contract := erc20Contract)
       (locals := erc20CtorLocals initialSupply) hwv
 
+theorem evalExprs_erc20Ctor_event (evm : EVM.State) (initialSupply : Int) :
+    evalExprs? config
+      { contract := erc20Contract, locals := erc20CtorLocals initialSupply } evm
+      [.cast (.intLit 0) (.elem .address), sender, .var "initialSupply"] =
+      .ok [.address (AccountAddress.ofNat 0), .address evm.executionEnv.source,
+        .int initialSupply] := by
+  simp only [evalExprs?, evalExpr?, erc20CtorLocals_get_initialSupply,
+    sender, ERC20.sender, envValue, EvalResult.bind, EvalResult.ofOption, bind, pure]
+  simp [castValue?]
+
+/-- The constructor's `Transfer(address(0), msg.sender, initialSupply)` log. -/
+abbrev erc20CtorLog (evm : EVM.State) (initialSupply : UInt256) : LogEntry :=
+  ERC20.transferEventLog evm.executionEnv.codeOwner ⟨0⟩
+    (UInt256.ofNat evm.executionEnv.source.val) initialSupply
+
 theorem erc20SteleCtorExecSuccess
     {σ : AccountMap}
     {σ₀ : AccountMap}
@@ -295,10 +310,19 @@ theorem erc20SteleCtorExecSuccess
       σ σ₀ g A I
       (.returned
         { contract := erc20Contract, locals := erc20CtorLocals initialSupply }
-        (erc20CtorPostState
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-          (EVM.word initialSupply.toNat))
+        (appendLog
+          (erc20CtorPostState (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+            (EVM.word initialSupply.toNat))
+          (erc20CtorLog (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+            (EVM.word initialSupply.toNat)))
         none) := by
+  have hint : Int.ofNat (EVM.word initialSupply.toNat).toNat = initialSupply := by
+    rw [constructorUInt256Word_toNat initialSupply h0 hlt]
+    exact Int.toNat_of_nonneg h0
+  have hemit := emitLog?_transfer (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
+    (AccountAddress.ofNat 0) (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.source
+    (EVM.word initialSupply.toNat)
+  rw [hint] at hemit
   refine steleCtorExec.intro
     (evmState := initState σ σ₀ (Sat256.ofUInt256 g) A I)
     (argsStore := erc20CtorLocals initialSupply)
@@ -325,7 +349,15 @@ theorem erc20SteleCtorExecSuccess
           exact erc20CtorAssignBalance
             (initState σ σ₀ (Sat256.ofUInt256 g) A I)
             initialSupply h0 hlt)
-    · refine ExecBlock.consNormal ?_ ExecBlock.nil
+    · refine ExecBlock.consNormal ?_
+        (ExecBlock.consNormal (ExecStmt.emit
+          (by simpa [erc20CtorPostState, erc20CtorBalancePostState, initState] using hperm)
+          (evalExprs_erc20Ctor_event _ initialSupply)
+          (by
+            rw [erc20CtorPostState, storageStore_executionEnv, erc20CtorBalancePostState,
+              storageStore_executionEnv]
+            exact hemit))
+          ExecBlock.nil)
       exact ExecStmt.assign
         (hperm := Or.inr (by simpa [evm1, evm0, erc20CtorBalancePostState, initState] using hperm))
         (value := .int initialSupply)
@@ -578,6 +610,18 @@ theorem erc20CtorArgAgainMem_mload0 (caller : AccountAddress) (initialSupply : U
   · rw [erc20CtorArgAgainMem_size]; decide
   · exact erc20CtorArgAgainMem_read0 caller initialSupply
 
+theorem erc20CtorLogMem_read64 (caller : AccountAddress) (initialSupply : UInt256) :
+    (erc20CtorLogMem caller initialSupply).readWithPadding 64 32 =
+      UInt256.toByteArray initialSupply := by
+  have hsrc : 926 + 32 ≤ (erc20CtorCode initialSupply).size := by
+    rw [erc20CtorCode, ByteArray.size_append, vyperERC20Initcode_size,
+      word_toBytesBE_toByteArray_size]
+  unfold erc20CtorLogMem
+  rw [← erc20CtorArgAgainMem_size caller initialSupply,
+    readWithPadding_eq_extract _ _ (by rw [write_end_size_from _ _ _ _ (by decide) hsrc]),
+    write_end_extract_tail_from _ _ _ _ (by decide) hsrc, erc20CtorArg_extract,
+    word_toBytesBE_toByteArray_eq_toByteArray]
+
 theorem erc20CtorReturnMem_read (caller : AccountAddress) (initialSupply : UInt256) :
     (erc20CtorReturnMem caller initialSupply).readWithPadding 0 819 = vyperERC20Bytecode := by
   unfold erc20CtorReturnMem
@@ -637,7 +681,10 @@ theorem erc20InitcodeSuccess
       (sstoreAccountMap I.codeOwner
           (sstoreAccountMap I.codeOwner σ (erc20BalanceOfSlot (.address I.source)) initialSupply)
           ⟨2⟩ initialSupply)
-      vyperERC20Bytecode := by
+      vyperERC20Bytecode
+      ((initState σ σ₀ g A I).substate.logSeries.push
+        (ERC20.transferEventLog I.codeOwner ⟨0⟩ (UInt256.ofNat I.source.val) initialSupply)) := by
+  rw [transferEventLog_eq_logEntry I _ _ _ ⟨64⟩ (erc20CtorLogMem_read64 I.source _)]
   have rd0 :
       RD fork (erc20CtorCode initialSupply) I g
         (initState σ σ₀ g A I) ⟨0⟩ []
@@ -1548,7 +1595,7 @@ theorem constructorCorrect :
     have hrd := erc20InitcodeSuccess (fork := fork)
       (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
       (g := Sat256.ofUInt256 g) (EVM.word initialSupply.toNat) hcodeCtor hperm hwv
-    rcases hrd with hOOG | ⟨s, hX, hacc⟩
+    rcases hrd with hOOG | ⟨s, hX, hacc, hlogs⟩
     · exact typedConstructorRefinementFor.outOfGas
         (Xi_error_of_X (g := g) (by
           rw [← hcodeCtor] at hOOG
@@ -1567,9 +1614,12 @@ theorem constructorCorrect :
         (erc20SteleCtorExecSuccess (fork := fork) (hperm := by assumption)
           (σ := σ) (σ₀ := σ₀) (g := g) (A := A) (I := I)
           initialSupply h0 hlt hwv) ?_
-      refine ctorResultEquiv.success rfl rfl ?_ rfl
-      simp [erc20CtorPostState, erc20CtorBalancePostState, storageStore_accountMap,
-        storageStore_executionEnv, initState]
+      refine ctorResultEquiv.success rfl rfl ?_ ?_ rfl
+      · simp [appendLog, erc20CtorPostState, erc20CtorBalancePostState, storageStore_accountMap,
+          storageStore_executionEnv, initState]
+      · rw [hlogs]
+        simp [appendLog, erc20CtorPostState, erc20CtorBalancePostState, storageStore_substate,
+          storageStore_executionEnv, initState]
   · let tail := (EVM.Word.toBytesBE (EVM.word initialSupply.toNat)).toByteArray
     have hcodeTail : I.code = vyperERC20Initcode ++ tail := by
       rw [hcode, hdeployed]

@@ -116,7 +116,10 @@ theorem erc20X_transferFromRuntimeEntry {σ σ₀ A I} {g : Sat256}
           (transferFromBalanceDebitWord
             (transferFromAfterAllowanceState (initState σ σ₀ g A I) I) I))
         (transferFromToSlot I) (transferFromNewToWord (initState σ σ₀ g A I) I))
-      (UInt256.toByteArray (⟨1⟩ : UInt256)) := by
+      (UInt256.toByteArray (⟨1⟩ : UInt256))
+      ((initState σ σ₀ g A I).substate.logSeries.push
+        (ERC20.transferEventLog I.codeOwner (transferFromFromWord I) (transferFromToWord I)
+          (transferFromValueWord I))) := by
   have h412 := erc20X_transferFromAfterAllowanceLoad
     (σ := σ) (σ₀ := σ₀) (A := A) (g := g)
     hwv hsz100 hsize hcanonFrom hcanonTo hreach
@@ -351,7 +354,7 @@ theorem erc20TransferFromBodyCore
                 have hbody := erc20TransferFromBodyReturns (fork := fork) (hperm := by assumption) evmS I
                   (by simp only [evmS, initState]; exact hwv)
                   hallowanceS hbalanceS hbalanceDebitS
-                  (by simpa [hNewToNat] using hfit)
+                  (by simpa [hNewToNat] using hfit) hcanonFrom hcanonTo
                 exact (erc20X_transferFromRuntimeEntry (g := Sat256.ofUInt256 g)
                     hwv hperm hsz100 hsize hcanonFrom hcanonTo
                     (by simpa [evmE] using hallowance)
@@ -359,11 +362,14 @@ theorem erc20TransferFromBodyCore
                     (by simpa [evmE] using hbalanceDebit)
                     (by simpa [evmE] using hfit) hreach)
                   |>.reEquivExecutionGen hcode hd hdec hbody
-                    (by simp [evmE, evmS, initState, transferFromPostState,
+                    (by simp [evmE, evmS, initState, appendLog, transferFromPostState,
                       transferFromAfterBalanceState, transferFromAfterAllowanceState,
                       transferFromAllowanceSlot, transferFromAllowanceSlotI,
                       storageStore_accountMap])
                     (returnEquiv_of_encode Reasoning.Theory.boolTrueReturnEncoding)
+                    (hLogs := by simp [evmE, evmS, appendLog, transferFromPostState,
+                      transferFromAfterBalanceState, transferFromAfterAllowanceState,
+                      storageStore_substate, initState])
               · have hover : UInt256.size ≤ transferFromNewToNat evmE I := by
                   omega
                 have hallowanceS :

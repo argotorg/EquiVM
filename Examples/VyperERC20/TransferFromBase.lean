@@ -913,6 +913,11 @@ theorem transferFromAssignTo (evm : EVM.State) (I : ExecutionEnv)
   erw [storageLocStore_uint256]
   simp [transferFromPostState, transferFromToSlot, transferFromAfterBalance_codeOwner]
 
+/-- The `Transfer(from, to, value)` log of `transferFrom`. -/
+abbrev transferFromLog (evm : EVM.State) (I : ExecutionEnv) : LogEntry :=
+  ERC20.transferEventLog evm.executionEnv.codeOwner (transferFromFromWord I)
+    (transferFromToWord I) (transferFromValueWord I)
+
 theorem erc20TransferFromBodyReturns (evm : EVM.State) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hallowance : (transferFromValueWord I).toNat ≤
@@ -922,11 +927,20 @@ theorem erc20TransferFromBodyReturns (evm : EVM.State) (I : ExecutionEnv)
     (hbalanceDebit : (transferFromValueWord I).toNat ≤
       (transferFromFromBalanceWord (transferFromAfterAllowanceState evm I) I).toNat)
     (hfit : transferFromNewToNat evm I < UInt256.size)
+    (hcanonFrom : (transferFromFromWord I).toNat < EVM.addressModulus)
+    (hcanonTo : (transferFromToWord I).toNat < EVM.addressModulus)
     (hperm : evm.executionEnv.perm = true) :
     ExecTransitionBody fork vyperERC20Config erc20Contract evm (transferFromStore I)
       transferFromTransition.body
       (.returned { contract := erc20Contract, locals := transferFromStoreNewToBalance evm I }
-        (transferFromPostState evm I) (some [(.bool true)])) := by
+        (appendLog (transferFromPostState evm I) (transferFromLog evm I))
+        (some [(.bool true)])) := by
+  have hfrom : UInt256.ofNat (AccountAddress.ofNat (transferFromFromWord I).toNat).val =
+      transferFromFromWord I :=
+    addressWord_eq_ofNat_address hcanonFrom
+  have hto : UInt256.ofNat (AccountAddress.ofNat (transferFromToWord I).toNat).val =
+      transferFromToWord I :=
+    addressWord_eq_ofNat_address hcanonTo
   refine ExecFuncBody.execBlockRet ?_
   refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv)) ?_
   refine ExecBlock.consNormal (ExecStmt.letDecl (evalExpr_transferFrom_currentAllowance evm I)) ?_
@@ -957,7 +971,10 @@ theorem erc20TransferFromBodyReturns (evm : EVM.State) (I : ExecutionEnv)
   refine ExecBlock.consNormal
     (ExecStmt.emit
       (hperm := by simpa [transferFromPostState, transferFromAfterBalanceState, transferFromAfterAllowanceState] using hperm)
-      (evalExprs_transferFrom_event evm (transferFromPostState evm I) I)) ?_
+      (evalExprs_transferFrom_event evm (transferFromPostState evm I) I)
+      (by rw [emitLog?_transfer, hfrom, hto, transferFromPostState, storageStore_executionEnv,
+        transferFromAfterBalanceState, storageStore_executionEnv,
+        transferFromAfterAllowanceState, storageStore_executionEnv])) ?_
   exact ExecBlock.consReturn (ExecStmt.return (by simp [evalExprs?, evalExpr?, EvalResult.bind, bind, pure]))
 
 /-- Static mode: the body halts at its first storage write (the allowance debit). -/
