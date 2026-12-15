@@ -18,6 +18,9 @@ namespace OpenZeppelinBench.Pausable.Syntax
 def contractSyntax : ContractDecl := solidity% contract PausableBench {
   bool _paused;
 
+  event Paused(address account);
+  event Unpaused(address account);
+
   constructor() payable {
     _paused = false;
   }
@@ -35,6 +38,7 @@ def contractSyntax : ContractDecl := solidity% contract PausableBench {
   function pause() external {
     require(!_paused);
     _paused = true;
+    emit Paused(msg.sender);
   }
 
   function paused() external returns (bool) {
@@ -44,6 +48,7 @@ def contractSyntax : ContractDecl := solidity% contract PausableBench {
   function unpause() external {
     require(_paused);
     _paused = false;
+    emit Unpaused(msg.sender);
   }
 }
 

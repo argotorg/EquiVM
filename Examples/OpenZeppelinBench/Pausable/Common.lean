@@ -1,3 +1,4 @@
+import Examples.OpenZeppelinBench.Pausable.Events
 import Examples.OpenZeppelinBench.Pausable.Selectors
 import Examples.OpenZeppelinBench.Pausable.Storage
 import Reasoning.ABI
@@ -72,6 +73,10 @@ theorem pausableEventMem_read64 (I : ExecutionEnv) :
     (pausableEventMem I).readWithPadding 64 32 = UInt256.toByteArray ⟨128⟩ := by
   simpa [pausableEventMem, solcReturnMem] using solcReturnMem_read64 (pausableSenderWord I)
 
+theorem pausableEventMem_read128 (I : ExecutionEnv) :
+    (pausableEventMem I).readWithPadding 128 32 = UInt256.toByteArray (pausableSenderWord I) := by
+  simpa [pausableEventMem, solcReturnMem] using solcReturnMem_read128 (pausableSenderWord I)
+
 theorem pausableEventMem_mload64 (I : ExecutionEnv) :
     (if (⟨64⟩ : UInt256).toNat ≥ (pausableEventMem I).size then ⟨0⟩
      else UInt256.ofNat
@@ -79,6 +84,11 @@ theorem pausableEventMem_mload64 (I : ExecutionEnv) :
       (⟨128⟩ : UInt256) := by
   exact mloadFreePtrValue (by rw [pausableEventMem_size]; decide)
     (pausableEventMem_read64 I)
+
+theorem evalExprs_pausableSender (evm : EVM.State) :
+    evalExprs? config { contract := contract, locals := ∅ } evm [sender] =
+      .ok [.address evm.executionEnv.source] := by
+  simp [evalExprs?, evalExpr?, envValue, sender, EvalResult.bind, bind, pure]
 
 theorem pausableEvalPausedFalse (evm : EVM.State) (locals : Store)
     (hzero : pausedWord evm.accountMap evm.executionEnv = ⟨0⟩)

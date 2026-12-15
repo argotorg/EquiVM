@@ -10,9 +10,6 @@ namespace OpenZeppelinBench.Pausable
 
 /-! ## `pause()` -/
 
-def pausedTopic : UInt256 :=
-  ⟨0x62e78cea01bee320cd4e420270b5ea74000d11b0c9f74754ebdbfc544b05a258⟩
-
 theorem pausablePauseSelector_size {I : ExecutionEnv}
     (hsel : selIs I ⟨#[0x84, 0x56, 0xcb, 0x59]⟩) :
     4 ≤ I.calldata.size := by
@@ -67,6 +64,10 @@ theorem pauseAssign (evm : EVM.State) :
     (hbase := by simp) (her := her) (hty := hty) (hloc := by rfl)
     (hleaf := Or.inl ⟨_, rfl⟩) (hstore := hstore)
 
+/-- The `Paused(msg.sender)` log of `pause`. -/
+abbrev pauseLog (evm : EVM.State) : LogEntry :=
+  pausedEventLog evm.executionEnv.codeOwner (UInt256.ofNat evm.executionEnv.source.val)
+
 theorem pausablePauseBodyReturns (evm : EVM.State)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hzero :
@@ -74,16 +75,20 @@ theorem pausablePauseBodyReturns (evm : EVM.State)
         ⟨0⟩)
     (hperm : evm.executionEnv.perm = true) :
     ExecTransitionBody fork config contract evm ∅ pauseTransition.body
-      (.returned { contract := contract, locals := ∅ } (pausePostState evm) none) := by
+      (.returned { contract := contract, locals := ∅ }
+        (appendLog (pausePostState evm) (pauseLog evm)) none) := by
   refine ExecFuncBody.execBlockOK ?_
   refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv)) ?_
   have hzeroPaused : pausedWord evm.accountMap evm.executionEnv = ⟨0⟩ := by
     simpa [pausedWord, pausedRawWord, Stele.EVM.storageLoad] using hzero
   refine ExecBlock.consNormal
     (ExecStmt.requireTrue (pausableEvalWhenNotPausedTrue evm ∅ hzeroPaused (by simp))) ?_
-  exact ExecBlock.consNormal (ExecStmt.assign
+  refine ExecBlock.consNormal (ExecStmt.assign
     (hperm := by first | assumption | exact Or.inr ‹_› | exact Or.inl rfl)
-    (evalExpr_pause_true evm) (pauseAssign evm))
+    (evalExpr_pause_true evm) (pauseAssign evm)) ?_
+  exact ExecBlock.consNormal
+    (ExecStmt.emit (by simpa [pausePostState] using hperm) (evalExprs_pausableSender _)
+      (by rw [emitLog?_paused, pausePostState, storageStore_executionEnv]))
     ExecBlock.nil
 
 /-- Static mode: the body halts at the `_paused` write. -/
@@ -116,6 +121,12 @@ theorem pausablePauseBodyReverts_paused (evm : EVM.State)
   exact ExecBlock.consRevert
     (ExecStmt.requireFalse (pausableEvalWhenNotPausedFalse evm ∅ hnzPaused (by simp)))
 
+/-- `LOG1` writes the `Paused` log from the event data word at `0x80`. -/
+theorem pausedEventLog_eq_logEntry (I : ExecutionEnv) :
+    pausedEventLog I.codeOwner (pausableSenderWord I) =
+      logEntry I #[pausedTopic] (pausableEventMem I) ⟨128⟩ ⟨32⟩ :=
+  (logEntry_words [pausableSenderWord I] ⟨pausableEventMem_read128 I, trivial⟩).symm
+
 /-- The `pause` success path: with write permission the run returns; in static mode it halts at
     the `_paused` `SSTORE`. -/
 theorem pausableX_pause_success {σ σ₀ A I} {g : Sat256}
@@ -124,8 +135,11 @@ theorem pausableX_pause_success {σ σ₀ A I} {g : Sat256}
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
     (hzero : pausedWord σ I = ⟨0⟩) :
     (I.perm = true ∧ RDret fork pausableBenchBytecode g (initState σ σ₀ g A I)
-      (pausePostMap σ I) ByteArray.empty)
+      (pausePostMap σ I) ByteArray.empty
+      ((initState σ σ₀ g A I).substate.logSeries.push
+        (pausedEventLog I.codeOwner (pausableSenderWord I))))
     ∨ (I.perm = false ∧ RDstatic fork pausableBenchBytecode g (initState σ σ₀ g A I)) := by
+  rw [pausedEventLog_eq_logEntry]
   obtain ⟨_, _, rd125⟩ := hreach
   have rd159 := evm_run rd125 with [
     jumpdest, push2 ⟨97⟩, push2 ⟨159⟩, jump (by jump_dest), jumpdest]
@@ -244,10 +258,13 @@ theorem pausablePauseBody {σ σ₀ A I}
       exact (permSplit_true hperm (pausableX_pause_success (g := Sat256.ofUInt256 g) hreach hzero))
         |>.reEquivExecutionGen hcode hd hdec hbody
           (by
+            simp only [appendLog]
             rw [pausePostState_accountMap]
             simp [pausePostMap, initState, pausedRawWord, Stele.EVM.storageLoad,
               State.lookupAccount, Account.lookupStorage])
           (returnEquiv.fallthrough rfl rfl (by native_decide))
+          (hLogs := by simp [appendLog, pausePostState, storageStore_substate, initState,
+            pausableSenderWord])
     · have hpf : I.perm = false := by simpa using hperm
       have hbody := pausablePauseBodyStatic (fork := fork)
         (initState σ σ₀ (Sat256.ofUInt256 g) A I)

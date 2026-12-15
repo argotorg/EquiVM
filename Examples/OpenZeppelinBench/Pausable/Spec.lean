@@ -6,16 +6,18 @@ import Stele.MetaSolidityLayout
 # OpenZeppelin Pausable benchmark spec
 
 Stele specification for `PausableBench`, a concrete wrapper around the abstract OpenZeppelin
-`Pausable` utility.  Events are intentionally omitted; storage, guards, and return values are
-modelled.
+`Pausable` utility.
 -/
 
 open Stele ABI
 
 namespace OpenZeppelinBench.Pausable
 
+def addr : ABIType := .elem .address
 def boolTy : ABIType := .elem .bool
 def boolSt : StorageType := .elem .bool
+
+def sender : Expr := .env .caller
 
 def pausedRef : StorageRef := { base := "_paused" }
 
@@ -43,7 +45,8 @@ def pauseTransition : TransitionDecl :=
     body :=
       [ .require (.binary .eq (.env .callvalue) (.intLit 0)),
         .require (.unary .not (.storage pausedRef)),
-        .assign .storage pausedRef (.boolLit true) ] }
+        .assign .storage pausedRef (.boolLit true),
+        .emit "Paused" [sender] ] }
 
 def unpauseTransition : TransitionDecl :=
   { name := "unpause"
@@ -52,7 +55,8 @@ def unpauseTransition : TransitionDecl :=
     body :=
       [ .require (.binary .eq (.env .callvalue) (.intLit 0)),
         .require (.storage pausedRef),
-        .assign .storage pausedRef (.boolLit false) ] }
+        .assign .storage pausedRef (.boolLit false),
+        .emit "Unpaused" [sender] ] }
 
 def guardedWhenNotPausedTransition : TransitionDecl :=
   { name := "guardedWhenNotPaused"
@@ -76,6 +80,11 @@ def constructorDecl : ConstructorDecl :=
   { params := []
     body := [ .assign .storage pausedRef (.boolLit false) ] }
 
+/-- The events of `Pausable.sol`. -/
+def events : List EventDecl :=
+  [ { name := "Paused", params := [{ name := "account", ty := addr }] },
+    { name := "Unpaused", params := [{ name := "account", ty := addr }] } ]
+
 def contract : ContractDecl :=
   { name := "PausableBench"
     storage := storageDecls
@@ -85,7 +94,8 @@ def contract : ContractDecl :=
         guardedWhenPausedTransition,
         pauseTransition,
         pausedTransition,
-        unpauseTransition ] }
+        unpauseTransition ]
+    events := events }
 
 def config : Config :=
   { storageBackend := solidityStorageBackend storageLayout
