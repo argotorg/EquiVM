@@ -107,6 +107,9 @@ theorem stringStoreLiteClearCurrentLongValid
         clearCurrentBaseWord_eq_solidityBytesDataBaseSlot]
       rfl)
     (returnEquiv_of_encode (uint256ReturnEncoding len))
+    (hLogs := by
+      simp [evmStele1, evmSteleLen, evmStele0, clearSolidityBytesDataWordsFrom_substate,
+        storageStore_substate])
 
 /-! ## Branch routers -/
 

@@ -735,6 +735,20 @@ theorem setBodyReturnsOfWrite {evm evmCurrent : EVM.State} {value : ByteArray}
   exact setBodyReturns (hperm := by assumption) (evm := evm) (evmCurrent := evmCurrent) (value := value)
     hwv (assignCurrentOfWrite hwrite)
 
+theorem writeCurrent_substate {evm evm' : EVM.State} {value : ByteArray}
+    (hwrite : stringWrite? stringStoreLiteConfig evm { base := "current", steps := [] }
+      .string (.bytes value) = .ok evm') :
+    evm'.substate = evm.substate := by
+  simp only [stringWrite?, stringStoreLiteConfig, solidityStorageBackend, solidityWriteStorage?]
+    at hwrite
+  unfold solidityStateResultToEval at hwrite
+  split at hwrite
+  · next h =>
+      cases hwrite
+      exact solidityWriteBytesValue?_substate h
+  · cases hwrite
+  · cases hwrite
+
 theorem setRuntimeOfWriteAccountMapEq
     {σ σ₀ A I} {g : UInt256}
     {value o : ByteArray}
@@ -762,7 +776,7 @@ theorem setRuntimeOfWriteAccountMapEq
     (by simp [evmStele0, initState]; exact hwv)
     (by simpa [evmStele0] using hwrite)
   exact hret.reEquivExecutionGen hcode hd hdec hbody
-    hAccounts henc
+    hAccounts henc (hLogs := by rw [writeCurrent_substate hwrite])
 
 theorem setRuntimeOfWriteEVMStateEq
     {σ σ₀ A I} {g : UInt256}
@@ -792,7 +806,7 @@ theorem setRuntimeOfWriteEVMStateEq
     (by simp [evmStele0, initState]; exact hwv)
     (by simpa [evmStele0] using hwrite)
   exact hret.reEquivExecutionGen hcode hd hdec hbody
-    (hAccounts.trans hPostAccounts) henc
+    (hAccounts.trans hPostAccounts) henc (hLogs := by rw [writeCurrent_substate hwrite])
 
 theorem setBodyStaticOfWrite {evm evmCurrent : EVM.State} {value : ByteArray}
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
@@ -5723,6 +5737,7 @@ theorem stringStoreLiteClearCurrentShortZeroRuntime {σ σ₀ A I}
     (by
       simp [evmStele1, evmStele0, initState, storageStore_accountMap])
     (returnEquiv_of_encode (uint256ReturnEncoding (⟨0⟩ : UInt256)))
+    (hLogs := by simp [evmStele1, evmStele0, storageStore_substate])
 
 theorem stringStoreLiteClearCurrentShortDecodedZeroRuntime {σ σ₀ A I}
     {g : UInt256}
@@ -5799,6 +5814,7 @@ theorem stringStoreLiteClearCurrentShortDecodedZeroRuntime {σ σ₀ A I}
     (by
       simp [evmStele1, evmStele0, initState, storageStore_accountMap])
     (returnEquiv_of_encode (uint256ReturnEncoding (⟨0⟩ : UInt256)))
+    (hLogs := by simp [evmStele1, evmStele0, storageStore_substate])
 
 theorem stringStoreLiteClearCurrentShortNonzeroRuntime {σ σ₀ A I}
     {g : UInt256} {len : UInt256}
@@ -5871,6 +5887,7 @@ theorem stringStoreLiteClearCurrentShortNonzeroRuntime {σ σ₀ A I}
     (by
       simp [evmStele1, evmStele0, initState, storageStore_accountMap])
     (returnEquiv_of_encode (uint256ReturnEncoding len))
+    (hLogs := by simp [evmStele1, evmStele0, storageStore_substate])
 
 theorem stringStoreLiteSetShortEmptyRuntime {σ σ₀ A I}
     {g : UInt256}
