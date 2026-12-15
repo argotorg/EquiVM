@@ -53,10 +53,10 @@ compiler support for transient arrays, mappings, or structs, or for local transi
 Contracts declare their events (`ContractDecl.events`). `emit E(args)` appends a log
 to the substate's log series, as `LOG0`–`LOG4` do. The log's address is the executing
 account. Its topics and data are the standard ABI encoding of the event
-(`ABI/Event.lean`), so the encoding is not configurable. An undeclared event, or
-arguments that do not encode, have no rule. In static mode `emit` halts. Calls and
-creations start the callee from the logs so far: on success the callee's logs follow
-them, and on failure they are dropped with the rest of its substate.
+(`ABI/Event.lean`). An undeclared event, or arguments that do not encode, have no rule.
+In static mode `emit` halts. Calls and creations start the callee from the logs so far:
+on success the callee's logs follow them, and on failure they are dropped with the rest
+of its substate.
 
 Stele does not model error payloads or gas.
 
