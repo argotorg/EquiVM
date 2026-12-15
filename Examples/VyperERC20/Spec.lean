@@ -40,6 +40,9 @@ abbrev totalSupplyRef : StorageRef :=
 abbrev erc20StorageDecls : List StorageDecl :=
   ERC20.erc20StorageDecls
 
+abbrev erc20Events : List EventDecl :=
+  ERC20.erc20Events
+
 -- Keep the existing Vyper specification stable when the Solidity presentation changes.
 abbrev valueInUInt256 (expr : Expr) : Expr := ERC20.valueInUInt256 expr
 
@@ -48,7 +51,8 @@ def constructorDecl : ConstructorDecl :=
     body :=
       [ .require (.binary .eq (.env .callvalue) (.intLit 0)),
         .assign .storage (balanceOfRef sender) (.var "initialSupply"),
-        .assign .storage totalSupplyRef (.var "initialSupply") ] }
+        .assign .storage totalSupplyRef (.var "initialSupply"),
+        .emit "Transfer" [.cast (.intLit 0) (.elem .address), sender, .var "initialSupply"] ] }
 
 def transferTransition : TransitionDecl :=
   { name := "transfer"
@@ -99,7 +103,8 @@ def erc20Contract : ContractDecl :=
         transferFromTransition,
         ERC20.balanceOfTransition,
         transferTransition,
-        ERC20.allowanceTransition ] }
+        ERC20.allowanceTransition ]
+    events := erc20Events }
 
 def erc20BalanceOfSlot (owner : KeyValue) : Ethereum.UInt256 :=
   vyperMappingSlot ⟨0⟩ owner

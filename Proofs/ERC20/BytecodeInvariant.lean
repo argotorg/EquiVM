@@ -103,13 +103,13 @@ theorem erc20_initcode_establishes_inv (hsup : SupplyClean)
   | execution hΞ' hstele hequiv _ =>
     obtain rfl := hΞ'.symm.trans hΞ
     cases hequiv with
-    | success h1 h2 h3 h4 | successVoidReturn h1 h2 h3 h4 =>
+    | success h1 h2 h3 _ h5 | successVoidReturn h1 h2 h3 _ h5 =>
       cases h1
       subst h2 h3
       obtain ⟨henv, hInv⟩ := erc20_deployment_establishes_inv hsup hcd hdeploy
         (fun a => (balOf_initState σ σ₀ _ A I a).trans (hzero a)) hstele
       rw [inv_iff_invAt, henv] at hInv
-      exact ⟨hInv, h4⟩
+      exact ⟨hInv, h5⟩
     | revert h1 _ => cases h1
     | invalidHalt h1 _ => cases h1
   | outOfGas hΞ' => cases hΞ'.symm.trans hΞ

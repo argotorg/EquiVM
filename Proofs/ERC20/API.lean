@@ -18,7 +18,8 @@ Each public function's body is taken apart statement by statement with the `exec
 inversion lemmas of `Reasoning.SteleBody`, so the theorems cover *every* derivation of the
 relational semantics.  On the success path the intermediate values are pinned by the evaluation
 lemmas of `Examples/ERC20`, so the returned state is the post-state whose invariant is proved in
-`Proofs.ERC20.Invariant`; every other path reverts and returns no state.
+`Proofs.ERC20.Invariant`, with the event's log appended; every other path reverts and returns no
+state.
 -/
 
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory
@@ -30,6 +31,9 @@ namespace ERC20
 section Bodies
 
 variable {evm evm' : EVM.State} {I : ExecutionEnv} {r : ExecResult}
+
+theorem inv_appendLog (evm : EVM.State) (log : LogEntry) : Inv (appendLog evm log) ↔ Inv evm :=
+  Iff.rfl
 
 /-- `transfer`: every run that reaches a state preserves `Inv`. -/
 theorem transfer_block_inv (hcs : BalClean evm.executionEnv.source)
@@ -63,7 +67,7 @@ theorem transfer_block_inv (hcs : BalClean evm.executionEnv.source)
   cases (evalExpr_transfer_newToBalance evm I hfit).symm.trans hv
   cases (transferAssignTo evm I hfit).symm.trans ha
   -- emit Transfer(msg.sender, to, value)
-  rcases execBlock_emit_cons h with rfl | rfl | h
+  rcases execBlock_emit_cons h with rfl | rfl | ⟨-, log, -, -, h⟩
   · simp at hr
   · simp at hr
   -- return true
@@ -72,7 +76,7 @@ theorem transfer_block_inv (hcs : BalClean evm.executionEnv.source)
   simp only [resultState?_returned, Option.some.injEq] at hr
   subst hr
   exact ⟨transferPostState_executionEnv evm I,
-    transfer_preserves_inv evm I hcs hct henough hfit hInv⟩
+    (inv_appendLog _ log).2 (transfer_preserves_inv evm I hcs hct henough hfit hInv)⟩
 
 /-- `transferFrom`: every run that reaches a state preserves `Inv`. -/
 theorem transferFrom_block_inv
@@ -131,7 +135,7 @@ theorem transferFrom_block_inv
   cases (evalExpr_transferFrom_newToBalance evm I hfit).symm.trans hv
   cases (transferFromAssignTo evm I hfit).symm.trans ha
   -- emit Transfer(from, to, value)
-  rcases execBlock_emit_cons h with rfl | rfl | h
+  rcases execBlock_emit_cons h with rfl | rfl | ⟨-, log, -, -, h⟩
   · simp at hr
   · simp at hr
   -- return true
@@ -140,7 +144,7 @@ theorem transferFrom_block_inv
   simp only [resultState?_returned, Option.some.injEq] at hr
   subst hr
   exact ⟨transferFromPostState_executionEnv evm I,
-    transferFrom_preserves_inv evm I hca hcf hct hbal hfit hInv⟩
+    (inv_appendLog _ log).2 (transferFrom_preserves_inv evm I hca hcf hct hbal hfit hInv)⟩
 
 /-- `approve`: every run that reaches a state preserves `Inv`. -/
 theorem approve_block_inv
@@ -159,7 +163,7 @@ theorem approve_block_inv
   cases (evalExpr_approve_value evm I).symm.trans hv₁
   cases (approveAssign evm I).symm.trans ha₁
   -- emit Approval(msg.sender, spender, value)
-  rcases execBlock_emit_cons h with rfl | rfl | h
+  rcases execBlock_emit_cons h with rfl | rfl | ⟨-, log, -, -, h⟩
   · simp at hr
   · simp at hr
   -- return true
@@ -167,7 +171,8 @@ theorem approve_block_inv
   · simp at hr
   simp only [resultState?_returned, Option.some.injEq] at hr
   subst hr
-  exact ⟨approvePostState_executionEnv evm I, approve_preserves_inv evm I hca hInv⟩
+  exact ⟨approvePostState_executionEnv evm I,
+    (inv_appendLog _ log).2 (approve_preserves_inv evm I hca hInv)⟩
 
 /-- A view body (`require(msg.value == 0); return …`) returns its initial state. -/
 theorem view_block_inv {stele : Frame} {c : Expr} {es : List Expr}
@@ -210,14 +215,14 @@ theorem ctor_block_inv (hsup : SupplyClean) (hcd : BalClean evm.executionEnv.sou
   cases (hvar _).symm.trans hv₂
   cases (erc20CtorAssignTotalSupply _ i h0 hlt).symm.trans ha₂
   -- emit Transfer(address(0), msg.sender, initialSupply)
-  rcases execBlock_emit_cons h with rfl | rfl | h
+  rcases execBlock_emit_cons h with rfl | rfl | ⟨-, log, -, -, h⟩
   · simp at hr
   · simp at hr
   cases h
   simp only [resultState?_ok, Option.some.injEq] at hr
   subst hr
   exact ⟨erc20CtorPostState_executionEnv evm (EVM.word i.toNat),
-    constructor_establishes_inv evm (EVM.word i.toNat) hsup hcd hzero⟩
+    (inv_appendLog _ log).2 (constructor_establishes_inv evm (EVM.word i.toNat) hsup hcd hzero)⟩
 
 end Bodies
 

@@ -9,8 +9,8 @@ import Stele.MetaSolidityLayout
 This is the Stele-level specification for the core ERC20 surface:
 `totalSupply`, `balanceOf`, `allowance`, `approve`, `transfer`, and `transferFrom`.
 The bodies follow `ERC20.sol`, including its constructor event and fresh storage reads at each
-compound assignment. Logs and revert messages are not compared by the refinement relation.
-The checked-in creation wrapper is hand assembled and does not emit the constructor event.
+compound assignment. Revert messages are not compared by the refinement relation.
+The checked-in creation wrapper is hand assembled.
 -/
 
 open Stele ABI
@@ -178,6 +178,17 @@ def transferFromTransition : TransitionDecl :=
         .emit "Transfer" [.var "from", .var "to", .var "value"],
         .return [(.boolLit true)] ] }
 
+/-- The events of `ERC20.sol`. -/
+def erc20Events : List EventDecl :=
+  [ { name := "Transfer"
+      params := [ { name := "from", ty := addr, indexed := true },
+                  { name := "to", ty := addr, indexed := true },
+                  { name := "value", ty := uint256 } ] },
+    { name := "Approval"
+      params := [ { name := "owner", ty := addr, indexed := true },
+                  { name := "spender", ty := addr, indexed := true },
+                  { name := "value", ty := uint256 } ] } ]
+
 def erc20Contract : ContractDecl :=
   { name := "ERC20"
     storage := erc20StorageDecls
@@ -188,7 +199,8 @@ def erc20Contract : ContractDecl :=
         transferFromTransition,
         balanceOfTransition,
         allowanceTransition,
-        totalSupplyTransition ] }
+        totalSupplyTransition ]
+    events := erc20Events }
 
 end ERC20
 

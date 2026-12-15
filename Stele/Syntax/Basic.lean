@@ -312,8 +312,8 @@ inductive Stmt where
   /- `name = e;` for an `immutable` `name` inside the constructor.  Solidity accepts this only in
      the constructor body; a value is checked against the declared type. -/
   | setImmutable : Ident -> Expr -> Stmt
-  /- `emit E(e₁, …)`: an event.  The arguments are evaluated (and may revert); the log itself is
-     not modelled.  In static mode (`LOG*` is forbidden) the statement halts the execution. -/
+  /- `emit E(e₁, …)`: appends the log of the declared event `E`.  The arguments are evaluated
+     (and may revert).  In static mode (`LOG*` is forbidden) the statement halts the execution. -/
   | emit : Ident -> List Expr -> Stmt
   deriving Repr, Inhabited
 
@@ -335,6 +335,21 @@ structure FunctionParam where
 
 def Param.toFunctionParam (p : Param) : FunctionParam :=
   ⟨p.name, StorageType.ofABI p.ty⟩
+
+/-- A parameter of an event. The log of an `emit` carries an `indexed` argument in a topic and
+    the other arguments in its data. -/
+structure EventParam where
+  name : Ident
+  ty : ABI.ABIType
+  indexed : Bool := false
+  deriving Repr, Inhabited
+
+/-- `event E(T₁ [indexed] x₁, …) [anonymous];`. An anonymous event has no signature topic. -/
+structure EventDecl where
+  name : Ident
+  params : List EventParam
+  anonymous : Bool := false
+  deriving Repr, Inhabited
 
 structure StorageDecl where
   name : Ident
@@ -400,6 +415,8 @@ structure ContractDecl where
   fallback : Option TransitionDecl := none
   /-- EIP-1153 transient state, with a slot space independent of persistent storage. -/
   transient : List StorageDecl := []
+  /-- The events `emit` names. Their declarations determine the logs. -/
+  events : List EventDecl := []
   deriving Repr, Inhabited
 
 abbrev Program := List ContractDecl

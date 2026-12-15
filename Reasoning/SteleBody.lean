@@ -782,13 +782,18 @@ theorem execBlock_assign_cons {cfg : Config} {stele : Frame} {evm : EVM.State} {
   | consContinue hst => cases hst
   | consStatic _ => exact Or.inr (Or.inl rfl)
 
-/-- A block opening with `emit` either reverted, halted in static mode, or continued unchanged. -/
+/-- A block opening with `emit` either reverted, halted in static mode, or appended the log of the
+    event and continued. -/
 theorem execBlock_emit_cons {cfg : Config} {stele : Frame} {evm : EVM.State} {name : Ident}
     {args : List Expr} {rest : List Stmt} {r : ExecResult}
     (h : ExecBlock fork cfg stele evm (.emit name args :: rest) r) :
-    r = .reverted ∨ r = .staticViolation ∨ ExecBlock fork cfg stele evm rest r := by
+    r = .reverted ∨ r = .staticViolation ∨
+      ∃ vals log, evalExprs? cfg stele evm args = .ok vals ∧
+        emitLog? stele.contract evm.executionEnv.codeOwner name vals = some log ∧
+        ExecBlock fork cfg stele (appendLog evm log) rest r := by
   cases h with
-  | consNormal hst hrest => cases hst with | emit _ _ => exact Or.inr (Or.inr hrest)
+  | consNormal hst hrest =>
+      cases hst with | emit _ hv hl => exact Or.inr (Or.inr ⟨_, _, hv, hl, hrest⟩)
   | consReturn hst => cases hst
   | consRevert _ => exact Or.inl rfl
   | consBreak hst => cases hst
@@ -860,7 +865,8 @@ inside-out.  `ABlock` is the difference-list/CPS view that lets it read **left-t
 `evm_run`: `ABlock fork cfg evm stele₀ stmts₀ stele stmts` transforms a continuation from the cursor
 `(stele, stmts)` into the whole block from `(stele₀, stmts₀)`.  Chain with `start |>.requireStep …
 |>.letStep … |>.whileStep …` and close with a terminal (`returns` / `requireRevert`); wrap the
-result with `ExecFuncBody.execBlockRet` / `.execBlockRevert` to get an `ExecTransitionBody`. -/
+result with `ExecFuncBody.execBlockRet` / `.execBlockRevert` to get an `ExecTransitionBody`.  The
+EVM state is fixed, so the builder has no step for `emit`, which appends a log. -/
 
 /-- A straight-line `ExecBlock` builder, cursor `(stele, stmts)` over fixed entry `(stele₀, stmts₀)`.
     (A one-field structure so the combinators chain by dot-notation.) -/
@@ -884,15 +890,6 @@ theorem ABlock.letStep {cfg evm stele₀ stmts₀ stele rest} {name ty expr valu
     (heval : evalExpr? cfg stele evm expr = .ok value) :
     ABlock fork cfg evm stele₀ stmts₀ { stele with locals := stele.locals.insert name value } rest :=
   ⟨fun h => prev.run (ExecBlock.consNormal (ExecStmt.letDecl heval) h)⟩
-
-/-- An `emit` (frame unchanged; the arguments evaluate). -/
-theorem ABlock.emitStep {cfg evm stele₀ stmts₀ stele rest} {name : Ident} {args : List Expr}
-    {vals : List Value}
-    (prev : ABlock fork cfg evm stele₀ stmts₀ stele (.emit name args :: rest))
-    (heval : evalExprs? cfg stele evm args = .ok vals)
-    (hperm : evm.executionEnv.perm = true) :
-    ABlock fork cfg evm stele₀ stmts₀ stele rest :=
-  ⟨fun h => prev.run (ExecBlock.consNormal (ExecStmt.emit hperm heval) h)⟩
 
 /-- A `while` loop that runs to `.ok` at frame `stele'` (supply the loop fact, e.g. `execWhile_var`). -/
 theorem ABlock.whileStep {cfg evm stele₀ stmts₀ stele stele' rest} {cond body}

@@ -75,6 +75,21 @@ def describeAccountDiff (expected actual : AccountMap) : String := Id.run do
   if notes.isEmpty then "account maps differ (no visible difference found)" else
     String.intercalate "; " notes.toList
 
+private def hexNat (n : Nat) : String := "0x" ++ String.ofList (Nat.toDigits 16 n)
+
+/-- A log, for failure reports. -/
+def describeLog (log : LogEntry) : String :=
+  s!"[address {log.address.val}, topics {log.topics.toList.map (hexNat ·.toNat)}, data {Ethereum.toHex log.data}]"
+
+/-- The first difference between two log series, for failure reports. -/
+def describeLogDiff (expected actual : LogSeries) : String :=
+  if expected.size != actual.size then
+    s!"log counts differ: EVM {expected.size} {expected.toList.map describeLog}, spec {actual.size} {actual.toList.map describeLog}"
+  else
+    match (List.range expected.size).find? (fun i => expected[i]! != actual[i]!) with
+    | none => "log series differ (no visible difference found)"
+    | some i => s!"log {i} differs: EVM {describeLog expected[i]!}, spec {describeLog actual[i]!}"
+
 /-- `returnDataEquiv`: the bytes the specification's result must have been encoded to. -/
 def expectedReturnBytes (rc : ReturnConvention) (ret : Option (List Value)) : Except String ByteArray :=
   match rc, ret with
@@ -96,7 +111,7 @@ def expectedReturnBytes (rc : ReturnConvention) (ret : Option (List Value)) : Ex
 /-- `execResultsEquiv evmRes r rc`, decided. -/
 def compareExecution (evmRes : EVMResult) (r : ExecResult) (rc : ReturnConvention) : Verdict :=
   match r, evmRes with
-  | .returned _ st ret, .ok (.success (σ', _, _) o) =>                                   -- execResultsEquiv.success
+  | .returned _ st ret, .ok (.success (σ', _, A') o) =>                                  -- execResultsEquiv.success
       match expectedReturnBytes rc ret with
       | .error why => .disagree why
       | .ok expected =>
@@ -104,6 +119,8 @@ def compareExecution (evmRes : EVMResult) (r : ExecResult) (rc : ReturnConventio
             .disagree s!"return bytes differ: EVM {Ethereum.toHex o}, spec {Ethereum.toHex expected}"
           else if σ' != st.accountMap then
             .disagree (describeAccountDiff σ' st.accountMap)
+          else if A'.logSeries != st.substate.logSeries then
+            .disagree (describeLogDiff A'.logSeries st.substate.logSeries)
           else .agree "success"
   | .reverted, .ok (.revert _ _) => .agree "revert"                                      -- execResultsEquiv.revert
   | .noMatch, .ok (.revert _ _) => .agree "no dispatch, revert"                          -- execResultsEquiv.noMatch
@@ -140,10 +157,12 @@ def compareConstructor (evmRes : EVMResult) (spec : Outcome) (runtimeCodeOf : St
     | .unsupported why => .unsupported why
     | .result r =>
       match r, evmRes with
-      | .returned frame st ret, .ok (.success (σ', _, _) o) =>                           -- ctorResultEquiv.success / successVoidReturn
+      | .returned frame st ret, .ok (.success (σ', _, A') o) =>                          -- ctorResultEquiv.success / successVoidReturn
           if ret != none && ret != some [] then .disagree "constructor returned values"
           else if o != runtimeCodeOf frame.immutables then .disagree "deployed code differs from runtimeCodeOf the final immutables"
           else if σ' != st.accountMap then .disagree (describeAccountDiff σ' st.accountMap)
+          else if A'.logSeries != st.substate.logSeries then
+            .disagree (describeLogDiff A'.logSeries st.substate.logSeries)
           else .agree "deployed"
       | .reverted, .ok (.revert _ _) => .agree "revert"                                  -- ctorResultEquiv.revert
       | .reverted, .error .InvalidInstruction => .agree "invalid"                        -- ctorResultEquiv.invalidHalt

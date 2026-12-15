@@ -607,6 +607,8 @@ class Summary:
     steps: list[Step]
     # the jump target, if it is a literal
     jump_target: int | None
+    # the log series at the end of the block, `logs` at its start
+    logs: str = "logs"
 
 
 def simulate(block: list[Instruction], branch: str | None,
@@ -620,6 +622,7 @@ def simulate(block: list[Instruction], branch: str | None,
     mem = "mem"
     aw = "aw"
     world_map = "σ"
+    logs = "logs"
     pc = u256_nat(block[0].pc)
     costs: list[str | int] = []
     proof: list[str] = []
@@ -946,7 +949,7 @@ def simulate(block: list[Instruction], branch: str | None,
                 raise AssertionError("JUMPI requires a branch")
         elif op == 0x00:
             emit(f"  exact {before}.stop {decode} {ov}", "stop")
-            terminal = "RDret fork __CODE__ g s0 " + world_map + " ByteArray.empty"
+            terminal = f"RDret fork __CODE__ g s0 {world_map} ByteArray.empty {logs}"
             break
         elif op == 0xFE:
             emit(f"  exact RD.invalid {before} {decode}", "invalid")
@@ -959,7 +962,7 @@ def simulate(block: list[Instruction], branch: str | None,
                 emit(f"  exact RD.genRet {before} {decode} {ov}", "genRet")
                 terminal = (
                     f"RDret fork __CODE__ g s0 {world_map} "
-                    f"({mem}.readWithPadding {off}.toNat {length}.toNat)"
+                    f"({mem}.readWithPadding {off}.toNat {length}.toNat) {logs}"
                 )
             else:
                 emit(f"  exact RD.genRev {before} {decode} {ov}", "genRev")
@@ -976,6 +979,8 @@ def simulate(block: list[Instruction], branch: str | None,
                 f"375 + 8 * {length}.toNat" if topics == 0
                 else f"375 + 8 * {length}.toNat + {topics} * 375"
             )
+            logs = (f"({logs}.push (logEntry ee #[{', '.join(vals[2:])}] "
+                    f"{mem} {off} {length}))")
             aw = f"(M {aw} {off} {length})"
             rule = f"gen{ins.name.capitalize()}"
             emit(f"  have {after} := RD.{rule} {before} {decode} {perm} {ov}", rule)
@@ -1007,7 +1012,7 @@ def simulate(block: list[Instruction], branch: str | None,
     return Summary(initial, stack, mem, aw, world_map, pc, costs, proof, existential,
                    terminal, extra_hypotheses, branch, max_stack_prefix, existential_words,
                    f"r{rno}", codecopies, mloads, word_writes, return_window, steps,
-                   jump_target)
+                   jump_target, logs)
 
 
 @dataclass(frozen=True)
@@ -1199,7 +1204,7 @@ def render_summary(prefix: str, code_term: str, block: list[Instruction], summar
 
     input_rd = (
         f"RD fork {effective_code_term} ee g s0 {u256_nat(block[0].pc)} {stack_term(summary.stack_in)} "
-        f"mem aw rdata σ k C"
+        f"mem aw rdata σ k C logs"
     )
     assumptions.append(f"(h : {input_rd})")
 
@@ -1218,11 +1223,11 @@ def render_summary(prefix: str, code_term: str, block: list[Instruction], summar
             word_binders = "" if not summary.existential_words else (
                 "(" + " ".join(summary.existential_words) + " : UInt256) "
             )
-            result = f"∃ {word_binders}(k' C' : ℕ), {result_rd} k' C'"
+            result = f"∃ {word_binders}(k' C' : ℕ), {result_rd} k' C' {summary.logs}"
         else:
             result = (
                 f"{result_rd} (k + {len(block)}) "
-                f"(C + ({block_cost(summary.costs)}))"
+                f"(C + ({block_cost(summary.costs)})) {summary.logs}"
             )
     result = result.replace("__CODE__", effective_code_term)
 
@@ -1286,7 +1291,7 @@ def render_packed_summary(base_name: str, params: str, assumptions: list[str],
     word_binders = "" if not summary.existential_words else (
         "(" + " ".join(summary.existential_words) + " : UInt256) "
     )
-    result = f"∃ {word_binders}(aw' : UInt256) (k' C' : ℕ), {result_rd} k' C'"
+    result = f"∃ {word_binders}(aw' : UInt256) (k' C' : ℕ), {result_rd} k' C' {summary.logs}"
     result = result.replace("__CODE__", effective_code_term)
     call_args = []
     if any(a.startswith("(hstack :") for a in assumptions):
@@ -1348,7 +1353,7 @@ def render_vyper_suffix_return(prefix: str, code_term: str, block: list[Instruct
             or base != "mem" or summary.mem != write):
         return None
     expected = (f"RDret fork __CODE__ g s0 σ ({write}.readWithPadding "
-                f"{dest}.toNat {length}.toNat)")
+                f"{dest}.toNat {length}.toNat) logs")
     if summary.terminal != expected:
         return None
     name = summary_name(prefix, block, summary.branch)
@@ -1359,8 +1364,8 @@ def render_vyper_suffix_return(prefix: str, code_term: str, block: list[Instruct
              "    {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray}",
              "    {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}",
              f"    (hstack : R.length + {summary.max_stack_prefix} ≤ 1024)",
-             f"    (h : RD fork {code} ee g s0 {u256_nat(block[0].pc)} R mem aw rdata σ k C) :",
-             f"    RDret fork {code} g s0 σ ({suffix}) := by",
+             f"    (h : RD fork {code} ee g s0 {u256_nat(block[0].pc)} R mem aw rdata σ k C logs) :",
+             f"    RDret fork {code} g s0 σ ({suffix}) logs := by",
              f"  have hcode : {code_term}.size = {code_size} := by decide +kernel",
              f"  have hsize : ({suffix}).size = {layout_term}.size :=",
              f"    Reasoning.VyperImmutables.Layout.suffixWords_size {layout_term} immWords",
@@ -1398,7 +1403,7 @@ def render_vyper_scalar_return(prefix: str, code_term: str, block: list[Instruct
     if not key or static_word_value(length) != 32 or base != "mem" or summary.mem != write:
         return None
     expected = (f"RDret fork __CODE__ g s0 σ ({write}.readWithPadding "
-                f"{dest}.toNat {length}.toNat)")
+                f"{dest}.toNat {length}.toNat) logs")
     if summary.terminal != expected:
         return None
     name = summary_name(prefix, block, summary.branch)
@@ -1412,8 +1417,8 @@ def render_vyper_scalar_return(prefix: str, code_term: str, block: list[Instruct
              "    {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray}",
              "    {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}",
              f"    (hstack : R.length + {summary.max_stack_prefix} ≤ 1024)",
-             f"    (h : RD fork {code} ee g s0 {u256_nat(block[0].pc)} R mem aw rdata σ k C) :",
-             f"    RDret fork {code} g s0 σ ({word}).toByteArray := by",
+             f"    (h : RD fork {code} ee g s0 {u256_nat(block[0].pc)} R mem aw rdata σ k C logs) :",
+             f"    RDret fork {code} g s0 σ ({word}).toByteArray logs := by",
              f"  have hcode : {code_term}.size = {code_size} := by decide +kernel",
              f"  have hcopy : {write.replace('__CODE__', code)} = {named_write} := by",
              f"    simpa [hcode] using {module}.immutableCopyWord_{ident} immWords mem {dest}.toNat",
@@ -1449,7 +1454,8 @@ def render_vyper_scalar_summary(prefix: str, code_term: str, block: list[Instruc
     code = f"({code_term} ++ {layout_term}.suffixWords immWords)"
     search = " ".join(([summary.terminal] if summary.terminal else
                        [stack_term(summary.stack_out), summary.mem, summary.pc,
-                        summary.aw, summary.world_map, block_cost(summary.costs)]) +
+                        summary.aw, summary.world_map, block_cost(summary.costs),
+                        summary.logs]) +
                       [term for _, term in summary.extra_hypotheses])
     copies = []
     for src, dest, length, base, write in summary.codecopies:
@@ -1488,7 +1494,7 @@ def render_vyper_scalar_summary(prefix: str, code_term: str, block: list[Instruc
 
     valued = replace(summary, stack_out=[named(term) for term in summary.stack_out],
                      mem=named(summary.mem), pc=named(summary.pc), aw=named(summary.aw),
-                     world_map=named(summary.world_map))
+                     world_map=named(summary.world_map), logs=named(summary.logs))
     final_defs = (None if summary.terminal else
                   render_final_value_defs(name, valued, code, False, immutable_code=True))
     params = ("{immWords : String → UInt256} {ee : ExecutionEnv} {g : Sat256} "
@@ -1501,7 +1507,7 @@ def render_vyper_scalar_summary(prefix: str, code_term: str, block: list[Instruc
     assumptions.extend(f"({hyp} : {named(term)})"
                        for hyp, term in summary.extra_hypotheses)
     assumptions.append(f"(h : RD fork {code} ee g s0 {u256_nat(block[0].pc)} "
-                       f"{stack_term(summary.stack_in)} mem aw rdata σ k C)")
+                       f"{stack_term(summary.stack_in)} mem aw rdata σ k C logs)")
     if summary.terminal:
         result = named(summary.terminal)
         if returned_word is not None:
@@ -1514,10 +1520,10 @@ def render_vyper_scalar_summary(prefix: str, code_term: str, block: list[Instruc
     if not summary.terminal and summary.existential_counters:
         word_binders = (f"({' '.join(summary.existential_words)} : UInt256) "
                         if summary.existential_words else "")
-        result = f"∃ {word_binders}(k' C' : ℕ), {result_rd} k' C'"
+        result = f"∃ {word_binders}(k' C' : ℕ), {result_rd} k' C' {valued.logs}"
     elif not summary.terminal:
         result = (f"{result_rd} (k + {len(block)}) "
-                  f"(C + ({named(block_cost(summary.costs))}))")
+                  f"(C + ({named(block_cost(summary.costs))})) {valued.logs}")
     lines = (final_defs.lines + ([""] if final_defs.lines else [])
              if final_defs is not None else [])
     lines += [f"/-- Vyper scalar immutable summary for block at pc {block[0].pc}. -/",
@@ -1566,7 +1572,7 @@ def render_vyper_scalar_summary(prefix: str, code_term: str, block: list[Instruc
                          f"{stack_term(summary.stack_out)} {summary.mem} {summary.aw} "
                          f"rdata {summary.world_map}").replace("__CODE__", code)
         raw_result = (f"{raw_result_rd} (k + {len(block)}) "
-                      f"(C + ({block_cost(summary.costs)}))").replace("__CODE__", code)
+                      f"(C + ({block_cost(summary.costs)})) {summary.logs}").replace("__CODE__", code)
         lines += [f"  have hraw : {raw_result} := by",
                   f"    exact RD.normalizeCounters {last} (by omega) (by omega)"]
     lines += [f"  try simp only [hcopy{i}] at hraw" for i in range(len(copies))]
@@ -1856,7 +1862,8 @@ def render_module(prefix: str, imports: list[str], units: list[Unit],
                   if disassembly is None or module != disassembly.lean_import)
     if disassembly is not None:
         output += [f"import {disassembly.lean_import}"]
-    output += ["", "variable {fork : Ethereum.Fork}", "", "open Stele ABI Ethereum Ethereum.EVM",
+    output += ["", "variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}", "",
+               "open Stele ABI Ethereum Ethereum.EVM",
                "open Reasoning.Theory Reasoning.Reach", "",
                f"namespace {namespace}", ""]
     if max_rec_depth is not None:

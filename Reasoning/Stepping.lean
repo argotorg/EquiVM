@@ -1662,6 +1662,11 @@ theorem storageStore_createdAccounts (evm : EVM.State) (a : AccountAddress)
       simp [stSStore]
       split <;> simp [Option.option] <;> split <;> rfl
 
+@[simp] theorem stSStore_logSeries (s : State) (slot val : UInt256) (t : List UInt256) :
+    (stSStore s slot val t).substate.logSeries = s.substate.logSeries := by
+      simp [stSStore]
+      split <;> simp [Option.option] <;> split <;> rfl
+
 @[simp] theorem stSStore_pc (s : State) (slot val : UInt256) (t : List UInt256) :
     (stSStore s slot val t).machineState.pc = s.machineState.pc + ⟨1⟩ := rfl
 

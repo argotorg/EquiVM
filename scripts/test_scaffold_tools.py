@@ -400,7 +400,7 @@ class VyperImmutableTests(unittest.TestCase):
         units = self.scalar_units(runtime, "immutable",
                                   "Examples.VyperImmutable.immutableBytecode", slots)
         valued = next(unit for unit in units if unit.theorem_names == ("immutable_block_71",))
-        self.assertIn('σ (immWords "OWNER").toByteArray := by', valued.text)
+        self.assertIn('σ (immWords "OWNER").toByteArray logs := by', valued.text)
         self.assertIn("immutableCopyWord_OWNER", valued.text)
         self.assertNotIn("private theorem", valued.text)
 

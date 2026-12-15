@@ -244,7 +244,7 @@ trusted base is small and explicit. Accepting a certificate means trusting:
   conformance test suite, but its faithfulness to the EVM is trusted.
 - **The refinement relation.** [`Stele/Refine.lean`](Stele/Refine.lean) defines
   what equivalence means. It deliberately does not compare gas consumption,
-  logs and substate, or revert payloads.
+  the substate other than its logs, or revert payloads.
 
 Everything else is untrusted: the proof-producing LLM agent, the tactics, the
 macros, and the elaborator can all be arbitrarily wrong without compromising a

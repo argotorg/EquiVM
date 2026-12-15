@@ -47,10 +47,10 @@ inductive callViaEVM (fork : Ethereum.Fork) (evm : EVM.State) (target : EVM.Addr
       valueWord = EVM.wordOfInt value
       → (∃ (callGas : Ethereum.UInt256) (A_in : Ethereum.Substate),
         -- The external call bridges directly to the EVM `Θ`.  Stele tracks neither gas nor the
-        -- substate, so — exactly as `callGas` is already existential — the *entire* input
-        -- substate `A_in` is existentially quantified: the call "behaves as `Θ` would for some
-        -- gas and substate".  (The result substate `A'` is discarded; `execResultsEquiv` ignores
-        -- it.)  `g'` is the (discarded) returned gas; named so it is a plain implicit.
+        -- substate beyond its logs, so — exactly as `callGas` is already existential — the input
+        -- substate `A_in` is existentially quantified except for its logs: the call "behaves as
+        -- `Θ` would for some gas and some substate that holds the logs so far".  `g'` is the
+        -- (discarded) returned gas; named so it is a plain implicit.
           (σ', g', A', z, o)
             = Ethereum.EVM.Θ
             fork
@@ -71,6 +71,7 @@ inductive callViaEVM (fork : Ethereum.Fork) (evm : EVM.State) (target : EVM.Addr
             evm.executionEnv.blobVersionedHashes
             evm.executionEnv.blocks
             (perm && evm.executionEnv.perm) -- callee permission: inherited by CALL, cleared by STATICCALL
+          ∧ A_in.logSeries = evm.substate.logSeries
         )
 
       → evm' = { evm with accountMap := σ', substate := A' }
@@ -113,7 +114,8 @@ inductive delegateCallViaEVM (fork : Ethereum.Fork) (evm : EVM.State) (target : 
             evm.executionEnv.header
             evm.executionEnv.blobVersionedHashes
             evm.executionEnv.blocks
-            evm.executionEnv.perm)
+            evm.executionEnv.perm
+          ∧ A_in.logSeries = evm.substate.logSeries)
       → evm' = { evm with accountMap := σ', substate := A' }
       → evm.executionEnv.depth ≠ 1024
       → delegateCallViaEVM fork evm target calldata (z, evm', o)
@@ -176,7 +178,8 @@ inductive newViaEVM (fork : Ethereum.Fork) (cfg : Config) (evm : EVM.State)
             evm.executionEnv.header
             evm.executionEnv.blobVersionedHashes
             evm.executionEnv.blocks
-            evm.executionEnv.perm)      -- CREATE passes the caller's permission through
+            evm.executionEnv.perm       -- CREATE passes the caller's permission through
+          ∧ A_in.logSeries = evm.substate.logSeries)  -- the init code starts from the logs so far
       → evm' = { evm with accountMap := σ', substate := A' }
       → newViaEVM fork cfg evm name value args salt (addr, evm', z)
   | notCreated :

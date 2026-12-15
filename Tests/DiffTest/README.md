@@ -22,8 +22,8 @@ ERC20: 84 cases: 84 agree (38 successful), 0 disagree, 0 stuck, 0 EVM out of gas
 | Verdict | Meaning |
 |---|---|
 | agree | the pair is related by a constructor of the relation (`success`, `revert`, `invalid`, `static halt`, `no dispatch`, `decoding failed`, `deployed`) |
-| successful | agreements on a successful execution: these compare return data and the whole account map |
-| DISAGREE | no constructor relates the pair; the report names what differs (return bytes, a storage slot, a balance, the outcome kind, an unmatched external call) |
+| successful | agreements on a successful execution: these compare return data, the whole account map, and the logs |
+| DISAGREE | no constructor relates the pair; the report names what differs (return bytes, a storage slot, a balance, a log, the outcome kind, an unmatched external call) |
 | spec stuck | no rule of the relational semantics applies (ill-formed program or configuration, missing ABI encoding, missing creation code) |
 | EVM out of gas | `runtimeRefinementFor.outOfGas`: nothing is imposed |
 | spec out of fuel | the interpreter's budget ended first; raise `Target.fuel` |
@@ -40,13 +40,13 @@ feature the Stele semantics does not model. Check the case (`calldata`, label wi
 
 ## Gas as the oracle
 
-The relation leaves open the gas and the input substate of every external call and contract
-creation, and the word of `gasleft()`. The harness runs the bytecode first and records every
+The relation leaves open the gas and the input substate (except its logs) of every external call
+and contract creation, and the word of `gasleft()`. The harness runs the bytecode first and records every
 call boundary (`CALL`, `CALLCODE`, `DELEGATECALL`, `STATICCALL`, `CREATE`, `CREATE2`: arguments and
 result) and every `GAS` result. The interpreter then replays them through an `Oracle`
 (`Stele/Interp.lean`): each external call of the specification is matched against the next
-recorded boundary (kind, target, value, calldata, incoming accounts) and receives the result the
-EVM got. Unmatched or leftover boundaries are disagreements. The EVM runs with a fixed budget
+recorded boundary (kind, target, value, calldata, incoming accounts and logs) and receives the
+result the EVM got. Unmatched or leftover boundaries are disagreements. The EVM runs with a fixed budget
 (`Target.gas`, 3,000,000); out-of-gas cases are inconclusive.
 
 ## Case families

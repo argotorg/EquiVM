@@ -1,6 +1,7 @@
 import Stele.Semantics.Dispatch
 import Stele.Semantics.Eval
 import Stele.Semantics.Calls
+import ABI.Event
 
 variable {fork : Ethereum.Fork}
 
@@ -82,6 +83,24 @@ def initialImmutables (contract : ContractDecl) : Store :=
 theorem initialImmutables_noImmutables {contract : ContractDecl} (h : contract.immutables = []) :
     initialImmutables contract = ∅ := by
   simp [initialImmutables, h]
+
+/-- The declaration of the event `name`. -/
+def eventDecl? (contract : ContractDecl) (name : Ident) : Option EventDecl :=
+  contract.events.find? (·.name == name)
+
+/-- The log of `emit name(values)` by the account `address`. Its topics and data are the standard
+    ABI encoding of the event (`ABI.encodeEvent?`). `none` when the event is not declared, or the
+    values do not encode at its parameter types. -/
+def emitLog? (contract : ContractDecl) (address : EVM.Address) (name : Ident)
+    (values : List Value) : Option Ethereum.LogEntry := do
+  let decl ← eventDecl? contract name
+  let (topics, data) ←
+    ABI.encodeEvent? decl.name (decl.params.map fun p => (p.ty, p.indexed)) decl.anonymous values
+  some ⟨address, topics, data⟩
+
+/-- `evm` with `log` appended to its log series, as `LOG0`–`LOG4` append it. -/
+def appendLog (evm : EVM.State) (log : Ethereum.LogEntry) : EVM.State :=
+  { evm with substate.logSeries := evm.substate.logSeries.push log }
 
 /-- CREATE2 salt: a `bytes32` value → its 32 salt bytes; anything else is invalid. -/
 def saltBytes? : Value → Option ByteArray
@@ -566,16 +585,18 @@ inductive ExecStmt (fork : Ethereum.Fork) (cfg : Config) :
       ExecStmt fork cfg stele evm .break (.break stele evm)
   | continue :
       ExecStmt fork cfg stele evm .continue (.continue stele evm)
-  /-- `emit`: the arguments are evaluated; the log is not modelled. -/
+  /-- `emit`: appends the log of the event (`emitLog?`), by the executing account. -/
   | emit (hperm : evm.executionEnv.perm = true) :
       evalExprs? cfg stele evm args = .ok vals ->
-      ExecStmt fork cfg stele evm (.emit name args) (.ok stele evm)
+      emitLog? stele.contract evm.executionEnv.codeOwner name vals = some log ->
+      ExecStmt fork cfg stele evm (.emit name args) (.ok stele (appendLog evm log))
   | emitArgsRevert :
       evalExprs? cfg stele evm args = .revert ->
       ExecStmt fork cfg stele evm (.emit name args) .reverted
-  /-- Static mode: `LOG*` is forbidden. -/
+  /-- Static mode: an `emit` that would otherwise succeed halts (`LOG*` is forbidden). -/
   | emitStatic :
       evalExprs? cfg stele evm args = .ok vals ->
+      emitLog? stele.contract evm.executionEnv.codeOwner name vals = some log ->
       evm.executionEnv.perm = false ->
       ExecStmt fork cfg stele evm (.emit name args) .staticViolation
 

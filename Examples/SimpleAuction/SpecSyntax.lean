@@ -21,6 +21,9 @@ def contractSyntax : ContractDecl := solidity% contract SimpleAuction {
   mapping(address => uint256) pendingReturns;
   bool ended;
 
+  event HighestBidIncreased(address bidder, uint256 amount);
+  event AuctionEnded(address winner, uint256 amount);
+
   constructor(uint256 biddingTime, address beneficiaryAddress) {
     beneficiary = beneficiaryAddress;
     auctionEndTime = (block.timestamp + biddingTime) as uint256;
@@ -34,6 +37,7 @@ def contractSyntax : ContractDecl := solidity% contract SimpleAuction {
     }
     highestBidder = msg.sender;
     highestBid = msg.value;
+    emit HighestBidIncreased(msg.sender, msg.value);
   }
 
   function withdraw() external returns (bool) {
@@ -53,6 +57,7 @@ def contractSyntax : ContractDecl := solidity% contract SimpleAuction {
     require(block.timestamp >= auctionEndTime);
     require(!ended);
     ended = true;
+    emit AuctionEnded(highestBidder, highestBid);
     (bool success, bytes memory _data) = beneficiary.call{value: highestBid}(new bytes(0));
     require(success);
   }

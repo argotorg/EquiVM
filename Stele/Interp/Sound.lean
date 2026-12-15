@@ -18,17 +18,17 @@ open ABI Ethereum Ethereum.EVM
 /-- An oracle whose witnesses are the relation's existentials. -/
 structure Oracle.Sound (fork : Ethereum.Fork) (o : Oracle Ω) : Prop where
   call : ∀ ω req evm res ω', o.call ω req evm = .ok (res, ω') →
-    ∃ gas A_in, res = thetaCall fork gas A_in req evm
+    ∃ gas A_in, A_in.logSeries = evm.substate.logSeries ∧ res = thetaCall fork gas A_in req evm
   create : ∀ ω req evm res ω', o.create ω req evm = .ok (res, ω') →
-    ∃ gas A_in, res = lambdaCreate fork gas A_in req evm
+    ∃ gas A_in, A_in.logSeries = evm.substate.logSeries ∧ res = lambdaCreate fork gas A_in req evm
 
 theorem thetaOracle_sound (gas : UInt256) : (thetaOracle fork gas).Sound fork where
   call := fun _ _ evm _ _ h => by
     simp only [thetaOracle, Except.ok.injEq, Prod.mk.injEq] at h
-    exact ⟨gas, evm.substate, h.1.symm⟩
+    exact ⟨gas, evm.substate, rfl, h.1.symm⟩
   create := fun _ _ evm _ _ h => by
     simp only [thetaOracle, Except.ok.injEq, Prod.mk.injEq] at h
-    exact ⟨gas, evm.substate, h.1.symm⟩
+    exact ⟨gas, evm.substate, rfl, h.1.symm⟩
 
 /-! ## Call bridges -/
 
@@ -99,7 +99,7 @@ theorem callViaEVMRun_sound {o : Oracle Ω} (hs : o.Sound fork) {ω ω' : Ω} {e
     simp only [callMadeGuard, decide_eq_true_eq] at hg
     split at h
     · next r ω'' hcall =>
-      obtain ⟨gas, A_in, hr⟩ := hs.call _ _ _ _ _ hcall
+      obtain ⟨gas, A_in, hlogs, hr⟩ := hs.call _ _ _ _ _ hcall
       subst hr
       simp only [Except.ok.injEq, Prod.mk.injEq] at h
       obtain ⟨⟨hz, hevm, hout⟩, -⟩ := h
@@ -108,7 +108,7 @@ theorem callViaEVMRun_sound {o : Oracle Ω} (hs : o.Sound fork) {ω ω' : Ω} {e
         (if perm then .call else .staticcall) (by cases perm <;> decide) target value calldata
         (perm && evm.executionEnv.perm) evm
       rw [hr]
-      exact callViaEVM.callMade rfl ⟨gas, A_in, hΘ⟩ rfl hg.1 hg.2
+      exact callViaEVM.callMade rfl ⟨gas, A_in, hΘ, hlogs⟩ rfl hg.1 hg.2
     · cases h
   · next hg =>
     simp only [callMadeGuard, decide_eq_true_eq] at hg
@@ -127,7 +127,7 @@ theorem delegateCallViaEVMRun_sound {o : Oracle Ω} (hs : o.Sound fork) {ω ω' 
   · next hd =>
     split at h
     · next r ω'' hcall =>
-      obtain ⟨gas, A_in, hr⟩ := hs.call _ _ _ _ _ hcall
+      obtain ⟨gas, A_in, hlogs, hr⟩ := hs.call _ _ _ _ _ hcall
       subst hr
       simp only [Except.ok.injEq, Prod.mk.injEq] at h
       obtain ⟨⟨hz, hevm, hout⟩, -⟩ := h
@@ -135,7 +135,7 @@ theorem delegateCallViaEVMRun_sound {o : Oracle Ω} (hs : o.Sound fork) {ω ω' 
       obtain ⟨σ', g', A', z', o', hr, hΘ⟩ :=
         thetaCall_delegatecall gas A_in target calldata evm.executionEnv.perm evm
       rw [hr]
-      exact delegateCallViaEVM.callMade ⟨gas, A_in, hΘ⟩ rfl hd
+      exact delegateCallViaEVM.callMade ⟨gas, A_in, hΘ, hlogs⟩ rfl hd
     · cases h
   · next hd =>
     simp only [Except.ok.injEq, Prod.mk.injEq] at h
@@ -167,7 +167,7 @@ theorem newViaEVMRun_sound {o : Oracle Ω} (hs : o.Sound fork) {ω ω' : Ω} {cf
     · next hg =>
       split at h
       · next r ω'' hcreate =>
-        obtain ⟨gas, A_in, hr⟩ := hs.create _ _ _ _ _ hcreate
+        obtain ⟨gas, A_in, hlogs, hr⟩ := hs.create _ _ _ _ _ hcreate
         subst hr
         simp only [Except.ok.injEq, Prod.mk.injEq] at h
         obtain ⟨⟨haddr, hevm, hz⟩, -⟩ := h
@@ -177,7 +177,7 @@ theorem newViaEVMRun_sound {o : Oracle Ω} (hs : o.Sound fork) {ω ω' : Ω} {cf
         rw [hr]
         -- the rule's discarded gas and output are functions of the existential witnesses
         exact @newViaEVM.created fork cfg evm name value args salt (fun _ _ => g') (fun _ _ => o') initCode
-          _ addr' σ' A' z' _ hcode ((newCanCreateB_iff _ _ _).1 hg) rfl ⟨gas, A_in, hΛ⟩ rfl
+          _ addr' σ' A' z' _ hcode ((newCanCreateB_iff _ _ _).1 hg) rfl ⟨gas, A_in, hΛ, hlogs⟩ rfl
       · cases h
     · next hg =>
       simp only [Except.ok.injEq, Prod.mk.injEq] at h
@@ -500,8 +500,11 @@ theorem exec_sound {o : Oracle Ω} (hs : o.Sound fork) (fuel : Nat) :
         · exact (no_stuckEval h).elim
         · next vals hargs =>
           split at h
-          · next hp => cases h; exact ExecStmt.emitStatic hargs hp
-          · next hperm => cases h; exact ExecStmt.emit (by simpa using hperm) hargs
+          · cases h
+          · next log hlog =>
+            split at h
+            · next hp => cases h; exact ExecStmt.emitStatic hargs hlog hp
+            · next hperm => cases h; exact ExecStmt.emit (by simpa using hperm) hargs hlog
       case push ref e? =>
         cases e? with
         | none =>

@@ -2,17 +2,19 @@ import Reasoning.Stepping
 import Reasoning.Memory
 import Ethereum.Theory.ReturnDataBound
 
-variable {fork : Ethereum.Fork}
+variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}
 
 /-!
 # Reach — a reusable symbolic straight-line execution abstraction
 
-`RD code ee g s0 pc stk mem aw rdata acc k C` ("**R**eached **D**isjunction") is the
+`RD code ee g s0 pc stk mem aw rdata acc k C logs` ("**R**eached **D**isjunction") is the
 **segment invariant** the straight-line proofs carry, packaged as a single `Prop`:
 
 > either the whole run `X (g+1) … s0` already ran out of gas, **or** there is a
 > cursor state `s` reached after `k` steps / `C` gas, sitting at `pc` with stack
-> `stk`, memory `mem`, active words `aw`, accounts `acc`, with `k ≤ C ≤ g`.
+> `stk`, memory `mem`, active words `aw`, accounts `acc`, log series `logs`, with `k ≤ C ≤ g`.
+
+`logs` defaults to the logs of `s0`, which a segment keeps until its first `LOG*` or call.
 
 This is *exactly* the conclusion shape of the hand-written segment lemmas it replaced, with the
 existential step/gas counters `k' C'` pulled out as explicit indices.  Each opcode becomes a
@@ -78,7 +80,7 @@ set_option maxRecDepth 10000
     The cursor keeps the initial account map `σ₀`, which `Θ` reads during a call. -/
 def RD (fork : Ethereum.Fork) (code : ByteArray) (ee : ExecutionEnv) (g : Sat256) (s0 : State)
     (pc : UInt256) (stk : List UInt256) (mem : ByteArray) (aw : UInt256) (rdata : ByteArray)
-    (acc : AccountMap) (k C : ℕ) : Prop :=
+    (acc : AccountMap) (k C : ℕ) (logs : LogSeries := s0.substate.logSeries) : Prop :=
   X fork (g.toNat + 1) (D_J code 0) s0 = .error .OutOfGass
   ∨ ∃ s : State,
       X fork (g.toNat + 1) (D_J code 0) s0 = X fork (g.toNat + 1 - k) (D_J code 0) s
@@ -90,7 +92,7 @@ def RD (fork : Ethereum.Fork) (code : ByteArray) (ee : ExecutionEnv) (g : Sat256
     ∧ s.machineState.memory = mem ∧ s.machineState.activeWords = aw ∧ s.machineState.returnData = rdata
     ∧ s.accountMap = acc
     ∧ s.executionEnv = ee
-    ∧ s.σ₀ = s0.σ₀
+    ∧ s.σ₀ = s0.σ₀ ∧ s.substate.logSeries = logs
 
 /-- The EVM **reach-cursor**: the six fields `RD` pins on the underlying `State` at a program point —
     the transient machine state `pc`/`stack`/`mem`/`aw`/`rdata`, plus the account map.  `RDc` below is `RD` indexed by a
@@ -105,8 +107,8 @@ structure Cursor where
 
 /-- `RD` indexed by a `Cursor` rather than six positional fields. -/
 def RDc (fork : Ethereum.Fork) (code : ByteArray) (ee : ExecutionEnv) (g : Sat256) (s0 : State)
-    (cur : Cursor) (k C : ℕ) : Prop :=
-  RD fork code ee g s0 cur.pc cur.stack cur.mem cur.aw cur.rdata cur.world k C
+    (cur : Cursor) (k C : ℕ) (logs : LogSeries := s0.substate.logSeries) : Prop :=
+  RD fork code ee g s0 cur.pc cur.stack cur.mem cur.aw cur.rdata cur.world k C logs
 
 /-- Inject the current cursor state into the invariant.  `mem`/`aw`/`acc` are
     pinned to the input state's values; the trace's preservation clauses are then
@@ -119,9 +121,9 @@ theorem RD.start {code : ByteArray} {g : Sat256} {s0 s : State} {k C : ℕ}
     (hX : X fork (g.toNat + 1) (D_J code 0) s0 = X fork (g.toNat + 1 - k) (D_J code 0) s)
     (hσ₀ : s.σ₀ = s0.σ₀) :
     RD fork code s.executionEnv g s0 pc stk s.machineState.memory s.machineState.activeWords
-       s.machineState.returnData s.accountMap k C := by
+       s.machineState.returnData s.accountMap k C s.substate.logSeries := by
   unfold RD
-  exact Or.inr ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, rfl, rfl, rfl, rfl, rfl, hσ₀⟩
+  exact Or.inr ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, rfl, rfl, rfl, rfl, rfl, hσ₀, rfl⟩
 
 /-- Like `start`, but the carried `mem`/`aw`/`acc` are *given* values related to the
     cursor by equations (rather than pinned to the cursor's own fields).  This is what
@@ -139,10 +141,10 @@ theorem RD.startWith {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 s :
     (haw : s.machineState.activeWords = aw)
     (hrdata : s.machineState.returnData = rdata)
     (hacc : s.accountMap = acc)
-    (hee : s.executionEnv = ee) (hσ₀ : s.σ₀ = s0.σ₀) :
-    RD fork code ee g s0 pc stk mem aw rdata acc k C := by
+    (hee : s.executionEnv = ee) (hσ₀ : s.σ₀ = s0.σ₀) (hlogs : s.substate.logSeries = logs) :
+    RD fork code ee g s0 pc stk mem aw rdata acc k C logs := by
   unfold RD
-  exact Or.inr ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀⟩
+  exact Or.inr ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀, hlogs⟩
 
 /-- Open the `RD` fold at a transaction's `initState`: the entry cursor at pc 0 with an empty stack,
     empty memory / return-data, zero active words, gas fully available (`C = 0`), and account map
@@ -169,7 +171,7 @@ theorem RD.initState {code : ByteArray}
 theorem RD.conclude {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {stk : List UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
-    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C) :
+    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C logs) :
     X fork (g.toNat + 1) (D_J code 0) s0 = .error .OutOfGass
     ∨ ∃ (k' C' : ℕ) (s' : State),
         X fork (g.toNat + 1) (D_J code 0) s0 = X fork (g.toNat + 1 - k') (D_J code 0) s'
@@ -188,8 +190,8 @@ theorem RD.conclude {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : St
 theorem RD.pack {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {stk : List UInt256} {mem : ByteArray} {aw : UInt256}
     {rdata : ByteArray} {acc : AccountMap} {k C : ℕ}
-    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C) :
-    ∃ k' C', RD fork code ee g s0 pc stk mem aw rdata acc k' C' :=
+    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C logs) :
+    ∃ k' C', RD fork code ee g s0 pc stk mem aw rdata acc k' C' logs :=
   ⟨k, C, h⟩
 
 /-- Reindex a reached cursor by a proved program-counter equality. Generated summaries use this
@@ -198,8 +200,8 @@ without asking the individual opcode rules to change their natural successor for
 theorem RD.normalizePC {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc pc' : UInt256} {stk : List UInt256} {mem : ByteArray} {aw : UInt256}
     {rdata : ByteArray} {acc : AccountMap} {k C : ℕ}
-    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C) (hpc : pc = pc') :
-    RD fork code ee g s0 pc' stk mem aw rdata acc k C := by
+    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C logs) (hpc : pc = pc') :
+    RD fork code ee g s0 pc' stk mem aw rdata acc k C logs := by
   subst pc'
   exact h
 
@@ -210,9 +212,9 @@ theorem RD.normalizeCounters {code : ByteArray} {ee : ExecutionEnv} {g : Sat256}
     {pc : UInt256} {stk : List UInt256} {mem : ByteArray} {aw : UInt256}
     {rdata : ByteArray} {acc : AccountMap}
     {k C k' C' : ℕ}
-    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C logs)
     (hk : k = k') (hC : C = C') :
-    RD fork code ee g s0 pc stk mem aw rdata acc k' C' := by
+    RD fork code ee g s0 pc stk mem aw rdata acc k' C' logs := by
   subst k'
   subst C'
   exact h
@@ -235,13 +237,13 @@ theorem RD.stepSwap {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : St
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {stkIn stkOut : List UInt256}
-    (h : RD fork code ee g s0 pc stkIn mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc stkIn mem aw rdata acc k C logs)
     (hstep : ∀ s : State, s.executionEnv.code = code → s.machineState.pc = pc →
         s.machineState.stack = stkIn →
         Xstep fork (D_J code 0) s =
           if s.machineState.gasAvailable.toNat < 3 then .error .OutOfGass
           else .ok (stSwap s stkOut, .none)) :
-    RD fork code ee g s0 (pc + ⟨1⟩) stkOut mem aw rdata acc (k + 1) (C + 3) := by
+    RD fork code ee g s0 (pc + ⟨1⟩) stkOut mem aw rdata acc (k + 1) (C + 3) logs := by
   unfold RD at h ⊢
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀⟩
   · exact Or.inl hoog
@@ -267,13 +269,13 @@ theorem RD.stepBinop {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : S
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b res : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C logs)
     (hstep : ∀ s : State, s.executionEnv.code = code → s.machineState.pc = pc →
         s.machineState.stack = a :: b :: t →
         Xstep fork (D_J code 0) s =
           if s.machineState.gasAvailable.toNat < 3 then .error .OutOfGass
           else .ok (stBinop s res t, .none)) :
-    RD fork code ee g s0 (pc + ⟨1⟩) (res :: t) mem aw rdata acc (k + 1) (C + 3) := by
+    RD fork code ee g s0 (pc + ⟨1⟩) (res :: t) mem aw rdata acc (k + 1) (C + 3) logs := by
   unfold RD at h ⊢
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀⟩
   · exact Or.inl hoog
@@ -298,13 +300,13 @@ theorem RD.stepBinop5 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : 
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b res : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C logs)
     (hstep : ∀ s : State, s.executionEnv.code = code → s.machineState.pc = pc →
         s.machineState.stack = a :: b :: t →
         Xstep fork (D_J code 0) s =
           if s.machineState.gasAvailable.toNat < 5 then .error .OutOfGass
           else .ok (stBinop5 s res t, .none)) :
-    RD fork code ee g s0 (pc + ⟨1⟩) (res :: t) mem aw rdata acc (k + 1) (C + 5) := by
+    RD fork code ee g s0 (pc + ⟨1⟩) (res :: t) mem aw rdata acc (k + 1) (C + 5) logs := by
   unfold RD at h ⊢
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀⟩
   · exact Or.inl hoog
@@ -329,13 +331,13 @@ theorem RD.stepTriop8 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : 
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b c res : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: b :: c :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: c :: t) mem aw rdata acc k C logs)
     (hstep : ∀ s : State, s.executionEnv.code = code → s.machineState.pc = pc →
         s.machineState.stack = a :: b :: c :: t →
         Xstep fork (D_J code 0) s =
           if s.machineState.gasAvailable.toNat < 8 then .error .OutOfGass
           else .ok (stTriop8 s res t, .none)) :
-    RD fork code ee g s0 (pc + ⟨1⟩) (res :: t) mem aw rdata acc (k + 1) (C + 8) := by
+    RD fork code ee g s0 (pc + ⟨1⟩) (res :: t) mem aw rdata acc (k + 1) (C + 8) logs := by
   unfold RD at h ⊢
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀⟩
   · exact Or.inl hoog
@@ -358,10 +360,10 @@ theorem RD.stepTriop8 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : 
 theorem RD.jumpdest {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {stk : List UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
-    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.JUMPDEST, .none))
     (hov : stk.length ≤ 1024) :
-    RD fork code ee g s0 (pc + ⟨1⟩) stk mem aw rdata acc (k + 1) (C + 1) := by
+    RD fork code ee g s0 (pc + ⟨1⟩) stk mem aw rdata acc (k + 1) (C + 1) logs := by
   unfold RD at h ⊢
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀⟩
   · exact Or.inl hoog
@@ -384,10 +386,10 @@ theorem RD.jumpdest {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : St
 theorem RD.push0 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {stk : List UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
-    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.PUSH0, .none))
     (hov : stk.length + 1 ≤ 1024) :
-    RD fork code ee g s0 (pc + ⟨1⟩) (⟨0⟩ :: stk) mem aw rdata acc (k + 1) (C + 2) := by
+    RD fork code ee g s0 (pc + ⟨1⟩) (⟨0⟩ :: stk) mem aw rdata acc (k + 1) (C + 2) logs := by
   unfold RD at h ⊢
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀⟩
   · exact Or.inl hoog
@@ -410,10 +412,10 @@ theorem RD.push0 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State
 theorem RD.push1 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {stk : List UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
-    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C) (argv : UInt256)
+    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C logs) (argv : UInt256)
     (hdec : decode code pc = some (.Push .PUSH1, some (argv, 1)))
     (hov : stk.length + 1 ≤ 1024) :
-    RD fork code ee g s0 (pc + UInt256.ofNat 2) (argv :: stk) mem aw rdata acc (k + 1) (C + 3) := by
+    RD fork code ee g s0 (pc + UInt256.ofNat 2) (argv :: stk) mem aw rdata acc (k + 1) (C + 3) logs := by
   unfold RD at h ⊢
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀⟩
   · exact Or.inl hoog
@@ -436,10 +438,10 @@ theorem RD.push1 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State
 theorem RD.push4 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {stk : List UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
-    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C) (argv : UInt256)
+    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C logs) (argv : UInt256)
     (hdec : decode code pc = some (.Push .PUSH4, some (argv, 4)))
     (hov : stk.length + 1 ≤ 1024) :
-    RD fork code ee g s0 (pc + UInt256.ofNat 5) (argv :: stk) mem aw rdata acc (k + 1) (C + 3) := by
+    RD fork code ee g s0 (pc + UInt256.ofNat 5) (argv :: stk) mem aw rdata acc (k + 1) (C + 3) logs := by
   unfold RD at h ⊢
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀⟩
   · exact Or.inl hoog
@@ -462,10 +464,10 @@ theorem RD.push4 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State
 theorem RD.push20 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {stk : List UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
-    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C) (argv : UInt256)
+    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C logs) (argv : UInt256)
     (hdec : decode code pc = some (.Push .PUSH20, some (argv, 20)))
     (hov : stk.length + 1 ≤ 1024) :
-    RD fork code ee g s0 (pc + UInt256.ofNat 21) (argv :: stk) mem aw rdata acc (k + 1) (C + 3) := by
+    RD fork code ee g s0 (pc + UInt256.ofNat 21) (argv :: stk) mem aw rdata acc (k + 1) (C + 3) logs := by
   unfold RD at h ⊢
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀⟩
   · exact Or.inl hoog
@@ -489,90 +491,90 @@ theorem RD.swap1 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.SWAP1, .none)) (hov : t.length + 2 ≤ 1024) :
-    RD fork code ee g s0 (pc + ⟨1⟩) (b :: a :: t) mem aw rdata acc (k + 1) (C + 3) :=
+    RD fork code ee g s0 (pc + ⟨1⟩) (b :: a :: t) mem aw rdata acc (k + 1) (C + 3) logs :=
   h.stepSwap (fun _ hc hp hs => swap1_xstep hc hp hdec hs hov)
 
 theorem RD.swap2 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b c : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: b :: c :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: c :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.SWAP2, .none)) (hov : t.length + 3 ≤ 1024) :
-    RD fork code ee g s0 (pc + ⟨1⟩) (c :: b :: a :: t) mem aw rdata acc (k + 1) (C + 3) :=
+    RD fork code ee g s0 (pc + ⟨1⟩) (c :: b :: a :: t) mem aw rdata acc (k + 1) (C + 3) logs :=
   h.stepSwap (fun _ hc hp hs => swap2_xstep hc hp hdec hs hov)
 
 theorem RD.swap3 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b c d : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: b :: c :: d :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: c :: d :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.SWAP3, .none)) (hov : t.length + 4 ≤ 1024) :
-    RD fork code ee g s0 (pc + ⟨1⟩) (d :: b :: c :: a :: t) mem aw rdata acc (k + 1) (C + 3) :=
+    RD fork code ee g s0 (pc + ⟨1⟩) (d :: b :: c :: a :: t) mem aw rdata acc (k + 1) (C + 3) logs :=
   h.stepSwap (fun _ hc hp hs => swap3_xstep hc hp hdec hs hov)
 
 theorem RD.dup2 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.DUP2, .none)) (hov : t.length + 3 ≤ 1024) :
-    RD fork code ee g s0 (pc + ⟨1⟩) (b :: a :: b :: t) mem aw rdata acc (k + 1) (C + 3) :=
+    RD fork code ee g s0 (pc + ⟨1⟩) (b :: a :: b :: t) mem aw rdata acc (k + 1) (C + 3) logs :=
   h.stepSwap (fun _ hc hp hs => dup2_xstep hc hp hdec hs hov)
 
 theorem RD.dup3 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b c : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: b :: c :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: c :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.DUP3, .none)) (hov : t.length + 4 ≤ 1024) :
-    RD fork code ee g s0 (pc + ⟨1⟩) (c :: a :: b :: c :: t) mem aw rdata acc (k + 1) (C + 3) :=
+    RD fork code ee g s0 (pc + ⟨1⟩) (c :: a :: b :: c :: t) mem aw rdata acc (k + 1) (C + 3) logs :=
   h.stepSwap (fun _ hc hp hs => dup3_xstep hc hp hdec hs hov)
 
 theorem RD.dup4 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b c d : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: b :: c :: d :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: c :: d :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.DUP4, .none)) (hov : t.length + 5 ≤ 1024) :
-    RD fork code ee g s0 (pc + ⟨1⟩) (d :: a :: b :: c :: d :: t) mem aw rdata acc (k + 1) (C + 3) :=
+    RD fork code ee g s0 (pc + ⟨1⟩) (d :: a :: b :: c :: d :: t) mem aw rdata acc (k + 1) (C + 3) logs :=
   h.stepSwap (fun _ hc hp hs => dup4_xstep hc hp hdec hs hov)
 
 theorem RD.dup5 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b c d e : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: b :: c :: d :: e :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: c :: d :: e :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.DUP5, .none)) (hov : t.length + 6 ≤ 1024) :
-    RD fork code ee g s0 (pc + ⟨1⟩) (e :: a :: b :: c :: d :: e :: t) mem aw rdata acc (k + 1) (C + 3) :=
+    RD fork code ee g s0 (pc + ⟨1⟩) (e :: a :: b :: c :: d :: e :: t) mem aw rdata acc (k + 1) (C + 3) logs :=
   h.stepSwap (fun _ hc hp hs => dup5_xstep hc hp hdec hs hov)
 
 theorem RD.dup6 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b c d e f : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: b :: c :: d :: e :: f :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: c :: d :: e :: f :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.DUP6, .none)) (hov : t.length + 7 ≤ 1024) :
-    RD fork code ee g s0 (pc + ⟨1⟩) (f :: a :: b :: c :: d :: e :: f :: t) mem aw rdata acc (k + 1) (C + 3) :=
+    RD fork code ee g s0 (pc + ⟨1⟩) (f :: a :: b :: c :: d :: e :: f :: t) mem aw rdata acc (k + 1) (C + 3) logs :=
   h.stepSwap (fun _ hc hp hs => dup6_xstep hc hp hdec hs hov)
 
 theorem RD.dup7 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b c d e f gg : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: b :: c :: d :: e :: f :: gg :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: c :: d :: e :: f :: gg :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.DUP7, .none)) (hov : t.length + 8 ≤ 1024) :
-    RD fork code ee g s0 (pc + ⟨1⟩) (gg :: a :: b :: c :: d :: e :: f :: gg :: t) mem aw rdata acc (k + 1) (C + 3) :=
+    RD fork code ee g s0 (pc + ⟨1⟩) (gg :: a :: b :: c :: d :: e :: f :: gg :: t) mem aw rdata acc (k + 1) (C + 3) logs :=
   h.stepSwap (fun _ hc hp hs => dup7_xstep hc hp hdec hs hov)
 
 theorem RD.dup8 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b c d e f gg hh : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: b :: c :: d :: e :: f :: gg :: hh :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: c :: d :: e :: f :: gg :: hh :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.DUP8, .none)) (hov : t.length + 9 ≤ 1024) :
-    RD fork code ee g s0 (pc + ⟨1⟩) (hh :: a :: b :: c :: d :: e :: f :: gg :: hh :: t) mem aw rdata acc (k + 1) (C + 3) :=
+    RD fork code ee g s0 (pc + ⟨1⟩) (hh :: a :: b :: c :: d :: e :: f :: gg :: hh :: t) mem aw rdata acc (k + 1) (C + 3) logs :=
   h.stepSwap (fun _ hc hp hs => dup8_xstep hc hp hdec hs hov)
 
 theorem RD.dup9 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
@@ -580,10 +582,10 @@ theorem RD.dup9 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {acc : AccountMap} {k C : ℕ}
     {a b c d e f gg hh ii : UInt256} {t : List UInt256}
     (h : RD fork code ee g s0 pc (a :: b :: c :: d :: e :: f :: gg :: hh :: ii :: t)
-      mem aw rdata acc k C)
+      mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.DUP9, .none)) (hov : t.length + 10 ≤ 1024) :
     RD fork code ee g s0 (pc + ⟨1⟩) (ii :: a :: b :: c :: d :: e :: f :: gg :: hh :: ii :: t)
-      mem aw rdata acc (k + 1) (C + 3) :=
+      mem aw rdata acc (k + 1) (C + 3) logs :=
   h.stepSwap (fun _ hc hp hs => dup9_xstep hc hp hdec hs hov)
 
 theorem RD.dup10 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
@@ -591,11 +593,11 @@ theorem RD.dup10 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State
     {acc : AccountMap} {k C : ℕ}
     {a b c d e f gg hh ii jj : UInt256} {t : List UInt256}
     (h : RD fork code ee g s0 pc (a :: b :: c :: d :: e :: f :: gg :: hh :: ii :: jj :: t)
-      mem aw rdata acc k C)
+      mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.DUP10, .none)) (hov : t.length + 11 ≤ 1024) :
     RD fork code ee g s0 (pc + ⟨1⟩)
       (jj :: a :: b :: c :: d :: e :: f :: gg :: hh :: ii :: jj :: t) mem aw rdata acc
-      (k + 1) (C + 3) :=
+      (k + 1) (C + 3) logs :=
   h.stepSwap (fun _ hc hp hs => dup10_xstep hc hp hdec hs hov)
 
 theorem RD.dup11 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
@@ -603,11 +605,11 @@ theorem RD.dup11 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State
     {acc : AccountMap} {k C : ℕ}
     {a b c d e f gg hh ii jj kk : UInt256} {t : List UInt256}
     (h : RD fork code ee g s0 pc (a :: b :: c :: d :: e :: f :: gg :: hh :: ii :: jj :: kk :: t)
-      mem aw rdata acc k C)
+      mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.DUP11, .none)) (hov : t.length + 12 ≤ 1024) :
     RD fork code ee g s0 (pc + ⟨1⟩)
       (kk :: a :: b :: c :: d :: e :: f :: gg :: hh :: ii :: jj :: kk :: t)
-      mem aw rdata acc (k + 1) (C + 3) :=
+      mem aw rdata acc (k + 1) (C + 3) logs :=
   h.stepSwap (fun _ hc hp hs => dup11_xstep hc hp hdec hs hov)
 
 theorem RD.dup12 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
@@ -616,11 +618,11 @@ theorem RD.dup12 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State
     {a b c d e f gg hh ii jj kk ll : UInt256} {t : List UInt256}
     (h : RD fork code ee g s0 pc
       (a :: b :: c :: d :: e :: f :: gg :: hh :: ii :: jj :: kk :: ll :: t)
-      mem aw rdata acc k C)
+      mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.DUP12, .none)) (hov : t.length + 13 ≤ 1024) :
     RD fork code ee g s0 (pc + ⟨1⟩)
       (ll :: a :: b :: c :: d :: e :: f :: gg :: hh :: ii :: jj :: kk :: ll :: t)
-      mem aw rdata acc (k + 1) (C + 3) :=
+      mem aw rdata acc (k + 1) (C + 3) logs :=
   h.stepSwap (fun _ hc hp hs => dup12_xstep hc hp hdec hs hov)
 
 theorem RD.dup13 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
@@ -629,11 +631,11 @@ theorem RD.dup13 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State
     {a b c d e f gg hh ii jj kk ll mm : UInt256} {t : List UInt256}
     (h : RD fork code ee g s0 pc
       (a :: b :: c :: d :: e :: f :: gg :: hh :: ii :: jj :: kk :: ll :: mm :: t)
-      mem aw rdata acc k C)
+      mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.DUP13, .none)) (hov : t.length + 14 ≤ 1024) :
     RD fork code ee g s0 (pc + ⟨1⟩)
       (mm :: a :: b :: c :: d :: e :: f :: gg :: hh :: ii :: jj :: kk :: ll :: mm :: t)
-      mem aw rdata acc (k + 1) (C + 3) :=
+      mem aw rdata acc (k + 1) (C + 3) logs :=
   h.stepSwap (fun _ hc hp hs => dup13_xstep hc hp hdec hs hov)
 
 theorem RD.dup14 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
@@ -642,11 +644,11 @@ theorem RD.dup14 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State
     {a b c d e f gg hh ii jj kk ll mm nn : UInt256} {t : List UInt256}
     (h : RD fork code ee g s0 pc
       (a :: b :: c :: d :: e :: f :: gg :: hh :: ii :: jj :: kk :: ll :: mm :: nn :: t)
-      mem aw rdata acc k C)
+      mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.DUP14, .none)) (hov : t.length + 15 ≤ 1024) :
     RD fork code ee g s0 (pc + ⟨1⟩)
       (nn :: a :: b :: c :: d :: e :: f :: gg :: hh :: ii :: jj :: kk :: ll :: mm :: nn :: t)
-      mem aw rdata acc (k + 1) (C + 3) :=
+      mem aw rdata acc (k + 1) (C + 3) logs :=
   h.stepSwap (fun _ hc hp hs => dup14_xstep hc hp hdec hs hov)
 
 theorem RD.dup15 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
@@ -655,11 +657,11 @@ theorem RD.dup15 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State
     {a b c d e f gg hh ii jj kk ll mm nn oo : UInt256} {t : List UInt256}
     (h : RD fork code ee g s0 pc
       (a :: b :: c :: d :: e :: f :: gg :: hh :: ii :: jj :: kk :: ll :: mm :: nn :: oo :: t)
-      mem aw rdata acc k C)
+      mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.DUP15, .none)) (hov : t.length + 16 ≤ 1024) :
     RD fork code ee g s0 (pc + ⟨1⟩)
       (oo :: a :: b :: c :: d :: e :: f :: gg :: hh :: ii :: jj :: kk :: ll :: mm :: nn :: oo :: t)
-      mem aw rdata acc (k + 1) (C + 3) :=
+      mem aw rdata acc (k + 1) (C + 3) logs :=
   h.stepSwap (fun _ hc hp hs => dup15_xstep hc hp hdec hs hov)
 
 theorem RD.dup16 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
@@ -668,21 +670,21 @@ theorem RD.dup16 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State
     {a b c d e f gg hh ii jj kk ll mm nn oo pp : UInt256} {t : List UInt256}
     (h : RD fork code ee g s0 pc
       (a :: b :: c :: d :: e :: f :: gg :: hh :: ii :: jj :: kk :: ll :: mm :: nn :: oo :: pp :: t)
-      mem aw rdata acc k C)
+      mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.DUP16, .none)) (hov : t.length + 17 ≤ 1024) :
     RD fork code ee g s0 (pc + ⟨1⟩)
       (pp :: a :: b :: c :: d :: e :: f :: gg :: hh :: ii :: jj :: kk :: ll :: mm :: nn :: oo :: pp
         :: t)
-      mem aw rdata acc (k + 1) (C + 3) :=
+      mem aw rdata acc (k + 1) (C + 3) logs :=
   h.stepSwap (fun _ hc hp hs => dup16_xstep hc hp hdec hs hov)
 
 /-- `GAS` pushes the (cursor-dependent) remaining gas, so its pushed value is existential. -/
 theorem RD.gas {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {stk : List UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
-    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.GAS, .none)) (hov : stk.length + 1 ≤ 1024) :
-    ∃ gv, RD fork code ee g s0 (pc + ⟨1⟩) (gv :: stk) mem aw rdata acc (k + 1) (C + 2) := by
+    ∃ gv, RD fork code ee g s0 (pc + ⟨1⟩) (gv :: stk) mem aw rdata acc (k + 1) (C + 2) logs := by
   unfold RD at h
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀⟩
   · exact ⟨⟨0⟩, by unfold RD; exact Or.inl hoog⟩
@@ -707,11 +709,11 @@ theorem RD.gas {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
 theorem RD.genGas {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {stk : List UInt256} {mem : ByteArray} {aw : UInt256}
     {rdata : ByteArray} {acc : AccountMap} {k C : ℕ}
-    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.GAS, .none))
     (hov : stk.length + 1 ≤ 1024) :
     RD fork code ee g s0 (pc + ⟨1⟩) ((g.subNat (C + 2)).toUInt256 :: stk)
-      mem aw rdata acc (k + 1) (C + 2) := by
+      mem aw rdata acc (k + 1) (C + 2) logs := by
   unfold RD at h ⊢
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc,
       hee, hworld⟩
@@ -739,9 +741,9 @@ theorem RD.genGas {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : Stat
 theorem RD.returndatasize {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {stk : List UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
-    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.RETURNDATASIZE, .none)) (hov : stk.length + 1 ≤ 1024) :
-    RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.ofNat rdata.size :: stk) mem aw rdata acc (k + 1) (C + 2) := by
+    RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.ofNat rdata.size :: stk) mem aw rdata acc (k + 1) (C + 2) logs := by
   unfold RD at h
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀⟩
   · exact (by unfold RD; exact Or.inl hoog)
@@ -767,10 +769,10 @@ theorem RD.returndatasize {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s
 theorem RD.codesize {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {stk : List UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
-    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.CODESIZE, .none)) (hov : stk.length + 1 ≤ 1024) :
     RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.ofNat code.size :: stk) mem aw rdata acc
-      (k + 1) (C + 2) := by
+      (k + 1) (C + 2) logs := by
   unfold RD at h
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀⟩
   · exact (by unfold RD; exact Or.inl hoog)
@@ -798,7 +800,7 @@ theorem RD.returndatacopy {code : ByteArray} {ee : ExecutionEnv} {g : Sat256}
     {acc : AccountMap} {k C : ℕ}
     {a b c : UInt256} {t : List UInt256} (mcost : ℕ)
     (memout : ByteArray) (awout : UInt256)
-    (h : RD fork code ee g s0 pc (a :: b :: c :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: c :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.RETURNDATACOPY, .none))
     (hguard : b.toNat + c.toNat ≤ rdata.size)
     (hmc : Cₘ (M aw a c) - Cₘ aw = mcost)
@@ -807,7 +809,7 @@ theorem RD.returndatacopy {code : ByteArray} {ee : ExecutionEnv} {g : Sat256}
     (hov : t.length ≤ 1024) :
     RD fork code ee g s0 (pc + ⟨1⟩) t memout awout rdata acc
       (k + 1)
-      (C + (mcost + (GasConstants.Gverylow + GasConstants.Gcopy * ((c.toNat + 31) / 32)))) := by
+      (C + (mcost + (GasConstants.Gverylow + GasConstants.Gcopy * ((c.toNat + 31) / 32)))) logs := by
   unfold RD at h ⊢
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee,
     hσ₀⟩
@@ -847,12 +849,12 @@ theorem RD.genReturndatacopy {code : ByteArray} {ee : ExecutionEnv} {g : Sat256}
     {s0 : State} {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b c : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: b :: c :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: c :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.RETURNDATACOPY, .none))
     (hguard : b.toNat + c.toNat ≤ rdata.size) (hov : t.length ≤ 1024) :
     RD fork code ee g s0 (pc + ⟨1⟩) t (rdata.write b.toNat mem a.toNat c.toNat)
       (M aw a c) rdata acc (k + 1)
-      (C + (memExpansionCost aw a c + (3 + 3 * ((c.toNat + 31) / 32)))) := by
+      (C + (memExpansionCost aw a c + (3 + 3 * ((c.toNat + 31) / 32)))) logs := by
   simpa only [GasConstants.Gverylow, GasConstants.Gcopy] using
     (RD.returndatacopy (memExpansionCost aw a c)
       (rdata.write b.toNat mem a.toNat c.toNat) (M aw a c)
@@ -875,13 +877,13 @@ theorem returnDataCopyFullGuard (rdata : ByteArray) :
 theorem RD.returndatacopyFull {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {stk : List UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
-    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C logs)
     (hd0 : decode code pc = some (.RETURNDATASIZE, .none))
     (hd1 : decode code (pc + ⟨1⟩) = some (.PUSH0, .none))
     (hd2 : decode code (pc + ⟨1⟩ + ⟨1⟩) = some (.PUSH0, .none))
     (hd3 : decode code (pc + ⟨1⟩ + ⟨1⟩ + ⟨1⟩) = some (.RETURNDATACOPY, .none))
     (hov : stk.length + 3 ≤ 1024) :
-    ∃ mem' aw' k' C', RD fork code ee g s0 (pc + ⟨1⟩ + ⟨1⟩ + ⟨1⟩ + ⟨1⟩) stk mem' aw' rdata acc k' C' := by
+    ∃ mem' aw' k' C', RD fork code ee g s0 (pc + ⟨1⟩ + ⟨1⟩ + ⟨1⟩ + ⟨1⟩) stk mem' aw' rdata acc k' C' logs := by
   unfold RD at h
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀⟩
   · exact ⟨mem, aw, k, C, by unfold RD; exact Or.inl hoog⟩
@@ -955,9 +957,9 @@ theorem RD.dup1 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.DUP1, .none)) (hov : t.length + 2 ≤ 1024) :
-    RD fork code ee g s0 (pc + ⟨1⟩) (a :: a :: t) mem aw rdata acc (k + 1) (C + 3) := by
+    RD fork code ee g s0 (pc + ⟨1⟩) (a :: a :: t) mem aw rdata acc (k + 1) (C + 3) logs := by
   unfold RD at h ⊢
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀⟩
   · exact Or.inl hoog
@@ -981,10 +983,10 @@ theorem RD.pop {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.POP, .none))
     (hov : t.length ≤ 1024) :
-    RD fork code ee g s0 (pc + ⟨1⟩) t mem aw rdata acc (k + 1) (C + 2) := by
+    RD fork code ee g s0 (pc + ⟨1⟩) t mem aw rdata acc (k + 1) (C + 2) logs := by
   unfold RD at h ⊢
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀⟩
   · exact Or.inl hoog
@@ -1010,11 +1012,11 @@ theorem RD.jump {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.JUMP, .none))
     (hjd : (D_J code 0).contains a = true)
     (hov : t.length ≤ 1024) :
-    RD fork code ee g s0 a t mem aw rdata acc (k + 1) (C + 8) := by
+    RD fork code ee g s0 a t mem aw rdata acc (k + 1) (C + 8) logs := by
   unfold RD at h ⊢
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀⟩
   · exact Or.inl hoog
@@ -1037,10 +1039,10 @@ theorem RD.jump {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
 theorem RD.push2 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {stk : List UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
-    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C) (argv : UInt256)
+    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C logs) (argv : UInt256)
     (hdec : decode code pc = some (.Push .PUSH2, some (argv, 2)))
     (hov : stk.length + 1 ≤ 1024) :
-    RD fork code ee g s0 (pc + UInt256.ofNat 3) (argv :: stk) mem aw rdata acc (k + 1) (C + 3) := by
+    RD fork code ee g s0 (pc + UInt256.ofNat 3) (argv :: stk) mem aw rdata acc (k + 1) (C + 3) logs := by
   unfold RD at h ⊢
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀⟩
   · exact Or.inl hoog
@@ -1066,11 +1068,11 @@ theorem RD.push2 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State
 theorem RD.pushConst {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {stk : List UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
-    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C) (argv : UInt256) {width : ℕ}
+    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C logs) (argv : UInt256) {width : ℕ}
     {op : Operation.POp} (hop : op ≠ .PUSH0)
     (hdec : decode code pc = some (.Push op, some (argv, width)))
     (hov : stk.length + 1 ≤ 1024) :
-    RD fork code ee g s0 (pc + UInt256.ofNat width.succ) (argv :: stk) mem aw rdata acc (k + 1) (C + 3) := by
+    RD fork code ee g s0 (pc + UInt256.ofNat width.succ) (argv :: stk) mem aw rdata acc (k + 1) (C + 3) logs := by
   unfold RD at h ⊢
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀⟩
   · exact Or.inl hoog
@@ -1094,45 +1096,45 @@ theorem RD.eq {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.EQ, .none)) (hov : t.length + 1 ≤ 1024) :
-    RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.eq a b :: t) mem aw rdata acc (k + 1) (C + 3) :=
+    RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.eq a b :: t) mem aw rdata acc (k + 1) (C + 3) logs :=
   h.stepBinop (fun _ hc hp hs => eq_xstep hc hp hdec hs hov)
 
 theorem RD.lt {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.LT, .none)) (hov : t.length + 1 ≤ 1024) :
-    RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.lt a b :: t) mem aw rdata acc (k + 1) (C + 3) :=
+    RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.lt a b :: t) mem aw rdata acc (k + 1) (C + 3) logs :=
   h.stepBinop (fun _ hc hp hs => lt_xstep hc hp hdec hs hov)
 
 theorem RD.gt {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.GT, .none)) (hov : t.length + 1 ≤ 1024) :
-    RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.gt a b :: t) mem aw rdata acc (k + 1) (C + 3) :=
+    RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.gt a b :: t) mem aw rdata acc (k + 1) (C + 3) logs :=
   h.stepBinop (fun _ hc hp hs => gt_xstep hc hp hdec hs hov)
 
 theorem RD.slt {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.SLT, .none)) (hov : t.length + 1 ≤ 1024) :
-    RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.slt a b :: t) mem aw rdata acc (k + 1) (C + 3) :=
+    RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.slt a b :: t) mem aw rdata acc (k + 1) (C + 3) logs :=
   h.stepBinop (fun _ hc hp hs => slt_xstep hc hp hdec hs hov)
 
 theorem RD.shr {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.SHR, .none)) (hov : t.length + 1 ≤ 1024) :
-    RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.shiftRight b a :: t) mem aw rdata acc (k + 1) (C + 3) :=
+    RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.shiftRight b a :: t) mem aw rdata acc (k + 1) (C + 3) logs :=
   h.stepBinop (fun _ hc hp hs => shr_xstep hc hp hdec hs hov)
 
 /-- **SAR**: arithmetic (sign-preserving) shift right (cost `Gverylow = 3`, pc += 1). -/
@@ -1140,9 +1142,9 @@ theorem RD.sar {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.SAR, .none)) (hov : t.length + 1 ≤ 1024) :
-    RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.sar a b :: t) mem aw rdata acc (k + 1) (C + 3) :=
+    RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.sar a b :: t) mem aw rdata acc (k + 1) (C + 3) logs :=
   h.stepBinop (fun _ hc hp hs => sar_xstep hc hp hdec hs hov)
 
 /-- **BYTE**: the `a`-th byte of `b`, `0` past the word (cost `Gverylow = 3`, pc += 1). -/
@@ -1150,90 +1152,90 @@ theorem RD.byte {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.BYTE, .none)) (hov : t.length + 1 ≤ 1024) :
-    RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.byteAt a b :: t) mem aw rdata acc (k + 1) (C + 3) :=
+    RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.byteAt a b :: t) mem aw rdata acc (k + 1) (C + 3) logs :=
   h.stepBinop (fun _ hc hp hs => byte_xstep hc hp hdec hs hov)
 
 theorem RD.sgt {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.SGT, .none)) (hov : t.length + 1 ≤ 1024) :
-    RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.sgt a b :: t) mem aw rdata acc (k + 1) (C + 3) :=
+    RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.sgt a b :: t) mem aw rdata acc (k + 1) (C + 3) logs :=
   h.stepBinop (fun _ hc hp hs => sgt_xstep hc hp hdec hs hov)
 
 theorem RD.sub {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.SUB, .none)) (hov : t.length + 1 ≤ 1024) :
-    RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.sub a b :: t) mem aw rdata acc (k + 1) (C + 3) :=
+    RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.sub a b :: t) mem aw rdata acc (k + 1) (C + 3) logs :=
   h.stepBinop (fun _ hc hp hs => sub_xstep hc hp hdec hs hov)
 
 theorem RD.and {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.AND, .none)) (hov : t.length + 1 ≤ 1024) :
-    RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.land a b :: t) mem aw rdata acc (k + 1) (C + 3) :=
+    RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.land a b :: t) mem aw rdata acc (k + 1) (C + 3) logs :=
   h.stepBinop (fun _ hc hp hs => and_xstep hc hp hdec hs hov)
 
 theorem RD.or {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.OR, .none)) (hov : t.length + 1 ≤ 1024) :
-    RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.lor a b :: t) mem aw rdata acc (k + 1) (C + 3) :=
+    RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.lor a b :: t) mem aw rdata acc (k + 1) (C + 3) logs :=
   h.stepBinop (fun _ hc hp hs => or_xstep hc hp hdec hs hov)
 
 theorem RD.xor {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.XOR, .none)) (hov : t.length + 1 ≤ 1024) :
-    RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.xor a b :: t) mem aw rdata acc (k + 1) (C + 3) :=
+    RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.xor a b :: t) mem aw rdata acc (k + 1) (C + 3) logs :=
   h.stepBinop (fun _ hc hp hs => xor_xstep hc hp hdec hs hov)
 
 theorem RD.shl {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.SHL, .none)) (hov : t.length + 1 ≤ 1024) :
-    RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.shiftLeft b a :: t) mem aw rdata acc (k + 1) (C + 3) :=
+    RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.shiftLeft b a :: t) mem aw rdata acc (k + 1) (C + 3) logs :=
   h.stepBinop (fun _ hc hp hs => shl_xstep hc hp hdec hs hov)
 
 theorem RD.add {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.ADD, .none)) (hov : t.length + 1 ≤ 1024) :
-    RD fork code ee g s0 (pc + ⟨1⟩) ((a + b) :: t) mem aw rdata acc (k + 1) (C + 3) :=
+    RD fork code ee g s0 (pc + ⟨1⟩) ((a + b) :: t) mem aw rdata acc (k + 1) (C + 3) logs :=
   h.stepBinop (fun _ hc hp hs => add_xstep hc hp hdec hs hov)
 
 theorem RD.mod {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.MOD, .none)) (hov : t.length + 1 ≤ 1024) :
-    RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.mod a b :: t) mem aw rdata acc (k + 1) (C + 5) :=
+    RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.mod a b :: t) mem aw rdata acc (k + 1) (C + 5) logs :=
   h.stepBinop5 (fun _ hc hp hs => mod_xstep hc hp hdec hs hov)
 
 theorem RD.mul {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.MUL, .none)) (hov : t.length + 1 ≤ 1024) :
-    RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.mul a b :: t) mem aw rdata acc (k + 1) (C + 5) :=
+    RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.mul a b :: t) mem aw rdata acc (k + 1) (C + 5) logs :=
   h.stepBinop5 (fun _ hc hp hs => mul_xstep hc hp hdec hs hov)
 
 /-- **SIGNEXTEND**: sign-extend `b` from byte position `a` (cost `Glow = 5`, pc += 1). -/
@@ -1241,9 +1243,9 @@ theorem RD.signextend {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : 
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.SIGNEXTEND, .none)) (hov : t.length + 1 ≤ 1024) :
-    RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.signextend a b :: t) mem aw rdata acc (k + 1) (C + 5) :=
+    RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.signextend a b :: t) mem aw rdata acc (k + 1) (C + 5) logs :=
   h.stepBinop5 (fun _ hc hp hs => signextend_xstep hc hp hdec hs hov)
 
 /-- **ADDMOD**: `(a + b) mod c` without intermediate overflow (cost `Gmid = 8`, pc += 1). -/
@@ -1251,9 +1253,9 @@ theorem RD.addmod {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : Stat
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b c : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: b :: c :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: c :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.ADDMOD, .none)) (hov : t.length + 1 ≤ 1024) :
-    RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.addMod a b c :: t) mem aw rdata acc (k + 1) (C + 8) :=
+    RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.addMod a b c :: t) mem aw rdata acc (k + 1) (C + 8) logs :=
   h.stepTriop8 (fun _ hc hp hs => addmod_xstep hc hp hdec hs hov)
 
 /-- **MULMOD**: `(a · b) mod c` without intermediate overflow (cost `Gmid = 8`, pc += 1). -/
@@ -1261,28 +1263,28 @@ theorem RD.mulmod {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : Stat
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b c : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: b :: c :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: c :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.MULMOD, .none)) (hov : t.length + 1 ≤ 1024) :
-    RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.mulMod a b c :: t) mem aw rdata acc (k + 1) (C + 8) :=
+    RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.mulMod a b c :: t) mem aw rdata acc (k + 1) (C + 8) logs :=
   h.stepTriop8 (fun _ hc hp hs => mulmod_xstep hc hp hdec hs hov)
 
 theorem RD.div {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.DIV, .none)) (hov : t.length + 1 ≤ 1024) :
-    RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.div a b :: t) mem aw rdata acc (k + 1) (C + 5) :=
+    RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.div a b :: t) mem aw rdata acc (k + 1) (C + 5) logs :=
   h.stepBinop5 (fun _ hc hp hs => div_xstep hc hp hdec hs hov)
 
 theorem RD.sdiv {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.SDIV, .none)) (hov : t.length + 1 ≤ 1024) :
     RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.sdiv a b :: t) mem aw rdata acc (k + 1)
-      (C + 5) := by
+      (C + 5) logs := by
   unfold RD at h ⊢
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hworld⟩
   · exact Or.inl hoog
@@ -1314,10 +1316,10 @@ theorem RD.exp {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.EXP, .none)) (hov : t.length + 1 ≤ 1024) :
     RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.exp a b :: t) mem aw rdata acc
-      (k + 1) (C + expGasCost b) := by
+      (k + 1) (C + expGasCost b) logs := by
   unfold RD at h ⊢
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀⟩
   · exact Or.inl hoog
@@ -1343,9 +1345,9 @@ theorem RD.iszero {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : Stat
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.ISZERO, .none)) (hov : t.length + 1 ≤ 1024) :
-    RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.isZero a :: t) mem aw rdata acc (k + 1) (C + 3) := by
+    RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.isZero a :: t) mem aw rdata acc (k + 1) (C + 3) logs := by
   unfold RD at h ⊢
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀⟩
   · exact Or.inl hoog
@@ -1371,10 +1373,10 @@ theorem RD.clz {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: t) mem aw rdata acc k C logs)
     (hfork : fork ≥ .osaka)
     (hdec : decode code pc = some (.CLZ, .none)) (hov : t.length + 1 ≤ 1024) :
-    RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.clz a :: t) mem aw rdata acc (k + 1) (C + 5) := by
+    RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.clz a :: t) mem aw rdata acc (k + 1) (C + 5) logs := by
   unfold RD at h ⊢
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀⟩
   · exact Or.inl hoog
@@ -1399,9 +1401,9 @@ theorem RD.not {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.NOT, .none)) (hov : t.length + 1 ≤ 1024) :
-    RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.lnot a :: t) mem aw rdata acc (k + 1) (C + 3) := by
+    RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.lnot a :: t) mem aw rdata acc (k + 1) (C + 3) logs := by
   unfold RD at h ⊢
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀⟩
   · exact Or.inl hoog
@@ -1426,10 +1428,10 @@ theorem RD.not {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
 theorem RD.callvalue {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {stk : List UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
-    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.CALLVALUE, .none))
     (hov : stk.length + 1 ≤ 1024) :
-    RD fork code ee g s0 (pc + ⟨1⟩) (ee.weiValue :: stk) mem aw rdata acc (k + 1) (C + 2) := by
+    RD fork code ee g s0 (pc + ⟨1⟩) (ee.weiValue :: stk) mem aw rdata acc (k + 1) (C + 2) logs := by
   unfold RD at h ⊢
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀⟩
   · exact Or.inl hoog
@@ -1452,11 +1454,11 @@ theorem RD.callvalue {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : S
 theorem RD.timestamp {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {stk : List UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
-    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.TIMESTAMP, .none))
     (hov : stk.length + 1 ≤ 1024) :
     RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.ofNat ee.header.timestamp :: stk) mem aw rdata acc
-      (k + 1) (C + 2) := by
+      (k + 1) (C + 2) logs := by
   unfold RD at h ⊢
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀⟩
   · exact Or.inl hoog
@@ -1479,11 +1481,11 @@ theorem RD.timestamp {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : S
 theorem RD.number {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {stk : List UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
-    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.NUMBER, .none))
     (hov : stk.length + 1 ≤ 1024) :
     RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.ofNat ee.header.number :: stk) mem aw rdata acc
-      (k + 1) (C + 2) := by
+      (k + 1) (C + 2) logs := by
   unfold RD at h ⊢
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀⟩
   · exact Or.inl hoog
@@ -1506,11 +1508,11 @@ theorem RD.number {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : Stat
 theorem RD.prevrandao {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {stk : List UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
-    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.PREVRANDAO, .none))
     (hov : stk.length + 1 ≤ 1024) :
     RD fork code ee g s0 (pc + ⟨1⟩) (ee.header.prevRandao :: stk) mem aw rdata acc
-      (k + 1) (C + 2) := by
+      (k + 1) (C + 2) logs := by
   unfold RD at h ⊢
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀⟩
   · exact Or.inl hoog
@@ -1533,11 +1535,11 @@ theorem RD.prevrandao {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : 
 theorem RD.gaslimit {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {stk : List UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
-    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.GASLIMIT, .none))
     (hov : stk.length + 1 ≤ 1024) :
     RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.ofNat ee.header.gasLimit :: stk) mem aw rdata acc
-      (k + 1) (C + 2) := by
+      (k + 1) (C + 2) logs := by
   unfold RD at h ⊢
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀⟩
   · exact Or.inl hoog
@@ -1560,11 +1562,11 @@ theorem RD.gaslimit {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : St
 theorem RD.chainid {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {stk : List UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
-    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.CHAINID, .none))
     (hov : stk.length + 1 ≤ 1024) :
     RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.ofNat Ethereum.chainId :: stk) mem aw rdata acc
-      (k + 1) (C + 2) := by
+      (k + 1) (C + 2) logs := by
   unfold RD at h ⊢
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀⟩
   · exact Or.inl hoog
@@ -1590,11 +1592,11 @@ theorem RD.basefee {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : Sta
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {stk : List UInt256}
-    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.BASEFEE, .none))
     (hov : stk.length + 1 ≤ 1024) :
     RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.ofNat ee.header.baseFeePerGas :: stk) mem aw rdata acc
-      (k + 1) (C + 2) := by
+      (k + 1) (C + 2) logs := by
   unfold RD at h ⊢
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀⟩
   · exact Or.inl hoog
@@ -1621,11 +1623,11 @@ theorem RD.blockhash {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : S
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {n : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (n :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (n :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.BLOCKHASH, .none))
     (hov : t.length + 1 ≤ 1024) :
     RD fork code ee g s0 (pc + ⟨1⟩) (blockHashWord ee n :: t) mem aw rdata acc
-      (k + 1) (C + GasConstants.Gblockhash) := by
+      (k + 1) (C + GasConstants.Gblockhash) logs := by
   unfold RD at h ⊢
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀⟩
   · exact Or.inl hoog
@@ -1654,10 +1656,10 @@ theorem RD.blockhash {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : S
 theorem RD.calldatasize {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {stk : List UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
-    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.CALLDATASIZE, .none))
     (hov : stk.length + 1 ≤ 1024) :
-    RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.ofNat ee.calldata.size :: stk) mem aw rdata acc (k + 1) (C + 2) := by
+    RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.ofNat ee.calldata.size :: stk) mem aw rdata acc (k + 1) (C + 2) logs := by
   unfold RD at h ⊢
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀⟩
   · exact Or.inl hoog
@@ -1681,11 +1683,11 @@ theorem RD.calldataload {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.CALLDATALOAD, .none))
     (hov : t.length + 1 ≤ 1024) :
     RD fork code ee g s0 (pc + ⟨1⟩)
-        (uInt256OfByteArray (ee.calldata.readBytes a.toNat 32) :: t) mem aw rdata acc (k + 1) (C + 3) := by
+        (uInt256OfByteArray (ee.calldata.readBytes a.toNat 32) :: t) mem aw rdata acc (k + 1) (C + 3) logs := by
   unfold RD at h ⊢
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀⟩
   · exact Or.inl hoog
@@ -1717,13 +1719,13 @@ theorem RD.mstore {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : Stat
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b : UInt256} {t : List UInt256} (mcost : ℕ) (memout : ByteArray) (awout : UInt256)
-    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.MSTORE, .none))
     (hmc : Cₘ (M aw a ⟨32⟩) - Cₘ aw = mcost)
     (hmemout : b.toByteArray.write 0 mem a.toNat 32 = memout)
     (hawout : UInt256.ofNat (MachineState.M aw.toNat a.toNat 32) = awout)
     (hov : t.length ≤ 1024) :
-    RD fork code ee g s0 (pc + ⟨1⟩) t memout awout rdata acc (k + 1) (C + (mcost + 3)) := by
+    RD fork code ee g s0 (pc + ⟨1⟩) t memout awout rdata acc (k + 1) (C + (mcost + 3)) logs := by
   unfold RD at h ⊢
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀⟩
   · exact Or.inl hoog
@@ -1752,11 +1754,11 @@ theorem RD.genMstore {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : S
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.MSTORE, .none)) (hov : t.length ≤ 1024) :
     RD fork code ee g s0 (pc + ⟨1⟩) t (b.toByteArray.write 0 mem a.toNat 32)
       (M aw a ⟨32⟩) rdata acc (k + 1)
-      (C + (memExpansionCost aw a ⟨32⟩ + 3)) := by
+      (C + (memExpansionCost aw a ⟨32⟩ + 3)) logs := by
   exact RD.mstore (memExpansionCost aw a ⟨32⟩)
     (b.toByteArray.write 0 mem a.toNat 32) (M aw a ⟨32⟩)
     h hdec rfl rfl rfl hov
@@ -1765,13 +1767,13 @@ theorem RD.mstore8 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : Sta
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b : UInt256} {t : List UInt256} (mcost : ℕ) (memout : ByteArray) (awout : UInt256)
-    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.MSTORE8, .none))
     (hmc : Cₘ (M aw a ⟨1⟩) - Cₘ aw = mcost)
     (hmemout : (⟨#[UInt8.ofNat b.toNat]⟩ : ByteArray).write 0 mem a.toNat 1 = memout)
     (hawout : UInt256.ofNat (MachineState.M aw.toNat a.toNat 1) = awout)
     (hov : t.length ≤ 1024) :
-    RD fork code ee g s0 (pc + ⟨1⟩) t memout awout rdata acc (k + 1) (C + (mcost + 3)) := by
+    RD fork code ee g s0 (pc + ⟨1⟩) t memout awout rdata acc (k + 1) (C + (mcost + 3)) logs := by
   unfold RD at h ⊢
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀⟩
   · exact Or.inl hoog
@@ -1800,11 +1802,11 @@ theorem RD.genMstore8 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : 
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.MSTORE8, .none)) (hov : t.length ≤ 1024) :
     RD fork code ee g s0 (pc + ⟨1⟩) t ((⟨#[UInt8.ofNat b.toNat]⟩ : ByteArray).write 0 mem a.toNat 1)
       (M aw a ⟨1⟩) rdata acc (k + 1)
-      (C + (memExpansionCost aw a ⟨1⟩ + 3)) := by
+      (C + (memExpansionCost aw a ⟨1⟩ + 3)) logs := by
   exact RD.mstore8 (memExpansionCost aw a ⟨1⟩)
     ((⟨#[UInt8.ofNat b.toNat]⟩ : ByteArray).write 0 mem a.toNat 1) (M aw a ⟨1⟩)
     h hdec rfl rfl rfl hov
@@ -1815,14 +1817,14 @@ theorem RD.calldatacopy {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 
     {acc : AccountMap} {k C : ℕ}
     {a b c : UInt256} {t : List UInt256} (mcost : ℕ)
     (memout : ByteArray) (awout : UInt256)
-    (h : RD fork code ee g s0 pc (a :: b :: c :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: c :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.CALLDATACOPY, .none))
     (hmc : Cₘ (M aw a c) - Cₘ aw = mcost)
     (hmemout : ee.calldata.write b.toNat mem a.toNat c.toNat = memout)
     (hawout : UInt256.ofNat (MachineState.M aw.toNat a.toNat c.toNat) = awout)
     (hov : t.length ≤ 1024) :
     RD fork code ee g s0 (pc + ⟨1⟩) t memout awout rdata acc
-      (k + 1) (C + (mcost + (GasConstants.Gverylow + GasConstants.Gcopy * ((c.toNat + 31) / 32)))) := by
+      (k + 1) (C + (mcost + (GasConstants.Gverylow + GasConstants.Gcopy * ((c.toNat + 31) / 32)))) logs := by
   unfold RD at h ⊢
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀⟩
   · exact Or.inl hoog
@@ -1855,14 +1857,14 @@ theorem RD.genCalldatacopy {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b c : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: b :: c :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: c :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.CALLDATACOPY, .none))
     (hov : t.length ≤ 1024) :
     RD fork code ee g s0 (pc + ⟨1⟩) t
       (ee.calldata.write b.toNat mem a.toNat c.toNat)
       (M aw a c)
       rdata acc (k + 1)
-      (C + (memExpansionCost aw a c + (3 + 3 * ((c.toNat + 31) / 32))))
+      (C + (memExpansionCost aw a c + (3 + 3 * ((c.toNat + 31) / 32)))) logs
       := by
   simpa only [GasConstants.Gverylow, GasConstants.Gcopy] using
     (RD.calldatacopy (memExpansionCost aw a c)
@@ -1875,14 +1877,14 @@ theorem RD.codecopy {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : St
     {acc : AccountMap} {k C : ℕ}
     {a b c : UInt256} {t : List UInt256} (mcost : ℕ)
     (memout : ByteArray) (awout : UInt256)
-    (h : RD fork code ee g s0 pc (a :: b :: c :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: c :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.CODECOPY, .none))
     (hmc : Cₘ (M aw a c) - Cₘ aw = mcost)
     (hmemout : code.write b.toNat mem a.toNat c.toNat = memout)
     (hawout : UInt256.ofNat (MachineState.M aw.toNat a.toNat c.toNat) = awout)
     (hov : t.length ≤ 1024) :
     RD fork code ee g s0 (pc + ⟨1⟩) t memout awout rdata acc
-      (k + 1) (C + (mcost + (GasConstants.Gverylow + GasConstants.Gcopy * ((c.toNat + 31) / 32)))) := by
+      (k + 1) (C + (mcost + (GasConstants.Gverylow + GasConstants.Gcopy * ((c.toNat + 31) / 32)))) logs := by
   unfold RD at h ⊢
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀⟩
   · exact Or.inl hoog
@@ -1915,7 +1917,7 @@ theorem RD.genCodecopy {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 :
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b c : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: b :: c :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: c :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.CODECOPY, .none))
     (hov : t.length ≤ 1024) :
     RD fork code ee g s0 (pc + ⟨1⟩) t
@@ -1923,7 +1925,7 @@ theorem RD.genCodecopy {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 :
       (M aw a c)
       rdata acc
       (k + 1)
-      (C + (memExpansionCost aw a c + (3 + 3 * ((c.toNat + 31) / 32)))) := by
+      (C + (memExpansionCost aw a c + (3 + 3 * ((c.toNat + 31) / 32)))) logs := by
   simpa only [GasConstants.Gverylow, GasConstants.Gcopy] using
     (RD.codecopy (memExpansionCost aw a c)
       (code.write b.toNat mem a.toNat c.toNat) (M aw a c)
@@ -1937,7 +1939,7 @@ theorem RD.mcopy {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State
     {acc : AccountMap} {k C : ℕ}
     {a b c : UInt256} {t : List UInt256} (mcost : ℕ)
     (memout : ByteArray) (awout : UInt256)
-    (h : RD fork code ee g s0 pc (a :: b :: c :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: c :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.MCOPY, .none))
     (hmc : Cₘ (UInt256.ofNat (MachineState.M aw.toNat (max a.toNat b.toNat) c.toNat)) - Cₘ aw
       = mcost)
@@ -1945,7 +1947,7 @@ theorem RD.mcopy {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State
     (hawout : UInt256.ofNat (MachineState.M aw.toNat (max a.toNat b.toNat) c.toNat) = awout)
     (hov : t.length ≤ 1024) :
     RD fork code ee g s0 (pc + ⟨1⟩) t memout awout rdata acc
-      (k + 1) (C + (mcost + (GasConstants.Gverylow + GasConstants.Gcopy * ((c.toNat + 31) / 32)))) := by
+      (k + 1) (C + (mcost + (GasConstants.Gverylow + GasConstants.Gcopy * ((c.toNat + 31) / 32)))) logs := by
   unfold RD at h ⊢
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀⟩
   · exact Or.inl hoog
@@ -1978,14 +1980,14 @@ theorem RD.genMcopy {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : St
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b c : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: b :: c :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: c :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.MCOPY, .none))
     (hov : t.length ≤ 1024) :
     RD fork code ee g s0 (pc + ⟨1⟩) t
       (mem.write b.toNat mem a.toNat c.toNat)
       (Mmcopy aw a b c)
       rdata acc (k + 1)
-      (C + (mcopyExpansionCost aw a b c + (3 + 3 * ((c.toNat + 31) / 32)))) := by
+      (C + (mcopyExpansionCost aw a b c + (3 + 3 * ((c.toNat + 31) / 32)))) logs := by
   simpa only [GasConstants.Gverylow, GasConstants.Gcopy] using
     (RD.mcopy (mcopyExpansionCost aw a b c)
       (mem.write b.toNat mem a.toNat c.toNat) (Mmcopy aw a b c)
@@ -1996,14 +1998,14 @@ theorem RD.mload {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a : UInt256} {t : List UInt256} (mcost : ℕ) (loadval awout : UInt256)
-    (h : RD fork code ee g s0 pc (a :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.MLOAD, .none))
     (hmc : Cₘ (M aw a ⟨32⟩) - Cₘ aw = mcost)
     (hval : (if a.toNat ≥ mem.size then ⟨0⟩
              else UInt256.ofNat (fromByteArrayBigEndian (mem.readWithPadding a.toNat 32))) = loadval)
     (hawout : UInt256.ofNat (MachineState.M aw.toNat a.toNat 32) = awout)
     (hov : t.length + 1 ≤ 1024) :
-    RD fork code ee g s0 (pc + ⟨1⟩) (loadval :: t) mem awout rdata acc (k + 1) (C + (mcost + 3)) := by
+    RD fork code ee g s0 (pc + ⟨1⟩) (loadval :: t) mem awout rdata acc (k + 1) (C + (mcost + 3)) logs := by
   unfold RD at h ⊢
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀⟩
   · exact Or.inl hoog
@@ -2032,10 +2034,10 @@ theorem RD.genMload {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : St
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.MLOAD, .none)) (hov : t.length + 1 ≤ 1024) :
     RD fork code ee g s0 (pc + ⟨1⟩) (memLoad a mem :: t) mem (M aw a ⟨32⟩)
-      rdata acc (k + 1) (C + (memExpansionCost aw a ⟨32⟩ + 3)) := by
+      rdata acc (k + 1) (C + (memExpansionCost aw a ⟨32⟩ + 3)) logs := by
   exact RD.mload (memExpansionCost aw a ⟨32⟩) (memLoad a mem) (M aw a ⟨32⟩)
     h hdec rfl rfl rfl hov
 
@@ -2051,12 +2053,12 @@ theorem RD.jumpiT {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : Stat
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.JUMPI, .none))
     (hb : b ≠ ⟨0⟩)
     (hjd : (D_J code 0).contains a = true)
     (hov : t.length ≤ 1024) :
-    RD fork code ee g s0 a t mem aw rdata acc (k + 1) (C + 10) := by
+    RD fork code ee g s0 a t mem aw rdata acc (k + 1) (C + 10) logs := by
   unfold RD at h ⊢
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀⟩
   · exact Or.inl hoog
@@ -2083,11 +2085,11 @@ theorem RD.jumpiNT {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : Sta
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.JUMPI, .none))
     (hb : b = ⟨0⟩)
     (hov : t.length ≤ 1024) :
-    RD fork code ee g s0 (pc + ⟨1⟩) t mem aw rdata acc (k + 1) (C + 10) := by
+    RD fork code ee g s0 (pc + ⟨1⟩) t mem aw rdata acc (k + 1) (C + 10) logs := by
   unfold RD at h ⊢
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀⟩
   · exact Or.inl hoog
@@ -2178,12 +2180,12 @@ theorem RD.sstore {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : Stat
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {σ : AccountMap} {k C : ℕ}
     {slot val : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (slot :: val :: t) mem aw rdata σ k C)
+    (h : RD fork code ee g s0 pc (slot :: val :: t) mem aw rdata σ k C logs)
     (hperm : ee.perm = true)
     (hdec : decode code pc = some (.SSTORE, .none))
     (hov : t.length ≤ 1024) :
     ∃ k' C', RD fork code ee g s0 (pc + ⟨1⟩) t mem aw rdata
-      (sstoreAccountMap ee.codeOwner σ slot val) k' C' := by
+      (sstoreAccountMap ee.codeOwner σ slot val) k' C' logs := by
   unfold RD at h
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀⟩
   · exact ⟨k, C, Or.inl hoog⟩
@@ -2208,16 +2210,16 @@ theorem RD.sstore {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : Stat
         have hco : s.executionEnv.codeOwner = ee.codeOwner := by rw [hee]
         rw [stSStore_accountMap, hσ, hco]
       · rw [stSStore_executionEnv]; exact hee
-      · exact hσ₀
+      · exact ⟨hσ₀.1, (stSStore_logSeries s slot val t).trans hσ₀.2⟩
 
 /-- **CALLER**: push `msg.sender` (`ee.source`) onto the stack (cost `Gbase = 2`, pc += 1). -/
 theorem RD.caller {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {stk : List UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
-    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.CALLER, .none)) (hov : stk.length + 1 ≤ 1024) :
     RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.ofNat ee.source.val :: stk) mem aw rdata acc
-      (k + 1) (C + 2) := by
+      (k + 1) (C + 2) logs := by
   unfold RD at h ⊢
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀⟩
   · exact Or.inl hoog
@@ -2244,10 +2246,10 @@ theorem RD.address {code : ByteArray} {ee : ExecutionEnv} {g : Sat256}
     {s0 : State} {pc : UInt256} {stk : List UInt256} {mem : ByteArray}
     {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
-    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.ADDRESS, .none)) (hov : stk.length + 1 ≤ 1024) :
     RD fork code ee g s0 (pc + ⟨1⟩) (UInt256.ofNat ee.codeOwner.val :: stk) mem aw rdata acc
-      (k + 1) (C + 2) := by
+      (k + 1) (C + 2) logs := by
   unfold RD at h ⊢
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀⟩
   · exact Or.inl hoog
@@ -2274,10 +2276,10 @@ theorem RD.extcodesize {code : ByteArray} {ee : ExecutionEnv} {g : Sat256}
     {s0 : State} {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {σ : AccountMap} {k C : ℕ}
     {target : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (target :: t) mem aw rdata σ k C)
+    (h : RD fork code ee g s0 pc (target :: t) mem aw rdata σ k C logs)
     (hdec : decode code pc = some (.EXTCODESIZE, .none)) (hov : t.length + 1 ≤ 1024) :
     ∃ k' C', RD fork code ee g s0 (pc + ⟨1⟩)
-      (extCodeSizeWord σ target :: t) mem aw rdata σ k' C' := by
+      (extCodeSizeWord σ target :: t) mem aw rdata σ k' C' logs := by
   unfold RD at h
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee,
     hσ₀⟩
@@ -2312,10 +2314,10 @@ theorem RD.balance {code : ByteArray} {ee : ExecutionEnv} {g : Sat256}
     {s0 : State} {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {σ : AccountMap} {k C : ℕ}
     {target : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (target :: t) mem aw rdata σ k C)
+    (h : RD fork code ee g s0 pc (target :: t) mem aw rdata σ k C logs)
     (hdec : decode code pc = some (.BALANCE, .none)) (hov : t.length + 1 ≤ 1024) :
     ∃ k' C', RD fork code ee g s0 (pc + ⟨1⟩)
-      (balanceWord σ target :: t) mem aw rdata σ k' C' := by
+      (balanceWord σ target :: t) mem aw rdata σ k' C' logs := by
   unfold RD at h
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee,
     hσ₀⟩
@@ -2350,10 +2352,10 @@ theorem RD.extcodehash {code : ByteArray} {ee : ExecutionEnv} {g : Sat256}
     {s0 : State} {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {σ : AccountMap} {k C : ℕ}
     {target : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (target :: t) mem aw rdata σ k C)
+    (h : RD fork code ee g s0 pc (target :: t) mem aw rdata σ k C logs)
     (hdec : decode code pc = some (.EXTCODEHASH, .none)) (hov : t.length + 1 ≤ 1024) :
     ∃ k' C', RD fork code ee g s0 (pc + ⟨1⟩)
-      (extCodeHashWord σ target :: t) mem aw rdata σ k' C' := by
+      (extCodeHashWord σ target :: t) mem aw rdata σ k' C' logs := by
   unfold RD at h
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee,
     hσ₀⟩
@@ -2387,9 +2389,9 @@ theorem RD.swap4 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b c d e : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: b :: c :: d :: e :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: c :: d :: e :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.SWAP4, .none)) (hov : t.length + 5 ≤ 1024) :
-    RD fork code ee g s0 (pc + ⟨1⟩) (e :: b :: c :: d :: a :: t) mem aw rdata acc (k + 1) (C + 3) :=
+    RD fork code ee g s0 (pc + ⟨1⟩) (e :: b :: c :: d :: a :: t) mem aw rdata acc (k + 1) (C + 3) logs :=
   h.stepSwap (fun _ hc hp hs => swap4_xstep hc hp hdec hs hov)
 
 /-- **SWAP5**: exchange the stack top with the 6th element (cost `Gverylow = 3`, pc += 1). -/
@@ -2397,10 +2399,10 @@ theorem RD.swap5 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b c d e f : UInt256} {t : List UInt256}
-    (rd : RD fork code ee g s0 pc (a :: b :: c :: d :: e :: f :: t) mem aw rdata acc k C)
+    (rd : RD fork code ee g s0 pc (a :: b :: c :: d :: e :: f :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.SWAP5, .none)) (hov : t.length + 6 ≤ 1024) :
     RD fork code ee g s0 (pc + ⟨1⟩) (f :: b :: c :: d :: e :: a :: t) mem aw rdata acc
-      (k + 1) (C + 3) :=
+      (k + 1) (C + 3) logs :=
   rd.stepSwap (fun _ hc hp hs => swap5_xstep hc hp hdec hs hov)
 
 /-- **SWAP6**: exchange the stack top with the 7th element (cost `Gverylow = 3`, pc += 1). -/
@@ -2408,10 +2410,10 @@ theorem RD.swap6 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b c d e f gg : UInt256} {t : List UInt256}
-    (rd : RD fork code ee g s0 pc (a :: b :: c :: d :: e :: f :: gg :: t) mem aw rdata acc k C)
+    (rd : RD fork code ee g s0 pc (a :: b :: c :: d :: e :: f :: gg :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.SWAP6, .none)) (hov : t.length + 7 ≤ 1024) :
     RD fork code ee g s0 (pc + ⟨1⟩) (gg :: b :: c :: d :: e :: f :: a :: t) mem aw rdata acc
-      (k + 1) (C + 3) :=
+      (k + 1) (C + 3) logs :=
   rd.stepSwap (fun _ hc hp hs => swap6_xstep hc hp hdec hs hov)
 
 /-- **SWAP7**: exchange the stack top with the 8th element (cost `Gverylow = 3`, pc += 1). -/
@@ -2420,10 +2422,10 @@ theorem RD.swap7 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State
     {acc : AccountMap} {k C : ℕ}
     {a b c d e f gg h : UInt256} {t : List UInt256}
     (rd : RD fork code ee g s0 pc (a :: b :: c :: d :: e :: f :: gg :: h :: t)
-      mem aw rdata acc k C)
+      mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.SWAP7, .none)) (hov : t.length + 8 ≤ 1024) :
     RD fork code ee g s0 (pc + ⟨1⟩) (h :: b :: c :: d :: e :: f :: gg :: a :: t)
-      mem aw rdata acc (k + 1) (C + 3) :=
+      mem aw rdata acc (k + 1) (C + 3) logs :=
   rd.stepSwap (fun _ hc hp hs => swap7_xstep hc hp hdec hs hov)
 
 theorem RD.swap8 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
@@ -2431,10 +2433,10 @@ theorem RD.swap8 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State
     {acc : AccountMap} {k C : ℕ}
     {a b c d e f gg hh ii : UInt256} {t : List UInt256}
     (rd : RD fork code ee g s0 pc (a :: b :: c :: d :: e :: f :: gg :: hh :: ii :: t)
-      mem aw rdata acc k C)
+      mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.SWAP8, .none)) (hov : t.length + 9 ≤ 1024) :
     RD fork code ee g s0 (pc + ⟨1⟩) (ii :: b :: c :: d :: e :: f :: gg :: hh :: a :: t)
-      mem aw rdata acc (k + 1) (C + 3) :=
+      mem aw rdata acc (k + 1) (C + 3) logs :=
   rd.stepSwap (fun _ hc hp hs => swap8_xstep hc hp hdec hs hov)
 
 theorem RD.swap9
@@ -2443,10 +2445,10 @@ theorem RD.swap9
     {acc : AccountMap} {k C : ℕ}
     {a b c d e f gg hh ii jj : UInt256} {t : List UInt256}
     (h : RD fork code ee g s0 pc (a :: b :: c :: d :: e :: f :: gg :: hh :: ii :: jj :: t)
-      mem aw rdata acc k C)
+      mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.SWAP9, .none)) (hov : t.length + 10 ≤ 1024) :
     RD fork code ee g s0 (pc + ⟨1⟩) (jj :: b :: c :: d :: e :: f :: gg :: hh :: ii :: a :: t)
-      mem aw rdata acc (k + 1) (C + 3) :=
+      mem aw rdata acc (k + 1) (C + 3) logs :=
   h.stepSwap (fun _ hc hp hs => swap9_xstep hc hp hdec hs hov)
 
 theorem RD.swap10 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
@@ -2454,11 +2456,11 @@ theorem RD.swap10 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : Stat
     {acc : AccountMap} {k C : ℕ}
     {a b c d e f gg hh ii jj kk : UInt256} {t : List UInt256}
     (rd : RD fork code ee g s0 pc (a :: b :: c :: d :: e :: f :: gg :: hh :: ii :: jj :: kk :: t)
-      mem aw rdata acc k C)
+      mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.SWAP10, .none)) (hov : t.length + 11 ≤ 1024) :
     RD fork code ee g s0 (pc + ⟨1⟩)
       (kk :: b :: c :: d :: e :: f :: gg :: hh :: ii :: jj :: a :: t)
-      mem aw rdata acc (k + 1) (C + 3) :=
+      mem aw rdata acc (k + 1) (C + 3) logs :=
   rd.stepSwap (fun _ hc hp hs => swap10_xstep hc hp hdec hs hov)
 
 theorem RD.swap11 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
@@ -2467,21 +2469,21 @@ theorem RD.swap11 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : Stat
     {a b c d e f gg hh ii jj kk ll : UInt256} {t : List UInt256}
     (rd : RD fork code ee g s0 pc
       (a :: b :: c :: d :: e :: f :: gg :: hh :: ii :: jj :: kk :: ll :: t)
-      mem aw rdata acc k C)
+      mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.SWAP11, .none)) (hov : t.length + 12 ≤ 1024) :
     RD fork code ee g s0 (pc + ⟨1⟩)
       (ll :: b :: c :: d :: e :: f :: gg :: hh :: ii :: jj :: kk :: a :: t)
-      mem aw rdata acc (k + 1) (C + 3) :=
+      mem aw rdata acc (k + 1) (C + 3) logs :=
   rd.stepSwap (fun _ hc hp hs => swap11_xstep hc hp hdec hs hov)
 
 theorem RD.swap12 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b c d e f gg hh ii jj kk ll mm : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: b :: c :: d :: e :: f :: gg :: hh :: ii :: jj :: kk :: ll :: mm :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: c :: d :: e :: f :: gg :: hh :: ii :: jj :: kk :: ll :: mm :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.SWAP12, .none))
     (hov : t.length + 13 ≤ 1024) :
-    RD fork code ee g s0 (pc + ⟨1⟩) (mm :: b :: c :: d :: e :: f :: gg :: hh :: ii :: jj :: kk :: ll :: a :: t) mem aw rdata acc (k + 1) (C + 3) :=
+    RD fork code ee g s0 (pc + ⟨1⟩) (mm :: b :: c :: d :: e :: f :: gg :: hh :: ii :: jj :: kk :: ll :: a :: t) mem aw rdata acc (k + 1) (C + 3) logs :=
   h.stepSwap (fun _ hc hp hs => swap12_xstep hc hp hdec hs hov)
 
 theorem RD.swap13 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256}
@@ -2491,41 +2493,41 @@ theorem RD.swap13 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256}
     {a b c d e f gg hh ii jj kk ll mm nn : UInt256} {t : List UInt256}
     (h : RD fork code ee g s0 pc
       (a :: b :: c :: d :: e :: f :: gg :: hh :: ii :: jj :: kk :: ll :: mm :: nn :: t)
-      mem aw rdata acc k C)
+      mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.SWAP13, .none)) (hov : t.length + 14 ≤ 1024) :
     RD fork code ee g s0 (pc + ⟨1⟩)
       (nn :: b :: c :: d :: e :: f :: gg :: hh :: ii :: jj :: kk :: ll :: mm :: a :: t)
-      mem aw rdata acc (k + 1) (C + 3) :=
+      mem aw rdata acc (k + 1) (C + 3) logs :=
   h.stepSwap (fun _ hc hp hs => Reasoning.Theory.swap13_xstep hc hp hdec hs hov)
 
 theorem RD.swap14 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b c d e f gg hh ii jj kk ll mm nn oo : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: b :: c :: d :: e :: f :: gg :: hh :: ii :: jj :: kk :: ll :: mm :: nn :: oo :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: c :: d :: e :: f :: gg :: hh :: ii :: jj :: kk :: ll :: mm :: nn :: oo :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.SWAP14, .none))
     (hov : t.length + 15 ≤ 1024) :
-    RD fork code ee g s0 (pc + ⟨1⟩) (oo :: b :: c :: d :: e :: f :: gg :: hh :: ii :: jj :: kk :: ll :: mm :: nn :: a :: t) mem aw rdata acc (k + 1) (C + 3) :=
+    RD fork code ee g s0 (pc + ⟨1⟩) (oo :: b :: c :: d :: e :: f :: gg :: hh :: ii :: jj :: kk :: ll :: mm :: nn :: a :: t) mem aw rdata acc (k + 1) (C + 3) logs :=
   h.stepSwap (fun _ hc hp hs => swap14_xstep hc hp hdec hs hov)
 
 theorem RD.swap15 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b c d e f gg hh ii jj kk ll mm nn oo pp : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: b :: c :: d :: e :: f :: gg :: hh :: ii :: jj :: kk :: ll :: mm :: nn :: oo :: pp :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: c :: d :: e :: f :: gg :: hh :: ii :: jj :: kk :: ll :: mm :: nn :: oo :: pp :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.SWAP15, .none))
     (hov : t.length + 16 ≤ 1024) :
-    RD fork code ee g s0 (pc + ⟨1⟩) (pp :: b :: c :: d :: e :: f :: gg :: hh :: ii :: jj :: kk :: ll :: mm :: nn :: oo :: a :: t) mem aw rdata acc (k + 1) (C + 3) :=
+    RD fork code ee g s0 (pc + ⟨1⟩) (pp :: b :: c :: d :: e :: f :: gg :: hh :: ii :: jj :: kk :: ll :: mm :: nn :: oo :: a :: t) mem aw rdata acc (k + 1) (C + 3) logs :=
   h.stepSwap (fun _ hc hp hs => swap15_xstep hc hp hdec hs hov)
 
 theorem RD.swap16 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b c d e f gg hh ii jj kk ll mm nn oo pp qq : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: b :: c :: d :: e :: f :: gg :: hh :: ii :: jj :: kk :: ll :: mm :: nn :: oo :: pp :: qq :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: c :: d :: e :: f :: gg :: hh :: ii :: jj :: kk :: ll :: mm :: nn :: oo :: pp :: qq :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.SWAP16, .none))
     (hov : t.length + 17 ≤ 1024) :
-    RD fork code ee g s0 (pc + ⟨1⟩) (qq :: b :: c :: d :: e :: f :: gg :: hh :: ii :: jj :: kk :: ll :: mm :: nn :: oo :: pp :: a :: t) mem aw rdata acc (k + 1) (C + 3) :=
+    RD fork code ee g s0 (pc + ⟨1⟩) (qq :: b :: c :: d :: e :: f :: gg :: hh :: ii :: jj :: kk :: ll :: mm :: nn :: oo :: pp :: a :: t) mem aw rdata acc (k + 1) (C + 3) logs :=
   h.stepSwap (fun _ hc hp hs => swap16_xstep hc hp hdec hs hov)
 
 /-- **KECCAK256**: pop offset `a` and size `b`, push `KEC(mem[a..a+b])` (two-stage cost
@@ -2535,7 +2537,7 @@ theorem RD.keccak256 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : S
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b : UInt256} {t : List UInt256} (mcost : ℕ) (kecval awout : UInt256)
-    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.KECCAK256, .none))
     (hmc : Cₘ (M aw a b) - Cₘ aw = mcost)
     (hval : UInt256.ofNat (fromByteArrayBigEndian
@@ -2544,7 +2546,7 @@ theorem RD.keccak256 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : S
     (hov : t.length + 1 ≤ 1024) :
     RD fork code ee g s0 (pc + ⟨1⟩) (kecval :: t) mem awout rdata acc (k + 1)
       (C + (mcost + (GasConstants.Gkeccak256
-        + GasConstants.Gkeccak256word * ((b.toNat + 31) / 32)))) := by
+        + GasConstants.Gkeccak256word * ((b.toNat + 31) / 32)))) logs := by
   unfold RD at h ⊢
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀⟩
   · exact Or.inl hoog
@@ -2575,12 +2577,12 @@ theorem RD.genKeccak256 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.KECCAK256, .none))
     (hov : t.length + 1 ≤ 1024) :
     RD fork code ee g s0 (pc + ⟨1⟩) (keccakWord a b mem :: t) mem
       (M aw a b) rdata acc (k + 1)
-      (C + (memExpansionCost aw a b + (30 + 6 * ((b.toNat + 31) / 32)))) := by
+      (C + (memExpansionCost aw a b + (30 + 6 * ((b.toNat + 31) / 32)))) logs := by
   simpa only [GasConstants.Gkeccak256, GasConstants.Gkeccak256word] using
     (RD.keccak256 (memExpansionCost aw a b) (keccakWord a b mem) (M aw a b)
       h hdec rfl rfl rfl hov)
@@ -2592,11 +2594,11 @@ theorem RD.sload {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {σ : AccountMap} {k C : ℕ}
     {a : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: t) mem aw rdata σ k C)
+    (h : RD fork code ee g s0 pc (a :: t) mem aw rdata σ k C logs)
     (hdec : decode code pc = some (.SLOAD, .none)) (hov : t.length + 1 ≤ 1024) :
     ∃ k' C', RD fork code ee g s0 (pc + ⟨1⟩)
       ((σ.get? ee.codeOwner |>.option ⟨0⟩ (fun ac => ac.storage.getD a ⟨0⟩)) :: t)
-      mem aw rdata σ k' C' := by
+      mem aw rdata σ k' C' logs := by
   unfold RD at h
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀⟩
   · exact ⟨k, C, Or.inl hoog⟩
@@ -2623,13 +2625,13 @@ theorem RD.sload {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State
 theorem RD.tload {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc slot : UInt256} {t : List UInt256} {mem : ByteArray} {aw : UInt256}
     {rdata : ByteArray} {σ : AccountMap} {k C : ℕ}
-    (h : RD fork code ee g s0 pc (slot :: t) mem aw rdata σ k C)
+    (h : RD fork code ee g s0 pc (slot :: t) mem aw rdata σ k C logs)
     (hdec : decode code pc = some (.TLOAD, .none))
     (hov : t.length + 1 ≤ 1024) :
     RD fork code ee g s0 (pc + ⟨1⟩)
       ((σ.get? ee.codeOwner |>.option ⟨0⟩
         (fun ac => ac.tstorage.getD slot ⟨0⟩)) :: t)
-      mem aw rdata σ (k + 1) (C + Ctload) := by
+      mem aw rdata σ (k + 1) (C + Ctload) logs := by
   unfold RD at h ⊢
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀⟩
   · exact Or.inl hoog
@@ -2659,12 +2661,12 @@ theorem RD.tload {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State
 theorem RD.tstore {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc slot val : UInt256} {t : List UInt256} {mem : ByteArray} {aw : UInt256}
     {rdata : ByteArray} {σ : AccountMap} {k C : ℕ}
-    (h : RD fork code ee g s0 pc (slot :: val :: t) mem aw rdata σ k C)
+    (h : RD fork code ee g s0 pc (slot :: val :: t) mem aw rdata σ k C logs)
     (hperm : ee.perm = true)
     (hdec : decode code pc = some (.TSTORE, .none))
     (hov : t.length ≤ 1024) :
     RD fork code ee g s0 (pc + ⟨1⟩) t mem aw rdata
-      (tstoreAccountMap ee.codeOwner σ slot val) (k + 1) (C + Ctstore) := by
+      (tstoreAccountMap ee.codeOwner σ slot val) (k + 1) (C + Ctstore) logs := by
   unfold RD at h ⊢
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀⟩
   · exact Or.inl hoog
@@ -2691,20 +2693,26 @@ theorem RD.tstore {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : Stat
       · simp only [stTStore]; exact hee
       · simp only [stTStore]; exact hσ₀
 
+/-- The log a `LOG0`–`LOG4` appends: by the executing account, with topics `topics`, over
+    `mem[a..a+b]`. -/
+def logEntry (ee : ExecutionEnv) (topics : Array UInt256) (mem : ByteArray) (a b : UInt256) :
+    LogEntry :=
+  ⟨ee.codeOwner, topics, mem.readWithPadding a.toNat b.toNat⟩
+
 /-- **LOG0**: pop `[offset, size]`, append a topic-less log over `mem[offset..offset+size]`
     (cost `memExp + Glog + Glogdata·size`, pc += 1).  Requires `ee.perm` (aborts in static mode,
-    see `RD.log0Static`).  The `substate.logSeries` append is invisible to `RD`. -/
+    see `RD.log0Static`). -/
 theorem RD.log0 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b : UInt256} {t : List UInt256} (mcost : ℕ) (awout : UInt256)
-    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.LOG0, .none)) (hperm : ee.perm = true)
     (hmc : Cₘ (M aw a b) - Cₘ aw = mcost)
     (hawout : UInt256.ofNat (MachineState.M aw.toNat a.toNat b.toNat) = awout)
     (hov : t.length ≤ 1024) :
     RD fork code ee g s0 (pc + ⟨1⟩) t mem awout rdata acc (k + 1)
-      (C + (mcost + (GasConstants.Glog + GasConstants.Glogdata * b.toNat))) := by
+      (C + (mcost + (GasConstants.Glog + GasConstants.Glogdata * b.toNat))) (logs.push (logEntry ee #[] mem a b)) := by
   unfold RD at h ⊢
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀⟩
   · exact Or.inl hoog
@@ -2729,36 +2737,37 @@ theorem RD.log0 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       · simp only [stLog0]; exact hrdata
       · simp only [stLog0]; exact hacc
       · simp only [stLog0]; exact hee
-      · simp only [stLog0]; exact hσ₀
+      · refine ⟨hσ₀.1, ?_⟩
+        simp only [stLog0, logEntry, hσ₀.2, hee, hmem]
 
 theorem RD.genLog0 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.LOG0, .none))
     (hperm : ee.perm = true)
     (hov : t.length ≤ 1024) :
     RD fork code ee g s0 (pc + ⟨1⟩) t mem (M aw a b) rdata acc (k + 1)
-      (C + (memExpansionCost aw a b + (375 + 8 * b.toNat))) := by
+      (C + (memExpansionCost aw a b + (375 + 8 * b.toNat))) (logs.push (logEntry ee #[] mem a b)) := by
   simpa only [GasConstants.Glog, GasConstants.Glogdata] using
     (RD.log0 (memExpansionCost aw a b) (M aw a b) h hdec hperm rfl rfl hov)
 
 /-- **LOG1**: pop `[offset, size, t1]`, append a log over `mem[offset..offset+size]` with one topic
     (cost `memExp + Glog + Glogdata·size + Glogtopic`, pc += 1).  Requires `ee.perm` (aborts in
-    static mode).  The `substate.logSeries` append is invisible to `RD`. -/
+    static mode). -/
 theorem RD.log1 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b c : UInt256} {t : List UInt256} (mcost : ℕ) (awout : UInt256)
-    (h : RD fork code ee g s0 pc (a :: b :: c :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: c :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.LOG1, .none)) (hperm : ee.perm = true)
     (hmc : Cₘ (M aw a b) - Cₘ aw = mcost)
     (hawout : UInt256.ofNat (MachineState.M aw.toNat a.toNat b.toNat) = awout)
     (hov : t.length ≤ 1024) :
     RD fork code ee g s0 (pc + ⟨1⟩) t mem awout rdata acc (k + 1)
       (C + (mcost + (GasConstants.Glog + GasConstants.Glogdata * b.toNat
-        + GasConstants.Glogtopic))) := by
+        + GasConstants.Glogtopic))) (logs.push (logEntry ee #[c] mem a b)) := by
   unfold RD at h ⊢
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀⟩
   · exact Or.inl hoog
@@ -2784,29 +2793,30 @@ theorem RD.log1 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       · simp only [stLog1]; exact hrdata
       · simp only [stLog1]; exact hacc
       · simp only [stLog1]; exact hee
-      · simp only [stLog1]; exact hσ₀
+      · refine ⟨hσ₀.1, ?_⟩
+        simp only [stLog1, logEntry, hσ₀.2, hee, hmem]
 
 theorem RD.genLog1 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b c : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: b :: c :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: c :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.LOG1, .none))
     (hperm : ee.perm = true)
     (hov : t.length ≤ 1024) :
     RD fork code ee g s0 (pc + ⟨1⟩) t mem (M aw a b) rdata acc (k + 1)
-      (C + (memExpansionCost aw a b + (375 + 8 * b.toNat + 375))) := by
+      (C + (memExpansionCost aw a b + (375 + 8 * b.toNat + 375))) (logs.push (logEntry ee #[c] mem a b)) := by
   simpa only [GasConstants.Glog, GasConstants.Glogdata, GasConstants.Glogtopic] using
     (RD.log1 (memExpansionCost aw a b) (M aw a b) h hdec hperm rfl rfl hov)
 
 /-- **LOG2**: pop `[offset, size, t1, t2]`, append a log over `mem[offset..offset+size]` with the
     two topics (cost `memExp + Glog + Glogdata·size + 2·Glogtopic`, pc += 1).  Requires `ee.perm`
-    (aborts in static mode).  The `substate.logSeries` append is invisible to `RD`. -/
+    (aborts in static mode). -/
 theorem RD.log2 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b c d : UInt256} {t : List UInt256} (mcost : ℕ) (awout : UInt256)
-    (h : RD fork code ee g s0 pc (a :: b :: c :: d :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: c :: d :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.LOG2, .none)) (hperm : ee.perm = true)
     (hmc : ∀ s : State, s.machineState.activeWords = aw →
         s.machineState.stack = a :: b :: c :: d :: t →
@@ -2815,7 +2825,7 @@ theorem RD.log2 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     (hov : t.length ≤ 1024) :
     RD fork code ee g s0 (pc + ⟨1⟩) t mem awout rdata acc (k + 1)
       (C + (mcost + (GasConstants.Glog + GasConstants.Glogdata * b.toNat
-        + 2 * GasConstants.Glogtopic))) := by
+        + 2 * GasConstants.Glogtopic))) (logs.push (logEntry ee #[c, d] mem a b)) := by
   unfold RD at h ⊢
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hworld⟩
   · exact Or.inl hoog
@@ -2840,18 +2850,19 @@ theorem RD.log2 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       · simp only [stLog2]; exact hrdata
       · simp only [stLog2]; exact hacc
       · simp only [stLog2]; exact hee
-      · simp only [stLog2]; exact hworld
+      · refine ⟨hworld.1, ?_⟩
+        simp only [stLog2, logEntry, hworld.2, hee, hmem]
 
 theorem RD.genLog2 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b c d : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: b :: c :: d :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: c :: d :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.LOG2, .none))
     (hperm : ee.perm = true)
     (hov : t.length ≤ 1024) :
     RD fork code ee g s0 (pc + ⟨1⟩) t mem (M aw a b) rdata acc (k + 1)
-      (C + (memExpansionCost aw a b + (375 + 8 * b.toNat + 2 * 375))) := by
+      (C + (memExpansionCost aw a b + (375 + 8 * b.toNat + 2 * 375))) (logs.push (logEntry ee #[c, d] mem a b)) := by
   simpa only [GasConstants.Glog, GasConstants.Glogdata, GasConstants.Glogtopic] using
     (RD.log2 (memExpansionCost aw a b) (M aw a b) h hdec hperm
       (by
@@ -2861,19 +2872,19 @@ theorem RD.genLog2 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : Sta
 
 /-- **LOG3**: pop `[offset, size, t1, t2, t3]`, append a log over `mem[offset..offset+size]` with the
     three topics (cost `memExp + Glog + Glogdata·size + 3·Glogtopic`, pc += 1).  Requires `ee.perm`
-    (aborts in static mode).  The `substate.logSeries` append is invisible to `RD`. -/
+    (aborts in static mode). -/
 theorem RD.log3 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b c d e : UInt256} {t : List UInt256} (mcost : ℕ) (awout : UInt256)
-    (h : RD fork code ee g s0 pc (a :: b :: c :: d :: e :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: c :: d :: e :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.LOG3, .none)) (hperm : ee.perm = true)
     (hmc : Cₘ (M aw a b) - Cₘ aw = mcost)
     (hawout : UInt256.ofNat (MachineState.M aw.toNat a.toNat b.toNat) = awout)
     (hov : t.length ≤ 1024) :
     RD fork code ee g s0 (pc + ⟨1⟩) t mem awout rdata acc (k + 1)
       (C + (mcost + (GasConstants.Glog + GasConstants.Glogdata * b.toNat
-        + 3 * GasConstants.Glogtopic))) := by
+        + 3 * GasConstants.Glogtopic))) (logs.push (logEntry ee #[c, d, e] mem a b)) := by
   unfold RD at h ⊢
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀⟩
   · exact Or.inl hoog
@@ -2899,37 +2910,38 @@ theorem RD.log3 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       · simp only [stLog3]; exact hrdata
       · simp only [stLog3]; exact hacc
       · simp only [stLog3]; exact hee
-      · simp only [stLog3]; exact hσ₀
+      · refine ⟨hσ₀.1, ?_⟩
+        simp only [stLog3, logEntry, hσ₀.2, hee, hmem]
 
 theorem RD.genLog3 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b c d e : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: b :: c :: d :: e :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: c :: d :: e :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.LOG3, .none))
     (hperm : ee.perm = true)
     (hov : t.length ≤ 1024) :
     RD fork code ee g s0 (pc + ⟨1⟩) t mem (M aw a b) rdata acc (k + 1)
-      (C + (memExpansionCost aw a b + (375 + 8 * b.toNat + 3 * 375))) := by
+      (C + (memExpansionCost aw a b + (375 + 8 * b.toNat + 3 * 375))) (logs.push (logEntry ee #[c, d, e] mem a b)) := by
   simpa only [GasConstants.Glog, GasConstants.Glogdata, GasConstants.Glogtopic] using
     (RD.log3 (memExpansionCost aw a b) (M aw a b) h hdec hperm rfl rfl hov)
 
 /-- **LOG4**: pop `[offset, size, t1, t2, t3, t4]`, append a log over
     `mem[offset..offset+size]` with the four topics
     (cost `memExp + Glog + Glogdata·size + 4·Glogtopic`, pc += 1).  Requires `ee.perm`
-    (aborts in static mode).  The `substate.logSeries` append is invisible to `RD`. -/
+    (aborts in static mode). -/
 theorem RD.log4 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b c d e f : UInt256} {t : List UInt256} (mcost : ℕ) (awout : UInt256)
-    (h : RD fork code ee g s0 pc (a :: b :: c :: d :: e :: f :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: c :: d :: e :: f :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.LOG4, .none)) (hperm : ee.perm = true)
     (hmc : Cₘ (M aw a b) - Cₘ aw = mcost)
     (hawout : UInt256.ofNat (MachineState.M aw.toNat a.toNat b.toNat) = awout)
     (hov : t.length ≤ 1024) :
     RD fork code ee g s0 (pc + ⟨1⟩) t mem awout rdata acc (k + 1)
       (C + (mcost + (GasConstants.Glog + GasConstants.Glogdata * b.toNat
-        + 4 * GasConstants.Glogtopic))) := by
+        + 4 * GasConstants.Glogtopic))) (logs.push (logEntry ee #[c, d, e, f] mem a b)) := by
   unfold RD at h ⊢
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata,
       hacc, hee, hσ₀⟩
@@ -2957,18 +2969,19 @@ theorem RD.log4 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       · simp only [stLog4]; exact hrdata
       · simp only [stLog4]; exact hacc
       · simp only [stLog4]; exact hee
-      · simp only [stLog4]; exact hσ₀
+      · refine ⟨hσ₀.1, ?_⟩
+        simp only [stLog4, logEntry, hσ₀.2, hee, hmem]
 
 theorem RD.genLog4 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b c d e f : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: b :: c :: d :: e :: f :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: c :: d :: e :: f :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.LOG4, .none))
     (hperm : ee.perm = true)
     (hov : t.length ≤ 1024) :
     RD fork code ee g s0 (pc + ⟨1⟩) t mem (M aw a b) rdata acc (k + 1)
-      (C + (memExpansionCost aw a b + (375 + 8 * b.toNat + 4 * 375))) := by
+      (C + (memExpansionCost aw a b + (375 + 8 * b.toNat + 4 * 375))) (logs.push (logEntry ee #[c, d, e, f] mem a b)) := by
   simpa only [GasConstants.Glog, GasConstants.Glogdata, GasConstants.Glogtopic] using
     (RD.log4 (memExpansionCost aw a b) (M aw a b) h hdec hperm rfl rfl hov)
 
@@ -2997,7 +3010,7 @@ theorem RD.selectorArmTaken {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} 
     {armPc selWord selNat tgt : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {width : ℕ} {op : Operation.POp} {rest : List UInt256}
-    (h : RD fork code ee g s0 armPc (selWord :: rest) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 armPc (selWord :: rest) mem aw rdata acc k C logs)
     (hdup : decode code armPc = some (.DUP1, .none))
     (hpush4 : decode code (selArmPush4Pc armPc) = some (.Push .PUSH4, some (selNat, 4)))
     (heq : decode code (selArmEqPc armPc) = some (.EQ, .none))
@@ -3006,7 +3019,7 @@ theorem RD.selectorArmTaken {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} 
     (hjumpi : decode code (selArmJumpiPc armPc width) = some (.JUMPI, .none))
     (hb : UInt256.eq selNat selWord ≠ ⟨0⟩) (hjd : (D_J code 0).contains tgt = true)
     (hov : rest.length + 3 ≤ 1024) :
-    RD fork code ee g s0 tgt (selWord :: rest) mem aw rdata acc (k + 5) (C + 22) :=
+    RD fork code ee g s0 tgt (selWord :: rest) mem aw rdata acc (k + 5) (C + 22) logs :=
   h.dup1 hdup (by omega)
    |>.push4 selNat hpush4 (by simp only [List.length_cons]; omega)
    |>.eq heq (by simp only [List.length_cons]; omega)
@@ -3018,7 +3031,7 @@ theorem RD.selectorArmNotTaken {code : ByteArray} {ee : ExecutionEnv} {g : Sat25
     {armPc selWord selNat tgt : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {width : ℕ} {op : Operation.POp} {rest : List UInt256}
-    (h : RD fork code ee g s0 armPc (selWord :: rest) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 armPc (selWord :: rest) mem aw rdata acc k C logs)
     (hdup : decode code armPc = some (.DUP1, .none))
     (hpush4 : decode code (selArmPush4Pc armPc) = some (.Push .PUSH4, some (selNat, 4)))
     (heq : decode code (selArmEqPc armPc) = some (.EQ, .none))
@@ -3027,7 +3040,7 @@ theorem RD.selectorArmNotTaken {code : ByteArray} {ee : ExecutionEnv} {g : Sat25
     (hjumpi : decode code (selArmJumpiPc armPc width) = some (.JUMPI, .none))
     (hb : UInt256.eq selNat selWord = ⟨0⟩)
     (hov : rest.length + 3 ≤ 1024) :
-    RD fork code ee g s0 (selArmNextPc armPc width) (selWord :: rest) mem aw rdata acc (k + 5) (C + 22) :=
+    RD fork code ee g s0 (selArmNextPc armPc width) (selWord :: rest) mem aw rdata acc (k + 5) (C + 22) logs :=
   h.dup1 hdup (by omega)
    |>.push4 selNat hpush4 (by simp only [List.length_cons]; omega)
    |>.eq heq (by simp only [List.length_cons]; omega)
@@ -3078,12 +3091,12 @@ def pushAt (code : ByteArray) (pc : UInt256) : Operation.POp × UInt256 × ℕ :
 theorem RD.selectorArmTakenAuto {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {armPc selWord : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ} {rest : List UInt256}
-    (h : RD fork code ee g s0 armPc (selWord :: rest) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 armPc (selWord :: rest) mem aw rdata acc k C logs)
     (hwf : armWellFormed code armPc)
     (hb : UInt256.eq (armSelNat code armPc) selWord ≠ ⟨0⟩)
     (hjd : (D_J code 0).contains (armTgt code armPc) = true)
     (hov : rest.length + 3 ≤ 1024) :
-    RD fork code ee g s0 (armTgt code armPc) (selWord :: rest) mem aw rdata acc (k + 5) (C + 22) := by
+    RD fork code ee g s0 (armTgt code armPc) (selWord :: rest) mem aw rdata acc (k + 5) (C + 22) logs := by
   obtain ⟨hdup, hpush4, heq, hopT, hpushT, hjumpi⟩ := hwf
   exact h.selectorArmTaken hdup hpush4 heq hopT hpushT hjumpi hb hjd hov
 
@@ -3091,12 +3104,12 @@ theorem RD.selectorArmTakenAuto {code : ByteArray} {ee : ExecutionEnv} {g : Sat2
 theorem RD.selectorArmNotTakenAuto {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {armPc selWord : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ} {rest : List UInt256}
-    (h : RD fork code ee g s0 armPc (selWord :: rest) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 armPc (selWord :: rest) mem aw rdata acc k C logs)
     (hwf : armWellFormed code armPc)
     (hb : UInt256.eq (armSelNat code armPc) selWord = ⟨0⟩)
     (hov : rest.length + 3 ≤ 1024) :
     RD fork code ee g s0 (selArmNextPc armPc (armTgtWidth code armPc)) (selWord :: rest)
-      mem aw rdata acc (k + 5) (C + 22) := by
+      mem aw rdata acc (k + 5) (C + 22) logs := by
   obtain ⟨hdup, hpush4, heq, hopT, hpushT, hjumpi⟩ := hwf
   exact h.selectorArmNotTaken hdup hpush4 heq hopT hpushT hjumpi hb hov
 
@@ -3145,13 +3158,13 @@ theorem RD.selectorArmWidthTakenAuto {code : ByteArray} {ee : ExecutionEnv} {g :
     {s0 : State} {armPc selWord : UInt256} {mem : ByteArray} {aw : UInt256}
     {rdata : ByteArray} {acc : AccountMap}
     {k C : ℕ} {rest : List UInt256} (selWidth : ℕ)
-    (h : RD fork code ee g s0 armPc (selWord :: rest) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 armPc (selWord :: rest) mem aw rdata acc k C logs)
     (hwf : armWellFormedW code armPc selWidth)
     (hb : UInt256.eq (armSelNatW code armPc) selWord ≠ ⟨0⟩)
     (hjd : (D_J code 0).contains (armTgtW code armPc selWidth) = true)
     (hov : rest.length + 3 ≤ 1024) :
     RD fork code ee g s0 (armTgtW code armPc selWidth) (selWord :: rest)
-      mem aw rdata acc (k + 5) (C + 22) := by
+      mem aw rdata acc (k + 5) (C + 22) logs := by
   obtain ⟨hdup, hopSel, hpushSel, heq, hopT, hpushT, hjumpi⟩ := hwf
   exact h.dup1 hdup (by omega)
     |>.pushConst (armSelNatW code armPc) hopSel hpushSel
@@ -3165,13 +3178,13 @@ theorem RD.selectorArmWidthNotTakenAuto {code : ByteArray} {ee : ExecutionEnv} {
     {s0 : State} {armPc selWord : UInt256} {mem : ByteArray} {aw : UInt256}
     {rdata : ByteArray} {acc : AccountMap}
     {k C : ℕ} {rest : List UInt256} (selWidth : ℕ)
-    (h : RD fork code ee g s0 armPc (selWord :: rest) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 armPc (selWord :: rest) mem aw rdata acc k C logs)
     (hwf : armWellFormedW code armPc selWidth)
     (hb : UInt256.eq (armSelNatW code armPc) selWord = ⟨0⟩)
     (hov : rest.length + 3 ≤ 1024) :
     RD fork code ee g s0
       (selArmNextPcW armPc selWidth (armTgtWidthW code armPc selWidth))
-      (selWord :: rest) mem aw rdata acc (k + 5) (C + 22) := by
+      (selWord :: rest) mem aw rdata acc (k + 5) (C + 22) logs := by
   obtain ⟨hdup, hopSel, hpushSel, heq, hopT, hpushT, hjumpi⟩ := hwf
   exact h.dup1 hdup (by omega)
     |>.pushConst (armSelNatW code armPc) hopSel hpushSel
@@ -3204,7 +3217,7 @@ theorem RD.selectorSplitTaken {code : ByteArray} {ee : ExecutionEnv} {g : Sat256
     {s0 : State} {splitPc selWord pivot tgt : UInt256} {mem : ByteArray} {aw : UInt256}
     {rdata : ByteArray} {acc : AccountMap}
     {k C : ℕ} {width : ℕ} {op : Operation.POp} {rest : List UInt256}
-    (h : RD fork code ee g s0 splitPc (selWord :: rest) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 splitPc (selWord :: rest) mem aw rdata acc k C logs)
     (hdup : decode code splitPc = some (.DUP1, .none))
     (hpush4 : decode code (selArmPush4Pc splitPc) = some (.Push .PUSH4, some (pivot, 4)))
     (hgt : decode code (selArmEqPc splitPc) = some (.GT, .none))
@@ -3213,7 +3226,7 @@ theorem RD.selectorSplitTaken {code : ByteArray} {ee : ExecutionEnv} {g : Sat256
     (hjumpi : decode code (selArmJumpiPc splitPc width) = some (.JUMPI, .none))
     (hb : UInt256.gt pivot selWord ≠ ⟨0⟩) (hjd : (D_J code 0).contains tgt = true)
     (hov : rest.length + 3 ≤ 1024) :
-    RD fork code ee g s0 tgt (selWord :: rest) mem aw rdata acc (k + 5) (C + 22) :=
+    RD fork code ee g s0 tgt (selWord :: rest) mem aw rdata acc (k + 5) (C + 22) logs :=
   h.dup1 hdup (by omega)
    |>.push4 pivot hpush4 (by simp only [List.length_cons]; omega)
    |>.gt hgt (by simp only [List.length_cons]; omega)
@@ -3225,7 +3238,7 @@ theorem RD.selectorSplitNotTaken {code : ByteArray} {ee : ExecutionEnv} {g : Sat
     {s0 : State} {splitPc selWord pivot tgt : UInt256} {mem : ByteArray} {aw : UInt256}
     {rdata : ByteArray} {acc : AccountMap}
     {k C : ℕ} {width : ℕ} {op : Operation.POp} {rest : List UInt256}
-    (h : RD fork code ee g s0 splitPc (selWord :: rest) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 splitPc (selWord :: rest) mem aw rdata acc k C logs)
     (hdup : decode code splitPc = some (.DUP1, .none))
     (hpush4 : decode code (selArmPush4Pc splitPc) = some (.Push .PUSH4, some (pivot, 4)))
     (hgt : decode code (selArmEqPc splitPc) = some (.GT, .none))
@@ -3234,7 +3247,7 @@ theorem RD.selectorSplitNotTaken {code : ByteArray} {ee : ExecutionEnv} {g : Sat
     (hjumpi : decode code (selArmJumpiPc splitPc width) = some (.JUMPI, .none))
     (hb : UInt256.gt pivot selWord = ⟨0⟩) (hov : rest.length + 3 ≤ 1024) :
     RD fork code ee g s0 (selArmNextPc splitPc width) (selWord :: rest)
-      mem aw rdata acc (k + 5) (C + 22) :=
+      mem aw rdata acc (k + 5) (C + 22) logs :=
   h.dup1 hdup (by omega)
    |>.push4 pivot hpush4 (by simp only [List.length_cons]; omega)
    |>.gt hgt (by simp only [List.length_cons]; omega)
@@ -3246,13 +3259,13 @@ theorem RD.selectorSplitTakenAuto {code : ByteArray} {ee : ExecutionEnv} {g : Sa
     {s0 : State} {splitPc selWord : UInt256} {mem : ByteArray} {aw : UInt256}
     {rdata : ByteArray} {acc : AccountMap}
     {k C : ℕ} {rest : List UInt256}
-    (h : RD fork code ee g s0 splitPc (selWord :: rest) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 splitPc (selWord :: rest) mem aw rdata acc k C logs)
     (hwf : selectorSplitWellFormed code splitPc)
     (hb : UInt256.gt (armSelNat code splitPc) selWord ≠ ⟨0⟩)
     (hjd : (D_J code 0).contains (armTgt code splitPc) = true)
     (hov : rest.length + 3 ≤ 1024) :
     RD fork code ee g s0 (armTgt code splitPc) (selWord :: rest)
-      mem aw rdata acc (k + 5) (C + 22) := by
+      mem aw rdata acc (k + 5) (C + 22) logs := by
   obtain ⟨hdup, hpush4, hgt, hopT, hpushT, hjumpi⟩ := hwf
   exact h.selectorSplitTaken hdup hpush4 hgt hopT hpushT hjumpi hb hjd hov
 
@@ -3261,12 +3274,12 @@ theorem RD.selectorSplitNotTakenAuto {code : ByteArray} {ee : ExecutionEnv} {g :
     {s0 : State} {splitPc selWord : UInt256} {mem : ByteArray} {aw : UInt256}
     {rdata : ByteArray} {acc : AccountMap}
     {k C : ℕ} {rest : List UInt256}
-    (h : RD fork code ee g s0 splitPc (selWord :: rest) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 splitPc (selWord :: rest) mem aw rdata acc k C logs)
     (hwf : selectorSplitWellFormed code splitPc)
     (hb : UInt256.gt (armSelNat code splitPc) selWord = ⟨0⟩)
     (hov : rest.length + 3 ≤ 1024) :
     RD fork code ee g s0 (selArmNextPc splitPc (armTgtWidth code splitPc)) (selWord :: rest)
-      mem aw rdata acc (k + 5) (C + 22) := by
+      mem aw rdata acc (k + 5) (C + 22) logs := by
   obtain ⟨hdup, hpush4, hgt, hopT, hpushT, hjumpi⟩ := hwf
   exact h.selectorSplitNotTaken hdup hpush4 hgt hopT hpushT hjumpi hb hov
 
@@ -3279,7 +3292,7 @@ theorem RD.selectorSplitTakenResolved {code : ByteArray} {ee : ExecutionEnv} {g 
     {s0 : State} {splitPc selWord tgt : UInt256} {mem : ByteArray} {aw : UInt256}
     {rdata : ByteArray} {acc : AccountMap}
     {k C width : ℕ} {op : Operation.POp} {rest : List UInt256}
-    (h : RD fork code ee g s0 splitPc (selWord :: rest) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 splitPc (selWord :: rest) mem aw rdata acc k C logs)
     (hwf : selectorSplitWellFormed code splitPc)
     (hopEq : armTgtOp code splitPc = op)
     (htgtEq : armTgt code splitPc = tgt)
@@ -3287,7 +3300,7 @@ theorem RD.selectorSplitTakenResolved {code : ByteArray} {ee : ExecutionEnv} {g 
     (hb : UInt256.gt (armSelNat code splitPc) selWord ≠ ⟨0⟩)
     (hjd : (D_J code 0).contains tgt = true)
     (hov : rest.length + 3 ≤ 1024) :
-    RD fork code ee g s0 tgt (selWord :: rest) mem aw rdata acc (k + 5) (C + 22) := by
+    RD fork code ee g s0 tgt (selWord :: rest) mem aw rdata acc (k + 5) (C + 22) logs := by
   obtain ⟨hdup, hpush4, hgt, hopT, hpushT, hjumpi⟩ := hwf
   exact h.selectorSplitTaken (pivot := armSelNat code splitPc) (tgt := tgt) (width := width)
     (op := op) hdup hpush4 hgt (by simpa [hopEq] using hopT)
@@ -3302,7 +3315,7 @@ theorem RD.selectorSplitNotTakenResolved {code : ByteArray} {ee : ExecutionEnv} 
     {s0 : State} {splitPc selWord tgt nextPc : UInt256} {mem : ByteArray} {aw : UInt256}
     {rdata : ByteArray} {acc : AccountMap}
     {k C width : ℕ} {op : Operation.POp} {rest : List UInt256}
-    (h : RD fork code ee g s0 splitPc (selWord :: rest) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 splitPc (selWord :: rest) mem aw rdata acc k C logs)
     (hwf : selectorSplitWellFormed code splitPc)
     (hopEq : armTgtOp code splitPc = op)
     (htgtEq : armTgt code splitPc = tgt)
@@ -3310,7 +3323,7 @@ theorem RD.selectorSplitNotTakenResolved {code : ByteArray} {ee : ExecutionEnv} 
     (hnextEq : selArmNextPc splitPc width = nextPc)
     (hb : UInt256.gt (armSelNat code splitPc) selWord = ⟨0⟩)
     (hov : rest.length + 3 ≤ 1024) :
-    RD fork code ee g s0 nextPc (selWord :: rest) mem aw rdata acc (k + 5) (C + 22) := by
+    RD fork code ee g s0 nextPc (selWord :: rest) mem aw rdata acc (k + 5) (C + 22) logs := by
   rw [← hnextEq]
   obtain ⟨hdup, hpush4, hgt, hopT, hpushT, hjumpi⟩ := hwf
   exact h.selectorSplitNotTaken (pivot := armSelNat code splitPc) (tgt := tgt) (width := width)
@@ -3333,19 +3346,19 @@ theorem RD.dispatchTo {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : 
     {acc : AccountMap} {rest : List UInt256}
     (bodyPC : UInt256) :
     ∀ (i : ℕ) {start : UInt256} {k C : ℕ}
-      (_ : RD fork code ee g s0 start (selWord :: rest) mem aw rdata acc k C)
+      (_ : RD fork code ee g s0 start (selWord :: rest) mem aw rdata acc k C logs)
       (_ : ∀ j, j ≤ i → armWellFormed code (nthArmPc code start j))
       (_ : ∀ j, j < i → UInt256.eq (armSelNat code (nthArmPc code start j)) selWord = ⟨0⟩)
       (_ : UInt256.eq (armSelNat code (nthArmPc code start i)) selWord ≠ ⟨0⟩)
       (_ : (D_J code 0).contains (armTgt code (nthArmPc code start i)) = true)
       (_ : armTgt code (nthArmPc code start i) = bodyPC)
       (_ : rest.length + 3 ≤ 1024),
-      ∃ k' C', RD fork code ee g s0 bodyPC (selWord :: rest) mem aw rdata acc k' C' := by
+      ∃ k' C', RD fork code ee g s0 bodyPC (selWord :: rest) mem aw rdata acc k' C' logs := by
   intro i
   induction i with
   | zero =>
     intro start k C h hwf _ htake hjd hbody hov
-    have key : RD fork code ee g s0 bodyPC (selWord :: rest) mem aw rdata acc (k + 5) (C + 22) := by
+    have key : RD fork code ee g s0 bodyPC (selWord :: rest) mem aw rdata acc (k + 5) (C + 22) logs := by
       have hbody' : armTgt code start = bodyPC := hbody
       rw [← hbody']
       exact h.selectorArmTakenAuto (hwf 0 (le_refl 0)) htake hjd hov
@@ -3357,12 +3370,21 @@ theorem RD.dispatchTo {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : 
       htake hjd hbody hov
 
 
+/-- The substate a `CALL` hands to `Θ` keeps the caller's logs. -/
+@[simp] theorem callSubstate_logSeries (σ : AccountMap) (t : AccountAddress) (A : Substate) :
+    (Ethereum.EVM.callSubstate fork σ t A).logSeries = A.logSeries := by
+  unfold Ethereum.EVM.callSubstate
+  split
+  · split <;> rfl
+  · rfl
+
 set_option maxHeartbeats 1000000 in
 /-- **CALL** (value 0) as an `RD → RD` combinator.  From a cursor at the `CALL` pc with the
     7 stack args `[gas, target, 0, inOff, inSize, outOff, outSize, …t]`, perform the *opaque*
-    external message call `Θ` and advance to the successor: the result `(σ', z, o)` is
+    external message call `Θ` and advance to the successor: the result `(σ', A', z, o)` is
     abstracted (no assumption on the callee's code), the return bytes `o` are written to memory,
-    the status flag `z` is pushed, and the account map advances to `σ'`.  The same `Θ` is what the
+    the status flag `z` is pushed, and the account map and the logs advance to `σ'` and
+    `A'.logSeries`.  The callee's input substate `A_in` holds the caller's logs.  The same `Θ` is what the
     Stele-side `externalCall` invokes, so the two coincide by construction.  Gas is existential:
     the successor gas is expressed through the charged delta `gc - returnedGas`. -/
 theorem RD.call {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
@@ -3371,28 +3393,29 @@ theorem RD.call {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {gasArg target inOffset inSize outOffset outSize : UInt256} {t : List UInt256}
     (h : RD fork code ee g s0 pc
           (gasArg :: target :: ⟨0⟩ :: inOffset :: inSize :: outOffset :: outSize :: t)
-          mem aw rdata σ k C)
+          mem aw rdata σ k C logs)
     (hdec : decode code pc = some (.CALL, .none))
     (hdepth : ee.depth.val < 1024)
     (hov : t.length + 1 ≤ 1024) :
     ∃ (σ' : AccountMap)
-      (z : Bool) (o : ByteArray) (A_in : Substate) (callGas : UInt256) (k' C' : ℕ),
-      (∃ (g'' : UInt256) (A' : Substate),
+      (z : Bool) (o : ByteArray) (A_in A' : Substate) (callGas : UInt256) (k' C' : ℕ),
+      (∃ g'' : UInt256,
         (σ', g'', A', z, o) = Ethereum.EVM.Θ fork σ s0.σ₀ A_in
           (AccountAddress.ofUInt256 (UInt256.ofNat ee.codeOwner)) ee.sender
           (AccountAddress.ofUInt256 target) (toExecute fork σ (AccountAddress.ofUInt256 target))
           callGas (UInt256.ofNat ee.gasPrice) ⟨0⟩ ⟨0⟩
           (mem.readWithPadding inOffset.toNat inSize.toNat) (ee.depth + 1) ee.header ee.blobVersionedHashes ee.blocks ee.perm)
+      ∧ A_in.logSeries = logs
       ∧ RD fork code ee g s0 (pc + ⟨1⟩) ((if z then ⟨1⟩ else ⟨0⟩) :: t)
           (o.write 0 mem outOffset.toNat (min outSize (UInt256.ofNat o.size)).toNat)
           (UInt256.ofNat (MachineState.M (MachineState.M aw.toNat inOffset.toNat inSize.toNat)
             outOffset.toNat outSize.toNat))
-          o σ' k' C'
+          o σ' k' C' A'.logSeries
       ∧ o.size < UInt256.size := by
   unfold RD at h
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀⟩
   · -- OOG: default witnesses; the Θ-link is tuple-eta (rfl), the RD part is OOG.
-    exact ⟨_, _, _, default, ⟨0⟩, k, C, ⟨_, _, rfl⟩,
+    exact ⟨_, _, _, { (default : Substate) with logSeries := logs }, _, ⟨0⟩, k, C, ⟨_, rfl⟩, rfl,
       (by unfold RD; exact Or.inl hoog),
       (by
         exact Theta_returnData_size_lt _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
@@ -3421,7 +3444,7 @@ theorem RD.call {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     -- hXP : X (g+1) s0 = if (gas < memCost+gasCost) then OOG else X (g-k) SUCC
     split at hXP
     · -- OOG: the whole run is out of gas (RD absorbs it); Θ-link via default witnesses.
-      exact ⟨_, _, _, default, ⟨0⟩, k, C, ⟨_, _, rfl⟩,
+      exact ⟨_, _, _, { (default : Substate) with logSeries := logs }, _, ⟨0⟩, k, C, ⟨_, rfl⟩, rfl,
         (by unfold RD; exact Or.inl hXP),
         (by
           exact Theta_returnData_size_lt _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
@@ -3454,7 +3477,7 @@ theorem RD.call {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
         s.executionEnv.perm with hθs
       set gv := (s.machineState.gasAvailable.subNat mc).subNat (gc - θs.2.1.toNat) with hgv
       have hσ : s.accountMap = σ := hacc
-      have hw1 : s.σ₀ = s0.σ₀ := hσ₀
+      have hw1 : s.σ₀ = s0.σ₀ := hσ₀.1
       -- gas arithmetic
       have haN : s.machineState.gasAvailable.toNat < UInt256.size := s.machineState.gasAvailable.isLt
       have hPle : mc + gc ≤ s.machineState.gasAvailable.toNat := Nat.le_of_not_lt hP
@@ -3504,10 +3527,11 @@ theorem RD.call {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
       rw [show g.toNat - k = g.toNat + 1 - (k + 1) from by omega] at hXP
       -- assemble the conclusion
       refine ⟨θs.1, θs.2.2.2.1, θs.2.2.2.2,
-        (Ethereum.EVM.callSubstate fork s.accountMap (AccountAddress.ofUInt256 target) s.substate), cg, k + 1,
-        C + callCharge, ⟨θs.2.1, θs.2.2.1, ?_⟩, ?_, ?_⟩
+        (Ethereum.EVM.callSubstate fork s.accountMap (AccountAddress.ofUInt256 target) s.substate),
+        θs.2.2.1, cg, k + 1, C + callCharge, ⟨θs.2.1, ?_⟩, ?_, ?_, ?_⟩
       · -- Θ-link: rewrite cursor fields to the world/ee/acc form, then tuple-eta
         rw [← hee, ← hσ, ← hmem, ← hw1, ← hθs]
+      · exact (callSubstate_logSeries _ _ _).trans hσ₀.2
       · -- RD on the successor `SUCC` (inferred from `hXP`'s `X` equation)
         unfold RD
         refine Or.inr ⟨_, hXP, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -3525,7 +3549,7 @@ theorem RD.call {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
         · rfl
         · rfl
         · exact hee
-        · exact hσ₀
+        · exact ⟨hσ₀.1, rfl⟩
       · rw [hθs]
         exact Ethereum.EVM.theta_projection_output_size_lt_uint256
           s.accountMap s.σ₀ (Ethereum.EVM.callSubstate fork s.accountMap (AccountAddress.ofUInt256 target) s.substate)
@@ -3548,25 +3572,26 @@ theorem RD.callEmptyInOut {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s
     {gasArg target inOffset outOffset : UInt256} {t : List UInt256}
     (h : RD fork code ee g s0 pc
           (gasArg :: target :: ⟨0⟩ :: inOffset :: ⟨0⟩ :: outOffset :: ⟨0⟩ :: t)
-          mem aw rdata σ k C)
+          mem aw rdata σ k C logs)
     (hdec : decode code pc = some (.CALL, .none))
     (hdepth : ee.depth.val < 1024)
     (hov : t.length + 1 ≤ 1024) :
     ∃ (σ' : AccountMap)
-      (z : Bool) (o : ByteArray) (A_in : Substate) (callGas : UInt256) (k' C' : ℕ),
-      (∃ (g'' : UInt256) (A' : Substate),
+      (z : Bool) (o : ByteArray) (A_in A' : Substate) (callGas : UInt256) (k' C' : ℕ),
+      (∃ g'' : UInt256,
         (σ', g'', A', z, o) = Ethereum.EVM.Θ fork σ s0.σ₀ A_in
           (AccountAddress.ofUInt256 (UInt256.ofNat ee.codeOwner)) ee.sender
           (AccountAddress.ofUInt256 target) (toExecute fork σ (AccountAddress.ofUInt256 target))
           callGas (UInt256.ofNat ee.gasPrice) ⟨0⟩ ⟨0⟩
           ByteArray.empty (ee.depth + 1) ee.header ee.blobVersionedHashes ee.blocks ee.perm)
+      ∧ A_in.logSeries = logs
       ∧ RD fork code ee g s0 (pc + ⟨1⟩) ((if z then ⟨1⟩ else ⟨0⟩) :: t)
           mem
           (UInt256.ofNat (MachineState.M (MachineState.M aw.toNat inOffset.toNat
             (⟨0⟩ : UInt256).toNat) outOffset.toNat (⟨0⟩ : UInt256).toNat))
-          o σ' k' C'
+          o σ' k' C' A'.logSeries
       ∧ o.size < UInt256.size := by
-  obtain ⟨σ', z, o, A_in, callGas, k', C', hΘ, rd, hoSize⟩ :=
+  obtain ⟨σ', z, o, A_in, A', callGas, k', C', hΘ, hin, rd, hoSize⟩ :=
     RD.call h hdec hdepth hov
   have hmin : (min (⟨0⟩ : UInt256) (UInt256.ofNat o.size)).toNat = 0 := by
     have hle : (⟨0⟩ : UInt256) ≤ UInt256.ofNat o.size := by
@@ -3575,18 +3600,18 @@ theorem RD.callEmptyInOut {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s
     simp [min, hle]
   have hcd : mem.readWithPadding inOffset.toNat (⟨0⟩ : UInt256).toNat = ByteArray.empty := by
     exact byteArray_readWithPadding_zero _ _
-  have hΘ' : ∃ (g'' : UInt256) (A' : Substate),
+  have hΘ' : ∃ g'' : UInt256,
       (σ', g'', A', z, o) = Ethereum.EVM.Θ fork σ s0.σ₀ A_in
         (AccountAddress.ofUInt256 (UInt256.ofNat ee.codeOwner)) ee.sender
         (AccountAddress.ofUInt256 target) (toExecute fork σ (AccountAddress.ofUInt256 target))
         callGas (UInt256.ofNat ee.gasPrice) ⟨0⟩ ⟨0⟩
         ByteArray.empty (ee.depth + 1) ee.header ee.blobVersionedHashes ee.blocks ee.perm := by
-    rcases hΘ with ⟨g'', A', hΘeq⟩
-    refine ⟨g'', A', ?_⟩
+    rcases hΘ with ⟨g'', hΘeq⟩
+    refine ⟨g'', ?_⟩
     rw [hcd] at hΘeq
     exact hΘeq
   rw [hmin, byteArray_write_len_zero] at rd
-  exact ⟨σ', z, o, A_in, callGas, k', C', hΘ', rd, hoSize⟩
+  exact ⟨σ', z, o, A_in, A', callGas, k', C', hΘ', hin, rd, hoSize⟩
 
 set_option maxHeartbeats 1000000 in
 /-- **CALL** (arbitrary value, call-made branch) as an `RD → RD` combinator.
@@ -3601,29 +3626,30 @@ theorem RD.callValueMadeOr {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {
     {gasArg target valueWord inOffset inSize outOffset outSize : UInt256} {t : List UInt256}
     (h : RD fork code ee g s0 pc
           (gasArg :: target :: valueWord :: inOffset :: inSize :: outOffset :: outSize :: t)
-          mem aw rdata σ k C)
+          mem aw rdata σ k C logs)
     (hdec : decode code pc = some (.CALL, .none))
     (hperm : ee.perm = true ∨ valueWord = ⟨0⟩)
     (hbalance : valueWord ≤ (σ.get? ee.codeOwner |>.elim ⟨0⟩ (·.balance)))
     (hdepth : ee.depth.val < 1024)
     (hov : t.length + 1 ≤ 1024) :
     ∃ (σ' : AccountMap)
-      (z : Bool) (o : ByteArray) (A_in : Substate) (callGas : UInt256) (k' C' : ℕ),
-      (∃ (g'' : UInt256) (A' : Substate),
+      (z : Bool) (o : ByteArray) (A_in A' : Substate) (callGas : UInt256) (k' C' : ℕ),
+      (∃ g'' : UInt256,
         (σ', g'', A', z, o) = Ethereum.EVM.Θ fork σ s0.σ₀ A_in
           (AccountAddress.ofUInt256 (UInt256.ofNat ee.codeOwner)) ee.sender
           (AccountAddress.ofUInt256 target) (toExecute fork σ (AccountAddress.ofUInt256 target))
           callGas (UInt256.ofNat ee.gasPrice) valueWord valueWord
           (mem.readWithPadding inOffset.toNat inSize.toNat) (ee.depth + 1) ee.header ee.blobVersionedHashes ee.blocks ee.perm)
+      ∧ A_in.logSeries = logs
       ∧ RD fork code ee g s0 (pc + ⟨1⟩) ((if z then ⟨1⟩ else ⟨0⟩) :: t)
           (o.write 0 mem outOffset.toNat (min outSize (UInt256.ofNat o.size)).toNat)
           (UInt256.ofNat (MachineState.M (MachineState.M aw.toNat inOffset.toNat inSize.toNat)
             outOffset.toNat outSize.toNat))
-          o σ' k' C'
+          o σ' k' C' A'.logSeries
       ∧ o.size < UInt256.size := by
   unfold RD at h
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀⟩
-  · exact ⟨_, _, _, default, ⟨0⟩, k, C, ⟨_, _, rfl⟩,
+  · exact ⟨_, _, _, { (default : Substate) with logSeries := logs }, _, ⟨0⟩, k, C, ⟨_, rfl⟩, rfl,
       (by unfold RD; exact Or.inl hoog),
       (by
         exact Theta_returnData_size_lt _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
@@ -3676,7 +3702,7 @@ theorem RD.callValueMadeOr {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {
     have hfuel : g.toNat + 1 - k = (g.toNat - k) + 1 := by omega
     have hXP := hX.trans (hfuel.symm ▸ X_peel (f := g.toNat - k) st)
     split at hXP
-    · exact ⟨_, _, _, default, ⟨0⟩, k, C, ⟨_, _, rfl⟩,
+    · exact ⟨_, _, _, { (default : Substate) with logSeries := logs }, _, ⟨0⟩, k, C, ⟨_, rfl⟩, rfl,
         (by unfold RD; exact Or.inl hXP),
         (by
           exact Theta_returnData_size_lt _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
@@ -3704,7 +3730,7 @@ theorem RD.callValueMadeOr {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {
         s.executionEnv.header s.executionEnv.blobVersionedHashes s.executionEnv.blocks
         s.executionEnv.perm with hθs
       set gv := (s.machineState.gasAvailable.subNat mc).subNat (gc - θs.2.1.toNat) with hgv
-      have hw1 : s.σ₀ = s0.σ₀ := hσ₀
+      have hw1 : s.σ₀ = s0.σ₀ := hσ₀.1
       have hPle : mc + gc ≤ s.machineState.gasAvailable.toNat := Nat.le_of_not_lt hP
       have hmcle : mc ≤ s.machineState.gasAvailable.toNat := by omega
       have hretle : θs.2.1.toNat ≤ cg.toNat := by
@@ -3746,9 +3772,10 @@ theorem RD.callValueMadeOr {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {
         rw [Sat256.subNat_sub_add_of_sub_sub, Sat256.subNat_sub_add_of_sub_sub]
       rw [show g.toNat - k = g.toNat + 1 - (k + 1) from by omega] at hXP
       refine ⟨θs.1, θs.2.2.2.1, θs.2.2.2.2,
-        (Ethereum.EVM.callSubstate fork s.accountMap (AccountAddress.ofUInt256 target) s.substate), cg, k + 1,
-        C + callCharge, ⟨θs.2.1, θs.2.2.1, ?_⟩, ?_, ?_⟩
+        (Ethereum.EVM.callSubstate fork s.accountMap (AccountAddress.ofUInt256 target) s.substate),
+        θs.2.2.1, cg, k + 1, C + callCharge, ⟨θs.2.1, ?_⟩, ?_, ?_, ?_⟩
       · rw [← hee, ← hσ, ← hmem, ← hw1, ← hθs]
+      · exact (callSubstate_logSeries _ _ _).trans hσ₀.2
       · unfold RD
         refine Or.inr ⟨_, hXP, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
         · exact hcode
@@ -3764,7 +3791,7 @@ theorem RD.callValueMadeOr {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {
         · rfl
         · rfl
         · exact hee
-        · exact hσ₀
+        · exact ⟨hσ₀.1, rfl⟩
       · rw [hθs]
         exact Ethereum.EVM.theta_projection_output_size_lt_uint256
           s.accountMap s.σ₀ (Ethereum.EVM.callSubstate fork s.accountMap (AccountAddress.ofUInt256 target) s.substate)
@@ -3784,25 +3811,26 @@ theorem RD.callValueMade {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0
     {gasArg target valueWord inOffset inSize outOffset outSize : UInt256} {t : List UInt256}
     (h : RD fork code ee g s0 pc
           (gasArg :: target :: valueWord :: inOffset :: inSize :: outOffset :: outSize :: t)
-          mem aw rdata σ k C)
+          mem aw rdata σ k C logs)
     (hdec : decode code pc = some (.CALL, .none))
     (hperm : ee.perm = true)
     (hbalance : valueWord ≤ (σ.get? ee.codeOwner |>.elim ⟨0⟩ (·.balance)))
     (hdepth : ee.depth.val < 1024)
     (hov : t.length + 1 ≤ 1024) :
     ∃ (σ' : AccountMap)
-      (z : Bool) (o : ByteArray) (A_in : Substate) (callGas : UInt256) (k' C' : ℕ),
-      (∃ (g'' : UInt256) (A' : Substate),
+      (z : Bool) (o : ByteArray) (A_in A' : Substate) (callGas : UInt256) (k' C' : ℕ),
+      (∃ g'' : UInt256,
         (σ', g'', A', z, o) = Ethereum.EVM.Θ fork σ s0.σ₀ A_in
           (AccountAddress.ofUInt256 (UInt256.ofNat ee.codeOwner)) ee.sender
           (AccountAddress.ofUInt256 target) (toExecute fork σ (AccountAddress.ofUInt256 target))
           callGas (UInt256.ofNat ee.gasPrice) valueWord valueWord
           (mem.readWithPadding inOffset.toNat inSize.toNat) (ee.depth + 1) ee.header ee.blobVersionedHashes ee.blocks ee.perm)
+      ∧ A_in.logSeries = logs
       ∧ RD fork code ee g s0 (pc + ⟨1⟩) ((if z then ⟨1⟩ else ⟨0⟩) :: t)
           (o.write 0 mem outOffset.toNat (min outSize (UInt256.ofNat o.size)).toNat)
           (UInt256.ofNat (MachineState.M (MachineState.M aw.toNat inOffset.toNat inSize.toNat)
             outOffset.toNat outSize.toNat))
-          o σ' k' C'
+          o σ' k' C' A'.logSeries
       ∧ o.size < UInt256.size :=
   RD.callValueMadeOr h hdec (Or.inl hperm) hbalance hdepth hov
 
@@ -3812,27 +3840,28 @@ theorem RD.callValueMadeEmptyInOutOr {code : ByteArray} {ee : ExecutionEnv} {g :
     {gasArg target valueWord inOffset outOffset : UInt256} {t : List UInt256}
     (h : RD fork code ee g s0 pc
           (gasArg :: target :: valueWord :: inOffset :: ⟨0⟩ :: outOffset :: ⟨0⟩ :: t)
-          mem aw rdata σ k C)
+          mem aw rdata σ k C logs)
     (hdec : decode code pc = some (.CALL, .none))
     (hperm : ee.perm = true ∨ valueWord = ⟨0⟩)
     (hbalance : valueWord ≤ (σ.get? ee.codeOwner |>.elim ⟨0⟩ (·.balance)))
     (hdepth : ee.depth.val < 1024)
     (hov : t.length + 1 ≤ 1024) :
     ∃ (σ' : AccountMap)
-      (z : Bool) (o : ByteArray) (A_in : Substate) (callGas : UInt256) (k' C' : ℕ),
-      (∃ (g'' : UInt256) (A' : Substate),
+      (z : Bool) (o : ByteArray) (A_in A' : Substate) (callGas : UInt256) (k' C' : ℕ),
+      (∃ g'' : UInt256,
         (σ', g'', A', z, o) = Ethereum.EVM.Θ fork σ s0.σ₀ A_in
           (AccountAddress.ofUInt256 (UInt256.ofNat ee.codeOwner)) ee.sender
           (AccountAddress.ofUInt256 target) (toExecute fork σ (AccountAddress.ofUInt256 target))
           callGas (UInt256.ofNat ee.gasPrice) valueWord valueWord
           ByteArray.empty (ee.depth + 1) ee.header ee.blobVersionedHashes ee.blocks ee.perm)
+      ∧ A_in.logSeries = logs
       ∧ RD fork code ee g s0 (pc + ⟨1⟩) ((if z then ⟨1⟩ else ⟨0⟩) :: t)
           mem
           (UInt256.ofNat (MachineState.M (MachineState.M aw.toNat inOffset.toNat
             (⟨0⟩ : UInt256).toNat) outOffset.toNat (⟨0⟩ : UInt256).toNat))
-          o σ' k' C'
+          o σ' k' C' A'.logSeries
       ∧ o.size < UInt256.size := by
-  obtain ⟨σ', z, o, A_in, callGas, k', C', hΘ, rd, hoSize⟩ :=
+  obtain ⟨σ', z, o, A_in, A', callGas, k', C', hΘ, hin, rd, hoSize⟩ :=
     RD.callValueMadeOr h hdec hperm hbalance hdepth hov
   have hmin : (min (⟨0⟩ : UInt256) (UInt256.ofNat o.size)).toNat = 0 := by
     have hle : (⟨0⟩ : UInt256) ≤ UInt256.ofNat o.size := by
@@ -3841,18 +3870,18 @@ theorem RD.callValueMadeEmptyInOutOr {code : ByteArray} {ee : ExecutionEnv} {g :
     simp [min, hle]
   have hcd : mem.readWithPadding inOffset.toNat (⟨0⟩ : UInt256).toNat = ByteArray.empty := by
     exact byteArray_readWithPadding_zero _ _
-  have hΘ' : ∃ (g'' : UInt256) (A' : Substate),
+  have hΘ' : ∃ g'' : UInt256,
       (σ', g'', A', z, o) = Ethereum.EVM.Θ fork σ s0.σ₀ A_in
         (AccountAddress.ofUInt256 (UInt256.ofNat ee.codeOwner)) ee.sender
         (AccountAddress.ofUInt256 target) (toExecute fork σ (AccountAddress.ofUInt256 target))
         callGas (UInt256.ofNat ee.gasPrice) valueWord valueWord
         ByteArray.empty (ee.depth + 1) ee.header ee.blobVersionedHashes ee.blocks ee.perm := by
-    rcases hΘ with ⟨g'', A', hΘeq⟩
-    refine ⟨g'', A', ?_⟩
+    rcases hΘ with ⟨g'', hΘeq⟩
+    refine ⟨g'', ?_⟩
     rw [hcd] at hΘeq
     exact hΘeq
   rw [hmin, byteArray_write_len_zero] at rd
-  exact ⟨σ', z, o, A_in, callGas, k', C', hΘ', rd, hoSize⟩
+  exact ⟨σ', z, o, A_in, A', callGas, k', C', hΘ', hin, rd, hoSize⟩
 
 /-- Shared tail of the `CALL` *no-call-made* branches (insufficient balance / depth limit).
     Once the peeled step lands in the concrete else-state `s'` (fields given as equations),
@@ -3864,25 +3893,26 @@ theorem RD.callValueMadeEmptyInOut {code : ByteArray} {ee : ExecutionEnv} {g : S
     {gasArg target valueWord inOffset outOffset : UInt256} {t : List UInt256}
     (h : RD fork code ee g s0 pc
           (gasArg :: target :: valueWord :: inOffset :: ⟨0⟩ :: outOffset :: ⟨0⟩ :: t)
-          mem aw rdata σ k C)
+          mem aw rdata σ k C logs)
     (hdec : decode code pc = some (.CALL, .none))
     (hperm : ee.perm = true)
     (hbalance : valueWord ≤ (σ.get? ee.codeOwner |>.elim ⟨0⟩ (·.balance)))
     (hdepth : ee.depth.val < 1024)
     (hov : t.length + 1 ≤ 1024) :
     ∃ (σ' : AccountMap)
-      (z : Bool) (o : ByteArray) (A_in : Substate) (callGas : UInt256) (k' C' : ℕ),
-      (∃ (g'' : UInt256) (A' : Substate),
+      (z : Bool) (o : ByteArray) (A_in A' : Substate) (callGas : UInt256) (k' C' : ℕ),
+      (∃ g'' : UInt256,
         (σ', g'', A', z, o) = Ethereum.EVM.Θ fork σ s0.σ₀ A_in
           (AccountAddress.ofUInt256 (UInt256.ofNat ee.codeOwner)) ee.sender
           (AccountAddress.ofUInt256 target) (toExecute fork σ (AccountAddress.ofUInt256 target))
           callGas (UInt256.ofNat ee.gasPrice) valueWord valueWord
           ByteArray.empty (ee.depth + 1) ee.header ee.blobVersionedHashes ee.blocks ee.perm)
+      ∧ A_in.logSeries = logs
       ∧ RD fork code ee g s0 (pc + ⟨1⟩) ((if z then ⟨1⟩ else ⟨0⟩) :: t)
           mem
           (UInt256.ofNat (MachineState.M (MachineState.M aw.toNat inOffset.toNat
             (⟨0⟩ : UInt256).toNat) outOffset.toNat (⟨0⟩ : UInt256).toNat))
-          o σ' k' C'
+          o σ' k' C' A'.logSeries
       ∧ o.size < UInt256.size :=
   RD.callValueMadeEmptyInOutOr h hdec (Or.inl hperm) hbalance hdepth hov
 
@@ -3909,13 +3939,13 @@ private theorem RD.callNoCallMade {code : ByteArray} {ee : ExecutionEnv} {g : Sa
     (hrdata' : s'.machineState.returnData = ByteArray.empty)
     (hacc' : s'.accountMap = σ)
     (hee' : s'.executionEnv = ee)
-    (hσ₀' : s'.σ₀ = s0.σ₀) :
+    (hσ₀' : s'.σ₀ = s0.σ₀) (hlogs' : s'.substate.logSeries = logs) :
     ∃ k' C', RD fork code ee g s0 (pc + ⟨1⟩) (⟨0⟩ :: t)
         (ByteArray.empty.write 0 mem outOffset.toNat
           (min outSize (UInt256.ofNat ByteArray.empty.size)).toNat)
         (UInt256.ofNat (MachineState.M (MachineState.M aw.toNat inOffset.toNat inSize.toNat)
           outOffset.toNat outSize.toNat))
-        ByteArray.empty σ k' C' := by
+        ByteArray.empty σ k' C' logs := by
   have hcgle : (UInt256.ofNat G).toNat ≤ G := by
     show G % UInt256.size ≤ G
     exact Nat.mod_le _ _
@@ -3936,7 +3966,7 @@ private theorem RD.callNoCallMade {code : ByteArray} {ee : ExecutionEnv} {g : Sa
   refine ⟨k + 1, C + callCharge, ?_⟩
   unfold RD
   refine Or.inr ⟨s', hXP, hcode', hpc', hstk', hgvGas, ?_, hCcallCharge, hmem', haw',
-    hrdata', hacc', hee', hσ₀'⟩
+    hrdata', hacc', hee', hσ₀', hlogs'⟩
   show k + 1 ≤ C + callCharge
   rw [hcallCharge]
   omega
@@ -3952,7 +3982,7 @@ theorem RD.callValueInsufficientBalanceOr {code : ByteArray} {ee : ExecutionEnv}
     {gasArg target value inOffset inSize outOffset outSize : UInt256} {t : List UInt256}
     (h : RD fork code ee g s0 pc
           (gasArg :: target :: value :: inOffset :: inSize :: outOffset :: outSize :: t)
-          mem aw rdata σ k C)
+          mem aw rdata σ k C logs)
     (hperm : ee.perm = true ∨ value = ⟨0⟩)
     (hdec : decode code pc = some (.CALL, .none))
     (hbalance : ¬ value ≤ (σ.get? ee.codeOwner |>.elim ⟨0⟩ (·.balance)))
@@ -3963,7 +3993,7 @@ theorem RD.callValueInsufficientBalanceOr {code : ByteArray} {ee : ExecutionEnv}
           (min outSize (UInt256.ofNat ByteArray.empty.size)).toNat)
         (UInt256.ofNat (MachineState.M (MachineState.M aw.toNat inOffset.toNat inSize.toNat)
           outOffset.toNat outSize.toNat))
-        ByteArray.empty σ k' C' := by
+        ByteArray.empty σ k' C' logs := by
   unfold RD at h
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee,
     hσ₀⟩
@@ -4043,7 +4073,8 @@ theorem RD.callValueInsufficientBalanceOr {code : ByteArray} {ee : ExecutionEnv}
             returnData := s.machineState.returnData, H_return := s.machineState.H_return }
           s.substate
       exact RD.callNoCallMade hXP hgas hk hC (Nat.le_of_not_lt hP) hGltgc hcode
-        (by rw [hpc]) rfl hgv (by simp [hmem]) (by rw [haw]) rfl (by simp [hσ]) hee hσ₀
+        (by rw [hpc]) rfl hgv (by simp [hmem]) (by rw [haw]) rfl (by simp [hσ]) hee hσ₀.1
+        ((callSubstate_logSeries _ _ _).trans hσ₀.2)
 
 theorem RD.callValueInsufficientBalance {code : ByteArray} {ee : ExecutionEnv} {g : Sat256}
     {s0 : State} {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
@@ -4051,7 +4082,7 @@ theorem RD.callValueInsufficientBalance {code : ByteArray} {ee : ExecutionEnv} {
     {gasArg target value inOffset inSize outOffset outSize : UInt256} {t : List UInt256}
     (h : RD fork code ee g s0 pc
           (gasArg :: target :: value :: inOffset :: inSize :: outOffset :: outSize :: t)
-          mem aw rdata σ k C)
+          mem aw rdata σ k C logs)
     (hperm : ee.perm = true)
     (hdec : decode code pc = some (.CALL, .none))
     (hbalance : ¬ value ≤ (σ.get? ee.codeOwner |>.elim ⟨0⟩ (·.balance)))
@@ -4062,7 +4093,7 @@ theorem RD.callValueInsufficientBalance {code : ByteArray} {ee : ExecutionEnv} {
           (min outSize (UInt256.ofNat ByteArray.empty.size)).toNat)
         (UInt256.ofNat (MachineState.M (MachineState.M aw.toNat inOffset.toNat inSize.toNat)
           outOffset.toNat outSize.toNat))
-        ByteArray.empty σ k' C' :=
+        ByteArray.empty σ k' C' logs :=
   RD.callValueInsufficientBalanceOr h (Or.inl hperm) hdec hbalance hdepth hov
 
 set_option maxHeartbeats 1000000 in
@@ -4076,7 +4107,7 @@ theorem RD.callValueDepthLimitOr {code : ByteArray} {ee : ExecutionEnv} {g : Sat
     {gasArg target value inOffset inSize outOffset outSize : UInt256} {t : List UInt256}
     (h : RD fork code ee g s0 pc
           (gasArg :: target :: value :: inOffset :: inSize :: outOffset :: outSize :: t)
-          mem aw rdata σ k C)
+          mem aw rdata σ k C logs)
     (hperm : ee.perm = true ∨ value = ⟨0⟩)
     (hdec : decode code pc = some (.CALL, .none))
     (hdepth : ee.depth = 1024)
@@ -4086,7 +4117,7 @@ theorem RD.callValueDepthLimitOr {code : ByteArray} {ee : ExecutionEnv} {g : Sat
           (min outSize (UInt256.ofNat ByteArray.empty.size)).toNat)
         (UInt256.ofNat (MachineState.M (MachineState.M aw.toNat inOffset.toNat inSize.toNat)
           outOffset.toNat outSize.toNat))
-        ByteArray.empty σ k' C' := by
+        ByteArray.empty σ k' C' logs := by
   unfold RD at h
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀⟩
   · exact ⟨k, C, by unfold RD; exact Or.inl hoog⟩
@@ -4140,7 +4171,8 @@ theorem RD.callValueDepthLimitOr {code : ByteArray} {ee : ExecutionEnv} {g : Sat
             returnData := s.machineState.returnData, H_return := s.machineState.H_return }
           s.substate
       exact RD.callNoCallMade hXP hgas hk hC (Nat.le_of_not_lt hP) hGltgc hcode
-        (by rw [hpc]) rfl hgv (by rw [hmem]) (by rw [haw]) rfl (by rw [hσ]) hee hσ₀
+        (by rw [hpc]) rfl hgv (by rw [hmem]) (by rw [haw]) rfl (by rw [hσ]) hee hσ₀.1
+        ((callSubstate_logSeries _ _ _).trans hσ₀.2)
 
 /-- **`CALL` at the call-depth limit** (`ee.depth = 1024`, value `0`).  The EVM never invokes `Θ`:
     it takes the *no-call-made* branch, returning `0` (`z = false`) with the account map, memory and
@@ -4153,7 +4185,7 @@ theorem RD.callValueDepthLimit {code : ByteArray} {ee : ExecutionEnv} {g : Sat25
     {gasArg target value inOffset inSize outOffset outSize : UInt256} {t : List UInt256}
     (h : RD fork code ee g s0 pc
           (gasArg :: target :: value :: inOffset :: inSize :: outOffset :: outSize :: t)
-          mem aw rdata σ k C)
+          mem aw rdata σ k C logs)
     (hperm : ee.perm = true)
     (hdec : decode code pc = some (.CALL, .none))
     (hdepth : ee.depth = 1024)
@@ -4163,7 +4195,7 @@ theorem RD.callValueDepthLimit {code : ByteArray} {ee : ExecutionEnv} {g : Sat25
           (min outSize (UInt256.ofNat ByteArray.empty.size)).toNat)
         (UInt256.ofNat (MachineState.M (MachineState.M aw.toNat inOffset.toNat inSize.toNat)
           outOffset.toNat outSize.toNat))
-        ByteArray.empty σ k' C' :=
+        ByteArray.empty σ k' C' logs :=
   RD.callValueDepthLimitOr h (Or.inl hperm) hdec hdepth hov
 
 theorem RD.callDepthLimit {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
@@ -4172,7 +4204,7 @@ theorem RD.callDepthLimit {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s
     {gasArg target inOffset inSize outOffset outSize : UInt256} {t : List UInt256}
     (h : RD fork code ee g s0 pc
           (gasArg :: target :: ⟨0⟩ :: inOffset :: inSize :: outOffset :: outSize :: t)
-          mem aw rdata σ k C)
+          mem aw rdata σ k C logs)
     (hdec : decode code pc = some (.CALL, .none))
     (hdepth : ee.depth = 1024)
     (hov : t.length + 1 ≤ 1024) :
@@ -4181,7 +4213,7 @@ theorem RD.callDepthLimit {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s
           (min outSize (UInt256.ofNat ByteArray.empty.size)).toNat)
         (UInt256.ofNat (MachineState.M (MachineState.M aw.toNat inOffset.toNat inSize.toNat)
           outOffset.toNat outSize.toNat))
-        ByteArray.empty σ k' C' := by
+        ByteArray.empty σ k' C' logs := by
   unfold RD at h
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hσ₀⟩
   · exact ⟨k, C, by unfold RD; exact Or.inl hoog⟩
@@ -4232,7 +4264,8 @@ theorem RD.callDepthLimit {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s
             returnData := s.machineState.returnData, H_return := s.machineState.H_return }
           s.substate
       exact RD.callNoCallMade hXP hgas hk hC (Nat.le_of_not_lt hP) hGltgc hcode
-        (by rw [hpc]) rfl hgv (by rw [hmem]) (by rw [haw]) rfl (by rw [hσ]) hee hσ₀
+        (by rw [hpc]) rfl hgv (by rw [hmem]) (by rw [haw]) rfl (by rw [hσ]) hee hσ₀.1
+        ((callSubstate_logSeries _ _ _).trans hσ₀.2)
 
 /-- `RD.callValueInsufficientBalance` specialized to empty input and no return-data copy. -/
 theorem RD.callValueInsufficientBalanceEmptyInOutOr {code : ByteArray} {ee : ExecutionEnv}
@@ -4241,7 +4274,7 @@ theorem RD.callValueInsufficientBalanceEmptyInOutOr {code : ByteArray} {ee : Exe
     {k C : ℕ} {gasArg target value inOffset outOffset : UInt256} {t : List UInt256}
     (h : RD fork code ee g s0 pc
           (gasArg :: target :: value :: inOffset :: ⟨0⟩ :: outOffset :: ⟨0⟩ :: t)
-          mem aw rdata σ k C)
+          mem aw rdata σ k C logs)
     (hperm : ee.perm = true ∨ value = ⟨0⟩)
     (hdec : decode code pc = some (.CALL, .none))
     (hbalance : ¬ value ≤ (σ.get? ee.codeOwner |>.elim ⟨0⟩ (·.balance)))
@@ -4251,7 +4284,7 @@ theorem RD.callValueInsufficientBalanceEmptyInOutOr {code : ByteArray} {ee : Exe
       mem
       (UInt256.ofNat (MachineState.M (MachineState.M aw.toNat inOffset.toNat
         (⟨0⟩ : UInt256).toNat) outOffset.toNat (⟨0⟩ : UInt256).toNat))
-      ByteArray.empty σ k' C' := by
+      ByteArray.empty σ k' C' logs := by
   obtain ⟨k', C', rd⟩ :=
     RD.callValueInsufficientBalanceOr h hperm hdec hbalance hdepth hov
   have hmin :
@@ -4268,7 +4301,7 @@ theorem RD.callValueInsufficientBalanceEmptyInOut {code : ByteArray} {ee : Execu
     {k C : ℕ} {gasArg target value inOffset outOffset : UInt256} {t : List UInt256}
     (h : RD fork code ee g s0 pc
           (gasArg :: target :: value :: inOffset :: ⟨0⟩ :: outOffset :: ⟨0⟩ :: t)
-          mem aw rdata σ k C)
+          mem aw rdata σ k C logs)
     (hperm : ee.perm = true)
     (hdec : decode code pc = some (.CALL, .none))
     (hbalance : ¬ value ≤ (σ.get? ee.codeOwner |>.elim ⟨0⟩ (·.balance)))
@@ -4278,7 +4311,7 @@ theorem RD.callValueInsufficientBalanceEmptyInOut {code : ByteArray} {ee : Execu
       mem
       (UInt256.ofNat (MachineState.M (MachineState.M aw.toNat inOffset.toNat
         (⟨0⟩ : UInt256).toNat) outOffset.toNat (⟨0⟩ : UInt256).toNat))
-      ByteArray.empty σ k' C' :=
+      ByteArray.empty σ k' C' logs :=
   RD.callValueInsufficientBalanceEmptyInOutOr h (Or.inl hperm) hdec hbalance hdepth hov
 
 theorem RD.callValueDepthLimitEmptyInOutOr {code : ByteArray} {ee : ExecutionEnv}
@@ -4287,7 +4320,7 @@ theorem RD.callValueDepthLimitEmptyInOutOr {code : ByteArray} {ee : ExecutionEnv
     {k C : ℕ} {gasArg target value inOffset outOffset : UInt256} {t : List UInt256}
     (h : RD fork code ee g s0 pc
           (gasArg :: target :: value :: inOffset :: ⟨0⟩ :: outOffset :: ⟨0⟩ :: t)
-          mem aw rdata σ k C)
+          mem aw rdata σ k C logs)
     (hperm : ee.perm = true ∨ value = ⟨0⟩)
     (hdec : decode code pc = some (.CALL, .none))
     (hdepth : ee.depth = 1024)
@@ -4296,7 +4329,7 @@ theorem RD.callValueDepthLimitEmptyInOutOr {code : ByteArray} {ee : ExecutionEnv
       mem
       (UInt256.ofNat (MachineState.M (MachineState.M aw.toNat inOffset.toNat
         (⟨0⟩ : UInt256).toNat) outOffset.toNat (⟨0⟩ : UInt256).toNat))
-      ByteArray.empty σ k' C' := by
+      ByteArray.empty σ k' C' logs := by
   obtain ⟨k', C', rd⟩ := RD.callValueDepthLimitOr h hperm hdec hdepth hov
   have hmin :
       (min (⟨0⟩ : UInt256) (UInt256.ofNat ByteArray.empty.size)).toNat = 0 := by
@@ -4312,7 +4345,7 @@ theorem RD.callValueDepthLimitEmptyInOut {code : ByteArray} {ee : ExecutionEnv}
     {k C : ℕ} {gasArg target value inOffset outOffset : UInt256} {t : List UInt256}
     (h : RD fork code ee g s0 pc
           (gasArg :: target :: value :: inOffset :: ⟨0⟩ :: outOffset :: ⟨0⟩ :: t)
-          mem aw rdata σ k C)
+          mem aw rdata σ k C logs)
     (hperm : ee.perm = true)
     (hdec : decode code pc = some (.CALL, .none))
     (hdepth : ee.depth = 1024)
@@ -4321,7 +4354,7 @@ theorem RD.callValueDepthLimitEmptyInOut {code : ByteArray} {ee : ExecutionEnv}
       mem
       (UInt256.ofNat (MachineState.M (MachineState.M aw.toNat inOffset.toNat
         (⟨0⟩ : UInt256).toNat) outOffset.toNat (⟨0⟩ : UInt256).toNat))
-      ByteArray.empty σ k' C' :=
+      ByteArray.empty σ k' C' logs :=
   RD.callValueDepthLimitEmptyInOutOr h (Or.inl hperm) hdec hdepth hov
 
 theorem RD.callDepthLimitEmptyInOut {code : ByteArray} {ee : ExecutionEnv} {g : Sat256}
@@ -4330,7 +4363,7 @@ theorem RD.callDepthLimitEmptyInOut {code : ByteArray} {ee : ExecutionEnv} {g : 
     {gasArg target inOffset outOffset : UInt256} {t : List UInt256}
     (h : RD fork code ee g s0 pc
           (gasArg :: target :: ⟨0⟩ :: inOffset :: ⟨0⟩ :: outOffset :: ⟨0⟩ :: t)
-          mem aw rdata σ k C)
+          mem aw rdata σ k C logs)
     (hdec : decode code pc = some (.CALL, .none))
     (hdepth : ee.depth = 1024)
     (hov : t.length + 1 ≤ 1024) :
@@ -4338,7 +4371,7 @@ theorem RD.callDepthLimitEmptyInOut {code : ByteArray} {ee : ExecutionEnv} {g : 
       mem
       (UInt256.ofNat (MachineState.M (MachineState.M aw.toNat inOffset.toNat
         (⟨0⟩ : UInt256).toNat) outOffset.toNat (⟨0⟩ : UInt256).toNat))
-      ByteArray.empty σ k' C' := by
+      ByteArray.empty σ k' C' logs := by
   obtain ⟨k', C', rd⟩ := RD.callDepthLimit h hdec hdepth hov
   have hmin :
       (min (⟨0⟩ : UInt256) (UInt256.ofNat ByteArray.empty.size)).toNat = 0 := by
@@ -4362,14 +4395,14 @@ theorem RD.whileLoop {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : S
     {acc : AccountMap} {α : Type}
     (header exit : UInt256) (Inv : ℕ → α → Prop) (stk : α → List UInt256) (exitStk : List UInt256)
     (hexit : ∀ a, Inv 0 a → ∀ k C,
-        RD fork code ee g s0 header (stk a) mem aw rdata acc k C →
-        ∃ k' C', RD fork code ee g s0 exit exitStk mem aw rdata acc k' C')
+        RD fork code ee g s0 header (stk a) mem aw rdata acc k C logs →
+        ∃ k' C', RD fork code ee g s0 exit exitStk mem aw rdata acc k' C' logs)
     (hbody : ∀ v a, Inv (v + 1) a → ∀ k C,
-        RD fork code ee g s0 header (stk a) mem aw rdata acc k C →
-        ∃ a' k' C', Inv v a' ∧ RD fork code ee g s0 header (stk a') mem aw rdata acc k' C') :
+        RD fork code ee g s0 header (stk a) mem aw rdata acc k C logs →
+        ∃ a' k' C', Inv v a' ∧ RD fork code ee g s0 header (stk a') mem aw rdata acc k' C' logs) :
     ∀ v a, Inv v a → ∀ k C,
-      RD fork code ee g s0 header (stk a) mem aw rdata acc k C →
-      ∃ k' C', RD fork code ee g s0 exit exitStk mem aw rdata acc k' C' := by
+      RD fork code ee g s0 header (stk a) mem aw rdata acc k C logs →
+      ∃ k' C', RD fork code ee g s0 exit exitStk mem aw rdata acc k' C' logs := by
   intro v
   induction v with
   | zero => intro a hInv k C h; exact hexit a hInv k C h
@@ -4386,16 +4419,16 @@ theorem RD.whileLoopCarry {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s
     (header exit : UInt256) (Inv : ℕ → α → Prop) (stk : α → List UInt256)
     (mem : α → ByteArray) (aw : α → UInt256) (exitStk : α → List UInt256)
     (hexit : ∀ a, Inv 0 a → ∀ k C,
-        RD fork code ee g s0 header (stk a) (mem a) (aw a) rdata acc k C →
-        ∃ k' C', RD fork code ee g s0 exit (exitStk a) (mem a) (aw a) rdata acc k' C')
+        RD fork code ee g s0 header (stk a) (mem a) (aw a) rdata acc k C logs →
+        ∃ k' C', RD fork code ee g s0 exit (exitStk a) (mem a) (aw a) rdata acc k' C' logs)
     (hbody : ∀ v a, Inv (v + 1) a → ∀ k C,
-        RD fork code ee g s0 header (stk a) (mem a) (aw a) rdata acc k C →
+        RD fork code ee g s0 header (stk a) (mem a) (aw a) rdata acc k C logs →
         ∃ a' k' C',
-          Inv v a' ∧ RD fork code ee g s0 header (stk a') (mem a') (aw a') rdata acc k' C') :
+          Inv v a' ∧ RD fork code ee g s0 header (stk a') (mem a') (aw a') rdata acc k' C' logs) :
     ∀ v a, Inv v a → ∀ k C,
-      RD fork code ee g s0 header (stk a) (mem a) (aw a) rdata acc k C →
+      RD fork code ee g s0 header (stk a) (mem a) (aw a) rdata acc k C logs →
       ∃ a' k' C',
-        Inv 0 a' ∧ RD fork code ee g s0 exit (exitStk a') (mem a') (aw a') rdata acc k' C' := by
+        Inv 0 a' ∧ RD fork code ee g s0 exit (exitStk a') (mem a') (aw a') rdata acc k' C' logs := by
   intro v
   induction v with
   | zero =>
@@ -4416,16 +4449,16 @@ theorem RD.whileLoopCarryExit {code : ByteArray} {ee : ExecutionEnv} {g : Sat256
     (mem : α → ByteArray) (aw : α → UInt256) (exitStk : α → List UInt256)
     (exitMem : α → ByteArray) (exitAw : α → UInt256)
     (hexit : ∀ a, Inv 0 a → ∀ k C,
-        RD fork code ee g s0 header (stk a) (mem a) (aw a) rdata acc k C →
-        ∃ k' C', RD fork code ee g s0 exit (exitStk a) (exitMem a) (exitAw a) rdata acc k' C')
+        RD fork code ee g s0 header (stk a) (mem a) (aw a) rdata acc k C logs →
+        ∃ k' C', RD fork code ee g s0 exit (exitStk a) (exitMem a) (exitAw a) rdata acc k' C' logs)
     (hbody : ∀ v a, Inv (v + 1) a → ∀ k C,
-        RD fork code ee g s0 header (stk a) (mem a) (aw a) rdata acc k C →
+        RD fork code ee g s0 header (stk a) (mem a) (aw a) rdata acc k C logs →
         ∃ a' k' C',
-          Inv v a' ∧ RD fork code ee g s0 header (stk a') (mem a') (aw a') rdata acc k' C') :
+          Inv v a' ∧ RD fork code ee g s0 header (stk a') (mem a') (aw a') rdata acc k' C' logs) :
     ∀ v a, Inv v a → ∀ k C,
-      RD fork code ee g s0 header (stk a) (mem a) (aw a) rdata acc k C →
+      RD fork code ee g s0 header (stk a) (mem a) (aw a) rdata acc k C logs →
       ∃ a' k' C',
-        Inv 0 a' ∧ RD fork code ee g s0 exit (exitStk a') (exitMem a') (exitAw a') rdata acc k' C' := by
+        Inv 0 a' ∧ RD fork code ee g s0 exit (exitStk a') (exitMem a') (exitAw a') rdata acc k' C' logs := by
   intro v
   induction v with
   | zero =>
@@ -4448,16 +4481,16 @@ theorem RD.whileLoopCarryFull {code : ByteArray} {ee : ExecutionEnv} {g : Sat256
     (acc : α → AccountMap)
     (exitStk : α → List UInt256)
     (hexit : ∀ a, Inv 0 a → ∀ k C,
-        RD fork code ee g s0 header (stk a) (mem a) (aw a) rdata (acc a) k C →
-        ∃ k' C', RD fork code ee g s0 exit (exitStk a) (mem a) (aw a) rdata (acc a) k' C')
+        RD fork code ee g s0 header (stk a) (mem a) (aw a) rdata (acc a) k C logs →
+        ∃ k' C', RD fork code ee g s0 exit (exitStk a) (mem a) (aw a) rdata (acc a) k' C' logs)
     (hbody : ∀ v a, Inv (v + 1) a → ∀ k C,
-        RD fork code ee g s0 header (stk a) (mem a) (aw a) rdata (acc a) k C →
+        RD fork code ee g s0 header (stk a) (mem a) (aw a) rdata (acc a) k C logs →
         ∃ a' k' C',
-          Inv v a' ∧ RD fork code ee g s0 header (stk a') (mem a') (aw a') rdata (acc a') k' C') :
+          Inv v a' ∧ RD fork code ee g s0 header (stk a') (mem a') (aw a') rdata (acc a') k' C' logs) :
     ∀ v a, Inv v a → ∀ k C,
-      RD fork code ee g s0 header (stk a) (mem a) (aw a) rdata (acc a) k C →
+      RD fork code ee g s0 header (stk a) (mem a) (aw a) rdata (acc a) k C logs →
       ∃ a' k' C',
-        Inv 0 a' ∧ RD fork code ee g s0 exit (exitStk a') (mem a') (aw a') rdata (acc a') k' C' := by
+        Inv 0 a' ∧ RD fork code ee g s0 exit (exitStk a') (mem a') (aw a') rdata (acc a') k' C' logs := by
   intro v
   induction v with
   | zero =>
@@ -4475,7 +4508,7 @@ theorem RD.oog_of_cost_gt {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s
     {pc : UInt256} {stk : List UInt256} {mem : ByteArray} {aw : UInt256}
     {rdata : ByteArray} {acc : AccountMap}
     {k C : ℕ}
-    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C) (hgt : g.toNat < C) :
+    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C logs) (hgt : g.toNat < C) :
     X fork (g.toNat + 1) (D_J code 0) s0 = .error .OutOfGass := by
   unfold RD at h
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata,
@@ -4486,17 +4519,18 @@ theorem RD.oog_of_cost_gt {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s
 /-! ## Halting terminals (`RETURN` ⇒ success, `REVERT` ⇒ revert)
 
 `RDret`/`RDrev` are the **terminal** analogues of `RD`: instead of a reached cursor, they record
-that the whole run `X (g+1) … s0` has *halted* — with a success (returning bytes `o` and final
-account map `acc`) or a revert. The combinators `RD.ret`/`RD.rev` step the final `RETURN`/`REVERT`
+that the whole run `X (g+1) … s0` has *halted* — with a success (returning bytes `o`, final
+account map `acc` and log series `logs`) or a revert. The combinators `RD.ret`/`RD.rev` step the final `RETURN`/`REVERT`
 off an `RD` cursor, so a terminating segment composes in the `|>.` chain (`… |>.push0 |>.push0
 |>.rev …`) instead of breaking out via `.out` + a manual halt step. -/
 
-/-- Halting-success terminal: `X (g+1) … s0` returns the bytes `o` with account map `acc`. -/
+/-- Halting-success terminal: `X (g+1) … s0` returns the bytes `o` with account map `acc` and log
+    series `logs`. -/
 def RDret (fork : Ethereum.Fork) (code : ByteArray) (g : Sat256) (s0 : State)
-    (acc : AccountMap) (o : ByteArray) : Prop :=
+    (acc : AccountMap) (o : ByteArray) (logs : LogSeries := s0.substate.logSeries) : Prop :=
   X fork (g.toNat + 1) (D_J code 0) s0 = .error .OutOfGass
   ∨ ∃ s', X fork (g.toNat + 1) (D_J code 0) s0 = .ok (.success s' o)
-        ∧ s'.accountMap = acc
+        ∧ s'.accountMap = acc ∧ s'.substate.logSeries = logs
 
 /-- Halting-revert terminal: `X (g+1) … s0` reverts. -/
 def RDrev (fork : Ethereum.Fork) (code : ByteArray) (g : Sat256) (s0 : State) : Prop :=
@@ -4542,7 +4576,7 @@ theorem staticOr_bind {I : ExecutionEnv} {P P' Q : Prop}
 theorem RD.sstoreStatic {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {σ : AccountMap} {k C : ℕ} {slot val : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (slot :: val :: t) mem aw rdata σ k C)
+    (h : RD fork code ee g s0 pc (slot :: val :: t) mem aw rdata σ k C logs)
     (hperm : ee.perm = false)
     (hdec : decode code pc = some (.SSTORE, .none))
     (hov : t.length ≤ 1024) :
@@ -4559,7 +4593,7 @@ theorem RD.sstoreStatic {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 
 theorem RD.log1Static {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {σ : AccountMap} {k C : ℕ} {a b c : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: b :: c :: t) mem aw rdata σ k C)
+    (h : RD fork code ee g s0 pc (a :: b :: c :: t) mem aw rdata σ k C logs)
     (hperm : ee.perm = false)
     (hdec : decode code pc = some (.LOG1, .none))
     (hov : t.length ≤ 1024) :
@@ -4576,7 +4610,7 @@ theorem RD.log1Static {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : 
 theorem RD.log0Static {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {σ : AccountMap} {k C : ℕ} {a b : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata σ k C)
+    (h : RD fork code ee g s0 pc (a :: b :: t) mem aw rdata σ k C logs)
     (hperm : ee.perm = false)
     (hdec : decode code pc = some (.LOG0, .none))
     (hov : t.length ≤ 1024) :
@@ -4593,7 +4627,7 @@ theorem RD.log0Static {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : 
 theorem RD.log2Static {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {σ : AccountMap} {k C : ℕ} {a b c d : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: b :: c :: d :: t) mem aw rdata σ k C)
+    (h : RD fork code ee g s0 pc (a :: b :: c :: d :: t) mem aw rdata σ k C logs)
     (hperm : ee.perm = false)
     (hdec : decode code pc = some (.LOG2, .none))
     (hov : t.length ≤ 1024) :
@@ -4610,7 +4644,7 @@ theorem RD.log2Static {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : 
 theorem RD.log3Static {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {σ : AccountMap} {k C : ℕ} {a b c d e : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: b :: c :: d :: e :: t) mem aw rdata σ k C)
+    (h : RD fork code ee g s0 pc (a :: b :: c :: d :: e :: t) mem aw rdata σ k C logs)
     (hperm : ee.perm = false)
     (hdec : decode code pc = some (.LOG3, .none))
     (hov : t.length ≤ 1024) :
@@ -4627,7 +4661,7 @@ theorem RD.log3Static {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : 
 theorem RD.log4Static {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {σ : AccountMap} {k C : ℕ} {a b c d e f : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: b :: c :: d :: e :: f :: t) mem aw rdata σ k C)
+    (h : RD fork code ee g s0 pc (a :: b :: c :: d :: e :: f :: t) mem aw rdata σ k C logs)
     (hperm : ee.perm = false)
     (hdec : decode code pc = some (.LOG4, .none))
     (hov : t.length ≤ 1024) :
@@ -4648,7 +4682,7 @@ theorem RD.callValueStatic {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {
     {gasArg target valueWord inOffset inSize outOffset outSize : UInt256} {t : List UInt256}
     (h : RD fork code ee g s0 pc
           (gasArg :: target :: valueWord :: inOffset :: inSize :: outOffset :: outSize :: t)
-          mem aw rdata σ k C)
+          mem aw rdata σ k C logs)
     (hperm : ee.perm = false) (hval : valueWord ≠ ⟨0⟩)
     (hdec : decode code pc = some (.CALL, .none))
     (hov : t.length + 1 ≤ 1024) :
@@ -4669,7 +4703,7 @@ def RDinvalid (fork : Ethereum.Fork) (code : ByteArray) (g : Sat256) (s0 : State
 theorem RD.invalid {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {stk : List UInt256} {mem : ByteArray} {aw : UInt256}
     {rdata : ByteArray} {acc : AccountMap} {k C : ℕ}
-    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.INVALID, .none)) :
     RDinvalid fork code g s0 := by
   unfold RD at h
@@ -4700,15 +4734,15 @@ theorem RD.execForLoopOrRevertCarryFull {cfg : Config} {contract : ContractDecl}
     (hfalse : ∀ a L evm, Inv 0 a L evm →
       evalExpr? cfg { contract := contract, locals := L, immutables := imms } evm condExpr = .ok (.bool false))
     (hexit : ∀ a L evm, Inv 0 a L evm → ∀ k C,
-      RD fork code ee g s0 header (stk a) (mem a) (aw a) rdata (acc a) k C →
-      ∃ k' C', RD fork code ee g s0 exit (exitStk a) (mem a) (aw a) rdata (acc a) k' C')
+      RD fork code ee g s0 header (stk a) (mem a) (aw a) rdata (acc a) k C logs →
+      ∃ k' C', RD fork code ee g s0 exit (exitStk a) (mem a) (aw a) rdata (acc a) k' C' logs)
     (htrue : ∀ v a L evm, Inv (v + 1) a L evm →
       evalExpr? cfg { contract := contract, locals := L, immutables := imms } evm condExpr = .ok (.bool true))
     (henter : ∀ v a L evm, Inv (v + 1) a L evm → ∀ k C,
-      RD fork code ee g s0 header (stk a) (mem a) (aw a) rdata (acc a) k C →
-      ∃ k' C', RD fork code ee g s0 bodyHeader (stk a) (mem a) (aw a) rdata (acc a) k' C')
+      RD fork code ee g s0 header (stk a) (mem a) (aw a) rdata (acc a) k C logs →
+      ∃ k' C', RD fork code ee g s0 bodyHeader (stk a) (mem a) (aw a) rdata (acc a) k' C' logs)
     (hbody : ∀ v a L evm, Inv (v + 1) a L evm → ∀ k C,
-      RD fork code ee g s0 bodyHeader (stk a) (mem a) (aw a) rdata (acc a) k C →
+      RD fork code ee g s0 bodyHeader (stk a) (mem a) (aw a) rdata (acc a) k C logs →
       (ExecBlock fork cfg { contract := contract, locals := L, immutables := imms } evm body .reverted ∧
         RDrev fork code g s0) ∨
       ∃ a' L1 evm1 L2 evm2 k' C',
@@ -4719,14 +4753,14 @@ theorem RD.execForLoopOrRevertCarryFull {cfg : Config} {contract : ContractDecl}
         ExecBlock fork cfg { contract := contract, locals := L1, immutables := imms } evm1 post
           (.ok { contract := contract, locals := L2, immutables := imms } evm2) ∧
         Inv v a' L2 evm2 ∧
-        RD fork code ee g s0 header (stk a') (mem a') (aw a') rdata (acc a') k' C') :
+        RD fork code ee g s0 header (stk a') (mem a') (aw a') rdata (acc a') k' C' logs) :
     ∀ v a L evm, Inv v a L evm → ∀ k C,
-      RD fork code ee g s0 header (stk a) (mem a) (aw a) rdata (acc a) k C →
+      RD fork code ee g s0 header (stk a) (mem a) (aw a) rdata (acc a) k C logs →
       (∃ a' L' evm' k' C',
         ExecForLoop fork cfg { contract := contract, locals := L, immutables := imms } evm condExpr post body
           (.ok { contract := contract, locals := L', immutables := imms } evm') ∧
         Inv 0 a' L' evm' ∧
-        RD fork code ee g s0 exit (exitStk a') (mem a') (aw a') rdata (acc a') k' C') ∨
+        RD fork code ee g s0 exit (exitStk a') (mem a') (aw a') rdata (acc a') k' C' logs) ∨
       (ExecForLoop fork cfg { contract := contract, locals := L, immutables := imms } evm condExpr post body .reverted ∧
         RDrev fork code g s0) := by
   intro v
@@ -4773,15 +4807,15 @@ theorem RD.execForLoopOrRevertOrStaticCarryFull {cfg : Config} {contract : Contr
     (hfalse : ∀ a L evm, Inv 0 a L evm →
       evalExpr? cfg { contract := contract, locals := L } evm condExpr = .ok (.bool false))
     (hexit : ∀ a L evm, Inv 0 a L evm → ∀ k C,
-      RD fork code ee g s0 header (stk a) (mem a) (aw a) rdata (acc a) k C →
-      ∃ k' C', RD fork code ee g s0 exit (exitStk a) (mem a) (aw a) rdata (acc a) k' C')
+      RD fork code ee g s0 header (stk a) (mem a) (aw a) rdata (acc a) k C logs →
+      ∃ k' C', RD fork code ee g s0 exit (exitStk a) (mem a) (aw a) rdata (acc a) k' C' logs)
     (htrue : ∀ v a L evm, Inv (v + 1) a L evm →
       evalExpr? cfg { contract := contract, locals := L } evm condExpr = .ok (.bool true))
     (henter : ∀ v a L evm, Inv (v + 1) a L evm → ∀ k C,
-      RD fork code ee g s0 header (stk a) (mem a) (aw a) rdata (acc a) k C →
-      ∃ k' C', RD fork code ee g s0 bodyHeader (stk a) (mem a) (aw a) rdata (acc a) k' C')
+      RD fork code ee g s0 header (stk a) (mem a) (aw a) rdata (acc a) k C logs →
+      ∃ k' C', RD fork code ee g s0 bodyHeader (stk a) (mem a) (aw a) rdata (acc a) k' C' logs)
     (hbody : ∀ v a L evm, Inv (v + 1) a L evm → ∀ k C,
-      RD fork code ee g s0 bodyHeader (stk a) (mem a) (aw a) rdata (acc a) k C →
+      RD fork code ee g s0 bodyHeader (stk a) (mem a) (aw a) rdata (acc a) k C logs →
       (ExecBlock fork cfg { contract := contract, locals := L } evm body .reverted ∧
         RDrev fork code g s0) ∨
       (ExecBlock fork cfg { contract := contract, locals := L } evm body .staticViolation ∧
@@ -4794,14 +4828,14 @@ theorem RD.execForLoopOrRevertOrStaticCarryFull {cfg : Config} {contract : Contr
         ExecBlock fork cfg { contract := contract, locals := L1 } evm1 post
           (.ok { contract := contract, locals := L2 } evm2) ∧
         Inv v a' L2 evm2 ∧
-        RD fork code ee g s0 header (stk a') (mem a') (aw a') rdata (acc a') k' C') :
+        RD fork code ee g s0 header (stk a') (mem a') (aw a') rdata (acc a') k' C' logs) :
     ∀ v a L evm, Inv v a L evm → ∀ k C,
-      RD fork code ee g s0 header (stk a) (mem a) (aw a) rdata (acc a) k C →
+      RD fork code ee g s0 header (stk a) (mem a) (aw a) rdata (acc a) k C logs →
       (∃ a' L' evm' k' C',
         ExecForLoop fork cfg { contract := contract, locals := L } evm condExpr post body
           (.ok { contract := contract, locals := L' } evm') ∧
         Inv 0 a' L' evm' ∧
-        RD fork code ee g s0 exit (exitStk a') (mem a') (aw a') rdata (acc a') k' C') ∨
+        RD fork code ee g s0 exit (exitStk a') (mem a') (aw a') rdata (acc a') k' C' logs) ∨
       (ExecForLoop fork cfg { contract := contract, locals := L } evm condExpr post body .reverted ∧
         RDrev fork code g s0) ∨
       (ExecForLoop fork cfg { contract := contract, locals := L } evm condExpr post body
@@ -4860,7 +4894,7 @@ theorem RD.returndatacopyOOG_error {code : ByteArray} {ee : ExecutionEnv} {g : S
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b c : UInt256} {t : List UInt256} (mcost : ℕ)
-    (h : RD fork code ee g s0 pc (a :: b :: c :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: c :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.RETURNDATACOPY, .none))
     (hguard : b.toNat + c.toNat ≤ rdata.size)
     (hmc : Cₘ (M aw a c) - Cₘ aw = mcost)
@@ -4890,7 +4924,7 @@ theorem RD.returndatacopyOOG {code : ByteArray} {ee : ExecutionEnv} {g : Sat256}
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b c : UInt256} {t : List UInt256} (mcost : ℕ)
-    (h : RD fork code ee g s0 pc (a :: b :: c :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: c :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.RETURNDATACOPY, .none))
     (hguard : b.toNat + c.toNat ≤ rdata.size)
     (hmc : Cₘ (M aw a c) - Cₘ aw = mcost)
@@ -4933,14 +4967,15 @@ theorem RD.ret {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {off len : UInt256} {t : List UInt256} (mcost : ℕ) (oval : ByteArray)
-    (h : RD fork code ee g s0 pc (off :: len :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (off :: len :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.RETURN, .none))
     (hmc : Cₘ (M aw off len) - Cₘ aw = mcost)
     (hoval : mem.readWithPadding off.toNat len.toNat = oval)
     (hov : t.length ≤ 1024) :
-    RDret fork code g s0 acc oval := by
+    RDret fork code g s0 acc oval logs := by
   unfold RD at h
-  rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, _hrdata, hacc, _hee⟩
+  rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, _hrdata, hacc, _hee, _hσ₀,
+    hlogs⟩
   · exact Or.inl hoog
   · have hmcS : memoryExpansionCost s .RETURN = mcost := by
       simpa only [memoryExpansionCost, memoryExpansionCost.μᵢ', haw, hstk,
@@ -4951,16 +4986,16 @@ theorem RD.ret {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     by_cases gg : g.toNat < C + mcost
     · exact Or.inl (RD.terminalOOG hgas st hk hC gg hX)
     · exact Or.inr ⟨stReturn s off len t, hX.trans (stepHaltSuccess hgas st hk (by omega)),
-        by simp only [stReturn]; exact hacc⟩
+        hacc, hlogs⟩
 
 theorem RD.genRet {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {off len : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (off :: len :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (off :: len :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.RETURN, .none))
     (hov : t.length ≤ 1024) :
-    RDret fork code g s0 acc (mem.readWithPadding off.toNat len.toNat) := by
+    RDret fork code g s0 acc (mem.readWithPadding off.toNat len.toNat) logs := by
   exact RD.ret (memExpansionCost aw off len)
     (mem.readWithPadding off.toNat len.toNat) h hdec rfl rfl hov
 
@@ -4969,16 +5004,17 @@ theorem RD.genRet {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : Stat
 theorem RD.stop {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {stk : List UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
-    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.STOP, .none))
     (hov : stk.length ≤ 1024) :
-    RDret fork code g s0 acc ByteArray.empty := by
+    RDret fork code g s0 acc ByteArray.empty logs := by
   unfold RD at h
-  rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, _hmem, _haw, _hrdata, hacc, _hee⟩
+  rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, _hmem, _haw, _hrdata, hacc, _hee,
+    _hσ₀, hlogs⟩
   · exact Or.inl hoog
   · have st := stop_xstep (fork := fork) hcode hpc hdec hstk hov
     refine Or.inr ⟨stStop s, hX.trans (stepHaltSuccess (cost := 0) hgas ?_ hk (by omega)),
-      by simp only [stStop]; exact hacc⟩
+      hacc, hlogs⟩
     rw [if_neg (Nat.not_lt_zero _)]; exact st
 
 /-- `REVERT`: terminate with a revert returning `mem[off .. off+len]`.  Turns an `RD` cursor into the
@@ -4987,7 +5023,7 @@ theorem RD.rev {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {off len : UInt256} {t : List UInt256} (mcost : ℕ)
-    (h : RD fork code ee g s0 pc (off :: len :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (off :: len :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.REVERT, .none))
     (hmc : Cₘ (M aw off len) - Cₘ aw = mcost)
     (hov : t.length ≤ 1024) :
@@ -5008,7 +5044,7 @@ theorem RD.genRev {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : Stat
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {off len : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (off :: len :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (off :: len :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.REVERT, .none))
     (hov : t.length ≤ 1024) :
     RDrev fork code g s0 := by
@@ -5167,14 +5203,14 @@ theorem RDret.reEquivElim {immutables : Store}
     {cfg contract σ σ₀ A I} {g : Sat256}
     {code o : ByteArray}
     (hcode : I.code = code)
-    (h : RDret fork code g (initState σ σ₀ g A I) σ o)
+    (h : RDret fork code g (initState σ σ₀ g A I) σ o logs)
     (k : ∀ (g' : UInt256) (A' : Substate),
           Ξ fork σ σ₀ g.toUInt256 A I = .ok (.success (σ, g', A') o) →
           runtimeRefinementFor fork cfg contract σ σ₀
             g.toUInt256 A I immutables) :
     runtimeRefinementFor fork cfg contract σ σ₀
       g.toUInt256 A I immutables := by
-  rcases h with hoog | ⟨s, hX, hacc⟩
+  rcases h with hoog | ⟨s, hX, hacc, -⟩
   · exact reEquiv_outOfGas (Xi_error_of_X_sat (by rw [← hcode] at hoog; exact hoog))
   · have hσ : s.accountMap = σ := hacc
     have hxi := Xi_success_of_X_sat (by rw [← hcode] at hX; exact hX)
@@ -5190,11 +5226,11 @@ the concrete halt). -/
     `o`, with the account map projected back to the carried `σ`. -/
 theorem RDret.xiResult {σ σ₀ A I} {g : Sat256} {code o : ByteArray}
     (hcode : I.code = code)
-    (h : RDret fork code g (initState σ σ₀ g A I) σ o) :
+    (h : RDret fork code g (initState σ σ₀ g A I) σ o logs) :
     Ξ fork σ σ₀ g.toUInt256 A I = .error .OutOfGass
     ∨ ∃ (g' : UInt256) (A' : Substate),
         Ξ fork σ σ₀ g.toUInt256 A I = .ok (.success (σ, g', A') o) := by
-  rcases h with hoog | ⟨s, hX, hacc⟩
+  rcases h with hoog | ⟨s, hX, hacc, -⟩
   · exact Or.inl (Xi_error_of_X_sat (by rw [← hcode] at hoog; exact hoog))
   · have hσ : s.accountMap = σ := hacc
     have hxi := Xi_success_of_X_sat (by rw [← hcode] at hX; exact hX)
@@ -5339,12 +5375,12 @@ macro_rules
 theorem RD.selfbalance {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {stk : List UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
-    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.SELFBALANCE, .none))
     (hov : stk.length + 1 ≤ 1024) :
     RD fork code ee g s0 (pc + ⟨1⟩)
       ((acc.get? ee.codeOwner |>.elim ⟨0⟩ (·.balance)) :: stk) mem aw rdata acc
-      (k + 1) (C + GasConstants.Glow) := by
+      (k + 1) (C + GasConstants.Glow) logs := by
   unfold RD at h ⊢
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata, hacc, hee, hworld⟩
   · exact Or.inl hoog
@@ -5367,32 +5403,32 @@ theorem RD.selfbalance {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 :
 
 
 theorem RD.mloadSymbolic {code I g s0 pc offset R mem aw rdata acc k C}
-    (h : RD fork code I g s0 pc (offset :: R) mem aw rdata acc k C)
+    (h : RD fork code I g s0 pc (offset :: R) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.MLOAD, .none)) (hov : R.length + 1 ≤ 1024) :
     RD fork code I g s0 (pc + ⟨1⟩) (loadedWord mem offset :: R)
       mem (expandedWords aw offset ⟨32⟩) rdata acc (k + 1)
-      (C + (expansionCost aw offset ⟨32⟩ + 3)) := by
+      (C + (expansionCost aw offset ⟨32⟩ + 3)) logs := by
   exact h.mload (expansionCost aw offset ⟨32⟩) (loadedWord mem offset)
     (expandedWords aw offset ⟨32⟩) hdec rfl rfl rfl hov
 
 theorem RD.mstoreSymbolic {code I g s0 pc offset value R mem aw rdata acc k C}
-    (h : RD fork code I g s0 pc (offset :: value :: R) mem aw rdata acc k C)
+    (h : RD fork code I g s0 pc (offset :: value :: R) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.MSTORE, .none)) (hov : R.length ≤ 1024) :
     RD fork code I g s0 (pc + ⟨1⟩) R (value.toByteArray.write 0 mem offset.toNat 32)
       (expandedWords aw offset ⟨32⟩) rdata acc (k + 1)
-      (C + (expansionCost aw offset ⟨32⟩ + 3)) := by
+      (C + (expansionCost aw offset ⟨32⟩ + 3)) logs := by
   exact h.mstore (expansionCost aw offset ⟨32⟩) _ _ hdec rfl rfl rfl hov
 
 theorem RD.log1Symbolic {code I g s0 pc offset size topic R mem aw rdata acc k C}
-    (h : RD fork code I g s0 pc (offset :: size :: topic :: R) mem aw rdata acc k C)
+    (h : RD fork code I g s0 pc (offset :: size :: topic :: R) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.LOG1, .none)) (hperm : I.perm = true)
     (hov : R.length ≤ 1024) :
     ∃ k' C', RD fork code I g s0 (pc + ⟨1⟩) R mem (expandedWords aw offset size)
-      rdata acc k' C' := by
+      rdata acc k' C' (logs.push (logEntry I #[topic] mem offset size)) := by
   refine ⟨_, _, h.log1 (expansionCost aw offset size) _ hdec hperm rfl rfl hov⟩
 
 theorem RD.revertSymbolic {code I g s0 pc offset size R mem aw rdata acc k C}
-    (h : RD fork code I g s0 pc (offset :: size :: R) mem aw rdata acc k C)
+    (h : RD fork code I g s0 pc (offset :: size :: R) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.REVERT, .none)) (hov : R.length ≤ 1024) :
     RDrev fork code g s0 := by
   exact h.rev (expansionCost aw offset size) hdec rfl hov
@@ -5401,31 +5437,31 @@ theorem RD.calldatacopyAny
     {code : ByteArray} {I : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc offset source len aw : UInt256} {mem rdata : ByteArray}
     {acc : AccountMap} {R : List UInt256} {k C : Nat}
-    (rd : RD fork code I g s0 pc (offset :: source :: len :: R) mem aw rdata acc k C)
+    (rd : RD fork code I g s0 pc (offset :: source :: len :: R) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.CALLDATACOPY, .none)) (hov : R.length ≤ 1024) :
     RD fork code I g s0 (pc + ⟨1⟩) R (I.calldata.write source.toNat mem offset.toNat len.toNat)
       (UInt256.ofNat (MachineState.M aw.toNat offset.toNat len.toNat)) rdata acc (k + 1)
       (C + (Cₘ (UInt256.ofNat (MachineState.M aw.toNat offset.toNat len.toNat)) - Cₘ aw +
-        (GasConstants.Gverylow + GasConstants.Gcopy * ((len.toNat + 31) / 32)))) := by
+        (GasConstants.Gverylow + GasConstants.Gcopy * ((len.toNat + 31) / 32)))) logs := by
   exact RD.calldatacopy _ _ _ rd hdec (by rfl) rfl rfl hov
 
 theorem RD.codecopyAny
     {code : ByteArray} {I : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc offset source len aw : UInt256} {mem rdata : ByteArray}
     {acc : AccountMap} {R : List UInt256} {k C : Nat}
-    (rd : RD fork code I g s0 pc (offset :: source :: len :: R) mem aw rdata acc k C)
+    (rd : RD fork code I g s0 pc (offset :: source :: len :: R) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.CODECOPY, .none)) (hov : R.length ≤ 1024) :
     RD fork code I g s0 (pc + ⟨1⟩) R (code.write source.toNat mem offset.toNat len.toNat)
       (UInt256.ofNat (MachineState.M aw.toNat offset.toNat len.toNat)) rdata acc (k + 1)
       (C + (Cₘ (UInt256.ofNat (MachineState.M aw.toNat offset.toNat len.toNat)) - Cₘ aw +
-        (GasConstants.Gverylow + GasConstants.Gcopy * ((len.toNat + 31) / 32)))) := by
+        (GasConstants.Gverylow + GasConstants.Gcopy * ((len.toNat + 31) / 32)))) logs := by
   exact RD.codecopy _ _ _ rd hdec (by rfl) rfl rfl hov
 
 theorem RD.revAny
     {code : ByteArray} {I : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc offset len aw : UInt256} {mem rdata : ByteArray}
     {acc : AccountMap} {R : List UInt256} {k C : Nat}
-    (rd : RD fork code I g s0 pc (offset :: len :: R) mem aw rdata acc k C)
+    (rd : RD fork code I g s0 pc (offset :: len :: R) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.REVERT, .none)) (hov : R.length ≤ 1024) :
     RDrev fork code g s0 := by
   exact RD.rev (Cₘ (UInt256.ofNat (MachineState.M aw.toNat offset.toNat len.toNat)) - Cₘ aw)
@@ -5435,7 +5471,7 @@ theorem RD.revAny
 theorem RD.invalidHalt {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {stk : List UInt256} {mem : ByteArray} {aw : UInt256}
     {rdata : ByteArray} {acc : AccountMap} {k C : ℕ}
-    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.INVALID, .none)) : RDinvalid fork code g s0 := by
   rcases h with hoog | ⟨s, hX, hcode, hpc, _, _, hk, _, _, _, _, _, _, _⟩
   · exact Or.inl hoog
@@ -5453,11 +5489,11 @@ theorem RD.mstoreWord
     {code : ByteArray} {I : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc offset value aw : UInt256} {mem rdata : ByteArray}
     {acc : AccountMap} {R : List UInt256} {k C : Nat}
-    (rd : RD fork code I g s0 pc (offset :: value :: R) mem aw rdata acc k C)
+    (rd : RD fork code I g s0 pc (offset :: value :: R) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.MSTORE, .none)) (hov : R.length ≤ 1024) :
     RD fork code I g s0 (pc + ⟨1⟩) R (value.toByteArray.write 0 mem offset.toNat 32)
       (memoryWordActiveWords aw offset) rdata acc (k + 1)
-      (C + (Cₘ (memoryWordActiveWords aw offset) - Cₘ aw + 3)) := by
+      (C + (Cₘ (memoryWordActiveWords aw offset) - Cₘ aw + 3)) logs := by
   exact RD.mstore _ _ _ rd hdec
     (by rfl) rfl rfl hov
 
@@ -5465,18 +5501,18 @@ theorem RD.mloadWord
     {code : ByteArray} {I : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc offset aw value : UInt256} {mem rdata : ByteArray}
     {acc : AccountMap} {R : List UInt256} {k C : Nat}
-    (rd : RD fork code I g s0 pc (offset :: R) mem aw rdata acc k C)
+    (rd : RD fork code I g s0 pc (offset :: R) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.MLOAD, .none))
     (hvalue : memoryWordLoad mem offset = value) (hov : R.length + 1 ≤ 1024) :
     RD fork code I g s0 (pc + ⟨1⟩) (value :: R) mem (memoryWordActiveWords aw offset) rdata acc
-      (k + 1) (C + (Cₘ (memoryWordActiveWords aw offset) - Cₘ aw + 3)) := by
+      (k + 1) (C + (Cₘ (memoryWordActiveWords aw offset) - Cₘ aw + 3)) logs := by
   exact RD.mload _ _ _ rd hdec rfl hvalue rfl hov
 
 theorem RD.invalidError {code : ByteArray} {ee : ExecutionEnv} {g : Sat256}
     {s0 : State} {pc : UInt256} {stk : List UInt256} {mem : ByteArray}
     {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
-    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.INVALID, .none)) :
     X fork (g.toNat + 1) (D_J code 0) s0 = .error .OutOfGass ∨
       X fork (g.toNat + 1) (D_J code 0) s0 = .error .InvalidInstruction := by
@@ -5496,10 +5532,11 @@ theorem RD.invalidError {code : ByteArray} {ee : ExecutionEnv} {g : Sat256}
       exact Ethereum.EVM.Xstep_X_X_except _ s' _ _ hstep)
 
 theorem RD.log2Symbolic {code I g s0 pc offset size topic1 topic2 R mem aw rdata acc k C}
-    (h : RD fork code I g s0 pc (offset :: size :: topic1 :: topic2 :: R) mem aw rdata acc k C)
+    (h : RD fork code I g s0 pc (offset :: size :: topic1 :: topic2 :: R) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.LOG2, .none)) (hperm : I.perm = true)
     (hov : R.length ≤ 1024) :
-    ∃ k' C', RD fork code I g s0 (pc + ⟨1⟩) R mem (expandedWords aw offset size) rdata acc k' C' := by
+    ∃ k' C', RD fork code I g s0 (pc + ⟨1⟩) R mem (expandedWords aw offset size) rdata acc k' C'
+      (logs.push (logEntry I #[topic1, topic2] mem offset size)) := by
   unfold RD at h
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata,
     hacc, hee, hworld⟩
@@ -5516,7 +5553,7 @@ theorem RD.log2Symbolic {code I g s0 pc offset size topic1 topic2 R mem aw rdata
     · exact ⟨k, C, Or.inl (hX.trans (stepOOG hgas st hk hC gg))⟩
     · refine ⟨k + 1, C + cost, Or.inr ⟨stLog2 s offset size topic1 topic2 R,
         hX.trans (stepContinue hgas st hk (Nat.not_lt.mp gg)), hcode, ?_, rfl, ?_, ?_,
-        Nat.not_lt.mp gg, hmem, ?_, hrdata, hacc, hee, hworld⟩⟩
+        Nat.not_lt.mp gg, hmem, ?_, hrdata, hacc, hee, hworld.1, ?_⟩⟩
       · simp only [stLog2]; rw [hpc]
       · simp only [stLog2, hmc, cost]
         rw [hgas, Sat256.subNat_sub_add_of_sub_sub, Sat256.subNat_sub_add_of_sub_sub]
@@ -5524,19 +5561,20 @@ theorem RD.log2Symbolic {code I g s0 pc offset size topic1 topic2 R mem aw rdata
         dsimp only [cost]
         omega
       · simp only [stLog2, expandedWords, haw]
+      · simp only [stLog2, logEntry, hworld.2, hee, hmem]
 
 theorem RD.log2OfCost {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
     {a b c d : UInt256} {t : List UInt256} (mcost : ℕ) (awout : UInt256)
-    (h : RD fork code ee g s0 pc (a :: b :: c :: d :: t) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (a :: b :: c :: d :: t) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.LOG2, .none)) (hperm : ee.perm = true)
     (hmc : Cₘ (M aw a b) - Cₘ aw = mcost)
     (hawout : UInt256.ofNat (MachineState.M aw.toNat a.toNat b.toNat) = awout)
     (hov : t.length ≤ 1024) :
     RD fork code ee g s0 (pc + ⟨1⟩) t mem awout rdata acc (k + 1)
       (C + (mcost + (GasConstants.Glog + GasConstants.Glogdata * b.toNat
-        + 2 * GasConstants.Glogtopic))) := by
+        + 2 * GasConstants.Glogtopic))) (logs.push (logEntry ee #[c, d] mem a b)) := by
   unfold RD at h ⊢
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata,
       hacc, hee, hworld⟩
@@ -5573,16 +5611,16 @@ theorem RD.log2OfCost {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : 
         exact hacc
       · simp only [stLog2]
         exact hee
-      · simp only [stLog2]
-        exact hworld
+      · refine ⟨hworld.1, ?_⟩
+        simp only [stLog2, logEntry, hworld.2, hee, hmem]
 
 theorem RD.returndatacopySymbolic {code I g s0 pc dest src size R mem aw rdata acc k C}
-    (h : RD fork code I g s0 pc (dest :: src :: size :: R) mem aw rdata acc k C)
+    (h : RD fork code I g s0 pc (dest :: src :: size :: R) mem aw rdata acc k C logs)
     (hdec : decode code pc = some (.RETURNDATACOPY, .none))
     (hguard : src.toNat + size.toNat ≤ rdata.size) (hov : R.length ≤ 1024) :
     ∃ k' C', RD fork code I g s0 (pc + ⟨1⟩) R
       (rdata.write src.toNat mem dest.toNat size.toNat) (expandedWords aw dest size)
-      rdata acc k' C' := by
+      rdata acc k' C' logs := by
   exact ⟨_, _, h.returndatacopy (expansionCost aw dest size) _ _ hdec hguard rfl rfl rfl hov⟩
 
 /-- **Ξ-level corollary** of `RD.invalidError` for a top-level run (`s0 = initState …`,
@@ -5593,7 +5631,7 @@ theorem RD.returndatacopySymbolic {code I g s0 pc dest src size R mem aw rdata a
 theorem RD.reachInvalidHaltXi {σ σ₀ A I} {g : Sat256}
     {ee : ExecutionEnv} {pc : UInt256} {stk : List UInt256} {mem : ByteArray} {aw : UInt256}
     {rdata : ByteArray} {acc : AccountMap} {k C : ℕ}
-    (h : RD fork I.code ee g (Reasoning.Theory.initState σ σ₀ g A I) pc stk mem aw rdata acc k C)
+    (h : RD fork I.code ee g (Reasoning.Theory.initState σ σ₀ g A I) pc stk mem aw rdata acc k C logs)
     (hdec : decode I.code pc = some (.INVALID, .none)) :
     Ξ fork σ σ₀ g.toUInt256 A I = .error .OutOfGass
     ∨ Ξ fork σ σ₀ g.toUInt256 A I = .error .InvalidInstruction := by
@@ -5608,10 +5646,10 @@ with `PUSH8`. -/
 theorem RD.push8 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State}
     {pc : UInt256} {stk : List UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap} {k C : ℕ}
-    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C) (argv : UInt256)
+    (h : RD fork code ee g s0 pc stk mem aw rdata acc k C logs) (argv : UInt256)
     (hdec : decode code pc = some (.Push .PUSH8, some (argv, 8)))
     (hov : stk.length + 1 ≤ 1024) :
-    RD fork code ee g s0 (pc + UInt256.ofNat 9) (argv :: stk) mem aw rdata acc (k + 1) (C + 3) :=
+    RD fork code ee g s0 (pc + UInt256.ofNat 9) (argv :: stk) mem aw rdata acc (k + 1) (C + 3) logs :=
   h.pushConst argv (by decide) hdec hov
 
 /-- Local wrapper for `RD.sload` that preserves the consumed-cost lower bound. -/
@@ -5619,13 +5657,13 @@ theorem RD.sloadMono {code : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : S
     {pc : UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {σ : AccountMap} {k C : ℕ}
     {a : UInt256} {t : List UInt256}
-    (h : RD fork code ee g s0 pc (a :: t) mem aw rdata σ k C)
+    (h : RD fork code ee g s0 pc (a :: t) mem aw rdata σ k C logs)
     (hdec : decode code pc = some (.SLOAD, .none)) (hov : t.length + 1 ≤ 1024) :
     ∃ k' C',
       C ≤ C' ∧
         RD fork code ee g s0 (pc + ⟨1⟩)
           ((σ.get? ee.codeOwner |>.option ⟨0⟩ (fun ac => ac.storage.getD a ⟨0⟩)) :: t)
-          mem aw rdata σ k' C' := by
+          mem aw rdata σ k' C' logs := by
   unfold RD at h
   rcases h with hoog | ⟨s, hX, hcode, hpc, hstk, hgas, hk, hC, hmem, haw, hrdata,
       hacc, hee, hworld⟩
@@ -5659,7 +5697,7 @@ theorem RD.selectorSplitNotTakenPush2 {code : ByteArray} {ee : ExecutionEnv} {g 
     {s0 : State} {pc next selWord pivot tgt : UInt256} {mem : ByteArray} {aw : UInt256}
     {rdata : ByteArray} {acc : AccountMap}
     {k C : ℕ} {rest : List UInt256}
-    (h : RD fork code ee g s0 pc (selWord :: rest) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (selWord :: rest) mem aw rdata acc k C logs)
     (hdup : decode code pc = some (.DUP1, .none))
     (hpush4 : decode code (selArmPush4Pc pc) = some (.Push .PUSH4, some (pivot, 4)))
     (hgt : decode code (selArmEqPc pc) = some (.GT, .none))
@@ -5668,7 +5706,7 @@ theorem RD.selectorSplitNotTakenPush2 {code : ByteArray} {ee : ExecutionEnv} {g 
     (hjumpi : decode code (selArmJumpiPc pc 2) = some (.JUMPI, .none))
     (hb : UInt256.gt pivot selWord = ⟨0⟩) (hnext : selArmNextPc pc 2 = next)
     (hov : rest.length + 3 ≤ 1024) :
-    RD fork code ee g s0 next (selWord :: rest) mem aw rdata acc (k + 5) (C + 22) := by
+    RD fork code ee g s0 next (selWord :: rest) mem aw rdata acc (k + 5) (C + 22) logs := by
   rw [← hnext]
   exact h.selectorSplitNotTaken hdup hpush4 hgt hop hpushT hjumpi hb hov
 
@@ -5676,7 +5714,7 @@ theorem RD.selectorSplitTakenPush2 {code : ByteArray} {ee : ExecutionEnv} {g : S
     {s0 : State} {pc selWord pivot tgt : UInt256} {mem : ByteArray} {aw : UInt256}
     {rdata : ByteArray} {acc : AccountMap}
     {k C : ℕ} {rest : List UInt256}
-    (h : RD fork code ee g s0 pc (selWord :: rest) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (selWord :: rest) mem aw rdata acc k C logs)
     (hdup : decode code pc = some (.DUP1, .none))
     (hpush4 : decode code (selArmPush4Pc pc) = some (.Push .PUSH4, some (pivot, 4)))
     (hgt : decode code (selArmEqPc pc) = some (.GT, .none))
@@ -5685,14 +5723,14 @@ theorem RD.selectorSplitTakenPush2 {code : ByteArray} {ee : ExecutionEnv} {g : S
     (hjumpi : decode code (selArmJumpiPc pc 2) = some (.JUMPI, .none))
     (hb : UInt256.gt pivot selWord ≠ ⟨0⟩) (hjd : (D_J code 0).contains tgt = true)
     (hov : rest.length + 3 ≤ 1024) :
-    RD fork code ee g s0 tgt (selWord :: rest) mem aw rdata acc (k + 5) (C + 22) :=
+    RD fork code ee g s0 tgt (selWord :: rest) mem aw rdata acc (k + 5) (C + 22) logs :=
   h.selectorSplitTaken hdup hpush4 hgt hop hpushT hjumpi hb hjd hov
 
 theorem RD.selectorArmNotTakenPush2 {code : ByteArray} {ee : ExecutionEnv} {g : Sat256}
     {s0 : State} {pc next selWord sel tgt : UInt256} {mem : ByteArray} {aw : UInt256}
     {rdata : ByteArray} {acc : AccountMap}
     {k C : ℕ} {rest : List UInt256}
-    (h : RD fork code ee g s0 pc (selWord :: rest) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (selWord :: rest) mem aw rdata acc k C logs)
     (hdup : decode code pc = some (.DUP1, .none))
     (hpush4 : decode code (selArmPush4Pc pc) = some (.Push .PUSH4, some (sel, 4)))
     (heq : decode code (selArmEqPc pc) = some (.EQ, .none))
@@ -5701,7 +5739,7 @@ theorem RD.selectorArmNotTakenPush2 {code : ByteArray} {ee : ExecutionEnv} {g : 
     (hjumpi : decode code (selArmJumpiPc pc 2) = some (.JUMPI, .none))
     (hb : UInt256.eq sel selWord = ⟨0⟩) (hnext : selArmNextPc pc 2 = next)
     (hov : rest.length + 3 ≤ 1024) :
-    RD fork code ee g s0 next (selWord :: rest) mem aw rdata acc (k + 5) (C + 22) := by
+    RD fork code ee g s0 next (selWord :: rest) mem aw rdata acc (k + 5) (C + 22) logs := by
   rw [← hnext]
   exact h.selectorArmNotTaken hdup hpush4 heq hop hpushT hjumpi hb hov
 
@@ -5709,7 +5747,7 @@ theorem RD.selectorArmTakenPush2 {code : ByteArray} {ee : ExecutionEnv} {g : Sat
     {s0 : State} {pc selWord sel tgt : UInt256} {mem : ByteArray} {aw : UInt256}
     {rdata : ByteArray} {acc : AccountMap}
     {k C : ℕ} {rest : List UInt256}
-    (h : RD fork code ee g s0 pc (selWord :: rest) mem aw rdata acc k C)
+    (h : RD fork code ee g s0 pc (selWord :: rest) mem aw rdata acc k C logs)
     (hdup : decode code pc = some (.DUP1, .none))
     (hpush4 : decode code (selArmPush4Pc pc) = some (.Push .PUSH4, some (sel, 4)))
     (heq : decode code (selArmEqPc pc) = some (.EQ, .none))
@@ -5718,7 +5756,7 @@ theorem RD.selectorArmTakenPush2 {code : ByteArray} {ee : ExecutionEnv} {g : Sat
     (hjumpi : decode code (selArmJumpiPc pc 2) = some (.JUMPI, .none))
     (hb : UInt256.eq sel selWord ≠ ⟨0⟩) (hjd : (D_J code 0).contains tgt = true)
     (hov : rest.length + 3 ≤ 1024) :
-    RD fork code ee g s0 tgt (selWord :: rest) mem aw rdata acc (k + 5) (C + 22) :=
+    RD fork code ee g s0 tgt (selWord :: rest) mem aw rdata acc (k + 5) (C + 22) logs :=
   h.selectorArmTaken hdup hpush4 heq hop hpushT hjumpi hb hjd hov
 
 end Reasoning.Reach
@@ -5763,11 +5801,11 @@ theorem mloadCostZero {aw off : UInt256}
 /-- Lift a return trace whose final account map may differ from the initial map to `Ξ`. -/
 theorem RDretXiResultAccountMap {σ σ₀ A I} {g : Sat256} {code o : ByteArray}
     {acc : AccountMap} (hcode : I.code = code)
-    (h : RDret fork code g (initState σ σ₀ g A I) acc o) :
+    (h : RDret fork code g (initState σ σ₀ g A I) acc o logs) :
     Ξ fork σ σ₀ g.toUInt256 A I = .error .OutOfGass ∨
       ∃ (g' : UInt256) (A' : Substate),
         Ξ fork σ σ₀ g.toUInt256 A I = .ok (.success (acc, g', A') o) := by
-  rcases h with hOOG | ⟨s, hX, hacc⟩
+  rcases h with hOOG | ⟨s, hX, hacc, -⟩
   · exact Or.inl (Xi_error_of_X (g := g.toUInt256) (by
       rw [← hcode] at hOOG
       simpa [initState, Sat256.ofUInt256, Sat256.toUInt256] using hOOG))
@@ -5780,12 +5818,12 @@ theorem RDretXiResultAccountMap {σ σ₀ A I} {g : Sat256} {code o : ByteArray}
 theorem RDretXiResultAccountMapReordered {σ σ' σ₀ : AccountMap} {A : Substate} {I : ExecutionEnv}
     {g : Sat256} {code o : ByteArray}
     (hcode : I.code = code)
-    (h : RDret fork code g (initState σ σ₀ g A I) σ' o) :
+    (h : RDret fork code g (initState σ σ₀ g A I) σ' o logs) :
     Ξ fork σ σ₀ g.toUInt256 A I = .error .OutOfGass
     ∨ ∃ (g' : UInt256) (A' : Substate),
         Ξ fork σ σ₀ g.toUInt256 A I =
           .ok (.success (σ', g', A') o) := by
-  rcases h with hoog | ⟨s, hX, hacc⟩
+  rcases h with hoog | ⟨s, hX, hacc, -⟩
   · exact Or.inl (Xi_error_of_X (g := g.toUInt256) (by
       rw [← hcode] at hoog
       simpa [initState, Sat256.ofUInt256, Sat256.toUInt256] using hoog))

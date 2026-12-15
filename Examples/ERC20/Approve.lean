@@ -1,8 +1,9 @@
 import Reasoning.Storage
 import Examples.ERC20.Allowance
+import Examples.ERC20.Events
 import Examples.ERC20.Storage
 
-variable {fork : Ethereum.Fork}
+variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}
 
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 
@@ -141,18 +142,28 @@ theorem approveAssign (evm : EVM.State) (I : ExecutionEnv) :
   erw [storageLocStore_uint256]
   simp [approvePostState, approveSlot, approveEvaledRef]
 
+/-- The `Approval(msg.sender, spender, value)` log of `approve`. -/
+abbrev approveLog (evm : EVM.State) (I : ExecutionEnv) : LogEntry :=
+  approvalEventLog evm.executionEnv.codeOwner (UInt256.ofNat evm.executionEnv.source.val)
+    (approveSpenderWord I) (approveValueWord I)
+
 theorem erc20ApproveBodyReturns (evm : EVM.State) (I : ExecutionEnv)
-    (h : evm.executionEnv.weiValue = ⟨0⟩) (hperm : evm.executionEnv.perm = true) :
+    (h : evm.executionEnv.weiValue = ⟨0⟩) (hperm : evm.executionEnv.perm = true)
+    (hcanon : (approveSpenderWord I).toNat < EVM.addressModulus) :
     ExecTransitionBody fork erc20Config erc20Contract evm (approveStore I) approveTransition.body
       (.returned { contract := erc20Contract, locals := approveStore I }
-        (approvePostState evm I) (some [(.bool true)])) := by
+        (appendLog (approvePostState evm I) (approveLog evm I)) (some [(.bool true)])) := by
   refine ExecFuncBody.execBlockRet ?_
   refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true h)) ?_
   refine ExecBlock.consNormal
     (ExecStmt.assign (Or.inr hperm) (evalExpr_approve_value evm I) (approveAssign evm I)) ?_
+  have hspender : UInt256.ofNat (AccountAddress.ofNat (approveSpenderWord I).toNat).val =
+      approveSpenderWord I :=
+    addressWord_eq_ofNat_address hcanon
   refine ExecBlock.consNormal
     (ExecStmt.emit (by simpa [approvePostState] using hperm)
-      (evalExprs_approve_event (approvePostState evm I) I)) ?_
+      (evalExprs_approve_event (approvePostState evm I) I)
+      (by rw [emitLog?_approval, hspender, approvePostState, storageStore_executionEnv])) ?_
   exact ExecBlock.consReturn (ExecStmt.return (by simp [evalExprs?, evalExpr?, EvalResult.bind, bind, pure]))
 
 /-- Static mode: the body halts at its storage write. -/
@@ -448,10 +459,10 @@ theorem approveReturnMem_read128 (owner spender value : UInt256) :
 theorem erc20RoutineBoolCleanup {g : Sat256} {s0 : State} {ee : ExecutionEnv} {k C : ℕ}
     {v ret : UInt256} {R : List UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap}
-    (h : RD fork erc20Bytecode ee g s0 ⟨2007⟩ (v :: ret :: R) mem aw rdata acc k C)
+    (h : RD fork erc20Bytecode ee g s0 ⟨2007⟩ (v :: ret :: R) mem aw rdata acc k C logs)
     (hret : (D_J erc20Bytecode 0).contains ret = true) (hov : R.length + 7 ≤ 1024) :
     ∃ k' C', RD fork erc20Bytecode ee g s0 ret (UInt256.isZero (UInt256.isZero v) :: R)
-      mem aw rdata acc k' C' := by
+      mem aw rdata acc k' C' logs := by
   exact ⟨_, _, evm_run h with [
     jumpdest, push0, dup2, iszero, iszero, swap1, pop, swap2, swap1, pop,
     jump hret ]⟩
@@ -460,12 +471,12 @@ theorem erc20RoutineEncodeBoolFromMem {g : Sat256} {s0 : State} {ee : ExecutionE
     {val ret : UInt256} {R : List UInt256} {mem memout : ByteArray}
     {rdata : ByteArray} {acc : AccountMap}
     (h : RD fork erc20Bytecode ee g s0 ⟨2033⟩ (⟨128⟩ :: val :: ret :: R)
-        mem (UInt256.ofNat 5) rdata acc k C)
+        mem (UInt256.ofNat 5) rdata acc k C logs)
     (hmemout : (UInt256.toByteArray (UInt256.isZero (UInt256.isZero val))).write 0 mem 128 32
         = memout)
     (hret : (D_J erc20Bytecode 0).contains ret = true) (hov : R.length + 18 ≤ 1024) :
     ∃ k' C', RD fork erc20Bytecode ee g s0 ret ((⟨128⟩ + ⟨32⟩) :: R)
-      memout (UInt256.ofNat 5) rdata acc k' C' := by
+      memout (UInt256.ofNat 5) rdata acc k' C' logs := by
   let rd2007 := evm_run h with [
     jumpdest, push0, push1 ⟨32⟩, dup3, add, swap1, pop,
     push2 ⟨2052⟩, push0, dup4, add, dup5, push2 ⟨2018⟩,
@@ -485,9 +496,6 @@ theorem erc20RoutineEncodeBoolFromMem {g : Sat256} {s0 : State} {ee : ExecutionE
   exact ⟨_, _, rd⟩
 
 /-! ## EVM trace for `approve(address,uint256)` -/
-
-def approveApprovalTopic : UInt256 :=
-  ⟨0x8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b925⟩
 
 /-- Wrapper pc 100 sets up calldata bounds for `approve(address,uint256)` and jumps to the
     `(address,uint256)` tuple decoder at pc 1945. -/
@@ -647,6 +655,15 @@ theorem erc20ApproveX_stored {σ σ₀ A I} {g : Sat256} {sel : UInt256}
   · have hpf : I.perm = false := by simpa using hp
     exact Or.inr ⟨hpf, rd493.sstoreStatic hpf (by decide) (by evm_ov)⟩
 
+/-- `LOG3` writes the `Approval` log from the event data word at `0x80`. -/
+theorem approvalEventLog_eq_logEntry (ee : ExecutionEnv) (holder spender value : UInt256) :
+    approvalEventLog ee.codeOwner holder spender value =
+      logEntry ee #[approveApprovalTopic, holder, spender]
+        (allowanceReturnMem holder spender value) ⟨128⟩ ⟨32⟩ := by
+  unfold approvalEventLog logEntry
+  rw [← allowanceReturnMem_read128 holder spender value]
+  rfl
+
 theorem erc20X_approve {σ σ₀ A I} {g : Sat256} {sel : UInt256}
     (hsz68 : 68 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hszhi : I.calldata.size < 2 ^ 255 + 4)
@@ -656,7 +673,11 @@ theorem erc20X_approve {σ σ₀ A I} {g : Sat256} {sel : UInt256}
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
     RDret fork erc20Bytecode g (initState σ σ₀ g A I)
       (sstoreAccountMap I.codeOwner σ (approveSlotI I) (approveValueWord I))
-      (UInt256.toByteArray (⟨1⟩ : UInt256)) := by
+      (UInt256.toByteArray (⟨1⟩ : UInt256))
+      ((initState σ σ₀ g A I).substate.logSeries.push
+        (approvalEventLog I.codeOwner (approveOwnerWord I) (approveSpenderWord I)
+          (approveValueWord I))) := by
+  rw [approvalEventLog_eq_logEntry]
   obtain ⟨k, C, rd496⟩ := permSplit_true hperm (erc20ApproveX_stored
     (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel)
     hsz68 hsize hszhi hcanonSpender hreach)
@@ -815,13 +836,15 @@ theorem erc20ApproveBodyCore
         let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
         by_cases hperm : I.perm = true
         · have hbody := erc20ApproveBodyReturns (fork := fork) evmS I
-            (by simp only [evmS, initState]; exact hwv) hperm
+            (by simp only [evmS, initState]; exact hwv) hperm hcanonSpender
           exact (erc20X_approve (g := Sat256.ofUInt256 g)
               hsz68 hsize hbig hperm hcanonSpender hreach)
             |>.reEquivExecutionGen hcode hd hdec hbody
-              (by simp [evmS, approvePostState, approveSlot, approveSlotI, initState,
+              (by simp [evmS, appendLog, approvePostState, approveSlot, approveSlotI, initState,
                 storageStore_accountMap])
               (returnEquiv_of_encode boolTrueReturnEncoding)
+              (hLogs := by simp [evmS, appendLog, approvePostState, storageStore_substate,
+                initState])
         · have hpf : I.perm = false := by simpa using hperm
           have hbody := erc20ApproveBodyStatic (fork := fork) evmS I (by simp only [evmS, initState]; exact hwv)
             (by simp only [evmS, initState]; exact hpf)
