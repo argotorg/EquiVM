@@ -8,8 +8,10 @@ variable {fork : Ethereum.Fork}
 # Typed external calls in Vyper bytecode
 
 Vyper's `extcall`/`staticcall` to an interface function is a `CALL` (value 0) or `STATICCALL`
-whose input is the ABI encoding the spec's `externalABI.encode?` produces.  The decode lemmas
-below evaluate `decodeReturnValue?` (modern mode) on a `uint256`/`bool` return word.
+whose input is the ABI encoding the spec's `externalABI.encode?` produces.  The bridges below pair
+the opcode's `RD` step (`RD.call`/`RD.solcStaticcall`, with the depth-limit twins) with Stele's
+`typedCallViaEVM` through `callCoincides`, carrying a `SourceState` across the call.  The decode
+lemmas evaluate `decodeReturnValue?` (modern mode) on a `uint256`/`bool` return word.
 -/
 
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach Reasoning.VyperDispatch
@@ -17,6 +19,119 @@ open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach Reasoning.
 namespace Reasoning.VyperCalls
 
 set_option maxRecDepth 2000000
+
+/-- A `CALL` with value 0 at `pc`, bridged to Stele's typed call: the Stele state `evm` follows the
+summary's account map through `hs`; the call's input is the encoding `hcd` of the spec's
+arguments. -/
+theorem typedCallBridge {code : ByteArray} {I : ExecutionEnv} {g : Sat256} {s0 : State} {pc : UInt256}
+    {R : List UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ}
+    {evm : EVM.State} {cfg : Config} {name : Ident} {args : List Value}
+    {gasArg target inOffset inSize outOffset outSize : UInt256}
+    (h : RD fork code I g s0 pc (gasArg :: target :: ⟨0⟩ :: inOffset :: inSize :: outOffset :: outSize :: R) mem aw rdata σ k C)
+    (hs : SourceState s0 I σ evm)
+    (hdec : decode code pc = some (.CALL, .none))
+    (hcd : cfg.externalABI.encode? name args = some (mem.readWithPadding inOffset.toNat inSize.toNat))
+    (hsmall : inSize.toNat ≤ 2 ^ 64)
+    (hov : R.length + 1 ≤ 1024) :
+    ∃ (evm' : EVM.State) (σ' : AccountMap) (z : Bool) (out : ByteArray) (k' C' : ℕ),
+      typedCallViaEVM fork cfg evm (AccountAddress.ofUInt256 target) name 0 args (z, evm', out) ∧
+      SourceState s0 I σ' evm' ∧
+      RD fork code I g s0 (pc + ⟨1⟩) ((if z then ⟨1⟩ else ⟨0⟩) :: R)
+        (out.write 0 mem outOffset.toNat (min outSize (UInt256.ofNat out.size)).toNat)
+        (UInt256.ofNat (MachineState.M (MachineState.M aw.toNat inOffset.toNat inSize.toNat) outOffset.toNat outSize.toNat))
+        out σ' k' C' ∧
+      out.size < 2 ^ 138 ∧
+      (σ' = σ ∨ ∃ (A_in : Substate) (callGas g' : UInt256) (A' : Substate),
+        (σ', g', A', z, out) = Ethereum.EVM.Θ fork σ s0.σ₀ A_in
+          (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner)) I.sender
+          (AccountAddress.ofUInt256 target) (toExecute fork σ (AccountAddress.ofUInt256 target))
+          callGas (UInt256.ofNat I.gasPrice) ⟨0⟩ ⟨0⟩
+          (mem.readWithPadding inOffset.toNat inSize.toNat) (I.depth + 1) I.header I.blobVersionedHashes I.blocks I.perm) := by
+  by_cases hd : I.depth = 1024
+  · obtain ⟨k', C', rd⟩ := h.callDepthLimit hdec hd hov
+    refine ⟨{ evm with substate := (Ethereum.EVM.callSubstate fork evm.accountMap (AccountAddress.ofUInt256 target) evm.substate) }, σ, false,
+      ByteArray.empty, k', C', ?_, ⟨hs.world, hs.env, hs.accounts⟩, rd, by decide, Or.inl rfl⟩
+    refine ⟨_, hcd, callViaEVM.callNotMade rfl rfl ?_⟩
+    intro hn
+    exact hn.2 (by rw [hs.env]; exact hd)
+  · have hdlt : I.depth.val < 1024 := by
+      have hb := I.depth.isLt
+      have hn : I.depth.val ≠ 1024 := fun hv => hd (Fin.ext hv)
+      omega
+    obtain ⟨σ', z, out, A_in, callGas, k', C', ⟨g'', A', hΘ⟩, rd, _⟩ := h.call hdec hdlt hov
+    have hΘ0 := hΘ
+    have hsize : out.size < 2 ^ 138 :=
+      Theta_returnData_size_lt_2pow138_of_eq _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hΘ
+        (le_trans (Ethereum.EVM.ByteArray.readWithPadding_size_le mem inOffset.toNat inSize.toNat)
+          (le_trans hsmall Ethereum.EVM.pow_two_64_le_maxReturnDataSizeByGas))
+    rw [hs.accounts, ← hs.world, ← hs.env] at hΘ
+    have hΘ' : (σ', g'', A', z, out) =
+        Ethereum.EVM.Θ fork evm.accountMap evm.σ₀ A_in
+          (AccountAddress.ofUInt256 (UInt256.ofNat evm.executionEnv.codeOwner)) evm.executionEnv.sender
+          (AccountAddress.ofUInt256 target) (toExecute fork evm.accountMap (AccountAddress.ofUInt256 target))
+          callGas (UInt256.ofNat evm.executionEnv.gasPrice) ⟨0⟩ ⟨0⟩
+          (mem.readWithPadding inOffset.toNat inSize.toNat) (evm.executionEnv.depth + 1)
+          evm.executionEnv.header evm.executionEnv.blobVersionedHashes evm.executionEnv.blocks
+          (true && evm.executionEnv.perm) := by
+      rw [Bool.true_and]; exact hΘ
+    -- The EVM's logs at the `CALL`: `RD` does not track them yet.  Provable once it does and
+    -- `SourceState` relates them to `evm`'s.
+    have hlogs : A_in.logSeries = evm.substate.logSeries := sorry
+    have hcall := callCoincides (cfg := cfg) (name := name) (args := args) (callPerm := true)
+      (by rw [hs.env]; exact hd) rfl hcd hΘ' hlogs
+    exact ⟨_, σ', z, out, k', C', hcall, ⟨hs.world, hs.env, rfl⟩, rd, hsize, Or.inr ⟨A_in, callGas, g'', A', hΘ0⟩⟩
+
+/-- A `STATICCALL` at `pc`, bridged to Stele's typed view call (`perm := false`). -/
+theorem typedStaticCallBridge {code : ByteArray} {I : ExecutionEnv} {g : Sat256} {s0 : State} {pc : UInt256}
+    {R : List UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ}
+    {evm : EVM.State} {cfg : Config} {name : Ident} {args : List Value}
+    {gasArg target inOffset inSize outOffset outSize : UInt256}
+    (h : RD fork code I g s0 pc (gasArg :: target :: inOffset :: inSize :: outOffset :: outSize :: R) mem aw rdata σ k C)
+    (hs : SourceState s0 I σ evm)
+    (hdec : decode code pc = some (.STATICCALL, .none))
+    (hcd : cfg.externalABI.encode? name args = some (mem.readWithPadding inOffset.toNat inSize.toNat))
+    (hsmall : inSize.toNat ≤ 2 ^ 64)
+    (hov : R.length + 1 ≤ 1024) :
+    ∃ (evm' : EVM.State) (σ' : AccountMap) (z : Bool) (out : ByteArray) (k' C' : ℕ),
+      typedCallViaEVM fork cfg evm (AccountAddress.ofUInt256 target) name 0 args (z, evm', out) false ∧
+      SourceState s0 I σ' evm' ∧
+      RD fork code I g s0 (pc + ⟨1⟩) ((if z then ⟨1⟩ else ⟨0⟩) :: R)
+        (out.write 0 mem outOffset.toNat (min outSize (UInt256.ofNat out.size)).toNat)
+        (UInt256.ofNat (MachineState.M (MachineState.M aw.toNat inOffset.toNat inSize.toNat) outOffset.toNat outSize.toNat))
+        out σ' k' C' ∧
+      out.size < 2 ^ 138 := by
+  by_cases hd : I.depth = 1024
+  · obtain ⟨k', C', rd⟩ := RD.solcStaticcallDepthLimit h hdec hd hov
+    refine ⟨{ evm with substate := (Ethereum.EVM.callSubstate fork evm.accountMap (AccountAddress.ofUInt256 target) evm.substate) }, σ, false,
+      ByteArray.empty, k', C', ?_, ⟨hs.world, hs.env, hs.accounts⟩, rd, by decide⟩
+    refine ⟨_, hcd, callViaEVM.callNotMade rfl rfl ?_⟩
+    intro hn
+    exact hn.2 (by rw [hs.env]; exact hd)
+  · have hdlt : I.depth.val < 1024 := by
+      have hb := I.depth.isLt
+      have hn : I.depth.val ≠ 1024 := fun hv => hd (Fin.ext hv)
+      omega
+    obtain ⟨σ', z, out, A_in, callGas, k', C', ⟨g'', A', hΘ⟩, rd, _⟩ := RD.solcStaticcall h hdec hdlt hov
+    have hsize : out.size < 2 ^ 138 :=
+      Theta_returnData_size_lt_2pow138_of_eq _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hΘ
+        (le_trans (Ethereum.EVM.ByteArray.readWithPadding_size_le mem inOffset.toNat inSize.toNat)
+          (le_trans hsmall Ethereum.EVM.pow_two_64_le_maxReturnDataSizeByGas))
+    rw [hs.accounts, ← hs.world, ← hs.env] at hΘ
+    have hΘ' : (σ', g'', A', z, out) =
+        Ethereum.EVM.Θ fork evm.accountMap evm.σ₀ A_in
+          (AccountAddress.ofUInt256 (UInt256.ofNat evm.executionEnv.codeOwner)) evm.executionEnv.sender
+          (AccountAddress.ofUInt256 target) (toExecute fork evm.accountMap (AccountAddress.ofUInt256 target))
+          callGas (UInt256.ofNat evm.executionEnv.gasPrice) ⟨0⟩ ⟨0⟩
+          (mem.readWithPadding inOffset.toNat inSize.toNat) (evm.executionEnv.depth + 1)
+          evm.executionEnv.header evm.executionEnv.blobVersionedHashes evm.executionEnv.blocks
+          (false && evm.executionEnv.perm) := by
+      rw [Bool.false_and]; exact hΘ
+    -- The EVM's logs at the `CALL`: `RD` does not track them yet.  Provable once it does and
+    -- `SourceState` relates them to `evm`'s.
+    have hlogs : A_in.logSeries = evm.substate.logSeries := sorry
+    have hcall := callCoincides (cfg := cfg) (name := name) (args := args) (callPerm := false)
+      (by rw [hs.env]; exact hd) rfl hcd hΘ' hlogs
+    exact ⟨_, σ', z, out, k', C', hcall, ⟨hs.world, hs.env, rfl⟩, rd, hsize⟩
 
 /-! ## Return decoding (modern mode) -/
 

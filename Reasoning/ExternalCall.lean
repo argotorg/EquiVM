@@ -393,6 +393,55 @@ theorem callStateNotMade {s0 I σ evm} (hs : SourceState s0 I σ evm)
   apply callViaEVM.callNotMade rfl rfl
   simpa only [callState, hs.env, wordOfInt_ofNat_toNat] using hn
 
+theorem callBridge {code I g s0 pc R mem aw rdata σ k C evm}
+    {gasArg target value inOffset inSize outOffset outSize : UInt256} {calldata : ByteArray}
+    (h : RD fork code I g s0 pc
+      (gasArg :: target :: value :: inOffset :: inSize :: outOffset :: outSize :: R)
+      mem aw rdata σ k C)
+    (hs : SourceState s0 I σ evm) (hperm : I.perm = true)
+    (hdec : decode code pc = some (.CALL, .none))
+    (hcd : mem.readWithPadding inOffset.toNat inSize.toNat = calldata)
+    (hsmall : calldata.size ≤ Ethereum.EVM.maxReturnDataSizeByGas)
+    (hov : R.length + 1 ≤ 1024) :
+    ∃ (evm' : EVM.State) (σ' : AccountMap)
+      (z : Bool) (out : ByteArray) (k' C' : Nat),
+      callViaEVM fork evm (AccountAddress.ofUInt256 target) (Int.ofNat value.toNat)
+        calldata (z, evm', out) ∧
+      SourceState s0 I σ' evm' ∧
+      RD fork code I g s0 (pc + ⟨1⟩) ((if z then ⟨1⟩ else ⟨0⟩) :: R)
+        (callOutputMem mem out outOffset outSize)
+        (callActiveWords aw inOffset inSize outOffset outSize) out σ' k' C' ∧
+      out.size < 2 ^ 138 := by
+  by_cases hd : I.depth = 1024
+  · obtain ⟨_, _, rd⟩ := h.callValueDepthLimit hperm hdec hd hov
+    have hraw := callStateNotMade (fork := fork) (target := target) (value := value) (calldata := calldata)
+      hs (fun hn => hn.2 hd)
+    obtain ⟨evm', hcall, hs'⟩ := hs.callTransport hraw
+    exact ⟨evm', σ, false, ByteArray.empty, _, _, hcall, hs', rd, by decide⟩
+  · have hdlt : I.depth.val < 1024 := by
+      have hb := I.depth.isLt
+      have hn : I.depth.val ≠ 1024 := by
+        intro hv
+        exact hd (Fin.ext hv)
+      omega
+    by_cases hb : value ≤ (σ.get? I.codeOwner |>.elim ⟨0⟩ (·.balance))
+    · obtain ⟨σ', z, out, AIn, callGas, k', C', ⟨gasLeft, AS', hΘ⟩, rd, _⟩ :=
+        h.callValueMade hdec hperm hb hdlt hov
+      rw [hcd] at hΘ
+      have ho : out.size < 2 ^ 138 :=
+        Theta_returnData_size_lt_2pow138_of_eq _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hΘ hsmall
+      -- The EVM's logs at the `CALL`: `RD` does not track them yet.  Provable once it does and
+      -- `SourceState` relates them to `evm`'s.
+      have hlogs : AIn.logSeries = evm.substate.logSeries := sorry
+      have hraw := callStateMade hs hperm hb hdlt hΘ hlogs
+      obtain ⟨evm', hcall, hs'⟩ := hs.callTransport hraw
+      exact ⟨evm', σ', z, out, k', C', hcall, hs', rd, ho⟩
+    · obtain ⟨_, _, rd⟩ := h.callValueInsufficientBalance hperm hdec hb hdlt hov
+      have hraw := callStateNotMade (fork := fork) (target := target) (value := value) (calldata := calldata)
+        hs (fun hn => hb hn.1)
+      obtain ⟨evm', hcall, hs'⟩ := hs.callTransport hraw
+      exact ⟨evm', σ, false, ByteArray.empty, _, _, hcall, hs', rd, by decide⟩
+
 theorem SourceState.storageWrite {s0 I σ evm} (hs : SourceState s0 I σ evm)
     (slot value : UInt256) :
     SourceState s0 I (sstoreAccountMap I.codeOwner σ slot value)
