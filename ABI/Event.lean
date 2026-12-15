@@ -5,7 +5,7 @@ import ABI.Signature
 # ABI encoding of events
 
 The topics and data of the log an event writes (Solidity ABI specification, "Events"; Vyper
-follows the same rules). The log's address, the emitting contract, is not part of the encoding.
+follows the same rules).
 
 * The first topic is the Keccak-256 hash of the event's signature, hashed as for a function
   selector but kept whole. An `anonymous` event has no such topic.
