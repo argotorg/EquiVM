@@ -5198,7 +5198,7 @@ theorem RDrev.reEquivDecodingFailed {immutables : Store}
 
 /-- Eliminate an `RDret` into a `runtimeRefinementFor`: the OOG alternative becomes the
     `outOfGas` case automatically; the continuation `k` receives the `Ξ`-level success, with
-    the account map projected back to the carried `σ`. -/
+    the account map projected back to the carried `σ`, and the run's logs. -/
 theorem RDret.reEquivElim {immutables : Store}
     {cfg contract σ σ₀ A I} {g : Sat256}
     {code o : ByteArray}
@@ -5206,16 +5206,17 @@ theorem RDret.reEquivElim {immutables : Store}
     (h : RDret fork code g (initState σ σ₀ g A I) σ o logs)
     (k : ∀ (g' : UInt256) (A' : Substate),
           Ξ fork σ σ₀ g.toUInt256 A I = .ok (.success (σ, g', A') o) →
+          A'.logSeries = logs →
           runtimeRefinementFor fork cfg contract σ σ₀
             g.toUInt256 A I immutables) :
     runtimeRefinementFor fork cfg contract σ σ₀
       g.toUInt256 A I immutables := by
-  rcases h with hoog | ⟨s, hX, hacc, -⟩
+  rcases h with hoog | ⟨s, hX, hacc, hlogs⟩
   · exact reEquiv_outOfGas (Xi_error_of_X_sat (by rw [← hcode] at hoog; exact hoog))
   · have hσ : s.accountMap = σ := hacc
     have hxi := Xi_success_of_X_sat (by rw [← hcode] at hX; exact hX)
     rw [hσ] at hxi
-    exact k _ _ hxi
+    exact k _ _ hxi hlogs
 
 /-! ## Callable interface — exposing a segment's raw `Ξ` result
 
@@ -5223,19 +5224,19 @@ theorem RDret.reEquivElim {immutables : Store}
 the concrete halt). -/
 
 /-- A success segment's **raw `Ξ` result**: either the run OOGs, or `Ξ` halts with success returning
-    `o`, with the account map projected back to the carried `σ`. -/
+    `o`, with the account map projected back to the carried `σ` and the logs `logs`. -/
 theorem RDret.xiResult {σ σ₀ A I} {g : Sat256} {code o : ByteArray}
     (hcode : I.code = code)
     (h : RDret fork code g (initState σ σ₀ g A I) σ o logs) :
     Ξ fork σ σ₀ g.toUInt256 A I = .error .OutOfGass
     ∨ ∃ (g' : UInt256) (A' : Substate),
-        Ξ fork σ σ₀ g.toUInt256 A I = .ok (.success (σ, g', A') o) := by
-  rcases h with hoog | ⟨s, hX, hacc, -⟩
+        Ξ fork σ σ₀ g.toUInt256 A I = .ok (.success (σ, g', A') o) ∧ A'.logSeries = logs := by
+  rcases h with hoog | ⟨s, hX, hacc, hlogs⟩
   · exact Or.inl (Xi_error_of_X_sat (by rw [← hcode] at hoog; exact hoog))
   · have hσ : s.accountMap = σ := hacc
     have hxi := Xi_success_of_X_sat (by rw [← hcode] at hX; exact hX)
     rw [hσ] at hxi
-    exact Or.inr ⟨_, _, hxi⟩
+    exact Or.inr ⟨_, _, hxi, hlogs⟩
 
 /-- A revert segment's **raw `Ξ` result**: either the run OOGs, or `Ξ` halts with a revert. -/
 theorem RDrev.xiResult {σ σ₀ A I} {g : Sat256} {code : ByteArray}
@@ -5804,8 +5805,8 @@ theorem RDretXiResultAccountMap {σ σ₀ A I} {g : Sat256} {code o : ByteArray}
     (h : RDret fork code g (initState σ σ₀ g A I) acc o logs) :
     Ξ fork σ σ₀ g.toUInt256 A I = .error .OutOfGass ∨
       ∃ (g' : UInt256) (A' : Substate),
-        Ξ fork σ σ₀ g.toUInt256 A I = .ok (.success (acc, g', A') o) := by
-  rcases h with hOOG | ⟨s, hX, hacc, -⟩
+        Ξ fork σ σ₀ g.toUInt256 A I = .ok (.success (acc, g', A') o) ∧ A'.logSeries = logs := by
+  rcases h with hOOG | ⟨s, hX, hacc, hlogs⟩
   · exact Or.inl (Xi_error_of_X (g := g.toUInt256) (by
       rw [← hcode] at hOOG
       simpa [initState, Sat256.ofUInt256, Sat256.toUInt256] using hOOG))
@@ -5813,7 +5814,7 @@ theorem RDretXiResultAccountMap {σ σ₀ A I} {g : Sat256} {code o : ByteArray}
       rw [← hcode] at hX
       simpa [initState, Sat256.ofUInt256, Sat256.toUInt256] using hX)
     rw [hacc] at hxi
-    exact Or.inr ⟨_, _, hxi⟩
+    exact Or.inr ⟨_, _, hxi, hlogs⟩
 
 theorem RDretXiResultAccountMapReordered {σ σ' σ₀ : AccountMap} {A : Substate} {I : ExecutionEnv}
     {g : Sat256} {code o : ByteArray}
@@ -5822,8 +5823,8 @@ theorem RDretXiResultAccountMapReordered {σ σ' σ₀ : AccountMap} {A : Substa
     Ξ fork σ σ₀ g.toUInt256 A I = .error .OutOfGass
     ∨ ∃ (g' : UInt256) (A' : Substate),
         Ξ fork σ σ₀ g.toUInt256 A I =
-          .ok (.success (σ', g', A') o) := by
-  rcases h with hoog | ⟨s, hX, hacc, -⟩
+          .ok (.success (σ', g', A') o) ∧ A'.logSeries = logs := by
+  rcases h with hoog | ⟨s, hX, hacc, hlogs⟩
   · exact Or.inl (Xi_error_of_X (g := g.toUInt256) (by
       rw [← hcode] at hoog
       simpa [initState, Sat256.ofUInt256, Sat256.toUInt256] using hoog))
@@ -5832,6 +5833,6 @@ theorem RDretXiResultAccountMapReordered {σ σ' σ₀ : AccountMap} {A : Substa
       rw [← hcode] at hX
       simpa [initState, Sat256.ofUInt256, Sat256.toUInt256] using hX)
     rw [hσ] at hxi
-    exact Or.inr ⟨_, _, hxi⟩
+    exact Or.inr ⟨_, _, hxi, hlogs⟩
 
 end Reasoning.Theory

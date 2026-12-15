@@ -912,7 +912,8 @@ theorem powXiSuccess {σ σ₀ A I} {g : Sat256}
         Ξ fork σ σ₀ g.toUInt256 A I = .ok (.success (σ, g', A')
           (UInt256.toByteArray
             (UInt256.ofNat (2 ^ (uInt256OfByteArray (I.calldata.readBytes 4 32)).toNat)))) :=
-  (powX_success hcode hwv hsz36 hsz255 hmatch hn).xiResult hcode
+  ((powX_success hcode hwv hsz36 hsz255 hmatch hn).xiResult hcode).imp_right
+    fun ⟨g', A', hxi, _⟩ => ⟨g', A', hxi⟩
 
 /-- **Runtime equivalence of `Pow.sol`'s `pow2` bytecode and its Stele specification.** -/
 theorem powCorrect : runtimeRefinement powConfig powBytecode Pow.powContract := by

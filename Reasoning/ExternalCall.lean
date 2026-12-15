@@ -163,7 +163,8 @@ theorem callViaEVM_sameInputs
       callViaEVM fork evm_stele tgt value calldata
         (z, { evm_stele with accountMap := σ'_stele, substate := A'_stele }, out)
         callPerm ∧
-      evm'_evm.accountMap = σ'_stele := by
+      evm'_evm.accountMap = σ'_stele ∧
+      evm'_evm.substate.logSeries = A'_stele.logSeries := by
   cases hcall with
   | callMade hvalue hTheta hevm' hbalance hdepth =>
       obtain ⟨callGas, A_in, hTheta, hlogs⟩ := hTheta
@@ -180,7 +181,8 @@ theorem callViaEVM_sameInputs
       refine ⟨evm_stele.accountMap, A'_stele, ?_, ?_⟩
       · apply callViaEVM.callNotMade (perm := callPerm) rfl rfl
         simpa [← hAccounts, ← hEnv] using hblocked
-      · simpa [hevm'] using hAccounts
+      · exact ⟨by simpa [hevm'] using hAccounts, by
+          simpa [hevm', hsubstate, A'_stele] using hLogs⟩
 
 /-- The typed call transports through the same equal EVM call inputs. -/
 theorem typedCallViaEVM_sameInputs
@@ -196,11 +198,12 @@ theorem typedCallViaEVM_sameInputs
       typedCallViaEVM fork cfg evm_stele tgt name value args
         (z, { evm_stele with accountMap := σ'_stele, substate := A'_stele }, out)
         callPerm ∧
-      evm'_evm.accountMap = σ'_stele := by
+      evm'_evm.accountMap = σ'_stele ∧
+      evm'_evm.substate.logSeries = A'_stele.logSeries := by
   obtain ⟨calldata, hencode, hraw⟩ := hcall
-  obtain ⟨σ', A', hraw', hσ'⟩ :=
+  obtain ⟨σ', A', hraw', hpost⟩ :=
     callViaEVM_sameInputs hraw hAccounts hOriginalAccounts hEnv hLogs
-  exact ⟨σ', A', ⟨calldata, hencode, hraw'⟩, hσ'⟩
+  exact ⟨σ', A', ⟨calldata, hencode, hraw'⟩, hpost⟩
 
 /-- Replay a typed call from equal call inputs and relate the resulting EVM states. -/
 theorem typedCallViaEVM_sameInputs_stateEquiv
@@ -217,10 +220,11 @@ theorem typedCallViaEVM_sameInputs_stateEquiv
         (z, { evm_stele with accountMap := σ'_stele, substate := A'_stele }, out)
         callPerm ∧
       EVMStateEquiv evm'_evm
-        { evm_stele with accountMap := σ'_stele, substate := A'_stele } := by
-  obtain ⟨σ', A', hcall', hσ'⟩ :=
+        { evm_stele with accountMap := σ'_stele, substate := A'_stele } ∧
+      evm'_evm.substate.logSeries = A'_stele.logSeries := by
+  obtain ⟨σ', A', hcall', hσ', hlogs'⟩ :=
     typedCallViaEVM_sameInputs hcall hAccounts hOriginalAccounts hEnv hLogs
-  exact ⟨σ', A', hcall', ⟨(typedCallViaEVM_executionEnv_eq hcall).trans hEnv, hσ'⟩⟩
+  exact ⟨σ', A', hcall', ⟨(typedCallViaEVM_executionEnv_eq hcall).trans hEnv, hσ'⟩, hlogs'⟩
 
 /-- Couple the EVM call trace to a typed call, then replay it from equal call inputs. -/
 theorem typedCallViaEVM_callMade_sameInputs {cfg : Config}
@@ -252,7 +256,7 @@ theorem typedCallViaEVM_callMade_sameInputs {cfg : Config}
       typedCallViaEVM fork cfg evm_stele tgt name 0 args
         (z, { evm_stele with accountMap := σ'_stele, substate := A'_stele }, out)
         callPerm ∧
-      σ' = σ'_stele := by
+      σ' = σ'_stele ∧ A'.logSeries = A'_stele.logSeries := by
   have hcall : typedCallViaEVM fork cfg evm_evm tgt name 0 args
       (z, { evm_evm with accountMap := σ', substate := A' }, out) callPerm :=
     callCoincides hdepth htgt hcd hΘ hlogs
@@ -587,14 +591,14 @@ theorem typedCallViaEVM_zero_setSubstate {cfg : Config} {evm evm' : EVM.State}
           { { evm with substate := A0 } with
             accountMap := evm'.accountMap
             substate := A' },
-          out) perm := by
+          out) perm ∧ A'.logSeries = evm'.substate.logSeries := by
   obtain ⟨calldata, henc, hraw⟩ := hcall
   cases hraw with
   | callMade hvalue hTheta hevm' hvalueLe _hdepth =>
       rename_i valueWord σ' g' A'
       subst evm'
       rcases hTheta with ⟨callGas, A_in, hTheta, hlogs⟩
-      refine ⟨A', ⟨calldata, henc, ?_⟩⟩
+      refine ⟨A', ⟨calldata, henc, ?_⟩, rfl⟩
       refine callViaEVM.callMade (valueWord := valueWord) (σ' := σ')
         (g' := g') (A' := A') (perm := perm) hvalue ⟨callGas, A_in, ?_, hlogs.trans hA0.symm⟩
         ?_ ?_ ?_
@@ -664,18 +668,20 @@ theorem typedCallViaEVM_syncFromState {cfg : Config}
         (z, evmStele', out) callPerm ∧
       evmEvm'.accountMap = evmStele'.accountMap ∧
       evmStele'.σ₀ = evmEvm'.σ₀ ∧
-      evmStele'.executionEnv = evmEvm'.executionEnv := by
+      evmStele'.executionEnv = evmEvm'.executionEnv ∧
+      evmEvm'.substate.logSeries = evmStele'.substate.logSeries := by
   have hbase := typedCallViaEVM_preservesBase hcall
-  obtain ⟨σStele', AStele', hcallStele, hAccounts'⟩ :=
+  obtain ⟨σStele', AStele', hcallStele, hAccounts', hLogs'⟩ :=
     Reasoning.Theory.typedCallViaEVM_sameInputs hcall hAccounts hSigma0.symm hEnv.symm hLogs
   let evmStele' : EVM.State :=
     { evmStele with accountMap := σStele', substate := AStele' }
   refine ⟨evmStele', ?_, ?_⟩
   · simpa [evmStele'] using hcallStele
-  · refine ⟨?_, ?_, ?_⟩
+  · refine ⟨?_, ?_, ?_, ?_⟩
     · simpa [evmStele'] using hAccounts'
     · simpa [evmStele'] using hSigma0.trans hbase.1.symm
     · simpa [evmStele'] using (hbase.2.trans hEnv.symm).symm
+    · simpa [evmStele'] using hLogs'
 
 theorem callMade_accountMapEq_with_substate {cfg : Config}
     {evm_evm evm_stele : EVM.State}
