@@ -4,10 +4,6 @@ import Ethereum.Wheels
 
 namespace EVM
 
-/-! Since Lean 4.36 `simp` no longer unfolds the `Fin` bound inside `a.val.isLt` (nor closes the
-goal via `Fin.is_lt`) once `UInt256.size`/`AccountAddress.size` appears as a literal in the goal.
-These state the bounds against the literal, so `simp [UInt256.size]` closes such goals again. -/
-
 @[simp] theorem uint256_val_lt_size_lit (a : Ethereum.UInt256) :
     a.val.val < 115792089237316195423570985008687907853269984665640564039457584007913129639936 :=
   a.val.isLt
