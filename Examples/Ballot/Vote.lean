@@ -1702,6 +1702,8 @@ theorem ballotVoteBodyCore_success
       hsz36 hsize hbig hperm hweight hvoted hbound hfit hreach)
     |>.reEquivExecutionGen hcode hd hdec hbody hacc
       (returnEquiv.fallthrough rfl rfl (by native_decide))
+      (hLogs := by simp [voteFinalState, voteAfterVoteState, voteAfterVotedState,
+        storageStore_substate])
 
 theorem ballotVoteBodyCore_overflow
     {σ σ₀ A I} {g : UInt256} {sel : UInt256}

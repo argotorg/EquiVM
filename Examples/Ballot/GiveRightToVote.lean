@@ -1472,6 +1472,7 @@ theorem ballotGiveRightToVoteBodyCore
                     simp [giveRightPostState, giveRightVoterSlot, initState,
                       storageStore_accountMap])
                   (returnEquiv.fallthrough rfl rfl (by native_decide))
+                  (hLogs := by simp [giveRightPostState, storageStore_substate])
               · have hpf : I.perm = false := by simpa using hperm
                 have hbody := ballotGiveRightToVoteBodyStatic (fork := fork)
                   (initState σ σ₀ (Sat256.ofUInt256 g) A I) I

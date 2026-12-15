@@ -2532,6 +2532,9 @@ theorem ballotDelegateTailNotVotedSuccessEquiv
         (σ := σ) (σ₀ := σ₀)
         (A := A) (I := I) (g := Sat256.ofUInt256 g) w)
       (returnEquiv.fallthrough rfl rfl (by native_decide))
+      (hLogs := by
+        simp [delegateTailFalseSuccessState, delegateTailAfterSenderState, delegateAfterVotedState,
+          storageStore_substate])
 
 theorem ballotDelegateTailNotVotedOverflowEquiv
     {σ σ₀ A I}
@@ -2691,6 +2694,9 @@ theorem ballotDelegateTailVotedSuccessEquiv
         (σ := σ) (σ₀ := σ₀)
         (A := A) (I := I) (g := Sat256.ofUInt256 g) w)
       (returnEquiv.fallthrough rfl rfl (by native_decide))
+      (hLogs := by
+        simp [delegateTailTrueSuccessState, delegateTailAfterSenderState, delegateAfterVotedState,
+          storageStore_substate])
 
 theorem ballotDelegateTailVotedOobEquiv
     {σ σ₀ A I}
