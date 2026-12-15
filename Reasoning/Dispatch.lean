@@ -2,7 +2,7 @@ import Stele.Refine
 import Reasoning.Reach
 import Reasoning.Storage
 
-variable {fork : Ethereum.Fork}
+variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}
 
 /-!
 # Dispatch — generic Stele `dispatchMsg` facts
@@ -299,7 +299,8 @@ theorem RDrev.reEquivNonPayable {cfg : Config} {contract : ContractDecl} {transi
           hfallback hreceive
 
 /-- Successful execution with a possibly changed account map. The EVM result map and the Stele
-    post-state map must be equal as extensional `ExtTreeMap`s. -/
+    post-state map must be equal as extensional `ExtTreeMap`s, and the run's logs must be the Stele
+    post-state's (`hLogs`). -/
 theorem RDret.reEquivExecutionGen {cfg : Config} {contract : ContractDecl}
     {immutables : Store}
     {t : TransitionDecl}
@@ -307,7 +308,7 @@ theorem RDret.reEquivExecutionGen {cfg : Config} {contract : ContractDecl}
     {code o : ByteArray} {callargs cs retVal}
     {acc : AccountMap} {evm'' : EVM.State}
     (hcode : I.code = code)
-    (h : RDret fork code g (initState σ σ₀ g A I) acc o)
+    (h : RDret fork code g (initState σ σ₀ g A I) acc o logs)
     (hd : dispatchMsg contract I.calldata = some t)
     (hdec : cfg.externalABI.decodeCalldata? (t.params.map Param.name)
               (transitionSignature t).paramTypes I.calldata = some callargs)
@@ -315,13 +316,14 @@ theorem RDret.reEquivExecutionGen {cfg : Config} {contract : ContractDecl}
               (initState σ σ₀ g A I) callargs t.body
               (.returned cs evm'' retVal) immutables)
     (hAccounts : acc = evm''.accountMap)
-    (hlogs : RDlogs fork code g (initState σ σ₀ g A I) evm''.substate.logSeries)
     (henc : returnEquiv o retVal t.returnType)
     (hfallback : contract.fallback = none := by rfl)
-    (hreceive : contract.receive = none := by rfl) :
+    (hreceive : contract.receive = none := by rfl)
+    (hLogs : logs = evm''.substate.logSeries := by
+      first | rfl | simp [Reasoning.Theory.storageStore_substate]) :
     runtimeRefinementFor fork cfg contract σ σ₀
       g.toUInt256 A I immutables := by
-  rcases h with hoog | ⟨s, hX, hsacc⟩
+  rcases h with hoog | ⟨s, hX, hsacc, hslogs⟩
   · exact reEquiv_outOfGas (Xi_error_of_X (g := g.toUInt256) (by
       rw [← hcode] at hoog
       simpa [initState, Sat256.ofUInt256, Sat256.toUInt256] using hoog))
@@ -338,7 +340,7 @@ theorem RDret.reEquivExecutionGen {cfg : Config} {contract : ContractDecl}
     have haccounts : s.accountMap = evm''.accountMap := by
       rw [hsacc]
       exact hAccounts
-    exact execResultsEquiv.success rfl rfl haccounts (hlogs s o hX) (.abi henc)
+    exact execResultsEquiv.success rfl rfl haccounts (hslogs.trans hLogs) (.abi henc)
 
 /-- `RDret ⇒ execution` (success): the run returns bytes `o`, the dispatched Stele body returns
     `retVal` leaving the EVM state at `initState`, and `henc` relates `o` to that return value.
@@ -355,14 +357,13 @@ theorem RDret.reEquivExecution {cfg : Config} {contract : ContractDecl} {t : Tra
     (hbody : ExecTransitionBody fork cfg contract
               (initState σ σ₀ g A I) callargs t.body
               (.returned cs (initState σ σ₀ g A I) retVal) immutables)
-    (hlogs : RDlogs fork code g (initState σ σ₀ g A I) A.logSeries)
     (henc : returnEquiv o retVal t.returnType)
     (hfallback : contract.fallback = none := by rfl)
     (hreceive : contract.receive = none := by rfl) :
     runtimeRefinementFor fork cfg contract σ σ₀
       g.toUInt256 A I immutables :=
   h.reEquivExecutionGen hcode hd hdec hbody
-    (by simp [initState]) hlogs henc hfallback hreceive
+    (by simp [initState]) henc hfallback hreceive
 
 /-- `RDret ⇒ execution` (success), **return-value transport form**: the Stele body returns
     `rvStele`, while the EVM output `o` is related to `rvEvm` by `henc`. The caller supplies
@@ -380,7 +381,6 @@ theorem RDret.reEquivExecutionTransport {cfg : Config} {contract : ContractDecl}
     (hbody : ExecTransitionBody fork cfg contract
               (initState σ σ₀ g A I) callargs t.body
               (.returned cs (initState σ σ₀ g A I) rvStele) immutables)
-    (hlogs : RDlogs fork code g (initState σ σ₀ g A I) A.logSeries)
     (hval : rvStele = rvEvm)
     (henc : returnEquiv o rvEvm t.returnType)
     (hfallback : contract.fallback = none := by rfl)
@@ -388,7 +388,7 @@ theorem RDret.reEquivExecutionTransport {cfg : Config} {contract : ContractDecl}
     runtimeRefinementFor fork cfg contract σ σ₀
       g.toUInt256 A I immutables := by
   subst rvEvm
-  exact h.reEquivExecution hcode hd hdec hbody hlogs henc hfallback hreceive
+  exact h.reEquivExecution hcode hd hdec hbody henc hfallback hreceive
 
 /-- `RDrev ⇒ execution` (revert): the run reverts and the dispatched Stele body reverts too. -/
 theorem RDrev.reEquivExecutionRevert {cfg : Config} {contract : ContractDecl} {t : TransitionDecl}

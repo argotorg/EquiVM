@@ -27,7 +27,8 @@ theorem typedCallBridge {code : ByteArray} {I : ExecutionEnv} {g : Sat256} {s0 :
     {R : List UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ}
     {evm : EVM.State} {cfg : Config} {name : Ident} {args : List Value}
     {gasArg target inOffset inSize outOffset outSize : UInt256}
-    (h : RD fork code I g s0 pc (gasArg :: target :: ⟨0⟩ :: inOffset :: inSize :: outOffset :: outSize :: R) mem aw rdata σ k C)
+    (h : RD fork code I g s0 pc (gasArg :: target :: ⟨0⟩ :: inOffset :: inSize :: outOffset :: outSize :: R) mem aw rdata σ k C
+      evm.substate.logSeries)
     (hs : SourceState s0 I σ evm)
     (hdec : decode code pc = some (.CALL, .none))
     (hcd : cfg.externalABI.encode? name args = some (mem.readWithPadding inOffset.toNat inSize.toNat))
@@ -39,7 +40,7 @@ theorem typedCallBridge {code : ByteArray} {I : ExecutionEnv} {g : Sat256} {s0 :
       RD fork code I g s0 (pc + ⟨1⟩) ((if z then ⟨1⟩ else ⟨0⟩) :: R)
         (out.write 0 mem outOffset.toNat (min outSize (UInt256.ofNat out.size)).toNat)
         (UInt256.ofNat (MachineState.M (MachineState.M aw.toNat inOffset.toNat inSize.toNat) outOffset.toNat outSize.toNat))
-        out σ' k' C' ∧
+        out σ' k' C' evm'.substate.logSeries ∧
       out.size < 2 ^ 138 ∧
       (σ' = σ ∨ ∃ (A_in : Substate) (callGas g' : UInt256) (A' : Substate),
         (σ', g', A', z, out) = Ethereum.EVM.Θ fork σ s0.σ₀ A_in
@@ -50,7 +51,8 @@ theorem typedCallBridge {code : ByteArray} {I : ExecutionEnv} {g : Sat256} {s0 :
   by_cases hd : I.depth = 1024
   · obtain ⟨k', C', rd⟩ := h.callDepthLimit hdec hd hov
     refine ⟨{ evm with substate := (Ethereum.EVM.callSubstate fork evm.accountMap (AccountAddress.ofUInt256 target) evm.substate) }, σ, false,
-      ByteArray.empty, k', C', ?_, ⟨hs.world, hs.env, hs.accounts⟩, rd, by decide, Or.inl rfl⟩
+      ByteArray.empty, k', C', ?_, ⟨hs.world, hs.env, hs.accounts⟩,
+      (callSubstate_logSeries _ _ _).symm ▸ rd, by decide, Or.inl rfl⟩
     refine ⟨_, hcd, callViaEVM.callNotMade rfl rfl ?_⟩
     intro hn
     exact hn.2 (by rw [hs.env]; exact hd)
@@ -58,7 +60,7 @@ theorem typedCallBridge {code : ByteArray} {I : ExecutionEnv} {g : Sat256} {s0 :
       have hb := I.depth.isLt
       have hn : I.depth.val ≠ 1024 := fun hv => hd (Fin.ext hv)
       omega
-    obtain ⟨σ', z, out, A_in, callGas, k', C', ⟨g'', A', hΘ⟩, rd, _⟩ := h.call hdec hdlt hov
+    obtain ⟨σ', z, out, A_in, A', callGas, k', C', ⟨g'', hΘ⟩, hlogs, rd, _⟩ := h.call hdec hdlt hov
     have hΘ0 := hΘ
     have hsize : out.size < 2 ^ 138 :=
       Theta_returnData_size_lt_2pow138_of_eq _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hΘ
@@ -74,9 +76,6 @@ theorem typedCallBridge {code : ByteArray} {I : ExecutionEnv} {g : Sat256} {s0 :
           evm.executionEnv.header evm.executionEnv.blobVersionedHashes evm.executionEnv.blocks
           (true && evm.executionEnv.perm) := by
       rw [Bool.true_and]; exact hΘ
-    -- The EVM's logs at the `CALL`: `RD` does not track them yet.  Provable once it does and
-    -- `SourceState` relates them to `evm`'s.
-    have hlogs : A_in.logSeries = evm.substate.logSeries := sorry
     have hcall := callCoincides (cfg := cfg) (name := name) (args := args) (callPerm := true)
       (by rw [hs.env]; exact hd) rfl hcd hΘ' hlogs
     exact ⟨_, σ', z, out, k', C', hcall, ⟨hs.world, hs.env, rfl⟩, rd, hsize, Or.inr ⟨A_in, callGas, g'', A', hΘ0⟩⟩
@@ -86,7 +85,8 @@ theorem typedStaticCallBridge {code : ByteArray} {I : ExecutionEnv} {g : Sat256}
     {R : List UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ}
     {evm : EVM.State} {cfg : Config} {name : Ident} {args : List Value}
     {gasArg target inOffset inSize outOffset outSize : UInt256}
-    (h : RD fork code I g s0 pc (gasArg :: target :: inOffset :: inSize :: outOffset :: outSize :: R) mem aw rdata σ k C)
+    (h : RD fork code I g s0 pc (gasArg :: target :: inOffset :: inSize :: outOffset :: outSize :: R) mem aw rdata σ k C
+      evm.substate.logSeries)
     (hs : SourceState s0 I σ evm)
     (hdec : decode code pc = some (.STATICCALL, .none))
     (hcd : cfg.externalABI.encode? name args = some (mem.readWithPadding inOffset.toNat inSize.toNat))
@@ -98,12 +98,13 @@ theorem typedStaticCallBridge {code : ByteArray} {I : ExecutionEnv} {g : Sat256}
       RD fork code I g s0 (pc + ⟨1⟩) ((if z then ⟨1⟩ else ⟨0⟩) :: R)
         (out.write 0 mem outOffset.toNat (min outSize (UInt256.ofNat out.size)).toNat)
         (UInt256.ofNat (MachineState.M (MachineState.M aw.toNat inOffset.toNat inSize.toNat) outOffset.toNat outSize.toNat))
-        out σ' k' C' ∧
+        out σ' k' C' evm'.substate.logSeries ∧
       out.size < 2 ^ 138 := by
   by_cases hd : I.depth = 1024
   · obtain ⟨k', C', rd⟩ := RD.solcStaticcallDepthLimit h hdec hd hov
     refine ⟨{ evm with substate := (Ethereum.EVM.callSubstate fork evm.accountMap (AccountAddress.ofUInt256 target) evm.substate) }, σ, false,
-      ByteArray.empty, k', C', ?_, ⟨hs.world, hs.env, hs.accounts⟩, rd, by decide⟩
+      ByteArray.empty, k', C', ?_, ⟨hs.world, hs.env, hs.accounts⟩,
+      (callSubstate_logSeries _ _ _).symm ▸ rd, by decide⟩
     refine ⟨_, hcd, callViaEVM.callNotMade rfl rfl ?_⟩
     intro hn
     exact hn.2 (by rw [hs.env]; exact hd)
@@ -111,7 +112,8 @@ theorem typedStaticCallBridge {code : ByteArray} {I : ExecutionEnv} {g : Sat256}
       have hb := I.depth.isLt
       have hn : I.depth.val ≠ 1024 := fun hv => hd (Fin.ext hv)
       omega
-    obtain ⟨σ', z, out, A_in, callGas, k', C', ⟨g'', A', hΘ⟩, rd, _⟩ := RD.solcStaticcall h hdec hdlt hov
+    obtain ⟨σ', z, out, A_in, A', callGas, k', C', ⟨g'', hΘ⟩, hlogs, rd, _⟩ :=
+      RD.solcStaticcall h hdec hdlt hov
     have hsize : out.size < 2 ^ 138 :=
       Theta_returnData_size_lt_2pow138_of_eq _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hΘ
         (le_trans (Ethereum.EVM.ByteArray.readWithPadding_size_le mem inOffset.toNat inSize.toNat)
@@ -126,9 +128,6 @@ theorem typedStaticCallBridge {code : ByteArray} {I : ExecutionEnv} {g : Sat256}
           evm.executionEnv.header evm.executionEnv.blobVersionedHashes evm.executionEnv.blocks
           (false && evm.executionEnv.perm) := by
       rw [Bool.false_and]; exact hΘ
-    -- The EVM's logs at the `CALL`: `RD` does not track them yet.  Provable once it does and
-    -- `SourceState` relates them to `evm`'s.
-    have hlogs : A_in.logSeries = evm.substate.logSeries := sorry
     have hcall := callCoincides (cfg := cfg) (name := name) (args := args) (callPerm := false)
       (by rw [hs.env]; exact hd) rfl hcd hΘ' hlogs
     exact ⟨_, σ', z, out, k', C', hcall, ⟨hs.world, hs.env, rfl⟩, rd, hsize⟩
