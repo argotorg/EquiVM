@@ -14,34 +14,17 @@ def transferTransferTopic : UInt256 :=
 def approveApprovalTopic : UInt256 :=
   ⟨0x8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b925⟩
 
-private lemma natRepr256 : Nat.repr 256 = "256" := by
-  decide +kernel
-
-private lemma transferEventSigStr :
-    printSignature ⟨"Transfer", [addr, addr, uint256]⟩ = "Transfer(address,address,uint256)" := by
-  simp [printSignature, uint256, addr, abiToSigStr, elemToSigStr, uint256Int, intTypeToSigStr,
-    natRepr256]
-  decide +kernel
-
-private lemma approvalEventSigStr :
-    printSignature ⟨"Approval", [addr, addr, uint256]⟩ = "Approval(address,address,uint256)" := by
-  simp [printSignature, uint256, addr, abiToSigStr, elemToSigStr, uint256Int, intTypeToSigStr,
-    natRepr256]
-  decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 1000000 in
 theorem transferEventTopic :
-    eventSignatureTopic ⟨"Transfer", [addr, addr, uint256]⟩ = transferTransferTopic := by
-  rw [eventSignatureTopic, transferEventSigStr]
-  decide +kernel
+    eventSignatureTopic ⟨"Transfer", [.elem .address, .elem .address, .elem (.int uint256Int)]⟩ =
+      transferTransferTopic := by
+  unfold uint256Int
+  event_topic
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 1000000 in
 theorem approvalEventTopic :
-    eventSignatureTopic ⟨"Approval", [addr, addr, uint256]⟩ = approveApprovalTopic := by
-  rw [eventSignatureTopic, approvalEventSigStr]
-  decide +kernel
+    eventSignatureTopic ⟨"Approval", [.elem .address, .elem .address, .elem (.int uint256Int)]⟩ =
+      approveApprovalTopic := by
+  unfold uint256Int
+  event_topic
 
 /-- The log of `Transfer(from, to, value)` emitted by `emitter`, where `src` and `dst` are the words
     of `from` and `to`. -/
@@ -55,16 +38,22 @@ def approvalEventLog (emitter : AccountAddress) (holder spender value : UInt256)
 
 theorem emitLog?_transfer (emitter a b : AccountAddress) (v : UInt256) :
     emitLog? erc20Contract emitter "Transfer" [.address a, .address b, .int (Int.ofNat v.toNat)] =
-      some (transferEventLog emitter (UInt256.ofNat a.val) (UInt256.ofNat b.val) v) := by
-  simp [emitLog?, eventDecl?, erc20Contract, erc20Events, encodeEvent?, transferEventTopic]
-  simp [transferEventLog, addr, uint256, uint256Int, indexedTopic?_address,
-    encodeABIValues?_uint256, toByteArray_eq_toBytesBE]
+      some (transferEventLog emitter (UInt256.ofNat a.val) (UInt256.ofNat b.val) v) :=
+  emitLog?_words emitter
+    [(.address, true, .address a, UInt256.ofNat a.val),
+      (.address, true, .address b, UInt256.ofNat b.val),
+      (.int uint256Int, false, .int (Int.ofNat v.toNat), v)]
+    transferEventTopic
+    ⟨encodeABIValue_address a, encodeABIValue_address b, encodeABIValue_uint256 v⟩
 
 theorem emitLog?_approval (emitter a b : AccountAddress) (v : UInt256) :
     emitLog? erc20Contract emitter "Approval" [.address a, .address b, .int (Int.ofNat v.toNat)] =
-      some (approvalEventLog emitter (UInt256.ofNat a.val) (UInt256.ofNat b.val) v) := by
-  simp [emitLog?, eventDecl?, erc20Contract, erc20Events, encodeEvent?, approvalEventTopic]
-  simp [approvalEventLog, addr, uint256, uint256Int, indexedTopic?_address,
-    encodeABIValues?_uint256, toByteArray_eq_toBytesBE]
+      some (approvalEventLog emitter (UInt256.ofNat a.val) (UInt256.ofNat b.val) v) :=
+  emitLog?_words emitter
+    [(.address, true, .address a, UInt256.ofNat a.val),
+      (.address, true, .address b, UInt256.ofNat b.val),
+      (.int uint256Int, false, .int (Int.ofNat v.toNat), v)]
+    approvalEventTopic
+    ⟨encodeABIValue_address a, encodeABIValue_address b, encodeABIValue_uint256 v⟩
 
 end ERC20

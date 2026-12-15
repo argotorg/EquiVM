@@ -4417,41 +4417,6 @@ theorem bytes32ReturnEncoding (w : UInt256) :
   · native_decide
   · simp [encodeABIValue?, hlen, zeroBytes]
 
-/-! ### Event encoding -/
-
-/-- `wordOfByteArray` reads a word back from its 32 bytes. -/
-theorem wordOfByteArray_toByteArray (w : UInt256) :
-    wordOfByteArray (UInt256.toByteArray w) = w := by
-  rw [wordOfByteArray, fromByteArrayBigEndian_toByteArray]
-  exact u256_ofNat_toNat w
-
-/-- The topic of an indexed `address` argument is its ABI word. -/
-theorem indexedTopic?_address (a : AccountAddress) :
-    indexedTopic? (.elem .address) (.address a) = some (UInt256.ofNat a.val) := by
-  simp only [indexedTopic?, encodeIndexed?, encodeABIValue?, encodeABIWord?, bind, Option.bind,
-    ← toByteArray_eq_toBytesBE, wordOfByteArray_toByteArray]
-  rfl
-
-/-- The topic of an indexed `uint256` argument is the word itself. -/
-theorem indexedTopic?_uint256 (v : UInt256) :
-    indexedTopic? (.elem (.int (.uint ⟨256, by decide⟩))) (.int (v.toNat : Int)) = some v := by
-  have hword : EVM.word v.toNat = v := u256_ofNat_toNat v
-  have hlt : v.toNat < EVM.twoPow 256 := v.val.isLt
-  simp [indexedTopic?, encodeIndexed?, encodeABIValue?, encodeABIWord?, hword, hlt,
-    ← toByteArray_eq_toBytesBE, wordOfByteArray_toByteArray]
-
-/-- A lone `uint256` ABI-encodes to its word's 32 bytes. -/
-theorem encodeABIValues?_uint256 (v : UInt256) :
-    encodeABIValues? [.elem (.int (.uint ⟨256, by decide⟩))] [.int (v.toNat : Int)] =
-      some (EVM.Word.toBytesBE v) := by
-  have hword : EVM.word v.toNat = v := u256_ofNat_toNat v
-  have hlt : v.toNat < EVM.twoPow 256 := v.val.isLt
-  have hhead : abiTupleHeadSize? [.elem (.int (.uint ⟨256, by decide⟩))] = some 32 := by
-    simp only [abiTupleHeadSize?, staticABIEncodedSize?, isDynamicABIType, bind, Option.bind]
-    decide
-  simp [encodeABIValues?, hhead, encodeABIValuesFrom?, encodeABIValue?, encodeABIWord?, hword,
-    hlt, isDynamicABIType]
-
 /-- ABI encoding of a single dynamic-array (static element type) constructor/calldata argument:
     a 32-byte offset (always `0x20`), a 32-byte length, then the statically-encoded elements.
     The workhorse for decoding the deployment shape of a `T[] memory` constructor parameter. -/
@@ -4700,6 +4665,29 @@ theorem encodeABIValue_uint256 (v : UInt256) :
     exact v.val.isLt
   simp [abiUInt256, encodeABIValue?, encodeABIWord?, hword, hlt]
 
+theorem encodeABIValue_uint (width : ABI.BitWidth) (v : UInt256)
+    (hlt : v.toNat < EVM.twoPow width.val) :
+    encodeABIValue? (.elem (.int (.uint width))) (.int (Int.ofNat v.toNat)) =
+      some (EVM.Word.toBytesBE v) := by
+  have hword : EVM.word v.toNat = v := u256_ofNat_toNat v
+  have hcond : 0 ≤ Int.ofNat v.toNat ∧ Int.ofNat v.toNat < Int.ofNat (EVM.twoPow width.val) :=
+    ⟨Int.natCast_nonneg _, Int.ofNat_lt.mpr hlt⟩
+  simp only [encodeABIValue?, encodeABIWord?]
+  rw [if_neg (Nat.ne_of_gt width.property.1), if_pos hcond]
+  simp [hword]
+
+theorem encodeABIValue_address (a : AccountAddress) :
+    encodeABIValue? abiAddress (.address a) =
+      some (EVM.Word.toBytesBE (UInt256.ofNat a.val)) := by
+  simp only [encodeABIValue?, encodeABIWord?, bind, Option.bind]
+  rfl
+
+theorem encodeABIValue_bytes32 (w : UInt256) :
+    encodeABIValue? abiBytes32 (wordBytes32Value w) = some (EVM.Word.toBytesBE w) := by
+  have hlen : (EVM.Word.toBytesBE w).length = 32 := by
+    simpa using word_toBytesBE_toByteArray_size w
+  simp [encodeABIValue?, abiBytes32Width, hlen, zeroBytes]
+
 theorem padRightToWord_toByteArray (data : ByteArray) :
     (ABI.padRightToWord data.toList).toByteArray =
       data ++ ByteArray.zeroes (ABI.paddedSize data.size - data.size) := by
@@ -4717,6 +4705,136 @@ theorem uint48ReturnEncoding (v : UInt256) (h48 : v.toNat < EVM.twoPow 48) :
   · simp only [abiTupleHeadSize?, staticABIEncodedSize?, isDynamicABIType, bind, Option.bind]
     decide
   · simp [encodeABIValue?, encodeABIWord?, hword, h48]
+
+/-! ### Event encoding -/
+
+/-- `wordOfByteArray` reads a word back from its 32 bytes. -/
+theorem wordOfByteArray_toByteArray (w : UInt256) :
+    wordOfByteArray (UInt256.toByteArray w) = w := by
+  rw [wordOfByteArray, fromByteArrayBigEndian_toByteArray]
+  exact u256_ofNat_toNat w
+
+/-- The topic of an indexed argument that ABI-encodes as one word is that word. -/
+theorem indexedTopic?_word {t : ElemType} {v : Value} {w : UInt256}
+    (h : encodeABIValue? (.elem t) v = some (EVM.Word.toBytesBE w)) :
+    indexedTopic? (.elem t) v = some w := by
+  simp only [indexedTopic?, encodeIndexed?, h, bind, Option.bind, ← toByteArray_eq_toBytesBE,
+    wordOfByteArray_toByteArray]
+
+private theorem encodeABIValuesFrom?_words (args : List (ElemType × Value × UInt256))
+    (h : ∀ a ∈ args, encodeABIValue? (.elem a.1) a.2.1 = some (EVM.Word.toBytesBE a.2.2))
+    (headSize : Nat) (head : List UInt8) :
+    encodeABIValuesFrom? (args.map fun a => .elem a.1) (args.map fun a => a.2.1) headSize head [] =
+      some (head ++ args.flatMap fun a => EVM.Word.toBytesBE a.2.2) := by
+  induction args generalizing head with
+  | nil => simp [encodeABIValuesFrom?]
+  | cons a as ih =>
+      rw [List.map_cons, List.map_cons, encodeABIValuesFrom?, h a (by simp)]
+      simp only [bind, Option.bind, isDynamicABIType, Bool.false_eq_true, if_false]
+      rw [ih (fun b hb => h b (by simp [hb]))]
+      simp
+
+private theorem abiTupleHeadSize?_elems (ts : List ElemType) :
+    abiTupleHeadSize? (ts.map .elem) = some (32 * ts.length) := by
+  induction ts with
+  | nil => simp [abiTupleHeadSize?]
+  | cons t ts ih =>
+      rw [List.map_cons, abiTupleHeadSize?, ih]
+      simp only [bind, Option.bind, isDynamicABIType, staticABIEncodedSize?, Bool.false_eq_true,
+        if_false, List.length_cons]
+      congr 1; omega
+
+/-- Arguments that each ABI-encode as one word encode as those words, in order. -/
+theorem encodeABIValues?_words (args : List (ElemType × Value × UInt256))
+    (h : ∀ a ∈ args, encodeABIValue? (.elem a.1) a.2.1 = some (EVM.Word.toBytesBE a.2.2)) :
+    encodeABIValues? (args.map fun a => .elem a.1) (args.map fun a => a.2.1) =
+      some (args.flatMap fun a => EVM.Word.toBytesBE a.2.2) := by
+  have hhead : abiTupleHeadSize? (args.map fun a => .elem a.1) = some (32 * args.length) := by
+    simpa [Function.comp_def] using abiTupleHeadSize?_elems (args.map (·.1))
+  rw [encodeABIValues?, hhead]
+  exact encodeABIValuesFrom?_words args h _ []
+
+/-- The 32-byte encodings of `ws`, one after the other. -/
+def wordsBytes : List UInt256 → ByteArray
+  | [] => ByteArray.empty
+  | [w] => UInt256.toByteArray w
+  | w :: ws => UInt256.toByteArray w ++ wordsBytes ws
+
+private theorem flatMap_toBytesBE_toByteArray (ws : List UInt256) :
+    ByteArray.mk (ws.flatMap EVM.Word.toBytesBE).toArray = wordsBytes ws := by
+  induction ws with
+  | nil => rfl
+  | cons w ws ih =>
+      cases ws with
+      | nil => simp [wordsBytes, toByteArray_eq_toBytesBE]
+      | cons w' ws =>
+          rw [wordsBytes, ← ih, toByteArray_eq_toBytesBE]
+          · apply ByteArray.ext
+            simp
+          · simp
+
+private theorem encodeEvent?_words (name : String) (args : List (ElemType × Bool × Value × UInt256))
+    (h : ∀ a ∈ args, encodeABIValue? (.elem a.1) a.2.2.1 = some (EVM.Word.toBytesBE a.2.2.2))
+    (hindexed : (args.filter (·.2.1)).length ≤ 3) :
+    encodeEvent? name (args.map fun a => (.elem a.1, a.2.1)) false (args.map (·.2.2.1)) =
+      some ((eventSignatureTopic ⟨name, args.map (.elem ·.1)⟩ ::
+          (args.filter (·.2.1)).map (·.2.2.2)).toArray,
+        wordsBytes ((args.filter (!·.2.1)).map (·.2.2.2))) := by
+  have htopics : ((args.filter (·.2.1)).map fun a => ((ABIType.elem a.1, a.2.1), a.2.2.1)).mapM
+      (fun ((ty, _), v) => indexedTopic? ty v) = some ((args.filter (·.2.1)).map (·.2.2.2)) := by
+    have : ∀ l : List (ElemType × Bool × Value × UInt256), (∀ a ∈ l, a ∈ args) →
+        (l.map fun a => ((ABIType.elem a.1, a.2.1), a.2.2.1)).mapM
+          (fun ((ty, _), v) => indexedTopic? ty v) = some (l.map (·.2.2.2)) := by
+      intro l hl
+      induction l with
+      | nil => rfl
+      | cons a as ih =>
+          simp [List.mapM_cons, indexedTopic?_word (h a (hl a (by simp))),
+            ih (fun b hb => hl b (by simp [hb]))]
+    exact this _ (fun a ha => (List.mem_filter.1 ha).1)
+  have hdata := encodeABIValues?_words ((args.filter (!·.2.1)).map fun a => (a.1, a.2.2))
+    (by
+      intro a ha
+      obtain ⟨b, hb, rfl⟩ := List.mem_map.1 ha
+      exact h b (List.mem_filter.1 hb).1)
+  rw [encodeEvent?]
+  simp only [List.length_map, guard_true, List.zip_map', List.filter_map, Function.comp_def]
+  simp only [bind, Option.bind]
+  rw [htopics]
+  have hle : (args.filter (·.2.1)).length + 1 ≤ 4 := by omega
+  simp only [List.map_map, Function.comp_def, Bool.false_eq_true, if_false, List.length_cons,
+    List.length_map, hle, guard_true, List.flatMap_map] at hdata ⊢
+  rw [hdata]
+  have := flatMap_toBytesBE_toByteArray ((args.filter (!·.2.1)).map (·.2.2.2))
+  simp only [List.flatMap_map] at this
+  simp [this]
+
+/-- The log of a non-anonymous event whose arguments have value types. An argument is the element
+    type of its parameter, whether it is indexed, its value, and the word it encodes as. -/
+theorem emitLog?_words {contract : ContractDecl} {name : Ident} {decl : EventDecl}
+    {topic : UInt256} (emitter : AccountAddress)
+    (args : List (ElemType × Bool × Value × UInt256))
+    (htopic : eventSignatureTopic ⟨name, args.map (.elem ·.1)⟩ = topic)
+    (hwords : args.Forall fun a =>
+      encodeABIValue? (.elem a.1) a.2.2.1 = some (EVM.Word.toBytesBE a.2.2.2))
+    (hdecl : eventDecl? contract name = some decl := by rfl)
+    (hparams : (decl.params.map fun p => (p.ty, p.indexed)) =
+      args.map fun a => (.elem a.1, a.2.1) := by rfl)
+    (hanonymous : decl.anonymous = false := by rfl)
+    (hindexed : (args.filter (·.2.1)).length ≤ 3 := by simp) :
+    emitLog? contract emitter name (args.map (·.2.2.1)) =
+      some ⟨emitter, (topic :: (args.filter (·.2.1)).map (·.2.2.2)).toArray,
+        wordsBytes ((args.filter (!·.2.1)).map (·.2.2.2))⟩ := by
+  have hname : decl.name = name := by simpa using List.find?_some hdecl
+  have henc := encodeEvent?_words name args (List.forall_iff_forall_mem.1 hwords) hindexed
+  simp only [emitLog?, hdecl, hname, hparams, hanonymous, henc, htopic, bind, Option.bind]
+
+/-- Computes the topic of a concrete event signature. -/
+macro "event_topic" : tactic =>
+  `(tactic| (
+    simp only [ABI.eventSignatureTopic, ABI.printSignature, List.map_cons, List.map_nil,
+      ABI.abiToSigStr, ABI.elemToSigStr, ABI.intTypeToSigStr]
+    decide +kernel))
 
 end Reasoning.Theory
 
