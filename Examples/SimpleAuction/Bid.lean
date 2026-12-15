@@ -78,9 +78,6 @@ def bidNotHighEnoughSelector : UInt256 :=
 def bidNotHighEnoughMem (high : UInt256) : ByteArray :=
   (UInt256.toByteArray high).write 0 (solcReturnMem bidNotHighEnoughSelector) 132 32
 
-def bidHighestBidIncreasedTopic : UInt256 :=
-  ⟨0xf4757a49b326036464bec6fe419a4ae38c8a02ce3e68bf0809674f6aab8ad300⟩
-
 def bidEventMemCaller (I : ExecutionEnv) : ByteArray :=
   (UInt256.toByteArray (bidSenderWord I)).write 0 solcFreePtrMem 128 32
 
@@ -316,6 +313,16 @@ theorem bidEventMem_read64 (I : ExecutionEnv) :
     (by rw [bidEventMemCaller_size]) (by omega)]
   simpa [bidEventMemCaller, solcReturnMem] using solcReturnMem_read64 (bidSenderWord I)
 
+theorem bidEventMem_read128 (I : ExecutionEnv) :
+    (bidEventMem I).readWithPadding 128 32 = UInt256.toByteArray (bidSenderWord I) :=
+  (writeWord_sparse_read_preserved _ 160 128 I.weiValue
+    (Or.inl ⟨by omega, by rw [bidEventMemCaller_size]⟩)).trans
+    (writeWord_sparse_read_back _ 128 (bidSenderWord I))
+
+theorem bidEventMem_read160 (I : ExecutionEnv) :
+    (bidEventMem I).readWithPadding 160 32 = UInt256.toByteArray I.weiValue :=
+  writeWord_sparse_read_back _ 160 I.weiValue
+
 theorem bidEventMem_mload64 (I : ExecutionEnv) :
     (if (⟨64⟩ : UInt256).toNat ≥ (bidEventMem I).size then ⟨0⟩
      else UInt256.ofNat
@@ -364,6 +371,20 @@ theorem bidPendingEventMem_read64 (σ : AccountMap) (I : ExecutionEnv) :
   rw [← readWithPadding_eq_extract (bidPendingHashMem (bidHighestBidderWord σ I)) 64
     (by rw [bidPendingHashMem_size])]
   exact bidPendingHashMem_read64 (bidHighestBidderWord σ I)
+
+theorem bidPendingEventMem_read128 (σ : AccountMap) (I : ExecutionEnv) :
+    (bidPendingEventMem σ I).readWithPadding 128 32 = UInt256.toByteArray (bidSenderWord I) :=
+  (writeWord_sparse_read_preserved _ 160 128 I.weiValue
+    (Or.inl ⟨by omega, by rw [bidPendingEventMemCaller_size]⟩)).trans
+    (writeWord_sparse_read_back _ 128 (bidSenderWord I))
+
+theorem bidPendingEventMem_read160 (σ : AccountMap) (I : ExecutionEnv) :
+    (bidPendingEventMem σ I).readWithPadding 160 32 = UInt256.toByteArray I.weiValue :=
+  writeWord_sparse_read_back _ 160 I.weiValue
+
+/-- The `HighestBidIncreased(msg.sender, msg.value)` log of `bid`. -/
+abbrev bidLog (I : ExecutionEnv) : LogEntry :=
+  highestBidIncreasedLog I.codeOwner (bidSenderWord I) I.weiValue
 
 theorem bidPendingEventMem_mload64 (σ : AccountMap) (I : ExecutionEnv) :
     (if (⟨64⟩ : UInt256).toNat ≥ (bidPendingEventMem σ I).size then ⟨0⟩
@@ -784,8 +805,11 @@ theorem simpleAuctionX_bid_successNoPending {σ σ₀ A I} {g : Sat256}
     (hbid : (bidHighestBidWord σ I).toNat < I.weiValue.toNat)
     (hzero : bidHighestBidWord σ I = ⟨0⟩) :
     (I.perm = true ∧ RDret fork simpleAuctionBytecode g (initState σ σ₀ g A I)
-      (bidFinalMapNoPending σ I) ByteArray.empty)
+      (bidFinalMapNoPending σ I) ByteArray.empty
+      ((initState σ σ₀ g A I).substate.logSeries.push (bidLog I)))
     ∨ (I.perm = false ∧ RDstatic fork simpleAuctionBytecode g (initState σ σ₀ g A I)) := by
+  rw [bidLog, highestBidIncreasedLog_eq_logEntry (a := ⟨128⟩) I (bidEventMem_read128 I)
+    (bidEventMem_read160 I)]
   obtain ⟨_, _, rd468⟩ := simpleAuctionX_bid_afterNoPending
     (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)
     hreach htime hbid hzero
@@ -853,7 +877,10 @@ theorem simpleAuctionX_bid_successWithPending {σ σ₀ A I} {g : Sat256}
     (hfit :
       (bidPendingReturnsWord σ I).toNat + (bidHighestBidWord σ I).toNat < UInt256.size) :
     RDret fork simpleAuctionBytecode g (initState σ σ₀ g A I)
-      (bidFinalMapWithPending σ I) ByteArray.empty := by
+      (bidFinalMapWithPending σ I) ByteArray.empty
+      ((initState σ σ₀ g A I).substate.logSeries.push (bidLog I)) := by
+  rw [bidLog, highestBidIncreasedLog_eq_logEntry (a := ⟨128⟩) I (bidPendingEventMem_read128 σ I)
+    (bidPendingEventMem_read160 σ I)]
   obtain ⟨_, _, rd468⟩ := permSplit_true hperm <| simpleAuctionX_bid_afterPending
     (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)
     hreach htime hbid hnz hfit
@@ -1042,6 +1069,18 @@ theorem evalExpr_bid_callvalue_I (evm : EVM.State) (I : ExecutionEnv)
       (.env .callvalue) = .ok (.int (Int.ofNat I.weiValue.toNat)) := by
   subst I
   simp [evalExpr?, envValue, UInt256.toNat, pure]
+
+/-- `emit HighestBidIncreased(msg.sender, msg.value)`. -/
+theorem execStmt_bid_emit (evm : EVM.State) (I : ExecutionEnv) (hEnv : evm.executionEnv = I)
+    (hperm : I.perm = true) :
+    ExecStmt fork simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ } evm
+      (.emit "HighestBidIncreased" [sender, .env .callvalue])
+      (.ok { contract := simpleAuctionContract, locals := ∅ } (appendLog evm (bidLog I))) := by
+  subst I
+  exact ExecStmt.emit hperm
+    (by simp only [evalExprs?, evalExpr_bid_sender, evalExpr_bid_callvalue_I evm _ rfl,
+      EvalResult.bind, bind, pure])
+    (emitLog?_highestBidIncreased _ _ _)
 
 theorem evalExpr_bid_time_true (evm : EVM.State)
     (htime :
@@ -1259,7 +1298,7 @@ theorem simpleAuctionBidBodyReturnsNoPending (evm : EVM.State) (I : ExecutionEnv
     (hperm : evm.executionEnv.perm = true) :
     ExecTransitionBody fork simpleAuctionConfig simpleAuctionContract evm ∅ bidTransition.body
       (.returned { contract := simpleAuctionContract, locals := ∅ }
-        (bidPostStateNoPending evm I) none) := by
+        (appendLog (bidPostStateNoPending evm I) (bidLog I)) none) := by
   refine ExecFuncBody.execBlockOK ?_
   unfold bidTransition
   refine ExecBlock.consNormal (ExecStmt.requireTrue (evalExpr_bid_time_true evm htime)) ?_
@@ -1277,7 +1316,10 @@ theorem simpleAuctionBidBodyReturnsNoPending (evm : EVM.State) (I : ExecutionEnv
       (hperm := Or.inr (by simpa [bidAfterHighestBidderState] using hperm))
       (evalExpr_bid_callvalue_I (bidAfterHighestBidderState evm I) I hAfterEnv)
       (bidAssignHighestBid evm I hEnv)) ?_
-  exact ExecBlock.nil
+  exact ExecBlock.consNormal
+    (execStmt_bid_emit _ I
+      (by rw [bidPostStateNoPending, storageStore_executionEnv, hAfterEnv]) (hEnv ▸ hperm))
+    ExecBlock.nil
 
 /-- Static mode, no previous bid: the body halts at the `highestBidder` write. -/
 theorem simpleAuctionBidBodyStaticNoPending (evm : EVM.State) (I : ExecutionEnv)
@@ -1336,7 +1378,7 @@ theorem simpleAuctionBidBodyReturnsWithPending (evm : EVM.State) (I : ExecutionE
     (hperm : evm.executionEnv.perm = true) :
     ExecTransitionBody fork simpleAuctionConfig simpleAuctionContract evm ∅ bidTransition.body
       (.returned { contract := simpleAuctionContract, locals := ∅ }
-        (bidPostStateWithPending evm I) none) := by
+        (appendLog (bidPostStateWithPending evm I) (bidLog I)) none) := by
   refine ExecFuncBody.execBlockOK ?_
   unfold bidTransition
   refine ExecBlock.consNormal (ExecStmt.requireTrue (evalExpr_bid_time_true evm htime)) ?_
@@ -1363,7 +1405,10 @@ theorem simpleAuctionBidBodyReturnsWithPending (evm : EVM.State) (I : ExecutionE
       (evalExpr_bid_callvalue_I (bidAfterHighestBidderState (bidAfterPendingState evm) I) I
         hAfterEnv)
       (bidAssignHighestBid (bidAfterPendingState evm) I hPendingEnv)) ?_
-  exact ExecBlock.nil
+  exact ExecBlock.consNormal
+    (execStmt_bid_emit _ I
+      (by rw [bidPostStateNoPending, storageStore_executionEnv, hAfterEnv]) (hEnv ▸ hperm))
+    ExecBlock.nil
 
 /-- Static mode, previous bid present: the body halts at the `pendingReturns` write. -/
 theorem simpleAuctionBidBodyStaticWithPending (evm : EVM.State)
@@ -1466,7 +1511,7 @@ theorem simpleAuctionBidBody {σ σ₀ A I} {g : UInt256}
             ExecTransitionBody fork simpleAuctionConfig simpleAuctionContract evmS ∅
               bidTransition.body
               (.returned { contract := simpleAuctionContract, locals := ∅ }
-                (bidPostStateNoPending evmS I) none) :=
+                (appendLog (bidPostStateNoPending evmS I) (bidLog I)) none) :=
           simpleAuctionBidBodyReturnsNoPending (hperm := hperm) evmS I (by simp [evmS, initState])
             (by
               simpa [evmS, initState, bidAuctionEndWord, bidTimestampWord,
@@ -1480,12 +1525,14 @@ theorem simpleAuctionBidBody {σ σ₀ A I} {g : UInt256}
         exact (permSplit_true hperm (simpleAuctionX_bid_successNoPending
             (g := Sat256.ofUInt256 g) hreach htimeLe hbidLt hzero))
           |>.reEquivExecutionGen hcode hd hdec hbody
-            (by simp [evmS, bidPostStateNoPending, bidAfterHighestBidderState, initState,
+            (by simp [evmS, appendLog, bidPostStateNoPending, bidAfterHighestBidderState, initState,
                 bidFinalMapNoPending, bidWriteHighestBidMap, bidWriteHighestBidderMap,
                 bidHighestBidderRawWord, bidPackedSenderWord_eq_setAddress,
                 Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
                 storageStore_executionEnv, storageStore_accountMap])
             (returnEquiv.fallthrough rfl rfl (by native_decide))
+            (hLogs := by simp [evmS, appendLog, bidPostStateNoPending,
+              bidAfterHighestBidderState, storageStore_substate])
       · have hnzE : bidHighestBidWord σ I ≠ ⟨0⟩ := hzero
         have hbidS' : (bidHighestBidWord σ I).toNat < I.weiValue.toNat := by
           simpa [hHighestBid] using hbidLt
@@ -1530,7 +1577,7 @@ theorem simpleAuctionBidBody {σ σ₀ A I} {g : UInt256}
               ExecTransitionBody fork simpleAuctionConfig simpleAuctionContract evmS ∅
                 bidTransition.body
                 (.returned { contract := simpleAuctionContract, locals := ∅ }
-                  (bidPostStateWithPending evmS I) none) :=
+                  (appendLog (bidPostStateWithPending evmS I) (bidLog I)) none) :=
             simpleAuctionBidBodyReturnsWithPending (hperm := hperm) evmS I (by simp [evmS, initState])
               (by
                 simpa [evmS, initState, bidAuctionEndWord, bidTimestampWord,
@@ -1545,7 +1592,7 @@ theorem simpleAuctionBidBody {σ σ₀ A I} {g : UInt256}
           exact (simpleAuctionX_bid_successWithPending (g := Sat256.ofUInt256 g) hperm hreach
               htimeLe hbidLt hnzE hfit)
             |>.reEquivExecutionGen hcode hd hdec hbody
-              (by simp [evmS, bidPostStateWithPending, bidPostStateNoPending,
+              (by simp [evmS, appendLog, bidPostStateWithPending, bidPostStateNoPending,
                   bidAfterHighestBidderState, bidAfterPendingState, initState,
                   bidFinalMapWithPending, bidWriteHighestBidMap, bidWriteHighestBidderMap,
                   bidPendingMap, bidHighestBidderRawWord, bidPendingReturnsWord,
@@ -1556,6 +1603,9 @@ theorem simpleAuctionBidBody {σ σ₀ A I} {g : UInt256}
                   Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
                   storageStore_executionEnv, storageStore_accountMap])
               (returnEquiv.fallthrough rfl rfl (by native_decide))
+              (hLogs := by simp [evmS, appendLog, bidPostStateWithPending,
+                bidPostStateNoPending, bidAfterHighestBidderState, bidAfterPendingState,
+                storageStore_substate])
         · have hoverE : UInt256.size ≤
               (bidPendingReturnsWord σ I).toNat +
                 (bidHighestBidWord σ I).toNat := by

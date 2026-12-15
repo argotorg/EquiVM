@@ -3,7 +3,7 @@ import Examples.SimpleAuction.Storage
 import Reasoning.SteleBody
 import Reasoning.ExternalCall
 
-variable {fork : Ethereum.Fork}
+variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}
 
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 
@@ -46,9 +46,6 @@ def auctionEndSetEndedWord (old : UInt256) : UInt256 :=
 def auctionEndAfterEndedMap (σ : AccountMap) (I : ExecutionEnv) : AccountMap :=
   sstoreAccountMap I.codeOwner σ ⟨5⟩ (auctionEndSetEndedWord (auctionEndEndedRawWord σ I))
 
-def auctionEndedTopic : UInt256 :=
-  ⟨0xdaec4582d5d9595688c8c98545fdd1c696d41c6aeaeb636737e84ed2f5c00eda⟩
-
 def auctionEndEventMemWinner (σ : AccountMap) (I : ExecutionEnv) : ByteArray :=
   (UInt256.toByteArray (auctionEndWinnerWord σ I)).write 0 solcFreePtrMem 128 32
 
@@ -76,6 +73,27 @@ theorem auctionEndEventMem_read64 (σ : AccountMap) (I : ExecutionEnv) :
     (by rw [auctionEndEventMemWinner_size]) (by omega)]
   simpa [auctionEndEventMemWinner, solcReturnMem] using
     solcReturnMem_read64 (auctionEndWinnerWord σ I)
+
+theorem auctionEndEventMem_read128 (σ : AccountMap) (I : ExecutionEnv) :
+    (auctionEndEventMem σ I).readWithPadding 128 32 =
+      UInt256.toByteArray (auctionEndWinnerWord σ I) :=
+  (writeWord_sparse_read_preserved _ 160 128 (auctionEndHighestBidWord σ I)
+    (Or.inl ⟨by omega, by rw [auctionEndEventMemWinner_size]⟩)).trans
+    (writeWord_sparse_read_back _ 128 (auctionEndWinnerWord σ I))
+
+theorem auctionEndEventMem_read160 (σ : AccountMap) (I : ExecutionEnv) :
+    (auctionEndEventMem σ I).readWithPadding 160 32 =
+      UInt256.toByteArray (auctionEndHighestBidWord σ I) :=
+  writeWord_sparse_read_back _ 160 (auctionEndHighestBidWord σ I)
+
+/-- The `AuctionEnded(highestBidder, highestBid)` log of `auctionEnd`, read from `σ`. -/
+def auctionEndLog (σ : AccountMap) (I : ExecutionEnv) : LogEntry :=
+  auctionEndedLog I.codeOwner (auctionEndWinnerWord σ I) (auctionEndHighestBidWord σ I)
+
+theorem auctionEndLog_eq_logEntry (σ : AccountMap) (I : ExecutionEnv) :
+    auctionEndLog σ I =
+      logEntry I #[auctionEndedTopic] (auctionEndEventMem σ I) ⟨128⟩ ⟨64⟩ :=
+  auctionEndedLog_eq_logEntry I (auctionEndEventMem_read128 σ I) (auctionEndEventMem_read160 σ I)
 
 theorem auctionEndEventMem_mload64 (σ : AccountMap) (I : ExecutionEnv) :
     (if (⟨64⟩ : UInt256).toNat ≥ (auctionEndEventMem σ I).size then ⟨0⟩
@@ -298,8 +316,11 @@ theorem simpleAuctionX_auctionEnd_afterStoreAndLog {σ σ₀ A I} {g : Sat256}
     (I.perm = true ∧ ∃ k C, RD fork simpleAuctionBytecode I g (initState σ σ₀ g A I) ⟨714⟩
       [⟨122⟩, simpleAuctionSelWord I]
       (auctionEndEventMem (auctionEndAfterEndedMap σ I) I) (UInt256.ofNat 6)
-      ByteArray.empty (auctionEndAfterEndedMap σ I) k C)
+      ByteArray.empty (auctionEndAfterEndedMap σ I) k C
+      ((initState σ σ₀ g A I).substate.logSeries.push
+        (auctionEndLog (auctionEndAfterEndedMap σ I) I)))
     ∨ (I.perm = false ∧ RDstatic fork simpleAuctionBytecode g (initState σ σ₀ g A I)) := by
+  rw [auctionEndLog_eq_logEntry]
   obtain ⟨_, _, rd626⟩ := simpleAuctionX_auctionEnd_afterNotEnded
     (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g) hwv hreach htime hended
   have rd630 := evm_run rd626 with [jumpdest, push1 ⟨5⟩, dup1]
@@ -402,7 +423,9 @@ theorem simpleAuctionX_auctionEnd_toCall {σ σ₀ A I} {g : Sat256}
         auctionEndBeneficiaryWord (auctionEndAfterEndedMap σ I) I,
         ⟨0⟩, ⟨122⟩, simpleAuctionSelWord I]
       (auctionEndEventMem (auctionEndAfterEndedMap σ I) I) (UInt256.ofNat 6)
-      ByteArray.empty (auctionEndAfterEndedMap σ I) k C := by
+      ByteArray.empty (auctionEndAfterEndedMap σ I) k C
+      ((initState σ σ₀ g A I).substate.logSeries.push
+        (auctionEndLog (auctionEndAfterEndedMap σ I) I)) := by
   obtain ⟨_, _, rd714⟩ := permSplit_true hperm (simpleAuctionX_auctionEnd_afterStoreAndLog
     (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)
     hwv hreach htime hended)
@@ -412,7 +435,8 @@ theorem simpleAuctionX_auctionEnd_toCall {σ σ₀ A I} {g : Sat256}
   obtain ⟨_, _, rd717⟩ : ∃ k C, RD fork simpleAuctionBytecode I g
       (initState σ σ₀ g A I) ⟨717⟩
       [auctionEndBeneficiaryRawWord σa I, ⟨0⟩, ⟨122⟩, simpleAuctionSelWord I]
-      (auctionEndEventMem σa I) (UInt256.ofNat 6) ByteArray.empty σa k C := by
+      (auctionEndEventMem σa I) (UInt256.ofNat 6) ByteArray.empty σa k C
+      ((initState σ σ₀ g A I).substate.logSeries.push (auctionEndLog σa I)) := by
     exact ⟨_, _, by simpa [σa, auctionEndBeneficiaryRawWord] using rd717₀⟩
   have rd719 := evm_run rd717 with [push1 ⟨3⟩]
   obtain ⟨_, _, rd720₀⟩ := rd719.sload (by decide) (by evm_ov)
@@ -420,7 +444,8 @@ theorem simpleAuctionX_auctionEnd_toCall {σ σ₀ A I} {g : Sat256}
       (initState σ σ₀ g A I) ⟨720⟩
       [auctionEndHighestBidWord σa I, auctionEndBeneficiaryRawWord σa I,
         ⟨0⟩, ⟨122⟩, simpleAuctionSelWord I]
-      (auctionEndEventMem σa I) (UInt256.ofNat 6) ByteArray.empty σa k C := by
+      (auctionEndEventMem σa I) (UInt256.ofNat 6) ByteArray.empty σa k C
+      ((initState σ σ₀ g A I).substate.logSeries.push (auctionEndLog σa I)) := by
     exact ⟨_, _, by simpa [σa, auctionEndHighestBidWord] using rd720₀⟩
   have rd723 := evm_run rd720 with [
     push1 ⟨64⟩,
@@ -442,9 +467,9 @@ theorem simpleAuctionX_auctionEnd_postCallEmpty_toRequire {σ σ₀ A I} {g : Sa
     {mem : ByteArray} {aw : UInt256} {k C : ℕ} {z high benef : UInt256}
     (rd : RD fork simpleAuctionBytecode I g (initState σ σ₀ g A I) ⟨743⟩
       [z, ⟨128⟩, high, benef, ⟨0⟩, ⟨122⟩, simpleAuctionSelWord I]
-      mem aw ByteArray.empty acc k C) :
+      mem aw ByteArray.empty acc k C logs) :
     ∃ k' C', RD fork simpleAuctionBytecode I g (initState σ σ₀ g A I) ⟨798⟩
-      [z, ⟨122⟩, simpleAuctionSelWord I] mem aw ByteArray.empty acc k' C' := by
+      [z, ⟨122⟩, simpleAuctionSelWord I] mem aw ByteArray.empty acc k' C' logs := by
   refine ⟨_, _, evm_run rd with [
     swap3, pop, pop, pop,
     returndatasize, dup1, push0, dup2, eq, push2 ⟨788⟩,
@@ -457,14 +482,14 @@ theorem simpleAuctionX_auctionEnd_postCallNonempty_toRequire {σ σ₀ A I} {g :
     {mem : ByteArray} {k C : ℕ} {z high benef : UInt256} {o : ByteArray}
     (rd : RD fork simpleAuctionBytecode I g (initState σ σ₀ g A I) ⟨743⟩
       [z, ⟨128⟩, high, benef, ⟨0⟩, ⟨122⟩, simpleAuctionSelWord I]
-      mem (UInt256.ofNat 6) o acc k C)
+      mem (UInt256.ofNat 6) o acc k C logs)
     (hfp : (if (⟨64⟩ : UInt256).toNat ≥ mem.size then ⟨0⟩
         else UInt256.ofNat
           (fromByteArrayBigEndian (mem.readWithPadding (⟨64⟩ : UInt256).toNat 32))) =
         ⟨128⟩)
     (ho0 : o.size ≠ 0) (hosz : o.size < UInt256.size) :
     ∃ mem' aw' k' C', RD fork simpleAuctionBytecode I g (initState σ σ₀ g A I) ⟨798⟩
-      [z, ⟨122⟩, simpleAuctionSelWord I] mem' aw' o acc k' C' := by
+      [z, ⟨122⟩, simpleAuctionSelWord I] mem' aw' o acc k' C' logs := by
   let rdsz : UInt256 := UInt256.ofNat o.size
   have hrdsz_toNat : rdsz.toNat = o.size := by
     simpa [rdsz] using UInt256.toNat_ofNat_of_lt hosz
@@ -517,8 +542,8 @@ theorem simpleAuctionX_auctionEnd_requireSuccess_return {σ σ₀ A I} {g : Sat2
     {acc : AccountMap}
     {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {k C : ℕ}
     (rd : RD fork simpleAuctionBytecode I g (initState σ σ₀ g A I) ⟨798⟩
-      [⟨1⟩, ⟨122⟩, simpleAuctionSelWord I] mem aw rdata acc k C) :
-    RDret fork simpleAuctionBytecode g (initState σ σ₀ g A I) acc ByteArray.empty := by
+      [⟨1⟩, ⟨122⟩, simpleAuctionSelWord I] mem aw rdata acc k C logs) :
+    RDret fork simpleAuctionBytecode g (initState σ σ₀ g A I) acc ByteArray.empty logs := by
   have rd122 := evm_run rd with [
     dup1, push2 ⟨806⟩, jumpiT (by decide) (by jump_dest),
     jumpdest, pop, jump (by jump_dest), jumpdest]
@@ -528,7 +553,7 @@ theorem simpleAuctionX_auctionEnd_requireSuccess_revert {σ σ₀ A I} {g : Sat2
     {acc : AccountMap}
     {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {k C : ℕ}
     (rd : RD fork simpleAuctionBytecode I g (initState σ σ₀ g A I) ⟨798⟩
-      [⟨0⟩, ⟨122⟩, simpleAuctionSelWord I] mem aw rdata acc k C) :
+      [⟨0⟩, ⟨122⟩, simpleAuctionSelWord I] mem aw rdata acc k C logs) :
     RDrev fork simpleAuctionBytecode g (initState σ σ₀ g A I) := by
   have rd803 := evm_run rd with [dup1, push2 ⟨806⟩, jumpiNT (by decide), push0, push0]
   exact RD.rev _ rd803 (by decide)
@@ -546,8 +571,8 @@ theorem simpleAuctionX_auctionEnd_callMade {σ σ₀ A I} {g : Sat256}
       (auctionEndAfterEndedMap σ I |>.get? I.codeOwner |>.elim ⟨0⟩ (·.balance)))
     (hdepth : I.depth.val < 1024) :
     ∃ (σ' : AccountMap)
-      (z : Bool) (o : ByteArray) (A_in : Substate) (callGas : UInt256) (k C : ℕ),
-      (∃ (g'' : UInt256) (A' : Substate),
+      (z : Bool) (o : ByteArray) (A_in A' : Substate) (callGas : UInt256) (k C : ℕ),
+      (∃ g'' : UInt256,
         (σ', g'', A', z, o) = Ethereum.EVM.Θ fork (auctionEndAfterEndedMap σ I) σ₀ A_in
           (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner)) I.sender
           (AccountAddress.ofUInt256 (auctionEndBeneficiaryWord (auctionEndAfterEndedMap σ I) I))
@@ -557,17 +582,19 @@ theorem simpleAuctionX_auctionEnd_callMade {σ σ₀ A I} {g : Sat256}
           (auctionEndHighestBidWord (auctionEndAfterEndedMap σ I) I)
           (auctionEndHighestBidWord (auctionEndAfterEndedMap σ I) I)
           ByteArray.empty (I.depth + 1) I.header I.blobVersionedHashes I.blocks I.perm)
+      ∧ A_in.logSeries = (initState σ σ₀ g A I).substate.logSeries.push
+          (auctionEndLog (auctionEndAfterEndedMap σ I) I)
       ∧ RD fork simpleAuctionBytecode I g (initState σ σ₀ g A I) ⟨743⟩
           [(if z then ⟨1⟩ else ⟨0⟩), ⟨128⟩,
             auctionEndHighestBidWord (auctionEndAfterEndedMap σ I) I,
             auctionEndBeneficiaryWord (auctionEndAfterEndedMap σ I) I,
             ⟨0⟩, ⟨122⟩, simpleAuctionSelWord I]
           (auctionEndEventMem (auctionEndAfterEndedMap σ I) I) (UInt256.ofNat 6) o
-          σ' k C := by
+          σ' k C A'.logSeries := by
   obtain ⟨gasArg, _, _, rd742⟩ := simpleAuctionX_auctionEnd_toCall
     (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)
     hperm hwv hreach htime hended
-  obtain ⟨σ', z, o, A_in, callGas, k', C', hΘ, rd743₀, _hosz⟩ :=
+  obtain ⟨σ', z, o, A_in, A', callGas, k', C', hΘ, hlogs, rd743₀, _hosz⟩ :=
     rd742.callValueMade (by decide) hperm hbalance hdepth (by evm_ov)
   have hmin : (min (⟨0⟩ : UInt256) (UInt256.ofNat o.size)).toNat = 0 := by
     have hle : (⟨0⟩ : UInt256) ≤ UInt256.ofNat o.size := by
@@ -577,7 +604,7 @@ theorem simpleAuctionX_auctionEnd_callMade {σ σ₀ A I} {g : Sat256}
   have hcd : (auctionEndEventMem (auctionEndAfterEndedMap σ I) I).readWithPadding
       (⟨128⟩ : UInt256).toNat (⟨0⟩ : UInt256).toNat = ByteArray.empty := by
     exact byteArray_readWithPadding_zero _ _
-  have hΘ' : ∃ (g'' : UInt256) (A' : Substate),
+  have hΘ' : ∃ g'' : UInt256,
       (σ', g'', A', z, o) = Ethereum.EVM.Θ fork (auctionEndAfterEndedMap σ I) σ₀ A_in
         (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner)) I.sender
         (AccountAddress.ofUInt256 (auctionEndBeneficiaryWord (auctionEndAfterEndedMap σ I) I))
@@ -587,8 +614,8 @@ theorem simpleAuctionX_auctionEnd_callMade {σ σ₀ A I} {g : Sat256}
         (auctionEndHighestBidWord (auctionEndAfterEndedMap σ I) I)
         (auctionEndHighestBidWord (auctionEndAfterEndedMap σ I) I)
         ByteArray.empty (I.depth + 1) I.header I.blobVersionedHashes I.blocks I.perm := by
-    rcases hΘ with ⟨g'', A', hΘeq⟩
-    refine ⟨g'', A', ?_⟩
+    rcases hΘ with ⟨g'', hΘeq⟩
+    refine ⟨g'', ?_⟩
     rw [hcd] at hΘeq
     exact hΘeq
   have haw : UInt256.ofNat
@@ -596,7 +623,7 @@ theorem simpleAuctionX_auctionEnd_callMade {σ σ₀ A I} {g : Sat256}
         (⟨0⟩ : UInt256).toNat) (⟨128⟩ : UInt256).toNat (⟨0⟩ : UInt256).toNat) =
       (UInt256.ofNat 6) := by
     decide
-  refine ⟨σ', z, o, A_in, callGas, k', C', hΘ', ?_⟩
+  refine ⟨σ', z, o, A_in, A', callGas, k', C', hΘ', hlogs, ?_⟩
   rw [hmin, byteArray_write_len_zero, haw] at rd743₀
   simpa [initState] using rd743₀
 
@@ -644,6 +671,12 @@ theorem simpleAuctionX_auctionEnd_callInsufficientRevert {σ σ₀ A I} {g : Sat
 def auctionEndAfterEndedState (evm : EVM.State) : EVM.State :=
   Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨5⟩
     (auctionEndSetEndedWord (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨5⟩))
+
+/-- The state after `auctionEnd` sets `ended` and emits `AuctionEnded`. -/
+def auctionEndEmittedState (evm : EVM.State) : EVM.State :=
+  appendLog (auctionEndAfterEndedState evm)
+    (auctionEndLog (auctionEndAfterEndedState evm).accountMap
+      (auctionEndAfterEndedState evm).executionEnv)
 
 def auctionEndBeneficiaryRawWordState (evm : EVM.State) : UInt256 :=
   Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨0⟩
@@ -719,6 +752,47 @@ theorem evalExpr_auctionEnd_highestBid (evm : EVM.State) :
   rw [evalExpr_storage_scalar (hbackend := rfl) (t := .int uint256Int) (hbase := by simp) (her := her)
     (hty := hty) (hloc := simpleAuctionConfig_storage_highestBid)]
   erw [storageLocLoad_uint256]
+  rfl
+
+theorem evalExpr_auctionEnd_highestBidder (evm : EVM.State) :
+    evalExpr? simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ } evm
+      (.storage highestBidderRef) =
+        .ok (.address (AccountAddress.ofNat
+          (auctionEndWinnerWord evm.accountMap evm.executionEnv).toNat)) := by
+  have her : evalStorageRef simpleAuctionConfig
+      { contract := simpleAuctionContract, locals := ∅ } evm highestBidderRef =
+      .ok { base := "highestBidder", steps := [] } := by
+    simp [evalStorageRef, evalStorageRefSteps, highestBidderRef, EvalResult.bind, pure, bind]
+  have hty : storageTypeAt? simpleAuctionContract.storage
+      ({ base := "highestBidder", steps := [] } : EvaledStorageRef) =
+      some (.elem .address) := by
+    decide
+  rw [evalExpr_storage_scalar (hbackend := rfl) (t := .address) (hbase := by simp) (her := her)
+    (hty := hty) (hloc := simpleAuctionConfig_storage_highestBidder)]
+  erw [storageLocLoad_address_offset0]
+  rfl
+
+theorem evalExprs_auctionEnd_event (evm : EVM.State) :
+    evalExprs? simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ } evm
+      [.storage highestBidderRef, .storage highestBidRef] =
+        .ok [.address (AccountAddress.ofNat
+            (auctionEndWinnerWord evm.accountMap evm.executionEnv).toNat),
+          .int (Int.ofNat (auctionEndHighestBidWordState evm).toNat)] := by
+  simp only [evalExprs?, evalExpr_auctionEnd_highestBidder, evalExpr_auctionEnd_highestBid,
+    EvalResult.bind, bind, pure]
+
+/-- `emit AuctionEnded(highestBidder, highestBid)`. -/
+theorem execStmt_auctionEnd_emit (evm : EVM.State) (hperm : evm.executionEnv.perm = true) :
+    ExecStmt fork simpleAuctionConfig { contract := simpleAuctionContract, locals := ∅ } evm
+      (.emit "AuctionEnded" [.storage highestBidderRef, .storage highestBidRef])
+      (.ok { contract := simpleAuctionContract, locals := ∅ }
+        (appendLog evm (auctionEndLog evm.accountMap evm.executionEnv))) := by
+  have hwinner : UInt256.ofNat (AccountAddress.ofNat
+      (auctionEndWinnerWord evm.accountMap evm.executionEnv).toNat).val =
+        auctionEndWinnerWord evm.accountMap evm.executionEnv :=
+    addressWord_eq_ofNat_address (solcAddrMask_result_canonical _)
+  refine ExecStmt.emit hperm (evalExprs_auctionEnd_event evm) ?_
+  rw [emitLog?_auctionEnded, hwinner]
   rfl
 
 theorem evalExpr_auctionEnd_ended_false (evm : EVM.State)
@@ -851,11 +925,11 @@ theorem simpleAuctionAuctionEndBodyReverts_callFailure
         (UInt256.ofNat evm.executionEnv.header.timestamp).toNat)
     (hended : auctionEndEndedWordState evm = ⟨0⟩)
     (hcall :
-      callViaEVM fork (auctionEndAfterEndedState evm)
+      callViaEVM fork (auctionEndEmittedState evm)
         (EVM.address
           (AccountAddress.ofNat
-            (auctionEndBeneficiaryWordState (auctionEndAfterEndedState evm)).toNat))
-        (Int.ofNat (auctionEndHighestBidWordState (auctionEndAfterEndedState evm)).toNat)
+            (auctionEndBeneficiaryWordState (auctionEndEmittedState evm)).toNat))
+        (Int.ofNat (auctionEndHighestBidWordState (auctionEndEmittedState evm)).toNat)
         ByteArray.empty (false, evm', out))
     (hperm : evm.executionEnv.perm = true) :
     ExecTransitionBody fork simpleAuctionConfig simpleAuctionContract evm ∅
@@ -870,12 +944,14 @@ theorem simpleAuctionAuctionEndBodyReverts_callFailure
     (ExecStmt.assign
       (hperm := Or.inr hperm)
       (by simp [evalExpr?, pure]) (auctionEndAssignEnded evm)) ?_
+  have hpermAfter : (auctionEndAfterEndedState evm).executionEnv.perm = true := by
+    simpa [auctionEndAfterEndedState] using hperm
+  refine ExecBlock.consNormal (execStmt_auctionEnd_emit _ hpermAfter) ?_
   refine ExecBlock.consNormal
-    (ExecStmt.lowLevelCallFailure
-      (hperm := Or.inr (by simpa [auctionEndAfterEndedState] using hperm))
-      (evalExpr_auctionEnd_beneficiary (auctionEndAfterEndedState evm))
-      (evalExpr_auctionEnd_highestBid (auctionEndAfterEndedState evm))
-      (evalExpr_auctionEnd_emptyBytes (auctionEndAfterEndedState evm)) hcall) ?_
+    (ExecStmt.lowLevelCallFailure (hperm := Or.inr hpermAfter)
+      (evalExpr_auctionEnd_beneficiary (auctionEndEmittedState evm))
+      (evalExpr_auctionEnd_highestBid (auctionEndEmittedState evm))
+      (evalExpr_auctionEnd_emptyBytes (auctionEndEmittedState evm)) hcall) ?_
   exact ExecBlock.consRevert (ExecStmt.requireFalse (evalExpr_auctionEnd_success evm' false out))
 
 /-- Static mode: the body halts at the `ended` write. -/
@@ -905,11 +981,11 @@ theorem simpleAuctionAuctionEndBodyReturns_callSuccess
         (UInt256.ofNat evm.executionEnv.header.timestamp).toNat)
     (hended : auctionEndEndedWordState evm = ⟨0⟩)
     (hcall :
-      callViaEVM fork (auctionEndAfterEndedState evm)
+      callViaEVM fork (auctionEndEmittedState evm)
         (EVM.address
           (AccountAddress.ofNat
-            (auctionEndBeneficiaryWordState (auctionEndAfterEndedState evm)).toNat))
-        (Int.ofNat (auctionEndHighestBidWordState (auctionEndAfterEndedState evm)).toNat)
+            (auctionEndBeneficiaryWordState (auctionEndEmittedState evm)).toNat))
+        (Int.ofNat (auctionEndHighestBidWordState (auctionEndEmittedState evm)).toNat)
         ByteArray.empty (true, evm', out))
     (hperm : evm.executionEnv.perm = true) :
     ExecTransitionBody fork simpleAuctionConfig simpleAuctionContract evm ∅ auctionEndTransition.body
@@ -925,12 +1001,14 @@ theorem simpleAuctionAuctionEndBodyReturns_callSuccess
     (ExecStmt.assign
       (hperm := Or.inr hperm)
       (by simp [evalExpr?, pure]) (auctionEndAssignEnded evm)) ?_
+  have hpermAfter : (auctionEndAfterEndedState evm).executionEnv.perm = true := by
+    simpa [auctionEndAfterEndedState] using hperm
+  refine ExecBlock.consNormal (execStmt_auctionEnd_emit _ hpermAfter) ?_
   refine ExecBlock.consNormal
-    (ExecStmt.lowLevelCallSuccess
-      (hperm := Or.inr (by simpa [auctionEndAfterEndedState] using hperm))
-      (evalExpr_auctionEnd_beneficiary (auctionEndAfterEndedState evm))
-      (evalExpr_auctionEnd_highestBid (auctionEndAfterEndedState evm))
-      (evalExpr_auctionEnd_emptyBytes (auctionEndAfterEndedState evm)) hcall) ?_
+    (ExecStmt.lowLevelCallSuccess (hperm := Or.inr hpermAfter)
+      (evalExpr_auctionEnd_beneficiary (auctionEndEmittedState evm))
+      (evalExpr_auctionEnd_highestBid (auctionEndEmittedState evm))
+      (evalExpr_auctionEnd_emptyBytes (auctionEndEmittedState evm)) hcall) ?_
   refine ExecBlock.consNormal
     (ExecStmt.requireTrue (evalExpr_auctionEnd_success evm' true out)) ?_
   exact ExecBlock.nil
@@ -962,31 +1040,52 @@ theorem auctionEndAfterEndedState_accountMap_init {σ σ₀ A I} {g : Sat256} :
     auctionEndEndedRawWord, initState, Stele.EVM.storageLoad, State.lookupAccount,
     Account.lookupStorage]
 
+theorem auctionEndEmittedState_executionEnv (evm : EVM.State) :
+    (auctionEndEmittedState evm).executionEnv = evm.executionEnv :=
+  auctionEndAfterEndedState_executionEnv evm
+
+theorem auctionEndEmittedState_originalMap (evm : EVM.State) :
+    (auctionEndEmittedState evm).σ₀ = evm.σ₀ :=
+  auctionEndAfterEndedState_originalMap evm
+
+theorem auctionEndEmittedState_accountMap_init {σ σ₀ A I} {g : Sat256} :
+    (auctionEndEmittedState (initState σ σ₀ g A I)).accountMap =
+      auctionEndAfterEndedMap σ I :=
+  auctionEndAfterEndedState_accountMap_init
+
+theorem auctionEndEmittedState_logSeries_init {σ σ₀ A I} {g : Sat256} :
+    (auctionEndEmittedState (initState σ σ₀ g A I)).substate.logSeries =
+      (initState σ σ₀ g A I).substate.logSeries.push
+        (auctionEndLog (auctionEndAfterEndedMap σ I) I) := by
+  rw [auctionEndEmittedState, appendLog, auctionEndAfterEndedState_substate,
+    auctionEndAfterEndedState_executionEnv, auctionEndAfterEndedState_accountMap_init]
+  rfl
+
 theorem auctionEndBeneficiaryWordState_afterEnded_init {σ σ₀ A I} {g : Sat256} :
     auctionEndBeneficiaryWordState
-      (auctionEndAfterEndedState (initState σ σ₀ g A I)) =
+      (auctionEndEmittedState (initState σ σ₀ g A I)) =
       auctionEndBeneficiaryWord (auctionEndAfterEndedMap σ I) I := by
   unfold auctionEndBeneficiaryWordState auctionEndBeneficiaryRawWordState
     auctionEndBeneficiaryWord auctionEndBeneficiaryRawWord
   unfold Stele.EVM.storageLoad State.lookupAccount Account.lookupStorage
-  rw [auctionEndAfterEndedState_executionEnv, auctionEndAfterEndedState_accountMap_init]
+  rw [auctionEndEmittedState_executionEnv, auctionEndEmittedState_accountMap_init]
   simp [initState]
 
 theorem auctionEndHighestBidWordState_afterEnded_init {σ σ₀ A I} {g : Sat256} :
     auctionEndHighestBidWordState
-      (auctionEndAfterEndedState (initState σ σ₀ g A I)) =
+      (auctionEndEmittedState (initState σ σ₀ g A I)) =
       auctionEndHighestBidWord (auctionEndAfterEndedMap σ I) I := by
   unfold auctionEndHighestBidWordState auctionEndHighestBidWord
   unfold Stele.EVM.storageLoad State.lookupAccount Account.lookupStorage
-  rw [auctionEndAfterEndedState_executionEnv, auctionEndAfterEndedState_accountMap_init]
+  rw [auctionEndEmittedState_executionEnv, auctionEndEmittedState_accountMap_init]
   simp [initState]
 
-theorem auctionEndAfterEndedState_balance_init {σ σ₀ A I} {g : Sat256} :
+theorem auctionEndEmittedState_balance_init {σ σ₀ A I} {g : Sat256} :
     (auctionEndAfterEndedMap σ I |>.get? I.codeOwner |>.elim ⟨0⟩ (·.balance)) =
-      ((auctionEndAfterEndedState (initState σ σ₀ g A I)).accountMap.get?
-        (auctionEndAfterEndedState (initState σ σ₀ g A I)).executionEnv.codeOwner
+      ((auctionEndEmittedState (initState σ σ₀ g A I)).accountMap.get?
+        (auctionEndEmittedState (initState σ σ₀ g A I)).executionEnv.codeOwner
           |>.elim ⟨0⟩ (·.balance)) := by
-  rw [auctionEndAfterEndedState_executionEnv, auctionEndAfterEndedState_accountMap_init]
+  rw [auctionEndEmittedState_executionEnv, auctionEndEmittedState_accountMap_init]
   rfl
 
 theorem simpleAuctionX_auctionEnd_afterCall_revert {σ σ₀ A I} {g : Sat256}
@@ -997,7 +1096,7 @@ theorem simpleAuctionX_auctionEnd_afterCall_revert {σ σ₀ A I} {g : Sat256}
         auctionEndBeneficiaryWord (auctionEndAfterEndedMap σ I) I,
         ⟨0⟩, ⟨122⟩, simpleAuctionSelWord I]
       (auctionEndEventMem (auctionEndAfterEndedMap σ I) I) (UInt256.ofNat 6) o
-      acc k C)
+      acc k C logs)
     (hosz : o.size < UInt256.size) :
     RDrev fork simpleAuctionBytecode g (initState σ σ₀ g A I) := by
   by_cases ho : o.size = 0
@@ -1021,9 +1120,9 @@ theorem simpleAuctionX_auctionEnd_afterCall_return {σ σ₀ A I} {g : Sat256}
         auctionEndBeneficiaryWord (auctionEndAfterEndedMap σ I) I,
         ⟨0⟩, ⟨122⟩, simpleAuctionSelWord I]
       (auctionEndEventMem (auctionEndAfterEndedMap σ I) I) (UInt256.ofNat 6) o
-      acc k C)
+      acc k C logs)
     (hosz : o.size < UInt256.size) :
-    RDret fork simpleAuctionBytecode g (initState σ σ₀ g A I) acc ByteArray.empty := by
+    RDret fork simpleAuctionBytecode g (initState σ σ₀ g A I) acc ByteArray.empty logs := by
   by_cases ho : o.size = 0
   · have hoempty : o = ByteArray.empty := byteArray_eq_empty_of_size_eq_zero o ho
     subst o
@@ -1090,7 +1189,7 @@ theorem simpleAuctionAuctionEndBody {σ σ₀ A I}
           exact (permSplit_false hpf (simpleAuctionX_auctionEnd_afterStoreAndLog
               (g := Sat256.ofUInt256 g) hwv hreach htimeLe hendedZero))
             |>.reEquivStaticHalt hcode hd hdec hbody
-        let evmAfter := auctionEndAfterEndedState evm
+        let evmAfter := auctionEndEmittedState evm
         by_cases hdepthEq : I.depth = 1024
         · let evmSFail : EVM.State :=
             { evmAfter with
@@ -1109,7 +1208,7 @@ theorem simpleAuctionAuctionEndBody {σ σ₀ A I}
             · rfl
             · rintro ⟨_, hdepthNe⟩
               exact hdepthNe (by
-                simpa [evmAfter, evm, initState, auctionEndAfterEndedState_executionEnv]
+                simpa [evmAfter, evm, initState, auctionEndEmittedState_executionEnv]
                   using hdepthEq)
           have hbody :
               ExecTransitionBody fork simpleAuctionConfig simpleAuctionContract evm ∅
@@ -1135,10 +1234,10 @@ theorem simpleAuctionAuctionEndBody {σ σ₀ A I}
                 auctionEndHighestBidWord (auctionEndAfterEndedMap σ I) I ≤
                   ((auctionEndAfterEndedMap σ I).get? I.codeOwner).elim ⟨0⟩
                     (fun x => x.balance))
-          · obtain ⟨σ', z, out, A_in, callGas, kCall, CCall, hTheta, rd743⟩ :=
+          · obtain ⟨σ', z, out, A_in, A', callGas, kCall, CCall, hTheta, hlogsIn, rd743⟩ :=
               simpleAuctionX_auctionEnd_callMade (g := Sat256.ofUInt256 g) hperm hwv
                 hreach htimeLe hendedZero hbalance hdepthLt
-            obtain ⟨g'', A', hThetaEq⟩ := hTheta
+            obtain ⟨g'', hThetaEq⟩ := hTheta
             let targetE : EVM.Address :=
               AccountAddress.ofUInt256 (auctionEndBeneficiaryWord
                 evmAfter.accountMap evmAfter.executionEnv)
@@ -1163,16 +1262,16 @@ theorem simpleAuctionAuctionEndBody {σ σ₀ A I}
             have hAfterMapE :
                 evmAfter.accountMap = auctionEndAfterEndedMap σ I := by
               simpa [evmAfter, evm] using
-                (auctionEndAfterEndedState_accountMap_init
+                (auctionEndEmittedState_accountMap_init
                   (σ := σ) (σ₀ := σ₀) (A := A)
                   (I := I) (g := Sat256.ofUInt256 g))
             have hAfterEnvE : evmAfter.executionEnv = I := by
               simpa [evmAfter, evm] using
-                (auctionEndAfterEndedState_executionEnv
+                (auctionEndEmittedState_executionEnv
                   (initState σ σ₀ (Sat256.ofUInt256 g) A I))
             have hOrigE : evmAfter.σ₀ = σ₀ := by
               simpa [evmAfter, evm, initState] using
-                (auctionEndAfterEndedState_originalMap
+                (auctionEndEmittedState_originalMap
                   (initState σ σ₀ (Sat256.ofUInt256 g) A I))
             have hBalE :
                 (auctionEndAfterEndedMap σ I |>.get? I.codeOwner |>.elim ⟨0⟩
@@ -1180,7 +1279,7 @@ theorem simpleAuctionAuctionEndBody {σ σ₀ A I}
                   (evmAfter.accountMap.get? evmAfter.executionEnv.codeOwner |>.elim
                     ⟨0⟩ (·.balance)) := by
               simpa [evmAfter, evm] using
-                (auctionEndAfterEndedState_balance_init
+                (auctionEndEmittedState_balance_init
                   (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
                   (g := Sat256.ofUInt256 g))
             have hcallE :
@@ -1191,7 +1290,8 @@ theorem simpleAuctionAuctionEndBody {σ σ₀ A I}
                 ?_ ?_ ?_ ?_ ?_
               · exact (wordOfInt_ofNat_toNat
                   (auctionEndHighestBidWord evmAfter.accountMap evmAfter.executionEnv)).symm
-              · refine ⟨callGas, A_in, ?_⟩
+              · refine ⟨callGas, A_in, ?_,
+                  hlogsIn.trans auctionEndEmittedState_logSeries_init.symm⟩
                 rw [hAfterEnvE, hAfterMapE, hOrigE]
                 simpa [targetE, hperm, accountAddress_roundtrip, hAfterMapE, hAfterEnvE,
                   initState] using hThetaEq
@@ -1199,7 +1299,7 @@ theorem simpleAuctionAuctionEndBody {σ σ₀ A I}
               · simpa [hAfterMapE, hAfterEnvE, hBalE] using hbalance
               · intro hd
                 exact hdepthEq (by
-                  simpa [evmAfter, evm, initState, auctionEndAfterEndedState_executionEnv] using hd)
+                  simpa [evmAfter, evm, initState, auctionEndEmittedState_executionEnv] using hd)
             have houtsz : out.size < UInt256.size := by
               have hsizeΘ := Theta_returnData_size_lt (fork := fork)
                 (auctionEndAfterEndedMap σ I) σ₀ A_in
@@ -1283,7 +1383,7 @@ theorem simpleAuctionAuctionEndBody {σ σ₀ A I}
                   (by simpa [evmAfter] using hcallS)
               have hret : RDret fork simpleAuctionBytecode (Sat256.ofUInt256 g)
                   (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                  σ' ByteArray.empty :=
+                  σ' ByteArray.empty A'.logSeries :=
                 simpleAuctionX_auctionEnd_afterCall_return
                   (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
                   (g := Sat256.ofUInt256 g)
@@ -1310,7 +1410,7 @@ theorem simpleAuctionAuctionEndBody {σ σ₀ A I}
                   (evmAfter.accountMap.get? evmAfter.executionEnv.codeOwner |>.elim
                     ⟨0⟩ (·.balance)) := by
               simpa [evmAfter, evm] using
-                (auctionEndAfterEndedState_balance_init
+                (auctionEndEmittedState_balance_init
                   (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
                   (g := Sat256.ofUInt256 g))
             have hcall :

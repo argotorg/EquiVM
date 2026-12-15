@@ -2,7 +2,7 @@ import Examples.SimpleAuction.Storage
 import Reasoning.SteleBody
 import Reasoning.ExternalCall
 
-variable {fork : Ethereum.Fork}
+variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}
 
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 
@@ -1623,8 +1623,8 @@ theorem simpleAuctionX_withdraw_callMade {σ σ₀ A I} {g : Sat256}
       (withdrawZeroMap σ I |>.get? I.codeOwner |>.elim ⟨0⟩ (·.balance)))
     (hdepth : I.depth.val < 1024) :
     ∃ (σ' : AccountMap)
-      (z : Bool) (o : ByteArray) (A_in : Substate) (callGas : UInt256) (k C : ℕ),
-      (∃ (g'' : UInt256) (A' : Substate),
+      (z : Bool) (o : ByteArray) (A_in A' : Substate) (callGas : UInt256) (k C : ℕ),
+      (∃ g'' : UInt256,
         (σ', g'', A', z, o) = Ethereum.EVM.Θ fork (withdrawZeroMap σ I) (initState σ σ₀ g A I).σ₀
           A_in
           (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner)) I.sender
@@ -1633,16 +1633,17 @@ theorem simpleAuctionX_withdraw_callMade {σ σ₀ A I} {g : Sat256}
           callGas (UInt256.ofNat I.gasPrice)
           (withdrawAmountWord σ I) (withdrawAmountWord σ I)
           ByteArray.empty (I.depth + 1) I.header I.blobVersionedHashes I.blocks I.perm)
+      ∧ A_in.logSeries = (initState σ σ₀ g A I).substate.logSeries
       ∧ o.size < UInt256.size
       ∧ RD fork simpleAuctionBytecode I g (initState σ σ₀ g A I) ⟨863⟩
           [(if z then ⟨1⟩ else ⟨0⟩), ⟨128⟩,
             withdrawAmountWord σ I, withdrawSenderWord I, ⟨0⟩,
             withdrawAmountWord σ I, ⟨0⟩, ⟨223⟩, simpleAuctionSelWord I]
-          (withdrawRehashMem I) (UInt256.ofNat 3) o σ' k C := by
+          (withdrawRehashMem I) (UInt256.ofNat 3) o σ' k C A'.logSeries := by
   obtain ⟨gasArg, _, _, rd862⟩ := permSplit_true hperm (simpleAuctionX_withdraw_toCall
     (σ := σ) (σ₀ := σ₀) (A := A) (I := I) (g := g)
     hwv hreach hpos)
-  obtain ⟨σ', z, o, A_in, callGas, k', C', hΘ, rd863₀, hosz⟩ :=
+  obtain ⟨σ', z, o, A_in, A', callGas, k', C', hΘ, hlogs, rd863₀, hosz⟩ :=
     rd862.callValueMade (by decide) hperm hbalance hdepth (by evm_ov)
   have hmin : (min (⟨0⟩ : UInt256) (UInt256.ofNat o.size)).toNat = 0 := by
     have hle : (⟨0⟩ : UInt256) ≤ UInt256.ofNat o.size := by
@@ -1652,7 +1653,7 @@ theorem simpleAuctionX_withdraw_callMade {σ σ₀ A I} {g : Sat256}
   have hcd : (withdrawRehashMem I).readWithPadding (⟨128⟩ : UInt256).toNat
       (⟨0⟩ : UInt256).toNat = ByteArray.empty := by
     exact byteArray_readWithPadding_zero _ _
-  have hΘ' : ∃ (g'' : UInt256) (A' : Substate),
+  have hΘ' : ∃ g'' : UInt256,
       (σ', g'', A', z, o) = Ethereum.EVM.Θ fork (withdrawZeroMap σ I) (initState σ σ₀ g A I).σ₀
         A_in
         (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner)) I.sender
@@ -1661,8 +1662,8 @@ theorem simpleAuctionX_withdraw_callMade {σ σ₀ A I} {g : Sat256}
         callGas (UInt256.ofNat I.gasPrice)
         (withdrawAmountWord σ I) (withdrawAmountWord σ I)
         ByteArray.empty (I.depth + 1) I.header I.blobVersionedHashes I.blocks I.perm := by
-    rcases hΘ with ⟨g'', A', hΘeq⟩
-    refine ⟨g'', A', ?_⟩
+    rcases hΘ with ⟨g'', hΘeq⟩
+    refine ⟨g'', ?_⟩
     rw [hcd] at hΘeq
     exact hΘeq
   have haw : UInt256.ofNat
@@ -1671,7 +1672,7 @@ theorem simpleAuctionX_withdraw_callMade {σ σ₀ A I} {g : Sat256}
       (UInt256.ofNat 3) := by
     decide
   rw [hmin, byteArray_write_len_zero, haw] at rd863₀
-  exact ⟨σ', z, o, A_in, callGas, k', C', hΘ', hosz,
+  exact ⟨σ', z, o, A_in, A', callGas, k', C', hΘ', hlogs, hosz,
     by simpa [initState] using rd863₀⟩
 
 set_option maxHeartbeats 1000000 in
@@ -1736,10 +1737,10 @@ theorem simpleAuctionX_withdraw_postCallEmpty_toBranch {σ σ₀ A I} {g : Sat25
     {mem : ByteArray} {aw : UInt256} {k C : ℕ} {z amount sender : UInt256}
     (rd : RD fork simpleAuctionBytecode I g (initState σ σ₀ g A I) ⟨863⟩
       [z, ⟨128⟩, amount, sender, ⟨0⟩, amount, ⟨0⟩, ⟨223⟩, simpleAuctionSelWord I]
-      mem aw ByteArray.empty acc k C) :
+      mem aw ByteArray.empty acc k C logs) :
     ∃ k' C', RD fork simpleAuctionBytecode I g (initState σ σ₀ g A I) ⟨918⟩
       [z, amount, ⟨0⟩, ⟨223⟩, simpleAuctionSelWord I]
-      mem aw ByteArray.empty acc k' C' := by
+      mem aw ByteArray.empty acc k' C' logs := by
   refine ⟨_, _, evm_run rd with [
     swap3, pop, pop, pop,
     returndatasize, dup1, push0, dup2, eq, push2 ⟨908⟩,
@@ -1753,11 +1754,11 @@ theorem simpleAuctionX_withdraw_postCallNonempty_toBranch {σ σ₀ A I}
     {k C : ℕ} {z amount sender : UInt256} {o : ByteArray}
     (rd : RD fork simpleAuctionBytecode I g (initState σ σ₀ g A I) ⟨863⟩
       [z, ⟨128⟩, amount, sender, ⟨0⟩, amount, ⟨0⟩, ⟨223⟩, simpleAuctionSelWord I]
-      (withdrawRehashMem I) (UInt256.ofNat 3) o acc k C)
+      (withdrawRehashMem I) (UInt256.ofNat 3) o acc k C logs)
     (ho0 : o.size ≠ 0) (hosz : o.size < 2 ^ 255) :
     ∃ k' C', RD fork simpleAuctionBytecode I g (initState σ σ₀ g A I) ⟨918⟩
       [z, amount, ⟨0⟩, ⟨223⟩, simpleAuctionSelWord I]
-      (withdrawReturnDataMem I o) (withdrawReturnDataActiveWords o) o acc k' C' := by
+      (withdrawReturnDataMem I o) (withdrawReturnDataActiveWords o) o acc k' C' logs := by
   let rdsz : UInt256 := UInt256.ofNat o.size
   have houtsz : o.size < UInt256.size := by
     exact lt_size_of_lt_sign hosz
@@ -1839,7 +1840,7 @@ theorem simpleAuctionX_withdraw_postCallNonempty_huge_oog {σ σ₀ A I}
     {k C : ℕ} {z amount sender : UInt256} {o : ByteArray}
     (rd : RD fork simpleAuctionBytecode I g (initState σ σ₀ g A I) ⟨863⟩
       [z, ⟨128⟩, amount, sender, ⟨0⟩, amount, ⟨0⟩, ⟨223⟩, simpleAuctionSelWord I]
-      (withdrawRehashMem I) (UInt256.ofNat 3) o acc k C)
+      (withdrawRehashMem I) (UInt256.ofNat 3) o acc k C logs)
     (hhi : 2 ^ 255 ≤ o.size) (hosz : o.size < UInt256.size) :
     X fork (g.toNat + 1) (D_J simpleAuctionBytecode 0)
         (initState σ σ₀ g A I) = .error .OutOfGass := by
@@ -1899,9 +1900,9 @@ theorem simpleAuctionX_withdraw_successEmpty_return {σ σ₀ A I} {g : Sat256}
     {acc : AccountMap} {k C : ℕ} {amount : UInt256}
     (rd : RD fork simpleAuctionBytecode I g (initState σ σ₀ g A I) ⟨918⟩
       [⟨1⟩, amount, ⟨0⟩, ⟨223⟩, simpleAuctionSelWord I]
-      (withdrawRehashMem I) (UInt256.ofNat 3) ByteArray.empty acc k C) :
+      (withdrawRehashMem I) (UInt256.ofNat 3) ByteArray.empty acc k C logs) :
     RDret fork simpleAuctionBytecode g (initState σ σ₀ g A I) acc
-      (UInt256.toByteArray (⟨1⟩ : UInt256)) := by
+      (UInt256.toByteArray (⟨1⟩ : UInt256)) logs := by
   have rd223 := evm_run rd with [
     dup1, push2 ⟨946⟩, jumpiT (by decide) (by jump_dest),
     jumpdest, pop,
@@ -1936,9 +1937,9 @@ theorem simpleAuctionX_withdraw_successNonempty_return {σ σ₀ A I} {g : Sat25
     (ho0 : o.size ≠ 0) (hosz : o.size < 2 ^ 255)
     (rd : RD fork simpleAuctionBytecode I g (initState σ σ₀ g A I) ⟨918⟩
       [⟨1⟩, amount, ⟨0⟩, ⟨223⟩, simpleAuctionSelWord I]
-      (withdrawReturnDataMem I o) (withdrawReturnDataActiveWords o) o acc k C) :
+      (withdrawReturnDataMem I o) (withdrawReturnDataActiveWords o) o acc k C logs) :
     RDret fork simpleAuctionBytecode g (initState σ σ₀ g A I) acc
-      (UInt256.toByteArray (⟨1⟩ : UInt256)) := by
+      (UInt256.toByteArray (⟨1⟩ : UInt256)) logs := by
   have rd223 := evm_run rd with [
     dup1, push2 ⟨946⟩, jumpiT (by decide) (by jump_dest),
     jumpdest, pop,
@@ -1995,10 +1996,10 @@ theorem simpleAuctionX_withdraw_failureEmpty_return {σ σ₀ A I} {g : Sat256}
     (hperm : I.perm = true)
     (rd : RD fork simpleAuctionBytecode I g (initState σ σ₀ g A I) ⟨918⟩
       [⟨0⟩, amount, ⟨0⟩, ⟨223⟩, simpleAuctionSelWord I]
-      (withdrawRehashMem I) (UInt256.ofNat 3) ByteArray.empty σx k C) :
+      (withdrawRehashMem I) (UInt256.ofNat 3) ByteArray.empty σx k C logs) :
     RDret fork simpleAuctionBytecode g (initState σ σ₀ g A I)
       (sstoreAccountMap I.codeOwner σx (withdrawPendingSlot I) amount)
-      (UInt256.toByteArray (⟨0⟩ : UInt256)) := by
+      (UInt256.toByteArray (⟨0⟩ : UInt256)) logs := by
   have rd941₀ := evm_run rd with [
     dup1, push2 ⟨946⟩, jumpiNT (by decide), pop,
     caller, push0, swap1, dup2,
@@ -2044,10 +2045,10 @@ theorem simpleAuctionX_withdraw_failureNonempty_return {σ σ₀ A I} {g : Sat25
     (hperm : I.perm = true) (ho0 : o.size ≠ 0) (hosz : o.size < 2 ^ 255)
     (rd : RD fork simpleAuctionBytecode I g (initState σ σ₀ g A I) ⟨918⟩
       [⟨0⟩, amount, ⟨0⟩, ⟨223⟩, simpleAuctionSelWord I]
-      (withdrawReturnDataMem I o) (withdrawReturnDataActiveWords o) o σx k C) :
+      (withdrawReturnDataMem I o) (withdrawReturnDataActiveWords o) o σx k C logs) :
     RDret fork simpleAuctionBytecode g (initState σ σ₀ g A I)
         (sstoreAccountMap I.codeOwner σx (withdrawPendingSlot I) amount)
-        (UInt256.toByteArray (⟨0⟩ : UInt256)) := by
+        (UInt256.toByteArray (⟨0⟩ : UInt256)) logs := by
   have rdBeforeStoreKey := evm_run rd with [
     dup1, push2 ⟨946⟩, jumpiNT (by decide), pop,
     caller, push0, swap1, dup2]
@@ -2481,6 +2482,8 @@ theorem simpleAuctionWithdrawBody {σ σ₀ A I} {g : UInt256}
               withdrawZeroState, withdrawZeroMap, evmS, initState, storageStore_accountMap,
               storageStore_executionEnv])
             (returnEquiv_of_encode (by simpa [boolTy] using boolFalseReturnEncoding))
+            (hLogs := by simp [evmSFail, evmSZero, withdrawRestoreState, withdrawZeroState, evmS,
+              storageStore_substate])
       · have hdepthLt : I.depth.val < 1024 := by
           have hle : I.depth.val ≤ 1024 := Nat.le_of_lt_succ I.depth.isLt
           have hneVal : I.depth.val ≠ 1024 := by
@@ -2490,10 +2493,10 @@ theorem simpleAuctionWithdrawBody {σ σ₀ A I} {g : UInt256}
           omega
         by_cases hbalance : withdrawAmountWord σ I ≤
             (withdrawZeroMap σ I |>.get? I.codeOwner |>.elim ⟨0⟩ (·.balance))
-        · obtain ⟨σ', z, out, A_in, callGas, kCall, CCall, hTheta, houtsz, rd863⟩ :=
+        · obtain ⟨σ', z, out, A_in, A', callGas, kCall, CCall, hTheta, hlogsIn, houtsz, rd863⟩ :=
             simpleAuctionX_withdraw_callMade (g := Sat256.ofUInt256 g) hperm hwv hreach
               hzero hbalance hdepthLt
-          obtain ⟨g'', A', hThetaEq⟩ := hTheta
+          obtain ⟨g'', hThetaEq⟩ := hTheta
           let evmEZero : EVM.State :=
             { initState σ σ₀ (Sat256.ofUInt256 g) A I with
               accountMap := withdrawZeroMap σ I }
@@ -2508,7 +2511,7 @@ theorem simpleAuctionWithdrawBody {σ σ₀ A I} {g : UInt256}
               (σ' := σ') (g' := g'') (A' := A')
               ?_ ?_ ?_ ?_ ?_
             · exact (wordOfInt_ofNat_toNat (withdrawAmountWord σ I)).symm
-            · refine ⟨callGas, A_in, ?_⟩
+            · refine ⟨callGas, A_in, ?_, hlogsIn⟩
               simpa [evmEZero, targetE, valueE, initState, hperm, accountAddress_roundtrip,
                 withdrawSenderWord] using hThetaEq
             · simp [evmECall]
@@ -2572,13 +2575,14 @@ theorem simpleAuctionWithdrawBody {σ σ₀ A I} {g : UInt256}
                   (initState σ σ₀ (Sat256.ofUInt256 g) A I)
                   (sstoreAccountMap I.codeOwner σ' (withdrawPendingSlot I)
                       (withdrawAmountWord σ I))
-                  (UInt256.toByteArray (⟨0⟩ : UInt256)) :=
+                  (UInt256.toByteArray (⟨0⟩ : UInt256)) A'.logSeries :=
                 simpleAuctionX_withdraw_failureEmpty_return (g := Sat256.ofUInt256 g) hperm
                   (by simpa using rd918)
               exact hret.reEquivExecutionGen hcode hd hdec hbody
                 (by simp [evmSCall, withdrawRestoreState, evmSZero, withdrawZeroState, evmS,
                   initState, storageStore_accountMap, storageStore_executionEnv])
                 (returnEquiv_of_encode (by simpa [boolTy] using boolFalseReturnEncoding))
+                (hLogs := by simp [evmSCall, withdrawRestoreState, storageStore_substate])
             · have hbody :
                   ExecTransitionBody fork simpleAuctionConfig simpleAuctionContract evmS ∅
                     withdrawTransition.body
@@ -2593,7 +2597,7 @@ theorem simpleAuctionWithdrawBody {σ σ₀ A I} {g : UInt256}
                   (by simpa [evmSZero] using hcallS)
               have hret : RDret fork simpleAuctionBytecode (Sat256.ofUInt256 g)
                   (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                  σ' (UInt256.toByteArray (⟨1⟩ : UInt256)) :=
+                  σ' (UInt256.toByteArray (⟨1⟩ : UInt256)) A'.logSeries :=
                 simpleAuctionX_withdraw_successEmpty_return (g := Sat256.ofUInt256 g)
                   (by simpa using rd918)
               exact hret.reEquivExecutionGen hcode hd hdec hbody
@@ -2620,7 +2624,7 @@ theorem simpleAuctionWithdrawBody {σ σ₀ A I} {g : UInt256}
                     (initState σ σ₀ (Sat256.ofUInt256 g) A I)
                     (sstoreAccountMap I.codeOwner σ' (withdrawPendingSlot I)
                         (withdrawAmountWord σ I))
-                    (UInt256.toByteArray (⟨0⟩ : UInt256)) :=
+                    (UInt256.toByteArray (⟨0⟩ : UInt256)) A'.logSeries :=
                   simpleAuctionX_withdraw_failureNonempty_return (g := Sat256.ofUInt256 g)
                     hperm hout0 hout255 (by simpa using rd918)
                 exact hret.reEquivExecutionGen hcode hd hdec hbody
@@ -2628,6 +2632,7 @@ theorem simpleAuctionWithdrawBody {σ σ₀ A I} {g : UInt256}
                     evmS, initState, storageStore_accountMap,
                     storageStore_executionEnv])
                   (returnEquiv_of_encode (by simpa [boolTy] using boolFalseReturnEncoding))
+                  (hLogs := by simp [evmSCall, withdrawRestoreState, storageStore_substate])
               · have hbody :
                     ExecTransitionBody fork simpleAuctionConfig simpleAuctionContract evmS ∅
                       withdrawTransition.body
@@ -2641,7 +2646,7 @@ theorem simpleAuctionWithdrawBody {σ σ₀ A I} {g : UInt256}
                     (by simpa [evmSZero] using hcallS)
                 have hret : RDret fork simpleAuctionBytecode (Sat256.ofUInt256 g)
                     (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-                    σ' (UInt256.toByteArray (⟨1⟩ : UInt256)) :=
+                    σ' (UInt256.toByteArray (⟨1⟩ : UInt256)) A'.logSeries :=
                   simpleAuctionX_withdraw_successNonempty_return (g := Sat256.ofUInt256 g)
                     hout0 hout255 (by simpa using rd918)
                 exact hret.reEquivExecutionGen hcode hd hdec hbody
@@ -2706,6 +2711,8 @@ theorem simpleAuctionWithdrawBody {σ σ₀ A I} {g : UInt256}
                 withdrawZeroState, withdrawZeroMap, evmS, initState, storageStore_accountMap,
                 storageStore_executionEnv])
               (returnEquiv_of_encode (by simpa [boolTy] using boolFalseReturnEncoding))
+              (hLogs := by simp [evmSFail, evmSZero, withdrawRestoreState, withdrawZeroState, evmS,
+                storageStore_substate])
   · have hrev := simpleAuctionX_withdraw_nonpayable (g := Sat256.ofUInt256 g) hwv hreach
     have hbody : ExecTransitionBody fork simpleAuctionConfig simpleAuctionContract
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅

@@ -1095,7 +1095,7 @@ theorem simpleAuctionConstructorEquiv_success
     (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
     (g := Sat256.ofUInt256 g) (EVM.word biddingTime.toNat) beneficiaryAddress hcodeCtor
     hperm hwv hno
-  rcases hrd with hOOG | ⟨s, hX, hacc⟩
+  rcases hrd with hOOG | ⟨s, hX, hacc, hlogs⟩
   · exact typedConstructorRefinementFor.outOfGas
       (Xi_error_of_X (g := g) (by
         rw [← hcodeCtor] at hOOG
@@ -1119,7 +1119,7 @@ theorem simpleAuctionConstructorEquiv_success
       (simpleAuctionSteleCtorExecSuccess (fork := fork) (hperm := by assumption)
         (σ := σ) (σ₀ := σ₀) (g := g) (A := A) (I := I)
         biddingTime beneficiaryAddress h0 hlt hwv hno) ?_
-    refine ctorResultEquiv.success rfl rfl ?_ rfl
+    refine ctorResultEquiv.success rfl rfl ?_ ?_ rfl
     · have hAuctionEnd :
           EVM.word ((UInt256.ofNat I.header.timestamp).toNat + biddingTime.toNat) =
             auctionEndWordEvm := by
@@ -1130,6 +1130,8 @@ theorem simpleAuctionConstructorEquiv_success
       simp only [storageStore_accountMap, initState, simpleAuctionCtorAfterBeneficiaryState]
       simp only [Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage]
       rw [hAuctionEnd]
+    · rw [hlogs, simpleAuctionCtorAfterBeneficiaryState, storageStore_substate,
+        storageStore_substate]
 
 /-- The creation/initcode bytecode refines the Stele constructor specification. -/
 theorem simpleAuctionConstructorCorrect :

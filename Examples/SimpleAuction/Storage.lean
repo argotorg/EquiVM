@@ -1,4 +1,6 @@
 import Examples.SimpleAuction.Common
+import Examples.SimpleAuction.Events
+import Reasoning.MemCascade
 import Reasoning.Storage
 
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
