@@ -121,6 +121,10 @@ theorem acceptOwnershipAfterOwnerState_accountMap (evm : EVM.State) :
           (UInt256.ofNat (acceptOwnershipAfterPendingState evm).executionEnv.source.val)) := by
   simp [acceptOwnershipAfterOwnerState, storageStore_accountMap]
 
+theorem acceptOwnershipAfterOwnerState_substate (evm : EVM.State) :
+    (acceptOwnershipAfterOwnerState evm).substate = evm.substate := by
+  simp [acceptOwnershipAfterOwnerState, acceptOwnershipAfterPendingState, storageStore_substate]
+
 theorem acceptOwnershipAfterOwnerState_executionEnv (evm : EVM.State) :
     (acceptOwnershipAfterOwnerState evm).executionEnv =
       (acceptOwnershipAfterPendingState evm).executionEnv := by
@@ -182,7 +186,7 @@ theorem evalExpr_acceptOwnership_zeroAddr (evm : EVM.State) :
   simp [zeroAddr, addrSt, evalExpr?, castValue?, EvalResult.bind, EvalResult.ofOption, pure, bind]
 
 theorem evalExpr_acceptOwnership_sender_afterPending (evm : EVM.State) :
-    evalExpr? config { contract := contract, locals := ∅ }
+    evalExpr? config (ownable2StepOldOwnerFrame (acceptOwnershipAfterPendingState evm))
       (acceptOwnershipAfterPendingState evm) sender =
         .ok (.address (acceptOwnershipAfterPendingState evm).executionEnv.source) := by
   simp [sender, evalExpr?, envValue, pure]
@@ -211,11 +215,13 @@ theorem acceptOwnershipAssignPending (evm : EVM.State) :
     (hleaf := Or.inl ⟨_, rfl⟩) (hstore := hstore)
 
 theorem acceptOwnershipAssignOwner (evm : EVM.State) :
-    assignStorageRef? config { contract := contract, locals := ∅ }
+    assignStorageRef? config (ownable2StepOldOwnerFrame (acceptOwnershipAfterPendingState evm))
         (acceptOwnershipAfterPendingState evm) .storage ownerRef
         (.address (acceptOwnershipAfterPendingState evm).executionEnv.source) =
-      .ok ({ contract := contract, locals := ∅ }, acceptOwnershipAfterOwnerState evm) := by
-  have her : evalStorageRef config { contract := contract, locals := ∅ }
+      .ok (ownable2StepOldOwnerFrame (acceptOwnershipAfterPendingState evm),
+        acceptOwnershipAfterOwnerState evm) := by
+  have her : evalStorageRef config
+      (ownable2StepOldOwnerFrame (acceptOwnershipAfterPendingState evm))
       (acceptOwnershipAfterPendingState evm) ownerRef =
         .ok { base := "_owner", steps := [] } := by
     simp [evalStorageRef, evalStorageRefSteps, ownerRef, EvalResult.bind, pure, bind]
@@ -236,14 +242,29 @@ theorem acceptOwnershipAssignOwner (evm : EVM.State) :
       storageLocStore_address_offset0 (acceptOwnershipAfterPendingState evm) ⟨0⟩
         (UInt256.ofNat (acceptOwnershipAfterPendingState evm).executionEnv.source.val)
         (ownable2StepSourceWord_canonical (acceptOwnershipAfterPendingState evm).executionEnv)
-  exact assignStorageRef_storage_scalar_value (hbackend := rfl) (cfg := config) (stele := { contract := contract, locals := ∅ })
+  exact assignStorageRef_storage_scalar_value (hbackend := rfl) (cfg := config)
+    (stele := ownable2StepOldOwnerFrame (acceptOwnershipAfterPendingState evm))
     (evm := acceptOwnershipAfterPendingState evm)
     (evm' := acceptOwnershipAfterOwnerState evm) (slot := ownerRef)
     (er := { base := "_owner", steps := [] }) (ty := .elem .address)
     (loc := addrLoc ⟨0⟩)
     (value := .address (acceptOwnershipAfterPendingState evm).executionEnv.source)
-    (hbase := by simp) (her := her) (hty := hty) (hloc := by rfl)
+    (hbase := ownable2StepOldOwnerStore_owner _) (her := her) (hty := hty) (hloc := by rfl)
     (hleaf := Or.inl ⟨_, rfl⟩) (hstore := hstore)
+
+theorem evalExprs_acceptOwnership_event (evm evm' : EVM.State) :
+    evalExprs? config (ownable2StepOldOwnerFrame evm) evm'
+        [.var "oldOwner", sender] =
+      .ok [.address (AccountAddress.ofNat (ownable2StepOldOwnerWord evm).toNat),
+        .address evm'.executionEnv.source] := by
+  simp [evalExprs?, evalExpr_ownable2StepOldOwner, evalExpr?, sender, envValue,
+    EvalResult.bind, bind, pure]
+
+/-- The `OwnershipTransferred(oldOwner, msg.sender)` log of `acceptOwnership`. -/
+abbrev acceptOwnershipLog (evm : EVM.State) : LogEntry :=
+  ownershipTransferredLog evm.executionEnv.codeOwner
+    (ownable2StepOldOwnerWord (acceptOwnershipAfterPendingState evm))
+    (UInt256.ofNat evm.executionEnv.source.val)
 
 theorem ownable2StepAcceptOwnershipBodyReturns (evm : EVM.State)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
@@ -252,7 +273,8 @@ theorem ownable2StepAcceptOwnershipBodyReturns (evm : EVM.State)
         UInt256.ofNat evm.executionEnv.source.val)
     (hperm : evm.executionEnv.perm = true) :
     ExecTransitionBody fork config contract evm ∅ acceptOwnershipTransition.body
-      (.returned { contract := contract, locals := ∅ } (acceptOwnershipAfterOwnerState evm) none) := by
+      (.returned (ownable2StepOldOwnerFrame (acceptOwnershipAfterPendingState evm))
+        (appendLog (acceptOwnershipAfterOwnerState evm) (acceptOwnershipLog evm)) none) := by
   refine ExecFuncBody.execBlockOK ?_
   refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv)) ?_
   refine ExecBlock.consNormal
@@ -261,11 +283,21 @@ theorem ownable2StepAcceptOwnershipBodyReturns (evm : EVM.State)
     (ExecStmt.assign
       (hperm := Or.inr hperm)
       (evalExpr_acceptOwnership_zeroAddr evm) (acceptOwnershipAssignPending evm)) ?_
+  refine ExecBlock.consNormal (ExecStmt.letDecl (evalExpr_ownable2StepOwner _ (by simp))) ?_
   refine ExecBlock.consNormal
     (ExecStmt.assign
       (hperm := Or.inr (by simpa [acceptOwnershipAfterPendingState] using hperm))
       (evalExpr_acceptOwnership_sender_afterPending evm)
       (acceptOwnershipAssignOwner evm)) ?_
+  refine ExecBlock.consNormal
+    (ExecStmt.emit
+      (by simpa [acceptOwnershipAfterOwnerState_executionEnv,
+        acceptOwnershipAfterPendingState_executionEnv] using hperm)
+      (evalExprs_acceptOwnership_event _ _)
+      (by
+        rw [acceptOwnershipAfterOwnerState_executionEnv,
+          acceptOwnershipAfterPendingState_executionEnv, emitLog?_ownershipTransferred,
+          ownable2StepOldOwnerWord_ofNat_address])) ?_
   exact ExecBlock.nil
 
 /-- Static mode: the body halts at its first write (clearing `_pendingOwner`). -/
@@ -304,8 +336,13 @@ theorem ownable2StepX_acceptOwnership_success {σ σ₀ A I} {g : Sat256}
       (initState σ σ₀ g A I) ⟨99⟩ [ownable2StepSelWord I]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
     (I.perm = true ∧ RDret fork ownable2StepBenchBytecode g (initState σ σ₀ g A I)
-      (acceptOwnershipAfterOwnerMap σ I) ByteArray.empty)
+      (acceptOwnershipAfterOwnerMap σ I) ByteArray.empty
+      ((initState σ σ₀ g A I).substate.logSeries.push
+        (ownershipTransferredLog I.codeOwner
+          (UInt256.land (acceptOwnershipOwnerWordAfterPending σ I) solcAddrMask)
+          (ownable2StepSourceWord I))))
     ∨ (I.perm = false ∧ RDstatic fork ownable2StepBenchBytecode g (initState σ σ₀ g A I)) := by
+  rw [ownershipTransferredLog_eq_logEntry (mem := solcFreePtrMem) (a := ⟨128⟩)]
   obtain ⟨_, _, rd99⟩ := hreach
   have rd202 := evm_run rd99 with [jumpdest, push2 ⟨97⟩, push2 ⟨202⟩, jump (by jump_dest)]
   have rd203 := evm_run rd202 with [jumpdest, push1 ⟨1⟩]
@@ -408,14 +445,14 @@ theorem ownable2StepX_acceptOwnership_success {σ σ₀ A I} {g : Sat256}
       (acceptOwnershipAfterOwnerMap σ I) k C := by
     exact ⟨_, _, by
       simpa [acceptOwnershipAfterOwnerMap, σp] using rd481₀⟩
+  rw [solcAddrMask_clean_left (ownable2StepSourceWord_canonical I)] at rd481
   have rd491pre := evm_run rd481 with [
     push1 ⟨64⟩,
     raw mload 0 ⟨128⟩ (UInt256.ofNat 3) (by decide)
       mem_cost solcFreePtrMem_mload64 (by decide) (by evm_ov),
     swap2, swap1, swap3, and, swap3, dup4, swap2]
-  have rd524 := rd491pre.pushConst
-    (⟨0x8be0079c531659141344cd1fd0a4f28419497f9722a3daafe3b4186f6b6457e0⟩ : UInt256)
-    (width := 32) (op := .PUSH32) (by decide +kernel) (by decide +kernel) (by evm_ov)
+  have rd524 := rd491pre.pushConst ownershipTransferredTopic (width := 32) (op := .PUSH32)
+    (by decide +kernel) (by decide +kernel) (by evm_ov)
   have rd526 := evm_run rd524 with [swap2, swap1]
   have rd527 := rd526.log3 0 (UInt256.ofNat 3) (by decide) hp mem_cost
     (by decide) (by evm_ov)
@@ -555,6 +592,7 @@ theorem ownable2StepAcceptOwnershipBody {σ σ₀ A I}
           (g := Sat256.ofUInt256 g) hpending hreach))
         |>.reEquivExecutionGen hcode hd hdec hbody
           (by
+            simp only [appendLog]
             rw [acceptOwnershipAfterOwnerState_accountMap,
               acceptOwnershipAfterPendingState_accountMap]
             simp [evmS, initState, acceptOwnershipAfterOwnerMap, acceptOwnershipAfterPendingMap,
@@ -563,6 +601,14 @@ theorem ownable2StepAcceptOwnershipBody {σ σ₀ A I}
               acceptOwnershipAfterPendingState_executionEnv, Stele.EVM.storageLoad,
               State.lookupAccount, Account.lookupStorage, acceptOwnershipSourceWord])
           (returnEquiv.fallthrough rfl rfl (by native_decide))
+          (hLogs := by
+            simp [evmS, initState, appendLog, acceptOwnershipLog,
+              acceptOwnershipAfterOwnerState_substate, ownable2StepOldOwnerWord,
+              acceptOwnershipOwnerWordAfterPending,
+              acceptOwnershipAfterPendingMap, acceptOwnershipPendingOwnerWord,
+              acceptOwnershipAfterPendingState_accountMap,
+              acceptOwnershipAfterPendingState_executionEnv, Stele.EVM.storageLoad,
+              State.lookupAccount, Account.lookupStorage, ownable2StepSourceWord])
     · have hpf : I.perm = false := by simpa using hperm
       have hbody := ownable2StepAcceptOwnershipBodyStatic (fork := fork) evmS
         (by simp only [evmS, initState]; exact hwv) hpendingStele

@@ -19,15 +19,22 @@ def contractSyntax : ContractDecl := solidity% contract Ownable2StepBench {
   address _owner;
   address _pendingOwner;
 
+  event OwnershipTransferred(address indexed previousOwner, address indexed newOwner);
+  event OwnershipTransferStarted(address indexed previousOwner, address indexed newOwner);
+
   constructor(address initialOwner) payable {
     require(initialOwner != address(0));
+    address oldOwner = _owner;
     _owner = initialOwner;
+    emit OwnershipTransferred(oldOwner, initialOwner);
   }
 
   function acceptOwnership() external {
     require(_pendingOwner == msg.sender);
     _pendingOwner = address(0);
+    address oldOwner = _owner;
     _owner = msg.sender;
+    emit OwnershipTransferred(oldOwner, msg.sender);
   }
 
   function owner() external returns (address) {
@@ -41,12 +48,15 @@ def contractSyntax : ContractDecl := solidity% contract Ownable2StepBench {
   function renounceOwnership() external {
     require(_owner == msg.sender);
     _pendingOwner = address(0);
+    address oldOwner = _owner;
     _owner = address(0);
+    emit OwnershipTransferred(oldOwner, address(0));
   }
 
   function transferOwnership(address newOwner) external {
     require(_owner == msg.sender);
     _pendingOwner = newOwner;
+    emit OwnershipTransferStarted(_owner, newOwner);
   }
 }
 

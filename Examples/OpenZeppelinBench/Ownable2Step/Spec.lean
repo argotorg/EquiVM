@@ -55,7 +55,8 @@ def transferOwnershipTransition : TransitionDecl :=
     body :=
       [ .require (.binary .eq (.env .callvalue) (.intLit 0)),
         .require (.binary .eq (.storage ownerRef) sender),
-        .assign .storage pendingOwnerRef (.var "newOwner") ] }
+        .assign .storage pendingOwnerRef (.var "newOwner"),
+        .emit "OwnershipTransferStarted" [.storage ownerRef, .var "newOwner"] ] }
 
 def acceptOwnershipTransition : TransitionDecl :=
   { name := "acceptOwnership"
@@ -65,7 +66,9 @@ def acceptOwnershipTransition : TransitionDecl :=
       [ .require (.binary .eq (.env .callvalue) (.intLit 0)),
         .require (.binary .eq (.storage pendingOwnerRef) sender),
         .assign .storage pendingOwnerRef zeroAddr,
-        .assign .storage ownerRef sender ] }
+        .letDecl "oldOwner" (some addr) (.storage ownerRef),
+        .assign .storage ownerRef sender,
+        .emit "OwnershipTransferred" [.var "oldOwner", sender] ] }
 
 def renounceOwnershipTransition : TransitionDecl :=
   { name := "renounceOwnership"
@@ -75,13 +78,26 @@ def renounceOwnershipTransition : TransitionDecl :=
       [ .require (.binary .eq (.env .callvalue) (.intLit 0)),
         .require (.binary .eq (.storage ownerRef) sender),
         .assign .storage pendingOwnerRef zeroAddr,
-        .assign .storage ownerRef zeroAddr ] }
+        .letDecl "oldOwner" (some addr) (.storage ownerRef),
+        .assign .storage ownerRef zeroAddr,
+        .emit "OwnershipTransferred" [.var "oldOwner", zeroAddr] ] }
 
 def constructorDecl : ConstructorDecl :=
   { params := [{ name := "initialOwner", ty := addr }]
     body :=
       [ .require (.binary .ne (.var "initialOwner") zeroAddr),
-        .assign .storage ownerRef (.var "initialOwner") ] }
+        .letDecl "oldOwner" (some addr) (.storage ownerRef),
+        .assign .storage ownerRef (.var "initialOwner"),
+        .emit "OwnershipTransferred" [.var "oldOwner", .var "initialOwner"] ] }
+
+/-- The events of `Ownable.sol` and `Ownable2Step.sol`. -/
+def events : List EventDecl :=
+  [ { name := "OwnershipTransferred"
+      params := [ { name := "previousOwner", ty := addr, indexed := true },
+                  { name := "newOwner", ty := addr, indexed := true } ] },
+    { name := "OwnershipTransferStarted"
+      params := [ { name := "previousOwner", ty := addr, indexed := true },
+                  { name := "newOwner", ty := addr, indexed := true } ] } ]
 
 def contract : ContractDecl :=
   { name := "Ownable2StepBench"
@@ -92,7 +108,8 @@ def contract : ContractDecl :=
         ownerTransition,
         pendingOwnerTransition,
         renounceOwnershipTransition,
-        transferOwnershipTransition ] }
+        transferOwnershipTransition ]
+    events := events }
 
 def config : Config :=
   { storageBackend := solidityStorageBackend storageLayout
