@@ -56,7 +56,7 @@ inductive callViaEVM (fork : Ethereum.Fork) (evm : EVM.State) (target : EVM.Addr
             fork
             evm.accountMap
             A_in
-            evm.executionEnv.codeOwner      -- original transactor (tx.origin)
+            evm.executionEnv.codeOwner  -- sender (msg.sender): `this`, as a CALL does
             target
             (Ethereum.toExecute fork evm.accountMap target) -- this is the code
             callGas
@@ -156,7 +156,7 @@ inductive newViaEVM (fork : Ethereum.Fork) (cfg : Config) (evm : EVM.State)
             fork
             σStar
             A_in
-            evm.executionEnv.codeOwner     -- original transactor (tx.origin)
+            evm.executionEnv.codeOwner  -- sender (msg.sender): `this`, as CREATE does
             createGas
             valueWord                   -- endowment
             initCode                    -- initialisation EVM code
