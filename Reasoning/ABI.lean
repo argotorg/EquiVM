@@ -4754,12 +4754,6 @@ theorem encodeABIValues?_words (args : List (ElemType × Value × UInt256))
   rw [encodeABIValues?, hhead]
   exact encodeABIValuesFrom?_words args h _ []
 
-/-- The 32-byte encodings of `ws`, one after the other. -/
-def wordsBytes : List UInt256 → ByteArray
-  | [] => ByteArray.empty
-  | [w] => UInt256.toByteArray w
-  | w :: ws => UInt256.toByteArray w ++ wordsBytes ws
-
 private theorem flatMap_toBytesBE_toByteArray (ws : List UInt256) :
     ByteArray.mk (ws.flatMap EVM.Word.toBytesBE).toArray = wordsBytes ws := by
   induction ws with

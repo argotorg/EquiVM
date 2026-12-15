@@ -416,6 +416,24 @@ theorem readWithPadding_eq_padded_extract' (source : ByteArray) (addr len : Nat)
   simp only [ByteArray.readWithPadding, readWithoutPadding_eq_extract_total,
     byteArray_extract'_eq_extract]
 
+/-- A padded read is the concatenation of two adjacent padded reads. -/
+theorem byteArray_readWithPadding_add (source : ByteArray) (addr m n : Nat) :
+    source.readWithPadding addr (m + n) =
+      source.readWithPadding addr m ++ source.readWithPadding (addr + m) n := by
+  have hz : ∀ k, (ByteArray.zeroes k).data = Array.replicate k 0 := fun k => by
+    apply Array.toList_inj.1
+    simpa using byteArray_zeroes_toList k
+  simp only [readWithPadding_eq_padded_extract', byteArray_extract'_eq_extract]
+  apply ByteArray.ext
+  simp only [ByteArray.data_append, ByteArray.data_extract, hz, ← ByteArray.size_data]
+  apply Array.ext
+  · simp only [Array.size_append, Array.size_extract, Array.size_replicate]
+    omega
+  · intro i h1 h2
+    simp only [Array.getElem_append, Array.size_append, Array.size_extract, Array.size_replicate,
+      Array.getElem_extract, Array.getElem_replicate]
+    split_ifs <;> first | rfl | (congr 1; omega)
+
 theorem readWithPadding_eq_of_extract'_eq {a b : ByteArray} {addr len : Nat}
     (h : a.extract' addr (addr + len) = b.extract' addr (addr + len)) :
     a.readWithPadding addr len = b.readWithPadding addr len := by
@@ -505,6 +523,32 @@ theorem byteArray_readWithPadding_split_unbounded (source : ByteArray) (addr len
   symm
   rw [ByteArray.extract_append_extract]
   congr <;> omega
+
+/-- The 32-byte encodings of `ws`, one after the other. -/
+def wordsBytes : List UInt256 → ByteArray
+  | [] => ByteArray.empty
+  | [w] => UInt256.toByteArray w
+  | w :: ws => UInt256.toByteArray w ++ wordsBytes ws
+
+/-- `mem` holds the 32-byte encodings of `ws` from `addr` on. -/
+def memWords (mem : ByteArray) : ℕ → List UInt256 → Prop
+  | _, [] => True
+  | addr, w :: ws =>
+      mem.readWithPadding addr 32 = UInt256.toByteArray w ∧ memWords mem (addr + 32) ws
+
+theorem readWithPadding_words {mem : ByteArray} {addr : ℕ} {ws : List UInt256}
+    (h : memWords mem addr ws) :
+    mem.readWithPadding addr (32 * ws.length) = wordsBytes ws := by
+  induction ws generalizing addr with
+  | nil => exact byteArray_readWithPadding_zero mem addr
+  | cons w ws ih =>
+      cases ws with
+      | nil => exact h.1
+      | cons w' ws =>
+          rw [show 32 * (w :: w' :: ws).length = 32 + 32 * (w' :: ws).length by
+              simp only [List.length_cons]; omega,
+            byteArray_readWithPadding_add, h.1, ih h.2]
+          rfl
 
 /-- **Non-overlap read below a write.**  A 32-byte read at `readAddr` strictly below the write
     region `[destAddr, destAddr+32)` is unaffected by the write. -/

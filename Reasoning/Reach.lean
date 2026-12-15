@@ -2699,6 +2699,13 @@ def logEntry (ee : ExecutionEnv) (topics : Array UInt256) (mem : ByteArray) (a b
     LogEntry :=
   ⟨ee.codeOwner, topics, mem.readWithPadding a.toNat b.toNat⟩
 
+/-- The log a `LOG0`–`LOG4` appends over the words `ws`. -/
+theorem logEntry_words {ee : ExecutionEnv} {topics : Array UInt256} {mem : ByteArray}
+    {a b : UInt256} (ws : List UInt256) (hmem : memWords mem a.toNat ws)
+    (hb : b.toNat = 32 * ws.length := by rfl) :
+    logEntry ee topics mem a b = ⟨ee.codeOwner, topics, wordsBytes ws⟩ := by
+  rw [logEntry, hb, readWithPadding_words hmem]
+
 /-- **LOG0**: pop `[offset, size]`, append a topic-less log over `mem[offset..offset+size]`
     (cost `memExp + Glog + Glogdata·size`, pc += 1).  Requires `ee.perm` (aborts in static mode,
     see `RD.log0Static`). -/
