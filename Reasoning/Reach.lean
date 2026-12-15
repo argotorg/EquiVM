@@ -74,8 +74,7 @@ set_option maxRecDepth 10000
 
 /-- The reached-or-out-of-gas segment invariant.  `mem`/`aw`/`acc` are carried as
     absolute values (initialised at `start` to the input state's), so a relative
-    preservation clause like `s'.memory = s.memory` falls out at `conclude`.
-    The initial account map `σ₀`, which `Θ` reads during a call, is part of `ee`. -/
+    preservation clause like `s'.memory = s.memory` falls out at `conclude`. -/
 def RD (fork : Ethereum.Fork) (code : ByteArray) (ee : ExecutionEnv) (g : Sat256) (s0 : State)
     (pc : UInt256) (stk : List UInt256) (mem : ByteArray) (aw : UInt256) (rdata : ByteArray)
     (acc : AccountMap) (k C : ℕ) : Prop :=
