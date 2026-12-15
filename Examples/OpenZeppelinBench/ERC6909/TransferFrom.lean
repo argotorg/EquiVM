@@ -145,16 +145,19 @@ theorem erc6909TransferFromBodyCore
                       (evalExpr_transferFrom_receiver_nonzero_true_of_get evmS
                         (transferFromStore I) I (transferFromStore_receiver I)
                         (hreceiverNZAddr hreceiverZero))
-                      henoughS hfitS
+                      henoughS hfitS hcanonSender hcanonReceiver
                     exact (erc6909TransferFromX_skipCaller_success
                         (g := Sat256.ofUInt256 g) hsz132 hsize hbig hperm hcanonSender
                         hcanonReceiver hsenderCaller hsenderZero hreceiverZero henough
                         hfit hreach)
                       |>.reEquivExecutionGen hcode hd hdec hbody
-                        (by simp [evmS, initState, transferFromTailPostState,
+                        (by simp [evmS, initState, appendLog, transferFromTailPostState,
                           transferFromTailAfterSenderBalanceState, storageStore_accountMap])
                         (returnEquiv_of_encode
                           (by simpa [boolTy] using boolTrueReturnEncoding))
+                        (hLogs := by
+                          simp [evmS, appendLog, transferFromTailPostState,
+                            transferFromTailAfterSenderBalanceState, storageStore_substate])
                   · have hover : UInt256.size ≤ transferFromTailReceiverCreditNat evmE I := by
                       omega
                     have henoughS :
@@ -282,16 +285,19 @@ theorem erc6909TransferFromBodyCore
                             (transferFromStoreCurrentAllowance evmS I) I
                             (transferFromStoreCurrentAllowance_receiver evmS I)
                             (hreceiverNZAddr hreceiverZero))
-                          henoughS hfitS with ⟨cs, hbody⟩
+                          henoughS hfitS hcanonSender hcanonReceiver with ⟨cs, hbody⟩
                         exact (erc6909TransferFromX_operatorFalse_allowanceMax_success
                             (g := Sat256.ofUInt256 g) hsz132 hsize hbig hperm
                             hcanonSender hcanonReceiver hsenderCaller hopZero hallowanceMax
                             hsenderZero hreceiverZero henough hfit hreach)
                           |>.reEquivExecutionGen hcode hd hdec hbody
-                            (by simp [evmS, initState, transferFromTailPostState,
+                            (by simp [evmS, initState, appendLog, transferFromTailPostState,
                               transferFromTailAfterSenderBalanceState, storageStore_accountMap])
-                              (returnEquiv_of_encode
+                            (returnEquiv_of_encode
                               (by simpa [boolTy] using boolTrueReturnEncoding))
+                            (hLogs := by
+                              simp [evmS, appendLog, transferFromTailPostState,
+                                transferFromTailAfterSenderBalanceState, storageStore_substate])
                       · have hover :
                             UInt256.size ≤ transferFromTailReceiverCreditNat evmE I := by
                           omega
@@ -478,7 +484,7 @@ theorem erc6909TransferFromBodyCore
                               (transferFromStoreCurrentAllowance evmS I) I
                               (transferFromStoreCurrentAllowance_receiver evmS I)
                               (hreceiverNZAddr hreceiverZero))
-                            hbalanceEnoughS hfitS
+                            hbalanceEnoughS hfitS hcanonSender hcanonReceiver
                           exact (erc6909TransferFromX_from1323_successCaller_base
                               (σ := σ)
                               (σ₀ := σ₀) (σcur := σAllowance) (A := A)
@@ -502,12 +508,17 @@ theorem erc6909TransferFromBodyCore
                               rd1323)
                             |>.reEquivExecutionGen hcode hd hdec hbody
                               (by
+                                simp only [appendLog]
                                 rw [hPostAsTail]
                                 simp [evmS, initState, transferFromTailPostState,
                                   transferFromTailAfterSenderBalanceState,
                                   storageStore_accountMap])
                               (returnEquiv_of_encode
                                 (by simpa [boolTy] using boolTrueReturnEncoding))
+                              (hLogs := by
+                                simp [evmS, appendLog, transferFromPostState,
+                                  transferFromAfterSenderBalanceState,
+                                  transferFromAfterAllowanceState, storageStore_substate])
                         · have hover : UInt256.size ≤ transferFromReceiverCreditNat evmE I := by
                             omega
                           have hbalanceEnoughS :
@@ -647,16 +658,19 @@ theorem erc6909TransferFromBodyCore
                         (evalExpr_transferFrom_receiver_nonzero_true_of_get evmS
                           (transferFromStore I) I (transferFromStore_receiver I)
                           (hreceiverNZAddr hreceiverZero))
-                        henoughS hfitS
+                        henoughS hfitS hcanonSender hcanonReceiver
                       exact (erc6909TransferFromX_operatorApproved_success
                           (g := Sat256.ofUInt256 g) hsz132 hsize hbig hperm
                           hcanonSender hcanonReceiver hsenderCaller hopZero hsenderZero
                           hreceiverZero henough hfit hreach)
                         |>.reEquivExecutionGen hcode hd hdec hbody
-                          (by simp [evmS, initState, transferFromTailPostState,
+                          (by simp [evmS, initState, appendLog, transferFromTailPostState,
                             transferFromTailAfterSenderBalanceState, storageStore_accountMap])
                           (returnEquiv_of_encode
                             (by simpa [boolTy] using boolTrueReturnEncoding))
+                          (hLogs := by
+                            simp [evmS, appendLog, transferFromTailPostState,
+                              transferFromTailAfterSenderBalanceState, storageStore_substate])
                     · have hover :
                           UInt256.size ≤ transferFromTailReceiverCreditNat evmE I := by
                         omega

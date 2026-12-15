@@ -604,17 +604,54 @@ theorem transferAssignTo (evm : EVM.State) (I : ExecutionEnv)
   erw [storageLocStore_uint256]
   simp [transferPostState, transferToSlot, transferAfterDebit_codeOwner]
 
+theorem evalExprs_transfer_event (evm evm' : EVM.State) (I : ExecutionEnv) :
+    evalExprs? config { contract := contract, locals := transferStoreToBalance evm I } evm'
+        [sender, sender, .var "receiver", .var "id", .var "amount"] =
+      .ok [.address evm'.executionEnv.source, .address evm'.executionEnv.source,
+        transferReceiverValue I, transferIdValue I, transferAmountValue I] := by
+  have hamount : evalExpr? config { contract := contract, locals := transferStoreToBalance evm I }
+      evm' (.var "amount") = .ok (transferAmountValue I) := by
+    simp only [evalExpr?, EvalResult.ofOption]
+    rw [transferStoreToBalance_amount]
+  have hsender : evalExpr? config { contract := contract, locals := transferStoreToBalance evm I }
+      evm' sender = .ok (.address evm'.executionEnv.source) := by
+    simp only [sender, evalExpr?, envValue, pure]
+  simp only [evalExprs?, hsender, evalExpr_transfer_receiver_toBalance,
+    evalExpr_transfer_id_toBalance, hamount, EvalResult.bind, bind, pure]
+
+/-- The log of `Transfer(msg.sender, msg.sender, receiver, id, amount)`. -/
+abbrev transferLog (evm : EVM.State) (I : ExecutionEnv) : LogEntry :=
+  transferEventLog evm.executionEnv.codeOwner (UInt256.ofNat evm.executionEnv.source.val)
+    (UInt256.ofNat evm.executionEnv.source.val) (transferReceiverWord I) (transferIdWord I)
+    (transferAmountWord I)
+
+theorem transferPostState_executionEnv (evm : EVM.State) (I : ExecutionEnv) :
+    (transferPostState evm I).executionEnv = evm.executionEnv := by
+  simp [transferPostState, transferAfterDebitState, storageStore_executionEnv]
+
+theorem emitLog?_transferCall (evm : EVM.State) (I : ExecutionEnv)
+    (hcanon : (transferReceiverWord I).toNat < EVM.addressModulus) :
+    emitLog? contract evm.executionEnv.codeOwner "Transfer"
+        [.address evm.executionEnv.source, .address evm.executionEnv.source,
+          transferReceiverValue I, transferIdValue I, transferAmountValue I] =
+      some (transferLog evm I) := by
+  have hreceiver : UInt256.ofNat (AccountAddress.ofNat (transferReceiverWord I).toNat).val =
+      transferReceiverWord I :=
+    addressWord_eq_ofNat_address hcanon
+  rw [emitLog?_transfer, hreceiver]
+
 theorem erc6909TransferBodyReturns (evm : EVM.State) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hsender : evm.executionEnv.source ≠ zeroAccountAddress)
     (hreceiver : AccountAddress.ofNat (transferReceiverWord I).toNat ≠ zeroAccountAddress)
     (henough : (transferAmountWord I).toNat ≤ (transferFromBalanceWord evm I).toNat)
     (hfit : transferNewToNat evm I < UInt256.size)
+    (hcanon : (transferReceiverWord I).toNat < EVM.addressModulus)
     (hperm : evm.executionEnv.perm = true) :
     ExecTransitionBody fork config contract evm (transferStore I)
       transferTransition.body
       (.returned { contract := contract, locals := transferStoreToBalance evm I }
-        (transferPostState evm I) (some [(.bool true)])) := by
+        (appendLog (transferPostState evm I) (transferLog evm I)) (some [(.bool true)])) := by
   refine ExecFuncBody.execBlockRet ?_
   refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv)) ?_
   refine ExecBlock.consNormal
@@ -634,6 +671,12 @@ theorem erc6909TransferBodyReturns (evm : EVM.State) (I : ExecutionEnv)
       (hperm := Or.inr (by simpa [transferAfterDebitState] using hperm))
       (evalExpr_transfer_newToBalance evm I hfit)
       (transferAssignTo evm I hfit)) ?_
+  refine ExecBlock.consNormal
+    (ExecStmt.emit (by rw [transferPostState_executionEnv]; exact hperm)
+      (evalExprs_transfer_event evm _ I)
+      (by
+        rw [transferPostState_executionEnv]
+        exact emitLog?_transferCall evm I hcanon)) ?_
   exact ExecBlock.consReturn (ExecStmt.return (by simp [evalExprs?, evalExpr?, EvalResult.bind, bind, pure]))
 
 /-- Static mode: the body halts at the sender debit. -/
@@ -664,12 +707,14 @@ theorem erc6909TransferBodySourceCore (evm : EVM.State) (I : ExecutionEnv)
     (hreceiver : AccountAddress.ofNat (transferReceiverWord I).toNat ≠ zeroAccountAddress)
     (henough : (transferAmountWord I).toNat ≤ (transferFromBalanceWord evm I).toNat)
     (hfit : transferNewToNat evm I < UInt256.size)
+    (hcanon : (transferReceiverWord I).toNat < EVM.addressModulus)
     (hperm : evm.executionEnv.perm = true) :
     ExecTransitionBody fork config contract evm (transferStore I)
       transferTransition.body
       (.returned { contract := contract, locals := transferStoreToBalance evm I }
-        (transferPostState evm I) (some [(.bool true)])) :=
+        (appendLog (transferPostState evm I) (transferLog evm I)) (some [(.bool true)])) :=
   erc6909TransferBodyReturns (hperm := by assumption) evm I hwv hsender hreceiver henough hfit
+    hcanon
 
 theorem erc6909TransferBodyReverts_sender_zero (evm : EVM.State) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
@@ -1112,6 +1157,19 @@ theorem transferEventBaseMem_read64 {base : ByteArray} (from_ amount : UInt256)
       (by rw [transferEventFromBaseMem_size from_ hbase]) (by omega),
     transferEventFromBaseMem_read64 from_ hbase hread64]
 
+theorem transferEventBaseMem_read128 {base : ByteArray} (from_ amount : UInt256)
+    (hbase : base.size = 96) :
+    (transferEventBaseMem base from_ amount).readWithPadding 128 32 =
+      UInt256.toByteArray from_ :=
+  (writeWord_sparse_read_preserved _ 160 128 amount
+    (Or.inl ⟨by omega, by rw [transferEventFromBaseMem_size from_ hbase]⟩)).trans
+    (writeWord_sparse_read_back base 128 from_)
+
+theorem transferEventBaseMem_read160 (base : ByteArray) (from_ amount : UInt256) :
+    (transferEventBaseMem base from_ amount).readWithPadding 160 32 =
+      UInt256.toByteArray amount :=
+  writeWord_sparse_read_back _ 160 amount
+
 theorem transferEventBaseMem_mload64 {base : ByteArray} (from_ amount : UInt256)
     (hbase : base.size = 96)
     (hread64 : base.readWithPadding 64 32 = UInt256.toByteArray ⟨128⟩) :
@@ -1198,9 +1256,6 @@ theorem transferToKeccakSlot (I : ExecutionEnv)
     transferOuterSlot (transferReceiverWord I) (transferIdWord I) = transferToSlot I := by
   rw [transferOuterKeccakSlot _ _ hcanonReceiver]
   rfl
-
-def transferTransferTopic : UInt256 :=
-  ⟨0x1b3d7edb2e9c0b0e7c525b20aaaef0f5940d2ed71663c7d39266ecafac728859⟩
 
 def transferInvalidSenderSelectorWord : UInt256 :=
   UInt256.shiftLeft ⟨0x01486a41⟩ ⟨231⟩
@@ -2184,7 +2239,9 @@ theorem erc6909X_transfer {σ σ₀ A I} {g : Sat256}
         (sstoreAccountMap I.codeOwner σ (transferFromSlotI I)
           (transferDebitWord (initState σ σ₀ g A I) I))
         (transferToSlot I) (transferNewToWord (initState σ σ₀ g A I) I))
-      (UInt256.toByteArray (⟨1⟩ : UInt256)) := by
+      (UInt256.toByteArray (⟨1⟩ : UInt256))
+      ((initState σ σ₀ g A I).substate.logSeries.push
+        (transferLog (initState σ σ₀ g A I) I)) := by
   obtain ⟨_, _, rd1545⟩ := erc6909TransferX_afterCredit
     (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel)
     hsz100 hsize hszhi hperm hcanonReceiver hsource hreceiver henough hfit hreach
@@ -2211,6 +2268,12 @@ theorem erc6909X_transfer {σ σ₀ A I} {g : Sat256}
     dsimp [creditMem]
     exact transferMapScratchMem_read64 (transferReceiverWord I) (transferIdWord I)
       hdebitMemSize hdebitMemRead64
+  rw [show transferLog (initState σ σ₀ g A I) I = logEntry I
+      #[transferTopic, transferSenderWord I, transferReceiverWord I, transferIdWord I]
+      (transferEventBaseMem creditMem (transferSenderWord I) (transferAmountWord I))
+      ⟨128⟩ ⟨64⟩ from
+    transferEventLog_eq_logEntry I _ _ _ (transferEventBaseMem_read128 _ _ hcreditMemSize)
+      (transferEventBaseMem_read160 _ _ _)]
   have rd1563 := evm_run rd1545 with [
     jumpdest, push1 ⟨64⟩, dup1,
     raw mload 0 ⟨128⟩ (UInt256.ofNat 3) (by decide)
@@ -2243,7 +2306,7 @@ theorem erc6909X_transfer {σ σ₀ A I} {g : Sat256}
       solcAddrMask from by decide,
     solcAddrMask_clean (transferSenderWord_canonical I),
     solcAddrMask_clean hcanonReceiver] at rd1580
-  have rd1613 := rd1580.pushConst transferTransferTopic (width := 32) (op := .PUSH32)
+  have rd1613 := rd1580.pushConst transferTopic (width := 32) (op := .PUSH32)
     (by decide +kernel) (by decide +kernel) (by evm_ov)
   have rd1622 := evm_run rd1613 with [
     swap2, add, push1 ⟨64⟩,
@@ -2367,17 +2430,21 @@ theorem erc6909TransferBodyCore
                 have hbody := erc6909TransferBodyReturns (fork := fork) (hperm := by assumption) evmS I
                   (by simp only [evmS, initState]; exact hwv)
                   (by simpa [evmS, initState, zeroAccountAddress] using hsource)
-                  (by simpa [zeroAccountAddress] using hreceiver) henoughS hfitS
+                  (by simpa [zeroAccountAddress] using hreceiver) henoughS hfitS hcanonReceiver
                 exact (erc6909X_transfer (g := Sat256.ofUInt256 g)
                     hsz100 hsize hbig hperm hcanonReceiver hsource hreceiver henough hfit
                     hreach)
                   |>.reEquivExecutionGen hcode hd hdec hbody
-                    (by simp [evmS, initState, transferPostState, transferAfterDebitState,
+                    (by simp [evmS, initState, appendLog, transferPostState,
+                      transferAfterDebitState,
                       transferFromBalanceWord, transferDebitWord, transferNewToWord,
                       transferFromSlot, transferToSlot, transferFromSlotI,
                       Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
                       storageStore_accountMap])
                     (returnEquiv_of_encode (by simpa [boolTy] using boolTrueReturnEncoding))
+                    (hLogs := by
+                      simp [evmS, appendLog, transferPostState, transferAfterDebitState,
+                        storageStore_substate])
               · have hover :
                     UInt256.size ≤
                       transferNewToNat

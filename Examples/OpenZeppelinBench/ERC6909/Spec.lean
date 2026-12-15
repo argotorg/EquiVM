@@ -5,8 +5,8 @@ import Stele.MetaSolidityLayout
 /-!
 # OpenZeppelin ERC6909 benchmark spec
 
-Stele specification for the public ERC-6909 surface implemented by OpenZeppelin.  Events and custom
-error payloads are omitted; storage effects, allowance rules, and return values are modelled.
+Stele specification for the public ERC-6909 surface implemented by OpenZeppelin.  Custom error
+payloads are omitted; storage effects, events, allowance rules, and return values are modelled.
 -/
 
 open Stele ABI Ethereum
@@ -133,6 +133,7 @@ def approveTransition : TransitionDecl :=
         .require (.binary .ne sender zeroAddr),
         .require (.binary .ne (.var "spender") zeroAddr),
         .assign .storage (allowanceRef sender (.var "spender") (.var "id")) (.var "amount"),
+        .emit "Approval" [sender, .var "spender", .var "id", .var "amount"],
         .return [(.boolLit true)] ] }
 
 def setOperatorTransition : TransitionDecl :=
@@ -144,6 +145,7 @@ def setOperatorTransition : TransitionDecl :=
         .require (.binary .ne sender zeroAddr),
         .require (.binary .ne (.var "spender") zeroAddr),
         .assign .storage (operatorApprovalRef sender (.var "spender")) (.var "approved"),
+        .emit "OperatorSet" [sender, .var "spender", .var "approved"],
         .return [(.boolLit true)] ] }
 
 def transferTransition : TransitionDecl :=
@@ -162,6 +164,7 @@ def transferTransition : TransitionDecl :=
         .letDecl "toBalance" (some uint256) (.storage (balanceRef (.var "receiver") (.var "id"))),
         .assign .storage (balanceRef (.var "receiver") (.var "id"))
           (valueInUInt256 (.binary .add (.var "toBalance") (.var "amount"))),
+        .emit "Transfer" [sender, sender, .var "receiver", .var "id", .var "amount"],
         .return [(.boolLit true)] ] }
 
 def transferFromTransition : TransitionDecl :=
@@ -194,15 +197,27 @@ def transferFromTransition : TransitionDecl :=
           (.storage (balanceRef (.var "receiver") (.var "id"))),
         .assign .storage (balanceRef (.var "receiver") (.var "id"))
           (valueInUInt256 (.binary .add (.var "toBalance") (.var "amount"))),
+        .emit "Transfer" [sender, .var "sender", .var "receiver", .var "id", .var "amount"],
         .return [(.boolLit true)] ] }
 
 def constructorDecl : ConstructorDecl :=
   { params := []
     body := [] }
 
+def events : List EventDecl :=
+  [ { name := "Approval"
+      params := [⟨"owner", addr, true⟩, ⟨"spender", addr, true⟩, ⟨"id", uint256, true⟩,
+        ⟨"amount", uint256, false⟩] },
+    { name := "OperatorSet"
+      params := [⟨"owner", addr, true⟩, ⟨"spender", addr, true⟩, ⟨"approved", boolTy, false⟩] },
+    { name := "Transfer"
+      params := [⟨"caller", addr, false⟩, ⟨"sender", addr, true⟩, ⟨"receiver", addr, true⟩,
+        ⟨"id", uint256, true⟩, ⟨"amount", uint256, false⟩] } ]
+
 def contract : ContractDecl :=
   { name := "ERC6909Bench"
     storage := storageDecls
+    events := events
     ctor := constructorDecl
     transitions :=
       [ allowanceTransition,

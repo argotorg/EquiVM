@@ -1,5 +1,7 @@
 import Reasoning.Storage
+import Reasoning.MemCascade
 import Examples.OpenZeppelinBench.ERC6909.Common
+import Examples.OpenZeppelinBench.ERC6909.Events
 
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 

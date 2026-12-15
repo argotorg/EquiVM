@@ -875,7 +875,9 @@ theorem erc6909TransferFromX_skipCaller_success {σ σ₀ A I}
           (transferFromTailSenderDebitWord (initState σ σ₀ g A I) I))
         (transferFromReceiverBalanceSlot I)
         (transferFromTailReceiverCreditWord (initState σ σ₀ g A I) I))
-      (UInt256.toByteArray (⟨1⟩ : UInt256)) := by
+      (UInt256.toByteArray (⟨1⟩ : UInt256))
+      ((initState σ σ₀ g A I).substate.logSeries.push
+        (transferFromLog (initState σ σ₀ g A I) I)) := by
   obtain ⟨_, _, rd1545⟩ := erc6909TransferFromX_skipCaller_afterCredit
     (σ := σ) (σ₀ := σ₀) (A := A)
     (g := g) (sel := sel) hsz132 hsize hszhi hperm hcanonSender hcanonReceiver
@@ -904,6 +906,15 @@ theorem erc6909TransferFromX_skipCaller_success {σ σ₀ A I}
     dsimp [creditMem]
     exact transferMapScratchMem_read64 (transferFromReceiverWord I) (transferFromIdWord I)
       hdebitMemSize hdebitMemRead64
+  rw [show transferFromLog (initState σ σ₀ g A I) I = logEntry I
+      #[transferTopic, transferFromSenderWord I, transferFromReceiverWord I, transferFromIdWord I]
+      (transferEventBaseMem creditMem (transferFromSenderWord I) (transferFromAmountWord I))
+      ⟨128⟩ ⟨64⟩ from by
+    rw [show transferFromLog (initState σ σ₀ g A I) I = transferEventLog I.codeOwner
+      (transferFromCallerWord I) (transferFromSenderWord I) (transferFromReceiverWord I)
+      (transferFromIdWord I) (transferFromAmountWord I) from rfl, ← hsenderCaller]
+    exact transferEventLog_eq_logEntry I _ _ _ (transferEventBaseMem_read128 _ _ hcreditMemSize)
+      (transferEventBaseMem_read160 _ _ _)]
   have rd1563 := evm_run rd1545 with [
     jumpdest, push1 ⟨64⟩, dup1,
     raw mload 0 ⟨128⟩ (UInt256.ofNat 3) (by decide)
@@ -937,7 +948,7 @@ theorem erc6909TransferFromX_skipCaller_success {σ σ₀ A I}
       solcAddrMask from by decide,
     solcAddrMask_clean hcanonSender,
     solcAddrMask_clean hcanonReceiver] at rd1580
-  have rd1613 := rd1580.pushConst transferTransferTopic (width := 32) (op := .PUSH32)
+  have rd1613 := rd1580.pushConst transferTopic (width := 32) (op := .PUSH32)
     (by decide) (by decide +kernel) (by evm_ov)
   have rd1622 := evm_run rd1613 with [
     swap2, add, push1 ⟨64⟩,

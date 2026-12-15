@@ -20,6 +20,15 @@ def contractSyntax : ContractDecl := solidity% contract ERC6909Bench {
   mapping(address => mapping(address => bool)) _operatorApprovals;
   mapping(address => mapping(address => mapping(uint256 => uint256))) _allowances;
 
+  event Approval(
+    address indexed owner, address indexed spender, uint256 indexed id, uint256 amount
+  );
+  event OperatorSet(address indexed owner, address indexed spender, bool approved);
+  event Transfer(
+    address caller, address indexed sender, address indexed receiver, uint256 indexed id,
+    uint256 amount
+  );
+
   constructor() payable { }
 
   function allowance(address owner, address spender, uint256 id) external returns (uint256) {
@@ -30,6 +39,7 @@ def contractSyntax : ContractDecl := solidity% contract ERC6909Bench {
     require(msg.sender != address(0));
     require(spender != address(0));
     _allowances[msg.sender][spender][id] = amount;
+    emit Approval(msg.sender, spender, id, amount);
     return true;
   }
 
@@ -45,6 +55,7 @@ def contractSyntax : ContractDecl := solidity% contract ERC6909Bench {
     require(msg.sender != address(0));
     require(spender != address(0));
     _operatorApprovals[msg.sender][spender] = approved;
+    emit OperatorSet(msg.sender, spender, approved);
     return true;
   }
 
@@ -60,6 +71,7 @@ def contractSyntax : ContractDecl := solidity% contract ERC6909Bench {
     _balances[msg.sender][id] = fromBalance - amount;
     uint256 toBalance = _balances[receiver][id];
     _balances[receiver][id] = (toBalance + amount) as uint256;
+    emit Transfer(msg.sender, msg.sender, receiver, id, amount);
     return true;
   }
 
@@ -78,6 +90,7 @@ def contractSyntax : ContractDecl := solidity% contract ERC6909Bench {
     _balances[sender][id] = fromBalance - amount;
     uint256 toBalance = _balances[receiver][id];
     _balances[receiver][id] = (toBalance + amount) as uint256;
+    emit Transfer(msg.sender, sender, receiver, id, amount);
     return true;
   }
 }

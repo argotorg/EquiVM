@@ -250,17 +250,52 @@ theorem evalExpr_setOperator_spender_ne_zero_false (evm : EVM.State) (I : Execut
   simp [evalExpr?, evalExpr_setOperator_spender, evalExpr_setOperator_zeroAddr, evalBinaryOp?,
     EvalResult.bind, bind, pure, hbeq]
 
+theorem evalExprs_setOperator_event (evm : EVM.State) (I : ExecutionEnv) :
+    evalExprs? config { contract := contract, locals := setOperatorStore I } evm
+        [sender, .var "spender", .var "approved"] =
+      .ok [.address evm.executionEnv.source, setOperatorSpenderValue I,
+        setOperatorApprovedValue I] := by
+  simp only [evalExprs?, evalExpr_setOperator_sender, evalExpr_setOperator_spender,
+    evalExpr_setOperator_approved, EvalResult.bind, bind, pure]
+
+/-- The log of `OperatorSet(msg.sender, spender, approved)`. -/
+abbrev setOperatorLog (evm : EVM.State) (I : ExecutionEnv) : LogEntry :=
+  operatorSetEventLog evm.executionEnv.codeOwner (UInt256.ofNat evm.executionEnv.source.val)
+    (setOperatorSpenderWord I) (setOperatorApprovedWord I)
+
+theorem emitLog?_setOperator (evm : EVM.State) (I : ExecutionEnv)
+    (hcanon : (setOperatorSpenderWord I).toNat < EVM.addressModulus)
+    (hbool : setOperatorApprovedWord I = ⟨0⟩ ∨ setOperatorApprovedWord I = ⟨1⟩) :
+    emitLog? contract evm.executionEnv.codeOwner "OperatorSet"
+        [.address evm.executionEnv.source, setOperatorSpenderValue I,
+          setOperatorApprovedValue I] = some (setOperatorLog evm I) := by
+  have hspender : UInt256.ofNat (AccountAddress.ofNat (setOperatorSpenderWord I).toNat).val =
+      setOperatorSpenderWord I :=
+    addressWord_eq_ofNat_address hcanon
+  have happroved : ∃ b : Bool, setOperatorApprovedValue I = .bool b ∧
+      b.toUInt256 = setOperatorApprovedWord I := by
+    rcases hbool with h | h
+    · exact ⟨false, by rw [setOperatorApprovedValue, h]; rfl, by rw [h]; rfl⟩
+    · exact ⟨true, by rw [setOperatorApprovedValue, h]; rfl, by rw [h]; rfl⟩
+  obtain ⟨b, hvalue, hword⟩ := happroved
+  rw [hvalue, emitLog?_operatorSet, hspender, hword]
+
 theorem erc6909SetOperatorBodyReturns (evm : EVM.State)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hsource : evm.executionEnv.source ≠ AccountAddress.ofNat 0)
     (hspender :
       AccountAddress.ofNat (setOperatorSpenderWord evm.executionEnv).toNat ≠
         AccountAddress.ofNat 0)
+    (hcanon : (setOperatorSpenderWord evm.executionEnv).toNat < EVM.addressModulus)
+    (hbool : setOperatorApprovedWord evm.executionEnv = ⟨0⟩ ∨
+      setOperatorApprovedWord evm.executionEnv = ⟨1⟩)
     (hperm : evm.executionEnv.perm = true) :
     ExecTransitionBody fork config contract evm (setOperatorStore evm.executionEnv)
       setOperatorTransition.body
       (.returned { contract := contract, locals := setOperatorStore evm.executionEnv }
-        (setOperatorPostState evm evm.executionEnv) (some [(.bool true)])) := by
+        (appendLog (setOperatorPostState evm evm.executionEnv)
+          (setOperatorLog evm evm.executionEnv))
+        (some [(.bool true)])) := by
   refine ExecFuncBody.execBlockRet ?_
   refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv)) ?_
   refine ExecBlock.consNormal
@@ -273,6 +308,12 @@ theorem erc6909SetOperatorBodyReturns (evm : EVM.State)
       (hperm := Or.inr hperm)
       (evalExpr_setOperator_approved evm evm.executionEnv)
       (setOperatorAssign evm evm.executionEnv)) ?_
+  refine ExecBlock.consNormal
+    (ExecStmt.emit (by simpa [setOperatorPostState, storageStore_executionEnv] using hperm)
+      (evalExprs_setOperator_event _ _)
+      (by
+        rw [setOperatorPostState, storageStore_executionEnv]
+        exact emitLog?_setOperator evm _ hcanon hbool)) ?_
   exact ExecBlock.consReturn (ExecStmt.return (by simp [evalExprs?, evalExpr?, EvalResult.bind, bind, pure]))
 
 /-- Static mode: the body halts at the operator-flag write. -/
@@ -476,6 +517,15 @@ theorem setOperatorEventMem_mload64 (owner spender approved : UInt256) :
   mloadFreePtrValue (by rw [setOperatorEventMem_size]; decide)
     (setOperatorEventMem_read64 owner spender approved)
 
+theorem setOperatorEventMem_read128 (owner spender : UInt256) {approved : UInt256}
+    (hbool : approved = ⟨0⟩ ∨ approved = ⟨1⟩) :
+    (setOperatorEventMem owner spender approved).readWithPadding 128 32 =
+      UInt256.toByteArray approved := by
+  have hword : UInt256.isZero (UInt256.isZero approved) = approved := by
+    rcases hbool with rfl | rfl <;> decide
+  rw [setOperatorEventMem, hword]
+  exact writeWord_sparse_read_back _ 128 approved
+
 theorem setOperatorReturnMem_size (owner spender approved : UInt256) :
     (setOperatorReturnMem owner spender approved).size = 160 := by
   unfold setOperatorReturnMem
@@ -546,9 +596,6 @@ theorem setOperatorFinalKeccakSlot (I : ExecutionEnv)
       UInt256.toByteArray (⟨1⟩ : UInt256))))
 
 /-! ## EVM trace for `setOperator(address,bool)` -/
-
-def setOperatorApprovalTopic : UInt256 :=
-  ⟨0xceb576d9f15e4e200fdb5096d64d5dfd667e16def20c1eefd14256d8e3faa267⟩
 
 theorem erc6909SetOperatorX_toDecoder {σ σ₀ A I} {g : Sat256} {sel : UInt256}
     (hreach : ∃ k C, RD fork erc6909BenchBytecode I g
@@ -1057,7 +1104,14 @@ theorem erc6909X_setOperator {σ σ₀ A I} {g : Sat256}
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
     RDret fork erc6909BenchBytecode g (initState σ σ₀ g A I)
       (sstoreAccountMap I.codeOwner σ (setOperatorSlotI I) (setOperatorStoredWord σ I))
-      (UInt256.toByteArray (⟨1⟩ : UInt256)) := by
+      (UInt256.toByteArray (⟨1⟩ : UInt256))
+      ((initState σ σ₀ g A I).substate.logSeries.push
+        (setOperatorLog (initState σ σ₀ g A I) I)) := by
+  rw [show setOperatorLog (initState σ σ₀ g A I) I = logEntry I
+      #[operatorSetTopic, setOperatorOwnerWord I, setOperatorSpenderWord I]
+      (setOperatorEventMem (setOperatorOwnerWord I) (setOperatorSpenderWord I)
+        (setOperatorApprovedWord I)) ⟨128⟩ ⟨32⟩ from
+    operatorSetEventLog_eq_logEntry I _ _ (setOperatorEventMem_read128 _ _ hbool)]
   obtain ⟨_, _, rd1095⟩ := permSplit_true hperm (erc6909SetOperatorX_stored
     (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel)
     hsz68 hsize hszhi hcanonSpender hbool hsource hspender hreach)
@@ -1076,7 +1130,7 @@ theorem erc6909X_setOperator {σ σ₀ A I} {g : Sat256}
           UInt256.isZero (UInt256.isZero (setOperatorApprovedWord I)) from rfl]
         rfl)
       (by decide) (by evm_ov) ]
-  have rd1133 := rd1142pre.pushConst setOperatorApprovalTopic (width := 32) (op := .PUSH32)
+  have rd1133 := rd1142pre.pushConst operatorSetTopic (width := 32) (op := .PUSH32)
     (by decide +kernel) (by decide +kernel) (by evm_ov)
   have rd1142Log := evm_run rd1133 with [
     swap2, add, push1 ⟨64⟩,
@@ -1175,19 +1229,24 @@ theorem erc6909SetOperatorBodyCore
                     ExecTransitionBody fork config contract evmS (setOperatorStore I)
                       setOperatorTransition.body
                       (.returned { contract := contract, locals := setOperatorStore I }
-                        (setOperatorPostState evmS I) (some [(.bool true)])) := by
+                        (appendLog (setOperatorPostState evmS I) (setOperatorLog evmS I))
+                        (some [(.bool true)])) := by
                   simpa [evmS, initState] using erc6909SetOperatorBodyReturns (hperm := by assumption) evmS
                     (by simp only [evmS, initState]; exact hwv)
                     (by simpa [evmS, initState] using hsource)
                     (by simpa [evmS, initState] using hspender)
+                    (by simpa [evmS, initState] using hcanonSpender)
+                    (by simpa [evmS, initState] using hbool)
                 exact (erc6909X_setOperator (g := Sat256.ofUInt256 g)
                     hsz68 hsize hbig hperm hcanonSpender hbool hsource hspender hreach)
                   |>.reEquivExecutionGen hcode hd hdec hbody
-                    (by simp [evmS, setOperatorPostState, setOperatorSlot, setOperatorSlotI,
-                      setOperatorStoredWord, setOperatorStorageWord, initState,
+                    (by simp [evmS, appendLog, setOperatorPostState, setOperatorSlot,
+                      setOperatorSlotI, setOperatorStoredWord, setOperatorStorageWord, initState,
                       Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage,
                       storageStore_accountMap])
                     (returnEquiv_of_encode (by simpa [boolTy] using boolTrueReturnEncoding))
+                    (hLogs := by
+                      simp [evmS, appendLog, setOperatorPostState, storageStore_substate])
               · have hpf : I.perm = false := by simpa using hperm
                 have hbody :
                     ExecTransitionBody fork config contract evmS (setOperatorStore I)

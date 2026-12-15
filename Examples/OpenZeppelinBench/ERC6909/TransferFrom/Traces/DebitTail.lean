@@ -917,13 +917,21 @@ theorem erc6909TransferFromX_from1545_successCaller_mem {σ σ₀ σcur A I}
       mem
       (UInt256.ofNat 3) ByteArray.empty σcur k C) :
     RDret fork erc6909BenchBytecode g (initState σ σ₀ g A I) σcur
-      (UInt256.toByteArray (⟨1⟩ : UInt256)) := by
+      (UInt256.toByteArray (⟨1⟩ : UInt256))
+      ((initState σ σ₀ g A I).substate.logSeries.push
+        (transferFromLog (initState σ σ₀ g A I) I)) := by
   let creditMem := mem
   have hcreditMemSize : creditMem.size = 96 := by
     simpa [creditMem] using hmemSize
   have hcreditMemRead64 :
       creditMem.readWithPadding 64 32 = UInt256.toByteArray ⟨128⟩ := by
     simpa [creditMem] using hmemRead64
+  rw [show transferFromLog (initState σ σ₀ g A I) I = logEntry I
+      #[transferTopic, transferFromSenderWord I, transferFromReceiverWord I, transferFromIdWord I]
+      (transferEventBaseMem creditMem (transferFromCallerWord I) (transferFromAmountWord I))
+      ⟨128⟩ ⟨64⟩ from
+    transferEventLog_eq_logEntry I _ _ _ (transferEventBaseMem_read128 _ _ hcreditMemSize)
+      (transferEventBaseMem_read160 _ _ _)]
   have rd1563 := evm_run rd1545 with [
     jumpdest, push1 ⟨64⟩, dup1,
     raw mload 0 ⟨128⟩ (UInt256.ofNat 3) (by decide)
@@ -956,7 +964,7 @@ theorem erc6909TransferFromX_from1545_successCaller_mem {σ σ₀ σcur A I}
       solcAddrMask from by decide,
     solcAddrMask_clean hcanonSender,
     solcAddrMask_clean hcanonReceiver] at rd1580
-  have rd1613 := rd1580.pushConst transferTransferTopic (width := 32) (op := .PUSH32)
+  have rd1613 := rd1580.pushConst transferTopic (width := 32) (op := .PUSH32)
     (by decide) (by decide +kernel) (by evm_ov)
   have rd1622 := evm_run rd1613 with [
     swap2, add, push1 ⟨64⟩,
@@ -1030,7 +1038,9 @@ theorem erc6909TransferFromX_from1545_successCaller {σ σ₀ σcur A I}
         (transferFromReceiverWord I) (transferFromIdWord I))
       (UInt256.ofNat 3) ByteArray.empty σcur k C) :
     RDret fork erc6909BenchBytecode g (initState σ σ₀ g A I) σcur
-      (UInt256.toByteArray (⟨1⟩ : UInt256)) := by
+      (UInt256.toByteArray (⟨1⟩ : UInt256))
+      ((initState σ σ₀ g A I).substate.logSeries.push
+        (transferFromLog (initState σ σ₀ g A I) I)) := by
   let debitMem :=
     transferMapScratchMem (transferOuterHashMem (transferFromSenderWord I) (transferFromIdWord I))
       (transferFromSenderWord I) (transferFromIdWord I)
@@ -1176,7 +1186,9 @@ theorem erc6909TransferFromX_from1323_successCaller {σ σ₀ σcur A I}
           (transferFromTailSenderDebitWord (initState σcur σ₀ g A I) I))
         (transferFromReceiverBalanceSlot I)
         (transferFromTailReceiverCreditWord (initState σcur σ₀ g A I) I))
-      (UInt256.toByteArray (⟨1⟩ : UInt256)) := by
+      (UInt256.toByteArray (⟨1⟩ : UInt256))
+      ((initState σ σ₀ g A I).substate.logSeries.push
+        (transferFromLog (initState σ σ₀ g A I) I)) := by
   obtain ⟨_, _, rd1545⟩ := erc6909TransferFromX_from1323_afterCredit
     (σ := σ) (σ₀ := σ₀) (σcur := σcur)
     (A := A) (g := g) (sel := sel) hperm hcanonSender hcanonReceiver
@@ -1486,7 +1498,9 @@ theorem erc6909TransferFromX_from1545_successCaller_base
         (transferFromReceiverWord I) (transferFromIdWord I))
       (UInt256.ofNat 3) ByteArray.empty σcur k C) :
     RDret fork erc6909BenchBytecode g (initState σ σ₀ g A I) σcur
-      (UInt256.toByteArray (⟨1⟩ : UInt256)) := by
+      (UInt256.toByteArray (⟨1⟩ : UInt256))
+      ((initState σ σ₀ g A I).substate.logSeries.push
+        (transferFromLog (initState σ σ₀ g A I) I)) := by
   let senderMem := transferMapScratchMem base (transferFromSenderWord I) (transferFromIdWord I)
   let debitMem := transferMapScratchMem senderMem (transferFromSenderWord I)
     (transferFromIdWord I)
@@ -1556,7 +1570,7 @@ theorem erc6909TransferFromX_from1545_successCaller_base
       solcAddrMask from by decide,
     solcAddrMask_clean hcanonSender,
     solcAddrMask_clean hcanonReceiver] at rd1580
-  have rd1613 := rd1580.pushConst transferTransferTopic (width := 32) (op := .PUSH32)
+  have rd1613 := rd1580.pushConst transferTopic (width := 32) (op := .PUSH32)
     (by decide) (by decide +kernel) (by evm_ov)
   have rd1622 := evm_run rd1613 with [
     swap2, add, push1 ⟨64⟩,
@@ -1737,7 +1751,9 @@ theorem erc6909TransferFromX_from1323_successCaller_base
           (transferFromTailSenderDebitWord (initState σcur σ₀ g A I) I))
         (transferFromReceiverBalanceSlot I)
         (transferFromTailReceiverCreditWord (initState σcur σ₀ g A I) I))
-      (UInt256.toByteArray (⟨1⟩ : UInt256)) := by
+      (UInt256.toByteArray (⟨1⟩ : UInt256))
+      ((initState σ σ₀ g A I).substate.logSeries.push
+        (transferFromLog (initState σ σ₀ g A I) I)) := by
   obtain ⟨_, _, rd1545⟩ := erc6909TransferFromX_from1323_afterCredit_base
     (σ := σ) (σ₀ := σ₀) (σcur := σcur)
     (A := A) (g := g) (sel := sel) hbase hread64 hperm hcanonSender hcanonReceiver

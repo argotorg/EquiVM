@@ -159,7 +159,9 @@ theorem erc6909TransferFromX_operatorFalse_allowanceMax_success
           (transferFromTailSenderDebitWord (initState σ σ₀ g A I) I))
         (transferFromReceiverBalanceSlot I)
         (transferFromTailReceiverCreditWord (initState σ σ₀ g A I) I))
-      (UInt256.toByteArray (⟨1⟩ : UInt256)) := by
+      (UInt256.toByteArray (⟨1⟩ : UInt256))
+      ((initState σ σ₀ g A I).substate.logSeries.push
+        (transferFromLog (initState σ σ₀ g A I) I)) := by
   have hbase := transferFromOperatorAllowanceScratchMem_size I
   have hread64 := transferFromOperatorAllowanceScratchMem_read64 I
   obtain ⟨_, _, rd1323⟩ := erc6909TransferFromX_operatorFalse_allowanceMax_to1323
@@ -431,7 +433,9 @@ theorem erc6909TransferFromX_operatorApproved_success
           (transferFromTailSenderDebitWord (initState σ σ₀ g A I) I))
         (transferFromReceiverBalanceSlot I)
         (transferFromTailReceiverCreditWord (initState σ σ₀ g A I) I))
-      (UInt256.toByteArray (⟨1⟩ : UInt256)) := by
+      (UInt256.toByteArray (⟨1⟩ : UInt256))
+      ((initState σ σ₀ g A I).substate.logSeries.push
+        (transferFromLog (initState σ σ₀ g A I) I)) := by
   let base := isOperatorOuterHashMem (transferFromSenderWord I) (transferFromCallerWord I)
   have hbase : base.size = 96 := by
     dsimp [base]

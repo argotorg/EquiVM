@@ -1275,4 +1275,50 @@ theorem transferFromTailAssignReceiverBalance_of_get (locals : Store)
     transferFromTailAfterSenderBalance_codeOwner]
 
 
+/-- The `emit Transfer` statement of `transferFrom`, in a state with the caller's environment. -/
+theorem execStmt_transferFrom_emit {locals : Store} {evm evm' : EVM.State} {I : ExecutionEnv}
+    (hsender : locals.get? "sender" = some (transferFromSenderValue I))
+    (hreceiver : locals.get? "receiver" = some (transferFromReceiverValue I))
+    (hid : locals.get? "id" = some (transferFromIdValue I))
+    (hamount : locals.get? "amount" = some (transferFromAmountValue I))
+    (hcanonSender : (transferFromSenderWord I).toNat < EVM.addressModulus)
+    (hcanonReceiver : (transferFromReceiverWord I).toNat < EVM.addressModulus)
+    (henv : evm'.executionEnv = evm.executionEnv)
+    (hperm : evm.executionEnv.perm = true) :
+    ExecStmt fork config { contract := contract, locals := locals } evm'
+      (.emit "Transfer" [sender, .var "sender", .var "receiver", .var "id", .var "amount"])
+      (.ok { contract := contract, locals := locals }
+        (appendLog evm' (transferFromLog evm I))) := by
+  have hvar : ∀ {x : Ident} {v : Value}, locals.get? x = some v →
+      evalExpr? config { contract := contract, locals := locals } evm' (.var x) = .ok v := by
+    intro x v h
+    rw [evalExpr?, h]
+    rfl
+  have hcaller : evalExpr? config { contract := contract, locals := locals } evm' sender =
+      .ok (.address evm.executionEnv.source) := by
+    rw [← henv]
+    simp only [sender, evalExpr?, envValue, pure]
+  have hs : UInt256.ofNat (AccountAddress.ofNat (transferFromSenderWord I).toNat).val =
+      transferFromSenderWord I :=
+    addressWord_eq_ofNat_address hcanonSender
+  have hr : UInt256.ofNat (AccountAddress.ofNat (transferFromReceiverWord I).toNat).val =
+      transferFromReceiverWord I :=
+    addressWord_eq_ofNat_address hcanonReceiver
+  refine ExecStmt.emit (vals := [.address evm.executionEnv.source, transferFromSenderValue I,
+    transferFromReceiverValue I, transferFromIdValue I, transferFromAmountValue I])
+    (by rw [henv]; exact hperm) ?_ ?_
+  · simp only [evalExprs?, hcaller, hvar hsender, hvar hreceiver, hvar hid, hvar hamount,
+      EvalResult.bind, bind, pure]
+  · rw [henv, emitLog?_transfer, hs, hr]
+
+theorem transferFromPostState_executionEnv (evm : EVM.State) (I : ExecutionEnv) :
+    (transferFromPostState evm I).executionEnv = evm.executionEnv := by
+  simp [transferFromPostState, transferFromAfterSenderBalanceState,
+    transferFromAfterAllowanceState, storageStore_executionEnv]
+
+theorem transferFromTailPostState_executionEnv (evm : EVM.State) (I : ExecutionEnv) :
+    (transferFromTailPostState evm I).executionEnv = evm.executionEnv := by
+  simp [transferFromTailPostState, transferFromTailAfterSenderBalanceState,
+    storageStore_executionEnv]
+
 end OpenZeppelinBench.ERC6909

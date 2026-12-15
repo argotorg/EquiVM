@@ -241,15 +241,40 @@ theorem evalExpr_approve_spender_ne_zero_false (evm : EVM.State) (I : ExecutionE
   simp [evalExpr?, evalExpr_approve_spender, evalExpr_approve_zeroAddr, evalBinaryOp?,
     EvalResult.bind, bind, pure, hbeq]
 
+theorem evalExprs_approve_event (evm : EVM.State) (I : ExecutionEnv) :
+    evalExprs? config { contract := contract, locals := approveStore I } evm
+        [sender, .var "spender", .var "id", .var "amount"] =
+      .ok [.address evm.executionEnv.source, approveSpenderValue I, approveIdValue I,
+        approveAmountValue I] := by
+  simp only [evalExprs?, evalExpr_approve_sender, evalExpr_approve_spender, evalExpr_approve_id,
+    evalExpr_approve_amount, EvalResult.bind, bind, pure]
+
+/-- The log of `Approval(msg.sender, spender, id, amount)`. -/
+abbrev approveLog (evm : EVM.State) (I : ExecutionEnv) : LogEntry :=
+  approvalEventLog evm.executionEnv.codeOwner (UInt256.ofNat evm.executionEnv.source.val)
+    (approveSpenderWord I) (approveIdWord I) (approveAmountWord I)
+
+theorem emitLog?_approve (evm : EVM.State) (I : ExecutionEnv)
+    (hcanon : (approveSpenderWord I).toNat < EVM.addressModulus) :
+    emitLog? contract evm.executionEnv.codeOwner "Approval"
+        [.address evm.executionEnv.source, approveSpenderValue I, approveIdValue I,
+          approveAmountValue I] = some (approveLog evm I) := by
+  have hspender : UInt256.ofNat (AccountAddress.ofNat (approveSpenderWord I).toNat).val =
+      approveSpenderWord I :=
+    addressWord_eq_ofNat_address hcanon
+  rw [emitLog?_approval, hspender]
+
 theorem erc6909ApproveBodyReturns (evm : EVM.State)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hsource : evm.executionEnv.source ≠ AccountAddress.ofNat 0)
     (hspender :
       AccountAddress.ofNat (approveSpenderWord evm.executionEnv).toNat ≠ AccountAddress.ofNat 0)
+    (hcanon : (approveSpenderWord evm.executionEnv).toNat < EVM.addressModulus)
     (hperm : evm.executionEnv.perm = true) :
     ExecTransitionBody fork config contract evm (approveStore evm.executionEnv) approveTransition.body
       (.returned { contract := contract, locals := approveStore evm.executionEnv }
-        (approvePostState evm evm.executionEnv) (some [(.bool true)])) := by
+        (appendLog (approvePostState evm evm.executionEnv) (approveLog evm evm.executionEnv))
+        (some [(.bool true)])) := by
   refine ExecFuncBody.execBlockRet ?_
   refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv)) ?_
   refine ExecBlock.consNormal
@@ -261,6 +286,12 @@ theorem erc6909ApproveBodyReturns (evm : EVM.State)
       (hperm := by first | assumption | exact Or.inr ‹_› | exact Or.inl rfl)
       (evalExpr_approve_amount evm evm.executionEnv)
       (approveAssign evm evm.executionEnv)) ?_
+  refine ExecBlock.consNormal
+    (ExecStmt.emit (by simpa [approvePostState, storageStore_executionEnv] using hperm)
+      (evalExprs_approve_event _ _)
+      (by
+        rw [approvePostState, storageStore_executionEnv]
+        exact emitLog?_approve evm _ hcanon)) ?_
   exact ExecBlock.consReturn (ExecStmt.return (by simp [evalExprs?, evalExpr?, EvalResult.bind, bind, pure]))
 
 /-- Static mode: the body halts at the allowance write. -/
@@ -468,6 +499,11 @@ theorem approveEventMem_mload64 (owner spender id amount : UInt256) :
   mloadFreePtrValue (by rw [approveEventMem_size]; decide)
     (approveEventMem_read64 owner spender id amount)
 
+theorem approveEventMem_read128 (owner spender id amount : UInt256) :
+    (approveEventMem owner spender id amount).readWithPadding 128 32 =
+      UInt256.toByteArray amount :=
+  writeWord_sparse_read_back _ 128 amount
+
 theorem approveReturnMem_size (owner spender id amount : UInt256) :
     (approveReturnMem owner spender id amount).size = 160 := by
   unfold approveReturnMem
@@ -657,9 +693,6 @@ theorem erc6909ApproveX_noncanon_spender {σ σ₀ A I} {g : Sat256} {sel : UInt
   simpa [approveSpenderWord, calldataWord] using erc6909DecodeAddrRevert rd1629 hnc (by evm_ov)
 
 /-! ## EVM trace for the approve body and `_approve` helper -/
-
-def approveApprovalTopic : UInt256 :=
-  ⟨0xb3fd5071835887567a0671151121894ddccc2842f1d10bedad13e0d17cace9a7⟩
 
 def approveInvalidApproverSelectorWord : UInt256 :=
   UInt256.shiftLeft ⟨0x198ecd53⟩ ⟨227⟩
@@ -920,7 +953,14 @@ theorem erc6909X_approve {σ σ₀ A I} {g : Sat256} {sel : UInt256}
       [sel] solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
     RDret fork erc6909BenchBytecode g (initState σ σ₀ g A I)
       (sstoreAccountMap I.codeOwner σ (approveSlotI I) (approveAmountWord I))
-      (UInt256.toByteArray (⟨1⟩ : UInt256)) := by
+      (UInt256.toByteArray (⟨1⟩ : UInt256))
+      ((initState σ σ₀ g A I).substate.logSeries.push
+        (approveLog (initState σ σ₀ g A I) I)) := by
+  rw [show approveLog (initState σ σ₀ g A I) I = logEntry I
+      #[approvalTopic, approveOwnerWord I, approveSpenderWord I, approveIdWord I]
+      (approveEventMem (approveOwnerWord I) (approveSpenderWord I) (approveIdWord I)
+        (approveAmountWord I)) ⟨128⟩ ⟨32⟩ from
+    approvalEventLog_eq_logEntry I _ _ _ (approveEventMem_read128 _ _ _ _)]
   obtain ⟨_, _, rd900⟩ := permSplit_true hperm (erc6909ApproveX_stored
     (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel)
     hsz100 hsize hszhi hcanonSpender hsource hspender hreach)
@@ -937,7 +977,7 @@ theorem erc6909X_approve {σ σ₀ A I} {g : Sat256} {sel : UInt256}
       (UInt256.ofNat 5) (by decide) mem_cost
       (by rfl) (by decide) (by evm_ov),
     dup6, swap4, swap3, swap2 ]
-  have rd942 := rd951.pushConst approveApprovalTopic (width := 32) (op := .PUSH32)
+  have rd942 := rd951.pushConst approvalTopic (width := 32) (op := .PUSH32)
     (by decide +kernel) (by decide +kernel) (by evm_ov)
   have rd951Log := evm_run rd942 with [
     swap2, add, push1 ⟨64⟩,
@@ -1038,17 +1078,21 @@ theorem erc6909ApproveBodyCore
                   ExecTransitionBody fork config contract evmS (approveStore I)
                     approveTransition.body
                     (.returned { contract := contract, locals := approveStore I }
-                      (approvePostState evmS I) (some [(.bool true)])) := by
+                      (appendLog (approvePostState evmS I) (approveLog evmS I))
+                      (some [(.bool true)])) := by
                 simpa [evmS, initState] using erc6909ApproveBodyReturns (hperm := by assumption) evmS
                   (by simp only [evmS, initState]; exact hwv)
                   (by simpa [evmS, initState] using hsource)
                   (by simpa [evmS, initState] using hspender)
+                  (by simpa [evmS, initState] using hcanonSpender)
               exact (erc6909X_approve (g := Sat256.ofUInt256 g)
                   hsz100 hsize hbig hperm hcanonSpender hsource hspender hreach)
                 |>.reEquivExecutionGen hcode hd hdec hbody
-                  (by simp [evmS, approvePostState, approveSlot, approveSlotI, initState,
+                  (by simp [evmS, appendLog, approvePostState, approveSlot, approveSlotI, initState,
                     storageStore_accountMap])
                   (returnEquiv_of_encode (by simpa [boolTy] using boolTrueReturnEncoding))
+                  (hLogs := by
+                    simp [evmS, appendLog, approvePostState, storageStore_substate])
             · have hpf : I.perm = false := by simpa using hperm
               have hbody :
                   ExecTransitionBody fork config contract evmS (approveStore I)

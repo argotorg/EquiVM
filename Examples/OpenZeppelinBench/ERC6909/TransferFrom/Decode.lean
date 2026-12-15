@@ -481,6 +481,30 @@ theorem transferFromStoreToBalance_receiver (evm : EVM.State) (I : ExecutionEnv)
   rw [transferFromStoreToBalance, store_get_ne _ _ (by decide),
     transferFromStoreFromBalance_receiver]
 
+theorem transferFromStoreToBalance_sender (evm : EVM.State) (I : ExecutionEnv) :
+    (transferFromStoreToBalance evm I).get? "sender" =
+      some (transferFromSenderValue I) := by
+  rw [transferFromStoreToBalance, store_get_ne _ _ (by decide),
+    transferFromStoreFromBalance_sender]
+
+theorem transferFromStoreToBalance_id (evm : EVM.State) (I : ExecutionEnv) :
+    (transferFromStoreToBalance evm I).get? "id" = some (transferFromIdValue I) := by
+  rw [transferFromStoreToBalance, store_get_ne _ _ (by decide), transferFromStoreFromBalance,
+    store_get_ne _ _ (by decide), transferFromStoreCurrentAllowance_id]
+
+theorem transferFromTailStoreToBalance_get (locals : Store) (evm : EVM.State)
+    (I : ExecutionEnv) {x : Ident} (hfrom : ("fromBalance" == x) = false)
+    (hto : ("toBalance" == x) = false) :
+    (transferFromTailStoreToBalance locals evm I).get? x = locals.get? x := by
+  rw [transferFromTailStoreToBalance, store_get_ne _ _ hto, transferFromTailStoreFromBalance,
+    store_get_ne _ _ hfrom]
+
+/-- The log of `Transfer(msg.sender, sender, receiver, id, amount)`. -/
+abbrev transferFromLog (evm : EVM.State) (I : ExecutionEnv) : LogEntry :=
+  transferEventLog evm.executionEnv.codeOwner (UInt256.ofNat evm.executionEnv.source.val)
+    (transferFromSenderWord I) (transferFromReceiverWord I) (transferFromIdWord I)
+    (transferFromAmountWord I)
+
 theorem erc6909TransferFromSelector_size {I : ExecutionEnv}
     (hsel : selIs I (erc6909SelBytes 7)) :
     4 ≤ I.calldata.size := by

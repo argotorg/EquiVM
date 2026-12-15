@@ -18,6 +18,7 @@ abbrev transferFromTailReceiverBody : List Stmt :=
       (.storage (balanceRef (.var "receiver") (.var "id"))),
     .assign .storage (balanceRef (.var "receiver") (.var "id"))
       (valueInUInt256 (.binary .add (.var "toBalance") (.var "amount"))),
+    .emit "Transfer" [sender, .var "sender", .var "receiver", .var "id", .var "amount"],
     .return [(.boolLit true)] ]
 
 abbrev transferFromAfterAllowanceBody : List Stmt :=
@@ -32,6 +33,7 @@ abbrev transferFromAfterAllowanceBody : List Stmt :=
       (.storage (balanceRef (.var "receiver") (.var "id"))),
     .assign .storage (balanceRef (.var "receiver") (.var "id"))
       (valueInUInt256 (.binary .add (.var "toBalance") (.var "amount"))),
+    .emit "Transfer" [sender, .var "sender", .var "receiver", .var "id", .var "amount"],
     .return [(.boolLit true)] ]
 
 theorem erc6909TransferFromAllowanceMaxPrefixBlock (evm : EVM.State) (I : ExecutionEnv)
@@ -78,6 +80,8 @@ theorem erc6909TransferFromAllowanceMaxPrefixBlock (evm : EVM.State) (I : Execut
 theorem erc6909TransferFromTailReceiverCoreCurrentAllowance
     (evm : EVM.State) (I : ExecutionEnv)
     (hfit : transferFromTailReceiverCreditNat evm I < UInt256.size)
+    (hcanonSender : (transferFromSenderWord I).toNat < EVM.addressModulus)
+    (hcanonReceiver : (transferFromReceiverWord I).toNat < EVM.addressModulus)
     (hperm : evm.executionEnv.perm = true) :
     ExecBlock fork config
       { contract := contract,
@@ -89,7 +93,8 @@ theorem erc6909TransferFromTailReceiverCoreCurrentAllowance
         { contract := contract,
           locals := transferFromTailStoreToBalance (transferFromStoreCurrentAllowance evm I)
             evm I }
-        (transferFromTailPostState evm I) (some [(.bool true)])) := by
+        (appendLog (transferFromTailPostState evm I) (transferFromLog evm I))
+        (some [(.bool true)])) := by
   have hbase : "_balances" ∉ transferFromStoreCurrentAllowance evm I := by
     simp [transferFromStoreCurrentAllowance, transferFromStore]
   dsimp [transferFromTailReceiverBody]
@@ -109,6 +114,17 @@ theorem erc6909TransferFromTailReceiverCoreCurrentAllowance
         (transferFromStoreCurrentAllowance evm I) evm I
         (transferFromStoreCurrentAllowance_receiver evm I)
         (transferFromStoreCurrentAllowance_id evm I) hbase hfit)) ?_
+  refine ExecBlock.consNormal
+    (execStmt_transferFrom_emit (evm := evm)
+      (by rw [transferFromTailStoreToBalance_get _ _ _ (by decide) (by decide),
+        transferFromStoreCurrentAllowance_sender])
+      (by rw [transferFromTailStoreToBalance_get _ _ _ (by decide) (by decide),
+        transferFromStoreCurrentAllowance_receiver])
+      (by rw [transferFromTailStoreToBalance_get _ _ _ (by decide) (by decide),
+        transferFromStoreCurrentAllowance_id])
+      (by rw [transferFromTailStoreToBalance_get _ _ _ (by decide) (by decide),
+        transferFromStoreCurrentAllowance_amount])
+      hcanonSender hcanonReceiver (transferFromTailPostState_executionEnv evm I) hperm) ?_
   exact ExecBlock.consReturn (ExecStmt.return (by simp [evalExprs?, evalExpr?, EvalResult.bind, bind, pure]))
 
 set_option maxHeartbeats 50000000 in
@@ -122,6 +138,8 @@ theorem erc6909TransferFromAfterAllowanceCore (evm : EVM.State) (I : ExecutionEn
     (hbalanceEnough : (transferFromAmountWord I).toNat ≤
       (transferFromSenderBalanceWord evm I).toNat)
     (hfit : transferFromTailReceiverCreditNat evm I < UInt256.size)
+    (hcanonSender : (transferFromSenderWord I).toNat < EVM.addressModulus)
+    (hcanonReceiver : (transferFromReceiverWord I).toNat < EVM.addressModulus)
     (hperm : evm.executionEnv.perm = true) :
     ExecBlock fork config
       { contract := contract, locals := transferFromStoreCurrentAllowance evm I }
@@ -130,7 +148,8 @@ theorem erc6909TransferFromAfterAllowanceCore (evm : EVM.State) (I : ExecutionEn
         { contract := contract,
           locals := transferFromTailStoreToBalance (transferFromStoreCurrentAllowance evm I)
             evm I }
-        (transferFromTailPostState evm I) (some [(.bool true)])) := by
+        (appendLog (transferFromTailPostState evm I) (transferFromLog evm I))
+        (some [(.bool true)])) := by
   dsimp [transferFromAfterAllowanceBody]
   refine ExecBlock.consNormal (ExecStmt.requireTrue hsenderNonzero) ?_
   refine ExecBlock.consNormal (ExecStmt.requireTrue hreceiverNonzero) ?_
@@ -167,8 +186,10 @@ theorem erc6909TransferFromAfterAllowanceCore (evm : EVM.State) (I : ExecutionEn
       { contract := contract,
         locals := transferFromTailStoreToBalance (transferFromStoreCurrentAllowance evm I)
           evm I }
-      (transferFromTailPostState evm I) (some [(.bool true)]))
+      (appendLog (transferFromTailPostState evm I) (transferFromLog evm I))
+      (some [(.bool true)]))
   exact erc6909TransferFromTailReceiverCoreCurrentAllowance (hperm := by assumption) evm I hfit
+    hcanonSender hcanonReceiver
 
 theorem erc6909TransferFromAfterAllowanceReverts_sender_zero
     (evm : EVM.State) (I : ExecutionEnv)
@@ -336,11 +357,14 @@ theorem erc6909TransferFromBodyCoreAllowanceDebit (evm : EVM.State) (I : Executi
     (hbalanceEnough : (transferFromAmountWord I).toNat ≤
       (transferFromSenderBalanceWord (transferFromAfterAllowanceState evm I) I).toNat)
     (hfit : transferFromReceiverCreditNat evm I < UInt256.size)
+    (hcanonSender : (transferFromSenderWord I).toNat < EVM.addressModulus)
+    (hcanonReceiver : (transferFromReceiverWord I).toNat < EVM.addressModulus)
     (hperm : evm.executionEnv.perm = true) :
     ExecTransitionBody fork config contract evm (transferFromStore I)
       transferFromTransition.body
       (.returned { contract := contract, locals := transferFromStoreToBalance evm I }
-        (transferFromPostState evm I) (some [(.bool true)])) := by
+        (appendLog (transferFromPostState evm I) (transferFromLog evm I))
+        (some [(.bool true)])) := by
   refine ExecFuncBody.execBlockRet ?_
   dsimp [transferFromTransition]
   refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv)) ?_
@@ -393,6 +417,11 @@ theorem erc6909TransferFromBodyCoreAllowanceDebit (evm : EVM.State) (I : Executi
       (hperm := Or.inr (by simpa [transferFromTailAfterSenderBalanceState, transferFromAfterSenderBalanceState, transferFromAfterAllowanceState] using hperm))
       (evalExpr_transferFrom_receiver_credit evm I hfit)
       (transferFromAssignReceiverBalance evm I hfit)) ?_
+  refine ExecBlock.consNormal
+    (execStmt_transferFrom_emit (evm := evm) (transferFromStoreToBalance_sender evm I)
+      (transferFromStoreToBalance_receiver evm I) (transferFromStoreToBalance_id evm I)
+      (transferFromStoreToBalance_amount evm I) hcanonSender hcanonReceiver
+      (transferFromPostState_executionEnv evm I) hperm) ?_
   exact ExecBlock.consReturn (ExecStmt.return (by simp [evalExprs?, evalExpr?, EvalResult.bind, bind, pure]))
 
 set_option maxHeartbeats 12000000 in
@@ -417,17 +446,20 @@ theorem erc6909TransferFromBodyCoreAllowanceMax (evm : EVM.State) (I : Execution
     (hbalanceEnough : (transferFromAmountWord I).toNat ≤
       (transferFromSenderBalanceWord evm I).toNat)
     (hfit : transferFromTailReceiverCreditNat evm I < UInt256.size)
+    (hcanonSender : (transferFromSenderWord I).toNat < EVM.addressModulus)
+    (hcanonReceiver : (transferFromReceiverWord I).toNat < EVM.addressModulus)
     (hperm : evm.executionEnv.perm = true) :
     ∃ cs, ExecTransitionBody fork config contract evm (transferFromStore I)
       transferFromTransition.body
-      (.returned cs (transferFromTailPostState evm I) (some [(.bool true)])) := by
+      (.returned cs (appendLog (transferFromTailPostState evm I) (transferFromLog evm I))
+        (some [(.bool true)])) := by
   let cs : Frame :=
     { contract := contract
       locals := transferFromTailStoreToBalance (transferFromStoreCurrentAllowance evm I) evm I }
   refine ⟨cs, ExecFuncBody.execBlockRet ?_⟩
   exact erc6909TransferFromAllowanceMaxPrefixBlock evm I hwv hallowanceGate hallowanceMax
     (erc6909TransferFromAfterAllowanceCore (fork := fork) (hperm := by assumption) evm I hsenderNonzero hreceiverNonzero
-      hbalanceEnough hfit)
+      hbalanceEnough hfit hcanonSender hcanonReceiver)
 
 theorem erc6909TransferFromBodyRevertsAllowanceMax_sender_zero
     (evm : EVM.State) (I : ExecutionEnv)
@@ -535,11 +567,14 @@ theorem erc6909TransferFromBodyCoreNoAllowance (evm : EVM.State) (I : ExecutionE
     (hbalanceEnough : (transferFromAmountWord I).toNat ≤
       (transferFromSenderBalanceWord evm I).toNat)
     (hfit : transferFromTailReceiverCreditNat evm I < UInt256.size)
+    (hcanonSender : (transferFromSenderWord I).toNat < EVM.addressModulus)
+    (hcanonReceiver : (transferFromReceiverWord I).toNat < EVM.addressModulus)
     (hperm : evm.executionEnv.perm = true) :
     ExecTransitionBody fork config contract evm (transferFromStore I)
       transferFromTransition.body
       (.returned { contract := contract, locals := transferFromTailStoreToBalance (transferFromStore I) evm I }
-        (transferFromTailPostState evm I) (some [(.bool true)])) := by
+        (appendLog (transferFromTailPostState evm I) (transferFromLog evm I))
+        (some [(.bool true)])) := by
   refine ExecFuncBody.execBlockRet ?_
   dsimp [transferFromTransition]
   refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv)) ?_
@@ -565,6 +600,17 @@ theorem erc6909TransferFromBodyCoreNoAllowance (evm : EVM.State) (I : ExecutionE
       (hperm := Or.inr (by simpa [transferFromTailAfterSenderBalanceState, transferFromAfterSenderBalanceState, transferFromAfterAllowanceState] using hperm))
       (evalExpr_transferFrom_tail_receiver_credit evm I hfit)
       (transferFromTailAssignReceiverBalance evm I hfit)) ?_
+  refine ExecBlock.consNormal
+    (execStmt_transferFrom_emit (evm := evm)
+      (by rw [transferFromTailStoreToBalance_get _ _ _ (by decide) (by decide),
+        transferFromStore_sender])
+      (by rw [transferFromTailStoreToBalance_get _ _ _ (by decide) (by decide),
+        transferFromStore_receiver])
+      (by rw [transferFromTailStoreToBalance_get _ _ _ (by decide) (by decide),
+        transferFromStore_id])
+      (by rw [transferFromTailStoreToBalance_get _ _ _ (by decide) (by decide),
+        transferFromStore_amount])
+      hcanonSender hcanonReceiver (transferFromTailPostState_executionEnv evm I) hperm) ?_
   exact ExecBlock.consReturn (ExecStmt.return (by simp [evalExprs?, evalExpr?, EvalResult.bind, bind, pure]))
 
 theorem erc6909TransferFromBodyRevertsAllowance_insufficient
