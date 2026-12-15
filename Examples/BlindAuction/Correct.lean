@@ -1791,7 +1791,7 @@ theorem blindAuctionConstructorCorrect :
           (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
           (g := Sat256.ofUInt256 g) bidWord revealWord beneficiaryAddress hcodeCtor
           hperm hwv (by simpa [bidWord] using hoverBid) hoverReveal
-        rcases hrd with hOOG | ⟨s, hX, hacc⟩
+        rcases hrd with hOOG | ⟨s, hX, hacc, hlogs⟩
         · exact typedConstructorRefinementFor.outOfGas
             (Xi_error_of_X (g := g) (by
               rw [← hcodeCtor] at hOOG
@@ -1838,7 +1838,7 @@ theorem blindAuctionConstructorCorrect :
               (by
                 rw [← hRevealBase]
                 simpa [revealWord] using hoverReveal)) ?_
-          refine ctorResultEquiv.success rfl rfl ?_ rfl
+          refine ctorResultEquiv.success rfl rfl ?_ ?_ rfl
           · have hOldSlot : oldSlotEvm = oldSlotStele := rfl
             have hBeneficiaryStoreWord : beneficiaryStoreWordEvm = beneficiaryStoreWordStele := by
               simp [beneficiaryStoreWordEvm, beneficiaryStoreWordStele, oldSlotEvm,
@@ -1878,6 +1878,9 @@ theorem blindAuctionConstructorCorrect :
               blindAuctionCtorAfterBeneficiaryState, storageStore_accountMap,
               storageStore_executionEnv, initState, beneficiaryStoreWordStele,
               oldSlotStele, biddingEndWordStele, revealEndWordStele] using hmap
+          · rw [hlogs, blindAuctionCtorPostState, blindAuctionCtorAfterBiddingEndState,
+              blindAuctionCtorAfterBeneficiaryState, storageStore_substate,
+              storageStore_substate, storageStore_substate]
   · let bidWordBytes := (EVM.Word.toBytesBE bidWord).toByteArray
     let revealWordBytes := (EVM.Word.toBytesBE revealWord).toByteArray
     let beneficiaryWordBytes := (EVM.Word.toBytesBE (EVM.word beneficiaryAddress)).toByteArray

@@ -3,7 +3,7 @@ import Reasoning.WordArithmetic
 import Examples.BlindAuction.Reveal.Decode
 import Examples.BlindAuction.Bids
 
-variable {fork : Ethereum.Fork}
+variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}
 
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 
@@ -1239,32 +1239,33 @@ theorem blindAuctionRevealX_from963_empty_callMade {σ σ₀ A I} {g : Sat256}
         (KEC ((revealScratchBidsHashMem I).readWithPadding 0 64))) =
           revealScratchBidsLengthSlot I) :
     ∃ (σ' : AccountMap)
-      (z : Bool) (o : ByteArray) (A_in : Substate) (callGas : UInt256) (k' C' : ℕ),
-      (∃ (g'' : UInt256) (A' : Substate),
+      (z : Bool) (o : ByteArray) (A_in A' : Substate) (callGas : UInt256) (k' C' : ℕ),
+      (∃ g'' : UInt256,
         (σ', g'', A', z, o) = Ethereum.EVM.Θ fork σ (initState σ σ₀ g A I).σ₀ A_in
           (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner)) I.sender
           (AccountAddress.ofUInt256 (revealScratchSenderWord I))
           (toExecute fork σ (AccountAddress.ofUInt256 (revealScratchSenderWord I)))
           callGas (UInt256.ofNat I.gasPrice) ⟨0⟩ ⟨0⟩
           ByteArray.empty (I.depth + 1) I.header I.blobVersionedHashes I.blocks I.perm)
+      ∧ A_in.logSeries = (initState σ σ₀ g A I).substate.logSeries
       ∧ o.size < UInt256.size
       ∧ RD fork blindAuctionBytecode I g (initState σ σ₀ g A I) ⟨1350⟩
           [(if z then ⟨1⟩ else ⟨0⟩), ⟨128⟩, ⟨0⟩, revealScratchSenderWord I,
             ⟨0⟩, ⟨0⟩, ⟨0⟩, revealScratchRevealEndWord σ I,
             revealScratchBiddingEndWord σ I, ⟨0⟩, secretsEnd, ⟨0⟩, fakesEnd, ⟨0⟩,
             valuesEnd, ⟨276⟩, blindAuctionSelWord I]
-          (revealScratchBidsHashMem I) (UInt256.ofNat 3) o σ' k' C' := by
+          (revealScratchBidsHashMem I) (UInt256.ofNat 3) o σ' k' C' A'.logSeries := by
   obtain ⟨gasArg, _, _, rd1349⟩ :=
     blindAuctionRevealX_from963_empty_toCall (σ := σ) (I := I) (g := g)
       (s0 := initState σ σ₀ g A I) rd hbidsZero hbidsHash
-  obtain ⟨σ', z, o, A_in, callGas, k', C', hΘ, rd1350₀, hoSize⟩ :=
+  obtain ⟨σ', z, o, A_in, A', callGas, k', C', hΘ, hlogs, rd1350₀, hoSize⟩ :=
     rd1349.callEmptyInOut (by decide) hdepth (by evm_ov)
   have haw : UInt256.ofNat
       (MachineState.M (MachineState.M (UInt256.ofNat 3).toNat (⟨128⟩ : UInt256).toNat
         (⟨0⟩ : UInt256).toNat) (⟨128⟩ : UInt256).toNat (⟨0⟩ : UInt256).toNat) =
       (UInt256.ofNat 3) := by
     decide
-  exact ⟨σ', z, o, A_in, callGas, k', C', hΘ, hoSize,
+  exact ⟨σ', z, o, A_in, A', callGas, k', C', hΘ, hlogs, hoSize,
     by simpa [revealScratchSenderWord, haw] using rd1350₀⟩
 
 set_option maxHeartbeats 1000000 in
@@ -1306,11 +1307,11 @@ theorem blindAuctionRevealX_postCallEmpty_toRequire {I} {g : Sat256} {s0 : State
     (rd : RD fork blindAuctionBytecode I g s0 ⟨1350⟩
       [z, ⟨128⟩, ⟨0⟩, senderWord, ⟨0⟩, ⟨0⟩, ⟨0⟩, revealEnd, biddingEnd,
         ⟨0⟩, secretsEnd, ⟨0⟩, fakesEnd, ⟨0⟩, valuesEnd, ⟨276⟩, sel]
-      mem aw ByteArray.empty acc k C) :
+      mem aw ByteArray.empty acc k C logs) :
     ∃ k' C', RD fork blindAuctionBytecode I g s0 ⟨1405⟩
       [z, ⟨0⟩, ⟨0⟩, revealEnd, biddingEnd, ⟨0⟩, secretsEnd, ⟨0⟩, fakesEnd,
         ⟨0⟩, valuesEnd, ⟨276⟩, sel]
-      mem aw ByteArray.empty acc k' C' := by
+      mem aw ByteArray.empty acc k' C' logs := by
     refine ⟨_, _, evm_run rd with [
       swap3, pop, pop, pop, returndatasize, dup1, push0, dup2, eq, push2 ⟨1395⟩,
       jumpiT (by decide) (by jump_dest), jumpdest, push1 ⟨96⟩, swap2, pop,
@@ -1324,12 +1325,12 @@ theorem blindAuctionRevealX_postCallNonempty_toRequire {I} {g : Sat256} {s0 : St
     (rd : RD fork blindAuctionBytecode I g s0 ⟨1350⟩
       [z, ⟨128⟩, ⟨0⟩, senderWord, ⟨0⟩, ⟨0⟩, ⟨0⟩, revealEnd, biddingEnd,
         ⟨0⟩, secretsEnd, ⟨0⟩, fakesEnd, ⟨0⟩, valuesEnd, ⟨276⟩, sel]
-      (revealScratchBidsHashMem I) (UInt256.ofNat 3) o acc k C)
+      (revealScratchBidsHashMem I) (UInt256.ofNat 3) o acc k C logs)
     (ho0 : o.size ≠ 0) (hosz : o.size < UInt256.size) :
     ∃ mem' aw' k' C', RD fork blindAuctionBytecode I g s0 ⟨1405⟩
       [z, ⟨0⟩, ⟨0⟩, revealEnd, biddingEnd, ⟨0⟩, secretsEnd, ⟨0⟩, fakesEnd,
         ⟨0⟩, valuesEnd, ⟨276⟩, sel]
-      mem' aw' o acc k' C' := by
+      mem' aw' o acc k' C' logs := by
   let rdsz : UInt256 := UInt256.ofNat o.size
   have hrdsz_toNat : rdsz.toNat = o.size := by
     simpa [rdsz] using UInt256.toNat_ofNat_of_lt hosz
@@ -1399,8 +1400,8 @@ theorem blindAuctionRevealX_postCallRequire_success_stop {I} {g : Sat256} {s0 : 
     (rd : RD fork blindAuctionBytecode I g s0 ⟨1405⟩
       [⟨1⟩, ⟨0⟩, ⟨0⟩, revealEnd, biddingEnd, ⟨0⟩, secretsEnd, ⟨0⟩, fakesEnd,
         ⟨0⟩, valuesEnd, ⟨276⟩, sel]
-      mem aw rdata acc k C) :
-    RDret fork blindAuctionBytecode g s0 acc ByteArray.empty := by
+      mem aw rdata acc k C logs) :
+    RDret fork blindAuctionBytecode g s0 acc ByteArray.empty logs := by
   have rd1413 := evm_run rd with [
     dup1, push2 ⟨1413⟩, jumpiT one_ne_zero_uint (by jump_dest)]
   have rd276 := evm_run rd1413 with [
@@ -1415,7 +1416,7 @@ theorem blindAuctionRevealX_postCallRequire_failure_revert {I} {g : Sat256} {s0 
     (rd : RD fork blindAuctionBytecode I g s0 ⟨1405⟩
       [⟨0⟩, ⟨0⟩, ⟨0⟩, revealEnd, biddingEnd, ⟨0⟩, secretsEnd, ⟨0⟩, fakesEnd,
         ⟨0⟩, valuesEnd, ⟨276⟩, sel]
-      mem aw rdata acc k C) :
+      mem aw rdata acc k C logs) :
     RDrev fork blindAuctionBytecode g s0 := by
   have rd1410 := evm_run rd with [
     dup1, push2 ⟨1413⟩, jumpiNT (by decide), push0, push0]
@@ -1431,8 +1432,8 @@ theorem scratch_blindAuctionRevealX_postCallRequire_success_stop_general {I} {g 
     (rd : RD fork blindAuctionBytecode I g s0 ⟨1405⟩
       [⟨1⟩, refund, len, revealEnd, biddingEnd, secretsLen, secretsEnd, fakesLen,
         fakesEnd, valuesLen, valuesEnd, ⟨276⟩, sel]
-      mem aw rdata acc k C) :
-    RDret fork blindAuctionBytecode g s0 acc ByteArray.empty := by
+      mem aw rdata acc k C logs) :
+    RDret fork blindAuctionBytecode g s0 acc ByteArray.empty logs := by
   have rd1413 := evm_run rd with [
     dup1, push2 ⟨1413⟩, jumpiT one_ne_zero_uint (by jump_dest)]
   have rd276 := evm_run rd1413 with [
@@ -1448,7 +1449,7 @@ theorem scratch_blindAuctionRevealX_postCallRequire_failure_revert_general {I} {
     (rd : RD fork blindAuctionBytecode I g s0 ⟨1405⟩
       [⟨0⟩, refund, len, revealEnd, biddingEnd, secretsLen, secretsEnd, fakesLen,
         fakesEnd, valuesLen, valuesEnd, ⟨276⟩, sel]
-      mem aw rdata acc k C) :
+      mem aw rdata acc k C logs) :
     RDrev fork blindAuctionBytecode g s0 := by
   have rd1410 := evm_run rd with [
     dup1, push2 ⟨1413⟩, jumpiNT (by decide), push0, push0]
@@ -1463,8 +1464,8 @@ theorem blindAuctionRevealX_postCallEmpty_success_stop {I} {g : Sat256} {s0 : St
     (rd : RD fork blindAuctionBytecode I g s0 ⟨1350⟩
         [⟨1⟩, ⟨128⟩, ⟨0⟩, senderWord, ⟨0⟩, ⟨0⟩, ⟨0⟩, revealEnd, biddingEnd,
           ⟨0⟩, secretsEnd, ⟨0⟩, fakesEnd, ⟨0⟩, valuesEnd, ⟨276⟩, sel]
-        mem aw ByteArray.empty acc k C) :
-      RDret fork blindAuctionBytecode g s0 acc ByteArray.empty := by
+        mem aw ByteArray.empty acc k C logs) :
+      RDret fork blindAuctionBytecode g s0 acc ByteArray.empty logs := by
     obtain ⟨_, _, rd1405⟩ := blindAuctionRevealX_postCallEmpty_toRequire rd
     exact blindAuctionRevealX_postCallRequire_success_stop rd1405
 
@@ -1475,7 +1476,7 @@ theorem blindAuctionRevealX_postCallEmpty_failure_revert {I} {g : Sat256} {s0 : 
     (rd : RD fork blindAuctionBytecode I g s0 ⟨1350⟩
         [⟨0⟩, ⟨128⟩, ⟨0⟩, senderWord, ⟨0⟩, ⟨0⟩, ⟨0⟩, revealEnd, biddingEnd,
           ⟨0⟩, secretsEnd, ⟨0⟩, fakesEnd, ⟨0⟩, valuesEnd, ⟨276⟩, sel]
-        mem aw ByteArray.empty acc k C) :
+        mem aw ByteArray.empty acc k C logs) :
       RDrev fork blindAuctionBytecode g s0 := by
     obtain ⟨_, _, rd1405⟩ := blindAuctionRevealX_postCallEmpty_toRequire rd
     exact blindAuctionRevealX_postCallRequire_failure_revert rd1405
@@ -2446,11 +2447,11 @@ theorem scratch_blindAuctionRevealX_postCallEmpty_toRequire_general {I} {g : Sat
     (rd : RD fork blindAuctionBytecode I g s0 ⟨1350⟩
       [z, ⟨128⟩, refund, senderWord, ⟨0⟩, refund, len, revealEnd, biddingEnd,
         secretsLen, secretsEnd, fakesLen, fakesEnd, valuesLen, valuesEnd, ⟨276⟩, sel]
-      mem aw ByteArray.empty acc k C) :
+      mem aw ByteArray.empty acc k C logs) :
     ∃ k' C', RD fork blindAuctionBytecode I g s0 ⟨1405⟩
       [z, refund, len, revealEnd, biddingEnd, secretsLen, secretsEnd, fakesLen, fakesEnd,
         valuesLen, valuesEnd, ⟨276⟩, sel]
-      mem aw ByteArray.empty acc k' C' := by
+      mem aw ByteArray.empty acc k' C' logs := by
   refine ⟨_, _, evm_run rd with [
     swap3, pop, pop, pop, returndatasize, dup1, push0, dup2, eq, push2 ⟨1395⟩,
     jumpiT (by decide) (by jump_dest), jumpdest, push1 ⟨96⟩, swap2, pop,
@@ -2464,11 +2465,11 @@ theorem scratch_blindAuctionRevealX_postCallEmpty_toRequire_freePtr {I} {g : Sat
     (rd : RD fork blindAuctionBytecode I g s0 ⟨1350⟩
       [z, freePtr, refund, senderWord, ⟨0⟩, refund, len, revealEnd, biddingEnd,
         secretsLen, secretsEnd, fakesLen, fakesEnd, valuesLen, valuesEnd, ⟨276⟩, sel]
-      mem aw ByteArray.empty acc k C) :
+      mem aw ByteArray.empty acc k C logs) :
     ∃ k' C', RD fork blindAuctionBytecode I g s0 ⟨1405⟩
       [z, refund, len, revealEnd, biddingEnd, secretsLen, secretsEnd, fakesLen, fakesEnd,
         valuesLen, valuesEnd, ⟨276⟩, sel]
-      mem aw ByteArray.empty acc k' C' := by
+      mem aw ByteArray.empty acc k' C' logs := by
   refine ⟨_, _, evm_run rd with [
     swap3, pop, pop, pop, returndatasize, dup1, push0, dup2, eq, push2 ⟨1395⟩,
     jumpiT (by decide) (by jump_dest), jumpdest, push1 ⟨96⟩, swap2, pop,
@@ -2483,12 +2484,12 @@ theorem scratch_blindAuctionRevealX_postCallNonempty_toRequire_general {I} {g : 
     (rd : RD fork blindAuctionBytecode I g s0 ⟨1350⟩
       [z, ⟨128⟩, refund, senderWord, ⟨0⟩, refund, len, revealEnd, biddingEnd,
         secretsLen, secretsEnd, fakesLen, fakesEnd, valuesLen, valuesEnd, ⟨276⟩, sel]
-      (revealScratchBidsHashMem I) (UInt256.ofNat 3) o acc k C)
+      (revealScratchBidsHashMem I) (UInt256.ofNat 3) o acc k C logs)
     (ho0 : o.size ≠ 0) (hosz : o.size < UInt256.size) :
     ∃ mem' aw' k' C', RD fork blindAuctionBytecode I g s0 ⟨1405⟩
       [z, refund, len, revealEnd, biddingEnd, secretsLen, secretsEnd, fakesLen, fakesEnd,
         valuesLen, valuesEnd, ⟨276⟩, sel]
-      mem' aw' o acc k' C' := by
+      mem' aw' o acc k' C' logs := by
   let rdsz : UInt256 := UInt256.ofNat o.size
   have hrdsz_toNat : rdsz.toNat = o.size := by
     simpa [rdsz] using UInt256.toNat_ofNat_of_lt hosz
@@ -2560,7 +2561,7 @@ theorem scratch_blindAuctionRevealX_postCallNonempty_toRequire_freePtr {I} {g : 
     (rd : RD fork blindAuctionBytecode I g s0 ⟨1350⟩
       [z, freePtr, refund, senderWord, ⟨0⟩, refund, len, revealEnd, biddingEnd,
         secretsLen, secretsEnd, fakesLen, fakesEnd, valuesLen, valuesEnd, ⟨276⟩, sel]
-      mem aw o acc k C)
+      mem aw o acc k C logs)
     (ho0 : o.size ≠ 0) (hosz : o.size < UInt256.size)
     (hfree :
       (if (⟨64⟩ : UInt256).toNat ≥ mem.size then ⟨0⟩
@@ -2571,7 +2572,7 @@ theorem scratch_blindAuctionRevealX_postCallNonempty_toRequire_freePtr {I} {g : 
     ∃ mem' aw' k' C', RD fork blindAuctionBytecode I g s0 ⟨1405⟩
       [z, refund, len, revealEnd, biddingEnd, secretsLen, secretsEnd, fakesLen, fakesEnd,
         valuesLen, valuesEnd, ⟨276⟩, sel]
-      mem' aw' o acc k' C' := by
+      mem' aw' o acc k' C' logs := by
   let rdsz : UInt256 := UInt256.ofNat o.size
   have hrdsz_toNat : rdsz.toNat = o.size := by
     simpa [rdsz] using UInt256.toNat_ofNat_of_lt hosz
@@ -3404,21 +3405,22 @@ theorem scratch_blindAuctionRevealX_callMade_fromCall {σ σ₀ A I} {g : Sat256
         (MachineState.M (MachineState.M aw.toNat freePtr.toNat (⟨0⟩ : UInt256).toNat)
           freePtr.toNat (⟨0⟩ : UInt256).toNat) = aw) :
     ∃ (σ' : AccountMap)
-      (z : Bool) (o : ByteArray) (A_in : Substate) (callGas : UInt256) (k' C' : ℕ),
-      (∃ (g'' : UInt256) (A' : Substate),
+      (z : Bool) (o : ByteArray) (A_in A' : Substate) (callGas : UInt256) (k' C' : ℕ),
+      (∃ g'' : UInt256,
         (σ', g'', A', z, o) = Ethereum.EVM.Θ fork σ (initState σ σ₀ g A I).σ₀ A_in
           (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner)) I.sender
           (AccountAddress.ofUInt256 (revealScratchSenderWord I))
           (toExecute fork σ (AccountAddress.ofUInt256 (revealScratchSenderWord I)))
           callGas (UInt256.ofNat I.gasPrice) refund refund
           ByteArray.empty (I.depth + 1) I.header I.blobVersionedHashes I.blocks I.perm)
+      ∧ A_in.logSeries = (initState σ σ₀ g A I).substate.logSeries
       ∧ o.size < UInt256.size
       ∧ RD fork blindAuctionBytecode I g (initState σ σ₀ g A I) ⟨1350⟩
           [(if z then ⟨1⟩ else ⟨0⟩), freePtr, refund, revealScratchSenderWord I,
             ⟨0⟩, refund, len, revealEnd, biddingEnd, secretsLen, secretsEnd, fakesLen,
             fakesEnd, valuesLen, valuesEnd, ⟨276⟩, sel]
-          mem aw o σ' k' C' := by
-  obtain ⟨σ', z, o, A_in, callGas, k', C', hΘ, rd1350₀, hoSize⟩ :=
+          mem aw o σ' k' C' A'.logSeries := by
+  obtain ⟨σ', z, o, A_in, A', callGas, k', C', hΘ, hlogs, rd1350₀, hoSize⟩ :=
     RD.callValueMadeEmptyInOut rd (by decide) hperm hbalance hdepth (by simp)
   have hawCall' :
       UInt256.ofNat
@@ -3426,7 +3428,7 @@ theorem scratch_blindAuctionRevealX_callMade_fromCall {σ σ₀ A I} {g : Sat256
     simpa using hawCall
   have hpc : (⟨1349⟩ : UInt256) + ⟨1⟩ = ⟨1350⟩ := by
     decide
-  exact ⟨σ', z, o, A_in, callGas, k', C', hΘ, hoSize,
+  exact ⟨σ', z, o, A_in, A', callGas, k', C', hΘ, hlogs, hoSize,
     by simpa [revealScratchSenderWord, hpc, hawCall'] using rd1350₀⟩
 
 

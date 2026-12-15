@@ -469,21 +469,22 @@ theorem scratch_blindAuctionRevealX_callMade_fromCall_general {I} {g : Sat256}
         (MachineState.M (MachineState.M aw.toNat freePtr.toNat (⟨0⟩ : UInt256).toNat)
           freePtr.toNat (⟨0⟩ : UInt256).toNat) = aw) :
     ∃ (σ' : AccountMap)
-      (z : Bool) (o : ByteArray) (A_in : Substate) (callGas : UInt256) (k' C' : ℕ),
-      (∃ (g'' : UInt256) (A' : Substate),
+      (z : Bool) (o : ByteArray) (A_in A' : Substate) (callGas : UInt256) (k' C' : ℕ),
+      (∃ g'' : UInt256,
         (σ', g'', A', z, o) = Ethereum.EVM.Θ fork σ s0.σ₀ A_in
           (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner)) I.sender
           (AccountAddress.ofUInt256 (revealScratchSenderWord I))
           (toExecute fork σ (AccountAddress.ofUInt256 (revealScratchSenderWord I)))
           callGas (UInt256.ofNat I.gasPrice) refund refund
           ByteArray.empty (I.depth + 1) I.header I.blobVersionedHashes I.blocks I.perm)
+      ∧ A_in.logSeries = s0.substate.logSeries
       ∧ o.size < UInt256.size
       ∧ RD fork blindAuctionBytecode I g s0 ⟨1350⟩
           [(if z then ⟨1⟩ else ⟨0⟩), freePtr, refund, revealScratchSenderWord I,
             ⟨0⟩, refund, len, revealEnd, biddingEnd, secretsLen, secretsEnd, fakesLen,
             fakesEnd, valuesLen, valuesEnd, ⟨276⟩, sel]
-          mem aw o σ' k' C' := by
-  obtain ⟨σ', z, o, A_in, callGas, k', C', hΘ, rd1350₀, hoSize⟩ :=
+          mem aw o σ' k' C' A'.logSeries := by
+  obtain ⟨σ', z, o, A_in, A', callGas, k', C', hΘ, hlogs, rd1350₀, hoSize⟩ :=
     RD.callValueMadeEmptyInOut rd (by decide) hperm hbalance hdepth (by simp)
   have hawCall' :
       UInt256.ofNat
@@ -491,7 +492,7 @@ theorem scratch_blindAuctionRevealX_callMade_fromCall_general {I} {g : Sat256}
     simpa using hawCall
   have hpc : (⟨1349⟩ : UInt256) + ⟨1⟩ = ⟨1350⟩ := by
     decide
-  exact ⟨σ', z, o, A_in, callGas, k', C', hΘ, hoSize,
+  exact ⟨σ', z, o, A_in, A', callGas, k', C', hΘ, hlogs, hoSize,
     by simpa [revealScratchSenderWord, hpc, hawCall'] using rd1350₀⟩
 
 set_option maxHeartbeats 1000000 in

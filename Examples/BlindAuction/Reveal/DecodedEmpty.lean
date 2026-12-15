@@ -153,7 +153,7 @@ theorem scratch_blindAuctionReveal_decoded_empty_bids
         intro hv
         exact hdepthEq (Fin.ext hv)
       omega
-    obtain ⟨σ', z, out, A_in, callGas, _, _, hTheta,
+    obtain ⟨σ', z, out, A_in, A', callGas, _, _, hTheta, hlogsIn,
         houtSize, rd1350⟩ :=
       blindAuctionRevealX_from963_empty_callMade
         (σ := σ)
@@ -164,7 +164,7 @@ theorem scratch_blindAuctionReveal_decoded_empty_bids
             simpa [hvaluesWordZero, hfakesWordZero, hsecretsWordZero]
               using rd963)
           hbidsZero hbidsHash
-    rcases hTheta with ⟨g'', A', hThetaEq⟩
+    rcases hTheta with ⟨g'', hThetaEq⟩
     let evmECall : EVM.State :=
       { initState σ σ₀
           (Sat256.ofUInt256 g) A I with
@@ -184,7 +184,7 @@ theorem scratch_blindAuctionReveal_decoded_empty_bids
         (valueWord := (⟨0⟩ : UInt256))
         (σ' := σ') (g' := g'') (A' := A')
         wordOfInt_zero.symm ?_ ?_ ?_ ?_
-      · refine ⟨callGas, A_in, ?_⟩
+      · refine ⟨callGas, A_in, ?_, hlogsIn⟩
         simpa [evmECall, initState, revealScratchSenderWord,
           hAddressId, accountAddress_roundtrip] using hThetaEq
       · rfl
@@ -259,7 +259,7 @@ theorem scratch_blindAuctionReveal_decoded_empty_bids
         have hret : RDret fork blindAuctionBytecode (Sat256.ofUInt256 g)
             (initState σ σ₀
               (Sat256.ofUInt256 g) A I)
-            σ' ByteArray.empty :=
+            σ' ByteArray.empty A'.logSeries :=
           blindAuctionRevealX_postCallEmpty_success_stop
             (by simpa [houtEmpty] using rd1350)
         exact hret.reEquivExecutionGen hcode hd hdec
@@ -273,7 +273,7 @@ theorem scratch_blindAuctionReveal_decoded_empty_bids
         have hret : RDret fork blindAuctionBytecode (Sat256.ofUInt256 g)
             (initState σ σ₀
               (Sat256.ofUInt256 g) A I)
-            σ' ByteArray.empty :=
+            σ' ByteArray.empty A'.logSeries :=
           blindAuctionRevealX_postCallRequire_success_stop
             (by simpa using rd1405)
         exact hret.reEquivExecutionGen hcode hd hdec

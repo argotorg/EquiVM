@@ -981,6 +981,8 @@ theorem blindAuctionBidBodyCore {σ σ₀ A I} {g : UInt256}
             (by simp [evmS, bidPostState, bidAfterBlindedState, bidAfterLengthState,
               initState, storageStore_executionEnv, storageStore_accountMap])
             (returnEquiv.fallthrough rfl rfl (by native_decide))
+            (hLogs := by simp [evmS, bidPostState, bidAfterBlindedState, bidAfterLengthState,
+              storageStore_substate])
       · have htimeLe : (biddingEndWord σ I).toNat ≤ (bidTimestampWord I).toNat := by
           omega
         have htimeS' : (biddingEndWord σ I).toNat ≤ (bidTimestampWord I).toNat := htimeLe
