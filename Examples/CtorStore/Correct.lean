@@ -376,7 +376,7 @@ theorem ctorStoreConstructorCorrect :
   have hrd := ctorStoreInitcodeRun (fork := fork) (σ := σ)
       (σ₀ := σ₀)
       (A := A) (I := I) (g := Sat256.ofUInt256 g) (w := EVM.word i.toNat) hcode hperm
-  rcases hrd with hoog | ⟨s, hX, hacc⟩
+  rcases hrd with hoog | ⟨s, hX, hacc, hlogs⟩
   · exact typedConstructorRefinementFor.outOfGas
       (Xi_error_of_X (g := g) (by
         rw [← hcode] at hoog
@@ -388,8 +388,9 @@ theorem ctorStoreConstructorCorrect :
     refine typedConstructorRefinementFor.execution hsuccess
       (ctorStoreSteleCtorExec (fork := fork) (σ := σ) (σ₀ := σ₀) (g := g) (A := A) (I := I)
         i h0 hperm) ?_
-    refine ctorResultEquiv.success rfl rfl ?_ rfl
-    simp [storageStore_accountMap, initState]
+    refine ctorResultEquiv.success rfl rfl ?_ ?_ rfl
+    · simp [storageStore_accountMap, initState]
+    · rw [hlogs, storageStore_substate]
 
 /-- The full contract equivalence combines constructor/initcode and runtime equivalence. -/
 theorem ctorStoreCorrect :
