@@ -397,19 +397,19 @@ end
 
 /-! ## Constructor side -/
 
-theorem erc20CtorPrefix_size : erc20CtorPrefix.size = 55 := by
+theorem erc20CtorPrefix_size : erc20CtorPrefix.size = 95 := by
   native_decide
 
 theorem erc20Bytecode_size : erc20Bytecode.size = 2708 := by
   native_decide
 
-theorem erc20Initcode_size : erc20Initcode.size = 2763 := by
+theorem erc20Initcode_size : erc20Initcode.size = 2803 := by
   rw [erc20Initcode, ByteArray.size_append, erc20CtorPrefix_size, erc20Bytecode_size]
 
 theorem erc20Initcode_runtime_window :
-    erc20Initcode.extract 55 (55 + 2708) = erc20Bytecode := by
+    erc20Initcode.extract 95 (95 + 2708) = erc20Bytecode := by
   unfold erc20Initcode
-  exact extract_append_right' erc20CtorPrefix erc20Bytecode 55 (55 + 2708)
+  exact extract_append_right' erc20CtorPrefix erc20Bytecode 95 (95 + 2708)
     erc20CtorPrefix_size.symm
     (by rw [erc20CtorPrefix_size, erc20Bytecode_size])
 
@@ -417,7 +417,7 @@ def erc20CtorCode (initialSupply : UInt256) : ByteArray :=
   erc20Initcode ++ (EVM.Word.toBytesBE initialSupply).toByteArray
 
 theorem erc20Initcode_decode_append (tail : ByteArray) (pc : UInt256)
-    (hpc : pc.toNat < 55) :
+    (hpc : pc.toNat < 95) :
     decode (erc20Initcode ++ tail) pc = decode erc20Initcode pc :=
   Reasoning.Theory.decode_append_left_window erc20Initcode tail pc
     (by rw [erc20Initcode_size]; omega) (by rw [erc20Initcode_size]; norm_num)
@@ -544,22 +544,22 @@ def erc20CtorHashMem (caller : AccountAddress) (initialSupply : UInt256) : ByteA
   twoWordHashMem (UInt256.ofNat caller.val) ⟨0⟩ (erc20CtorArgMem initialSupply)
 
 def erc20CtorReturnMem (caller : AccountAddress) (initialSupply : UInt256) : ByteArray :=
-  (erc20CtorCode initialSupply).write 55 (erc20CtorHashMem caller initialSupply) 0 2708
+  (erc20CtorCode initialSupply).write 95 (erc20CtorHashMem caller initialSupply) 0 2708
 
 theorem erc20CtorArg_extract (initialSupply : UInt256) :
-    (erc20CtorCode initialSupply).extract 2763 (2763 + 32) =
+    (erc20CtorCode initialSupply).extract 2803 (2803 + 32) =
       (EVM.Word.toBytesBE initialSupply).toByteArray := by
   unfold erc20CtorCode
   exact extract_append_right' erc20Initcode (EVM.Word.toBytesBE initialSupply).toByteArray
-    2763 (2763 + 32)
+    2803 (2803 + 32)
     erc20Initcode_size.symm
     (by rw [erc20Initcode_size, word_toBytesBE_toByteArray_size])
 
 theorem erc20CtorArg_codecopy_mem (initialSupply : UInt256) :
-    (erc20CtorCode initialSupply).write 2763 solcFreePtrMem 64 32 =
+    (erc20CtorCode initialSupply).write 2803 solcFreePtrMem 64 32 =
       erc20CtorArgMem initialSupply := by
   unfold erc20CtorArgMem
-  rw [write_eq_gen_from (erc20CtorCode initialSupply) solcFreePtrMem 2763 64 32
+  rw [write_eq_gen_from (erc20CtorCode initialSupply) solcFreePtrMem 2803 64 32
     (by decide)
     (by rw [erc20CtorCode, ByteArray.size_append, erc20Initcode_size,
       word_toBytesBE_toByteArray_size])
@@ -610,23 +610,48 @@ theorem erc20CtorKeccakSlot (caller : AccountAddress) (initialSupply : UInt256) 
   rw [keyValueToWord_address caller]
   exact mappingSlot_single (UInt256.ofNat caller.val) ⟨0⟩
 
+theorem erc20CtorHashMem_read64 (caller : AccountAddress) (initialSupply : UInt256) :
+    (erc20CtorHashMem caller initialSupply).readWithPadding 64 32 =
+      UInt256.toByteArray initialSupply := by
+  have h96 : 96 ≤ (erc20CtorArgMem initialSupply).size := by rw [erc20CtorArgMem_size]
+  unfold erc20CtorHashMem twoWordHashMem wordAt32Mem wordAt0Mem
+  have hinner : ((UInt256.toByteArray (UInt256.ofNat caller.val)).write 0
+      (erc20CtorArgMem initialSupply) 0 32).size = (erc20CtorArgMem initialSupply).size := by
+    rw [write32_eq _ _ 0 (by rw [toByteArray_size]) (by omega), ByteArray.size_append,
+      ByteArray.size_append, ByteArray.size_extract, ByteArray.size_extract,
+      ByteArray.size_extract, toByteArray_size]
+    omega
+  rw [write32_read_above _ _ 32 64 (by rw [toByteArray_size]) (by rw [hinner]; omega) (by omega)
+      (by rw [hinner]; omega),
+    write32_read_above _ _ 0 64 (by rw [toByteArray_size]) (by omega) (by omega) (by omega),
+    erc20CtorArgMem_read64]
+
+/-- `LOG3` writes the constructor's `Transfer` log from the `initialSupply` word at `0x40`. -/
+theorem erc20CtorTransferLog_eq_logEntry (ee : ExecutionEnv) (initialSupply : UInt256) :
+    transferEventLog ee.codeOwner ⟨0⟩ (UInt256.ofNat ee.source.val) initialSupply =
+      logEntry ee #[transferTransferTopic, ⟨0⟩, UInt256.ofNat ee.source.val]
+        (erc20CtorHashMem ee.source initialSupply) ⟨64⟩ ⟨32⟩ := by
+  unfold transferEventLog logEntry
+  rw [← erc20CtorHashMem_read64 ee.source initialSupply]
+  rfl
+
 theorem erc20CtorRuntime_codecopy_mem (caller : AccountAddress) (initialSupply : UInt256) :
-    (erc20CtorCode initialSupply).write 55 (erc20CtorHashMem caller initialSupply) 0 2708 =
+    (erc20CtorCode initialSupply).write 95 (erc20CtorHashMem caller initialSupply) 0 2708 =
       erc20CtorReturnMem caller initialSupply := rfl
 
 theorem erc20CtorReturnMem_read (caller : AccountAddress) (initialSupply : UInt256) :
     (erc20CtorReturnMem caller initialSupply).readWithPadding 0 2708 = erc20Bytecode := by
   unfold erc20CtorReturnMem
   rw [write0_read_back_from_gen (erc20CtorCode initialSupply) (erc20CtorHashMem caller initialSupply)
-    55 2708 (by decide)
+    95 2708 (by decide)
     (by rw [erc20CtorCode, ByteArray.size_append, erc20Initcode_size,
       word_toBytesBE_toByteArray_size]; omega)
     (by decide)]
   have hleft :
-      (erc20CtorCode initialSupply).extract 55 (55 + 2708) =
-        erc20Initcode.extract 55 (55 + 2708) := by
+      (erc20CtorCode initialSupply).extract 95 (95 + 2708) =
+        erc20Initcode.extract 95 (95 + 2708) := by
     have h := extract_append_left erc20Initcode (EVM.Word.toBytesBE initialSupply).toByteArray
-      55 (55 + 2708) (by rw [erc20Initcode_size])
+      95 (95 + 2708) (by rw [erc20Initcode_size])
     simpa [erc20CtorCode] using h
   rw [hleft, erc20Initcode_runtime_window]
 
@@ -666,7 +691,10 @@ theorem erc20InitcodeSuccess
       (sstoreAccountMap I.codeOwner
           (sstoreAccountMap I.codeOwner σ (erc20BalanceOfSlot (.address I.source)) initialSupply)
           ⟨2⟩ initialSupply)
-      erc20Bytecode := by
+      erc20Bytecode
+      ((initState σ σ₀ g A I).substate.logSeries.push
+        (transferEventLog I.codeOwner ⟨0⟩ (UInt256.ofNat I.source.val) initialSupply)) := by
+  rw [erc20CtorTransferLog_eq_logEntry]
   have rd0 :
       RD fork (erc20CtorCode initialSupply) I g
         (initState σ σ₀ g A I) ⟨0⟩ []
@@ -682,7 +710,7 @@ theorem erc20InitcodeSuccess
       mem_cost
       (by rw [show (⟨64⟩ : UInt256).toNat = 64 from by decide]; rfl)
       (by decide) (by evm_ov),
-    push1 ⟨32⟩, push2 ⟨2763⟩, push1 ⟨64⟩,
+    push1 ⟨32⟩, push2 ⟨2803⟩, push1 ⟨64⟩,
     raw codecopy 0 (erc20CtorArgMem initialSupply) (UInt256.ofNat 3)
       (by erc20_ctor_decode)
       mem_cost
@@ -719,8 +747,14 @@ theorem erc20InitcodeSuccess
     push1 ⟨2⟩]
   obtain ⟨k'', C'', rdAfterTotalSupplyStore⟩ :=
     rdBeforeTotalSupplyStore.sstore hperm (by erc20_ctor_decode) (by evm_ov)
-  have rdBeforeReturn := erc20_ctor_run rdAfterTotalSupplyStore with [
-    push2 ⟨2708⟩, push1 ⟨55⟩, push0,
+  have rdBeforeTopic := erc20_ctor_run rdAfterTotalSupplyStore with [caller, push0]
+  have rdBeforeLog := erc20_ctor_run
+    (rdBeforeTopic.pushConst transferTransferTopic (width := 32) (op := .PUSH32) (by decide)
+      (by erc20_ctor_decode) (by evm_ov)) with [
+    push1 ⟨32⟩, push1 ⟨64⟩,
+    raw log3 0 (UInt256.ofNat 3) (by erc20_ctor_decode) hperm mem_cost (by decide) (by evm_ov)]
+  have rdBeforeReturn := erc20_ctor_run rdBeforeLog with [
+    push2 ⟨2708⟩, push1 ⟨95⟩, push0,
     raw codecopy 260 (erc20CtorReturnMem I.source initialSupply) (UInt256.ofNat 85)
       (by erc20_ctor_decode)
       mem_cost
@@ -848,6 +882,11 @@ theorem erc20SteleCtorExecReverts_nonpayable
   · exact bodyReverts_nonPayable (cfg := erc20Config) (contract := erc20Contract)
       (locals := erc20CtorLocals initialSupply) hwv
 
+/-- The constructor's `Transfer(address(0), msg.sender, initialSupply)` log. -/
+abbrev erc20CtorLog (evm : EVM.State) (initialSupply : UInt256) : LogEntry :=
+  transferEventLog evm.executionEnv.codeOwner ⟨0⟩ (UInt256.ofNat evm.executionEnv.source.val)
+    initialSupply
+
 theorem erc20SteleCtorExecSuccess
     {σ : AccountMap}
     {σ₀ : AccountMap}
@@ -863,10 +902,19 @@ theorem erc20SteleCtorExecSuccess
       σ σ₀ g A I
       (.returned
         { contract := erc20Contract, locals := erc20CtorLocals initialSupply }
-        (erc20CtorPostState
-          (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-          (EVM.word initialSupply.toNat))
+        (appendLog
+          (erc20CtorPostState (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+            (EVM.word initialSupply.toNat))
+          (erc20CtorLog (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+            (EVM.word initialSupply.toNat)))
         none) := by
+  have hint : Int.ofNat (EVM.word initialSupply.toNat).toNat = initialSupply := by
+    rw [constructorUInt256Word_toNat initialSupply h0 hlt]
+    exact Int.toNat_of_nonneg h0
+  have hemit := emitLog?_transfer (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner
+    (AccountAddress.ofNat 0) (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.source
+    (EVM.word initialSupply.toNat)
+  rw [hint] at hemit
   refine steleCtorExec.intro
     (evmState := initState σ σ₀ (Sat256.ofUInt256 g) A I)
     (argsStore := erc20CtorLocals initialSupply)
@@ -897,7 +945,11 @@ theorem erc20SteleCtorExecSuccess
         (ExecBlock.consNormal (ExecStmt.emit
           (by simpa only [erc20CtorPostState, erc20CtorBalancePostState,
             storageStore_executionEnv_eq, initState] using hperm)
-          (evalExprs_erc20Ctor_event _ initialSupply))
+          (evalExprs_erc20Ctor_event _ initialSupply)
+          (by
+            rw [erc20CtorPostState, storageStore_executionEnv, erc20CtorBalancePostState,
+              storageStore_executionEnv]
+            exact hemit))
           ExecBlock.nil)
       exact ExecStmt.assign (value := .int initialSupply)
         (Or.inr (by simpa only [evm1, evm0, erc20CtorBalancePostState,
@@ -929,7 +981,7 @@ theorem erc20ConstructorCorrect :
     have hrd := erc20InitcodeSuccess (fork := fork)
       (σ := σ) (σ₀ := σ₀) (A := A) (I := I)
       (g := Sat256.ofUInt256 g) (EVM.word initialSupply.toNat) hcodeCtor hperm hwv
-    rcases hrd with hOOG | ⟨s, hX, hacc⟩
+    rcases hrd with hOOG | ⟨s, hX, hacc, hlogs⟩
     · exact typedConstructorRefinementFor.outOfGas
         (Xi_error_of_X (g := g) (by
           rw [← hcodeCtor] at hOOG
@@ -942,9 +994,12 @@ theorem erc20ConstructorCorrect :
         (erc20SteleCtorExecSuccess
           (σ := σ) (σ₀ := σ₀) (g := g) (A := A) (I := I)
           initialSupply h0 hlt hwv hperm) ?_
-      refine ctorResultEquiv.success rfl rfl ?_ rfl
-      simp [erc20CtorPostState, erc20CtorBalancePostState, storageStore_accountMap,
-        storageStore_executionEnv, initState]
+      refine ctorResultEquiv.success rfl rfl ?_ ?_ rfl
+      · simp [appendLog, erc20CtorPostState, erc20CtorBalancePostState, storageStore_accountMap,
+          storageStore_executionEnv, initState]
+      · rw [hlogs]
+        simp [appendLog, erc20CtorPostState, erc20CtorBalancePostState, storageStore_substate,
+          storageStore_executionEnv, initState]
   · let tail := (EVM.Word.toBytesBE (EVM.word initialSupply.toNat)).toByteArray
     have hcodeTail : I.code = erc20Initcode ++ tail := by
       rw [hcode, hdeployed]

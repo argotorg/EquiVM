@@ -36,6 +36,7 @@ the source semantics and bytecode storage reads exactly.
   `TransferFrom.lean` contain function-specific source/EVM/refinement proofs.
 - `Common.lean` contains ERC20-wide ABI, memory, selector, and return helpers.
 - `Storage.lean` contains ERC20-wide storage load/store, RBMap preservation, and bool-return facts.
+- `Events.lean` contains the `Transfer` and `Approval` topics and the logs their `emit`s append.
 - `Spec.lean` defines the Stele ERC20 spec and storage layout. Do not silently change it.
 - `SpecSyntax.lean` follows the Solidity constructor and mutators, with explicit getters at the
   end. Its equality theorem checks that the surface spec is exactly the AST in `Spec.lean`.

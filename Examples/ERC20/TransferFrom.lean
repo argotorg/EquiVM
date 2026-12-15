@@ -788,6 +788,11 @@ theorem evalExprs_transferFrom_event (evm evm' : EVM.State) (I : ExecutionEnv) :
   simp [evalExprs?, evalExpr_transferFrom_from_newToBalance, evalExpr_transferFrom_to_newToBalance,
     evalExpr_transferFrom_value_newToBalance, EvalResult.bind, bind, pure]
 
+/-- The `Transfer(from, to, value)` log of `transferFrom`. -/
+abbrev transferFromLog (evm : EVM.State) (I : ExecutionEnv) : LogEntry :=
+  transferEventLog evm.executionEnv.codeOwner (transferFromFromWord I) (transferFromToWord I)
+    (transferFromValueWord I)
+
 theorem erc20TransferFromBodyReturns (evm : EVM.State) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (hallowance : (transferFromValueWord I).toNat ≤
@@ -797,11 +802,14 @@ theorem erc20TransferFromBodyReturns (evm : EVM.State) (I : ExecutionEnv)
     (hbalanceDebit : (transferFromValueWord I).toNat ≤
       (transferFromFromBalanceWord (transferFromAfterAllowanceState evm I) I).toNat)
     (hfit : transferFromNewToNat evm I < UInt256.size)
-    (hperm : evm.executionEnv.perm = true) :
+    (hperm : evm.executionEnv.perm = true)
+    (hcanonFrom : (transferFromFromWord I).toNat < EVM.addressModulus)
+    (hcanonTo : (transferFromToWord I).toNat < EVM.addressModulus) :
     ExecTransitionBody fork erc20Config erc20Contract evm (transferFromStore I)
       transferFromTransition.body
       (.returned { contract := erc20Contract, locals := transferFromStoreNewToBalance evm I }
-        (transferFromPostState evm I) (some [(.bool true)])) := by
+        (appendLog (transferFromPostState evm I) (transferFromLog evm I))
+        (some [(.bool true)])) := by
   refine ExecFuncBody.execBlockRet ?_
   refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv)) ?_
   refine ExecBlock.consNormal (ExecStmt.letDecl (evalExpr_transferFrom_currentAllowance evm I)) ?_
@@ -823,10 +831,19 @@ theorem erc20TransferFromBodyReturns (evm : EVM.State) (I : ExecutionEnv)
       (Or.inr (by simpa [transferFromAfterBalanceState, transferFromAfterAllowanceState] using hperm))
       (evalExpr_transferFrom_newToBalance evm I hfit)
       (transferFromAssignTo evm I hfit)) ?_
+  have hfrom : UInt256.ofNat (AccountAddress.ofNat (transferFromFromWord I).toNat).val =
+      transferFromFromWord I :=
+    addressWord_eq_ofNat_address hcanonFrom
+  have hto : UInt256.ofNat (AccountAddress.ofNat (transferFromToWord I).toNat).val =
+      transferFromToWord I :=
+    addressWord_eq_ofNat_address hcanonTo
   refine ExecBlock.consNormal
     (ExecStmt.emit (by simpa [transferFromPostState, transferFromAfterBalanceState,
       transferFromAfterAllowanceState] using hperm)
-      (evalExprs_transferFrom_event evm (transferFromPostState evm I) I)) ?_
+      (evalExprs_transferFrom_event evm (transferFromPostState evm I) I)
+      (by rw [emitLog?_transfer, hfrom, hto, transferFromPostState, storageStore_executionEnv,
+        transferFromAfterBalanceState, storageStore_executionEnv,
+        transferFromAfterAllowanceState, storageStore_executionEnv])) ?_
   exact ExecBlock.consReturn (ExecStmt.return (by simp [evalExprs?, evalExpr?, EvalResult.bind, bind, pure]))
 
 /-- Static mode: the body halts at its first storage write (the allowance debit). -/
@@ -1858,7 +1875,11 @@ theorem erc20X_transferFrom {σ σ₀ A I} {g : Sat256} {sel : UInt256}
             (transferFromAfterAllowanceState (initState σ σ₀ g A I) I) I))
         (transferFromToSlot I)
         (transferFromNewToWord (initState σ σ₀ g A I) I))
-      (UInt256.toByteArray (⟨1⟩ : UInt256)) := by
+      (UInt256.toByteArray (⟨1⟩ : UInt256))
+      ((initState σ σ₀ g A I).substate.logSeries.push
+        (transferEventLog I.codeOwner (transferFromFromWord I) (transferFromToWord I)
+          (transferFromValueWord I))) := by
+  rw [transferEventLog_eq_logEntry]
   obtain ⟨k, C, rd1233⟩ := erc20TransferFromX_afterToStore
     (σ := σ) (σ₀ := σ₀) (A := A) (g := g) (sel := sel)
     hsz100 hsize hszhi hperm hcanonFrom hcanonTo hallowance hbalance hbalanceDebit hfit hreach
@@ -2350,16 +2371,20 @@ theorem erc20TransferFromBodyCore
                       (by simpa [evmS] using hallowance)
                       (by simpa [evmS] using hbalance)
                       (by simpa [evmS] using hbalanceDebit)
-                      (by simpa [evmS] using hfit)
+                      (by simpa [evmS] using hfit) hcanonFrom hcanonTo
                   exact (erc20X_transferFrom (g := Sat256.ofUInt256 g)
                     hsz100 hsize hbig hperm hcanonFrom hcanonTo hallowance hbalance
                     hbalanceDebit hfit
                     hreach)
                   |>.reEquivExecutionGen hcode hd hdec hbody
-                    (by simp [evmS, transferFromPostState, transferFromAfterBalanceState,
-                      transferFromAfterAllowanceState, transferFromAllowanceSlot,
-                      transferFromAllowanceSlotI, initState, storageStore_accountMap])
+                    (by simp [evmS, appendLog, transferFromPostState,
+                      transferFromAfterBalanceState, transferFromAfterAllowanceState,
+                      transferFromAllowanceSlot, transferFromAllowanceSlotI, initState,
+                      storageStore_accountMap])
                     (returnEquiv_of_encode boolTrueReturnEncoding)
+                    (hLogs := by simp [evmS, appendLog, transferFromPostState,
+                      transferFromAfterBalanceState, transferFromAfterAllowanceState,
+                      storageStore_substate, initState])
                 · have hover :
                     UInt256.size ≤
                       transferFromNewToNat
