@@ -183,7 +183,9 @@ theorem registryTransfer_ownershipBody {σ σ₀ A I} {g : UInt256} (hwf : stora
   · have rd7 := registryBlocks.registry_block_196 (by simp) hperm rd6
     rw [ulit_toNat' 288 (by decide), slotWord_eq,
       memLoad_below_write _ _ 288 256 (by rw [mem57_size]) (by omega)
-        (by rw [mem57_size]; exact lt_usize _ (by decide)) (by decide), memLoad256_mem57] at rd7
+        (by rw [mem57_size]; exact lt_usize _ (by decide)) (by decide), memLoad256_mem57,
+      memLoad_write_back _ _ 288 (by decide) (by rw [mem57_size]; exact lt_usize _ (by decide)),
+      ← ownershipTransferredLog_eq_logEntry] at rd7
     have hemit : evalExprs? config (frame (toL2 σ I))
         (Stele.EVM.storageStore (initState σ σ₀ (Sat256.ofUInt256 g) A I) I.codeOwner ⟨0⟩ (argWord I))
         [.var "previous", .var "new_owner"] =
@@ -191,19 +193,26 @@ theorem registryTransfer_ownershipBody {σ σ₀ A I} {g : UInt256} (hwf : stora
       rw [evalExprs?, evalVar _ _ "previous" _ (store_get_self _ _ _), evalExprs?,
         evalVar _ _ "new_owner" _ (by rw [store_get_ne2 _ _ _ (by decide) (by decide), store_get_self]), evalExprs?]
       rfl
+    have hlog := emitLog?_ownershipTransferred I.codeOwner
+      (AccountAddress.ofNat (solcSlotWordAt ⟨0⟩ σ I).toNat) (AccountAddress.ofNat (argWord I).toNat)
+    rw [word_roundtrip hwf.1, word_roundtrip hcanon] at hlog
     have hbody : ExecTransitionBody fork config contract (initState σ σ₀ (Sat256.ofUInt256 g) A I) (toStore I)
         transfer_ownershipTransition.body
         (.returned (frame (toL2 σ I))
-          (Stele.EVM.storageStore (initState σ σ₀ (Sat256.ofUInt256 g) A I) I.codeOwner ⟨0⟩ (argWord I)) none) := by
+          (appendLog (Stele.EVM.storageStore (initState σ σ₀ (Sat256.ofUInt256 g) A I) I.codeOwner ⟨0⟩ (argWord I))
+            (ownershipTransferredLog I.codeOwner (solcSlotWordAt ⟨0⟩ σ I) (argWord I))) none) := by
       rw [transfer_ownershipBody_eq]
       exact ExecFuncBody.execBlockOK (ExecBlock.consNormal (ExecStmt.requireTrue hcv)
         (ExecBlock.consNormal hcheck
           (ExecBlock.consNormal (ExecStmt.requireTrue hne0')
             (ExecBlock.consNormal (ExecStmt.letDecl hprev)
               (ExecBlock.consNormal (ExecStmt.assign (hperm := by first | assumption | exact Or.inr ‹_› | exact Or.inl rfl) hnew hassign)
-                (ExecBlock.consNormal (ExecStmt.emit (hperm := by simpa only [storageStore_executionEnv, initState] using hperm) hemit) ExecBlock.nil))))))
-    exact rd7.reEquivExecutionGen hcode hd hdec hbody (by rw [storageStore_accountMap]; rfl)
+                (ExecBlock.consNormal (ExecStmt.emit (hperm := by simpa only [storageStore_executionEnv, initState] using hperm) hemit
+                  (by rw [storageStore_executionEnv]; exact hlog)) ExecBlock.nil))))))
+    exact rd7.reEquivExecutionGen hcode hd hdec hbody
+      (by rw [appendLog_accountMap, storageStore_accountMap]; rfl)
       (returnEquiv.fallthrough rfl rfl (by native_decide))
+      (hLogs := by rw [appendLog_logSeries, storageStore_substate])
   · have hpf : I.perm = false := by simpa using hperm
     have r1 := rd6.jumpdest (by native_decide) (by evm_ov)
     have r2 := r1.push0 (by native_decide) (by evm_ov)

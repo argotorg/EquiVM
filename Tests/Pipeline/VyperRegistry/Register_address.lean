@@ -353,8 +353,8 @@ theorem registerTail {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I) (hcode 
   simp only [registryBlocks.registry_block_1021_fallthrough_stack] at rd7
   rw [hm320, hm288, slotWord_eq] at rd7
   have rd8 := registryBlocks.registry_block_1055 (by simp) hperm rd7
-  rw [ulit_toNat' 352 (by decide), ulit_toNat' 320 (by decide), ulit_toNat' 32 (by decide), hm288,
-    rM3_return m hm wgt I nid wgt] at rd8
+  rw [hm288, hm320, hm256, ← registeredLog_eq_logEntry, ulit_toNat' 352 (by decide),
+    ulit_toNat' 320 (by decide), ulit_toNat' 32 (by decide), rM3_return m hm wgt I nid wgt] at rd8
   have hadd3 := evalExpr_uint256_add htw (hw2 _) hfit2
   have hassign3 : assignStorageRef? config (frame L2) evm6 .storage twRef' (uint256Value (rTw σ I wgt + wgt)) =
       .ok (frame L2, Stele.EVM.storageStore evm6 I.codeOwner (UInt256.ofNat 20) (rTw σ I wgt + wgt)) := by
@@ -369,9 +369,12 @@ theorem registerTail {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I) (hcode 
       .ok [uint256Value nid, .address (AccountAddress.ofNat (argWord I).toNat), uint256Value wgt] := by
     rw [evalExprs?, hid, evalExprs?, hacc2, evalExprs?, hw2, evalExprs?]
     rfl
+  have hlog := emitLog?_registered I.codeOwner (AccountAddress.ofNat (argWord I).toNat) nid wgt
+  rw [word_roundtrip hcanon] at hlog
   have hbody : ExecTransitionBody fork config contract (initState σ σ₀ (Sat256.ofUInt256 g) A I) callargs t.body
-      (.returned (frame L2) (Stele.EVM.storageStore evm6 I.codeOwner (UInt256.ofNat 20) (rTw σ I wgt + wgt))
-        (some [uint256Value nid])) :=
+      (.returned (frame L2)
+        (appendLog (Stele.EVM.storageStore evm6 I.codeOwner (UInt256.ofNat 20) (rTw σ I wgt + wgt))
+          (registeredLog I.codeOwner nid (argWord I) wgt)) (some [uint256Value nid])) :=
     ExecFuncBody.execBlockRet (hprefix _
       (ExecBlock.consNormal hcheck (ExecBlock.consNormal (ExecStmt.requireTrue hgt')
         (ExecBlock.consNormal (ExecStmt.letDecl hidRead)
@@ -379,10 +382,12 @@ theorem registerTail {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I) (hcode 
             (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [hs1.env] using hperm)) hlit hassign2)
               (ExecBlock.consNormal (ExecStmt.pushVal (hperm := by simpa only [hs4.env] using hperm) (hid _) hpush)
                 (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [hs6.env] using hperm)) hadd3 hassign3)
-                  (ExecBlock.consNormal (ExecStmt.emit (hperm := by simpa only [storageStore_executionEnv, hs6.env] using hperm) hemit)
+                  (ExecBlock.consNormal (ExecStmt.emit (hperm := by simpa only [storageStore_executionEnv, hs6.env] using hperm) hemit
+                    (by rw [storageStore_executionEnv, hs6.env]; exact hlog))
                     (ExecBlock.consReturn (ExecStmt.return (evalExprs?_singleton (hid _)))))))))))))
   exact rd8.reEquivExecutionGen hcode hd hdec hbody ((hs6.storageWrite _ _).accounts)
     (by rw [hret]; exact returnEquiv_of_encode (uint256ReturnEncoding _))
+    (hLogs := by simp only [hevm6, hevm4, hevm1, appendLog_logSeries, storageStore_substate])
 
 /-! ### The two selectors -/
 

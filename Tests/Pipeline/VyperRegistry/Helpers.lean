@@ -1,4 +1,5 @@
 import Tests.Pipeline.VyperRegistry.Dispatch
+import Tests.Pipeline.VyperRegistry.Events
 import Reasoning.VyperBounded
 
 /-!

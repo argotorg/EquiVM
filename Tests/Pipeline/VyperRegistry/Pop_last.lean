@@ -339,6 +339,7 @@ theorem registryPop_lastBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I)
                 (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [hs1.env] using hperm)) (hzeroLit _) hz)
                   (ExecBlock.consReturn (ExecStmt.return (evalExprs?_singleton (hid _)))))))))))
     exact rd8.reEquivExecutionGen hcode hd hdec hbody hs3.accounts (returnEquiv_of_encode (uint256ReturnEncoding _))
+      (hLogs := by simp only [hevm1, storageStore_substate])
   -- active: `totalWeight -= entries[id].weight`
   obtain ⟨_, _, rd7⟩ := registryBlocks.registry_block_581_fallthrough (by simp) hperm
     (by
@@ -415,5 +416,6 @@ theorem registryPop_lastBody {σ σ₀ A I} {g : UInt256} (hwf : storageWF σ I)
               (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [hs2.env] using hperm)) (hzeroLit _) hz)
                 (ExecBlock.consReturn (ExecStmt.return (evalExprs?_singleton (hid _)))))))))))
   exact rd10.reEquivExecutionGen hcode hd hdec hbody hs3.accounts (returnEquiv_of_encode (uint256ReturnEncoding _))
+    (hLogs := by simp only [hevm2, hevm1, storageStore_substate])
 
 end Tests.Pipeline.VyperRegistry

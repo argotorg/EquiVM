@@ -99,14 +99,15 @@ theorem registryConstructorCorrect :
             (ExecStmt.assign (hperm := by first | assumption | exact Or.inr ‹_› | exact Or.inl rfl) (evalExpr_caller _) (hassignOwner _ rfl (by simp))) ExecBlock.nil)))
           (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [hs1.env] using hperm)) (evalExpr_intLit_word _ 1 (by decide)) (hassignNext _ rfl (by show ((∅ : Store).insert "__c0" .unit).get? "nextId" = none; simp)))
             ExecBlock.nil)))
-    rcases rd4 with hoog | ⟨s, hX, hacc⟩
+    rcases rd4 with hoog | ⟨s, hX, hacc, hlogs⟩
     · exact typedConstructorRefinementFor.outOfGas
         (by simpa using Xi_error_of_X (by rw [← hcodeC] at hoog; exact hoog))
     · have hxi := Xi_success_of_X (by rw [← hcodeC] at hX; exact hX)
       rw [hacc] at hxi
       exact typedConstructorRefinementFor.execution (by simpa using hxi)
         (steleCtorExec.intro rfl (by rfl) (by rfl) hbody)
-        (ctorResultEquiv.success rfl rfl ((hs1.storageWrite _ _).accounts) rfl)
+        (ctorResultEquiv.success rfl rfl ((hs1.storageWrite _ _).accounts)
+          (by rw [hlogs, hevm1, storageStore_substate, storageStore_substate]) rfl)
         (ctorImmutablesFit_noImmutables noImmutables)
   · have rd1 := registryCreationBlocks.registryCreation_block_0_taken (by simp) (fun h => hwv h) rd0
     have rd2 := registryCreationBlocks.registryCreation_block_40 (by simp) rd1
