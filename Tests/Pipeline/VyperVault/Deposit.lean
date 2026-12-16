@@ -442,6 +442,7 @@ theorem vyperVaultDepositBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit 
   rw [hm64, slotWord_eq] at rd7
   -- pc 408: store `feesCollected`, log, stop
   have rd8 := vyperVaultBlocks.vyperVault_block_408 (by simp) hperm rd7
+  rw [hm96, ← depositedLog_eq_logEntry] at rd8
   -- Stele: the third assignment and the log
   have hadd3 := evalExpr_uint256_add hfc (hfeeVar _) hfit4
   have hassign3 : assignStorageRef? config (frame imms (depositLocals I.weiValue))
@@ -486,15 +487,17 @@ theorem vyperVaultDepositBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit 
   have hbody : ExecTransitionBody fork config contract (initState σ σ₀ (Sat256.ofUInt256 g) A I) ∅
       depositTransition.body
       (.returned (frame imms (depositLocals I.weiValue))
-        (Stele.EVM.storageStore
+        (appendLog
           (Stele.EVM.storageStore
-            (Stele.EVM.storageStore (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-              (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner (balSlot I)
-              (solcSlotWordAt (balSlot I) σ I + depositCredited I.weiValue))
-            I.codeOwner (UInt256.ofNat 2)
-            (solcSlotWordAt (UInt256.ofNat 2) (σ1 σ I) I + depositCredited I.weiValue))
-          I.codeOwner (UInt256.ofNat 3)
-          (solcSlotWordAt (UInt256.ofNat 3) (σ2 σ I) I + depositFee I.weiValue)) none)
+            (Stele.EVM.storageStore
+              (Stele.EVM.storageStore (initState σ σ₀ (Sat256.ofUInt256 g) A I)
+                (initState σ σ₀ (Sat256.ofUInt256 g) A I).executionEnv.codeOwner (balSlot I)
+                (solcSlotWordAt (balSlot I) σ I + depositCredited I.weiValue))
+              I.codeOwner (UInt256.ofNat 2)
+              (solcSlotWordAt (UInt256.ofNat 2) (σ1 σ I) I + depositCredited I.weiValue))
+            I.codeOwner (UInt256.ofNat 3)
+            (solcSlotWordAt (UInt256.ofNat 3) (σ2 σ I) I + depositFee I.weiValue))
+          (depositedLog I.codeOwner (UInt256.ofNat I.source.val) (depositCredited I.weiValue))) none)
       (restrictImmutables contract imms) := by
     rw [depositBody_eq]
     exact ExecFuncBody.execBlockOK (ExecBlock.consNormal (ExecStmt.requireTrue hnot)
@@ -504,9 +507,12 @@ theorem vyperVaultDepositBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit 
             (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [storageStore_executionEnv, initState] using hperm)) hadd1 hassign1)
               (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [storageStore_executionEnv, initState] using hperm)) hadd2 hassign2)
                 (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [storageStore_executionEnv, initState] using hperm)) hadd3 hassign3)
-                  (ExecBlock.consNormal (ExecStmt.emit (hperm := by simpa only [storageStore_executionEnv, initState] using hperm) hemit) ExecBlock.nil))))))))
+                  (ExecBlock.consNormal (ExecStmt.emit (hperm := by simpa only [storageStore_executionEnv, initState] using hperm) hemit
+                    (by simp only [storageStore_executionEnv]; exact emitLog?_deposited _ _ _)) ExecBlock.nil))))))))
   exact rd8.reEquivExecutionGen hcode' hd hdec hbody
-    (by rw [storageStore_accountMap, storageStore_accountMap, storageStore_accountMap]; rfl)
+    (by rw [appendLog_accountMap, storageStore_accountMap, storageStore_accountMap,
+      storageStore_accountMap]; rfl)
     (returnEquiv.fallthrough rfl rfl (by native_decide))
+    (hLogs := by simp only [appendLog_logSeries, storageStore_substate])
 
 end Tests.Pipeline.VyperVault

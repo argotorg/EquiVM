@@ -345,6 +345,8 @@ theorem vyperVaultWithdrawBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit
   have hs : SourceState (initState σ σ₀ (Sat256.ofUInt256 g) A I) I (σT σ I) (evmT σ σ₀ (Sat256.ofUInt256 g) A I) :=
     ((SourceState.init.storageWrite ⟨0⟩ (UInt256.ofNat 2)).storageWrite (balSlot I)
       (UInt256.sub (balL σ I) (argWord I))).storageWrite (UInt256.ofNat 2) (UInt256.sub (tdB σ I) (argWord I))
+  rw [show (initState σ σ₀ (Sat256.ofUInt256 g) A I).substate.logSeries =
+    (evmT σ σ₀ (Sat256.ofUInt256 g) A I).substate.logSeries by simp only [storageStore_substate]] at rd6
   obtain ⟨evm', σ', z, out, _, _, hcall, hs', rd7, _⟩ := callBridge rd6 hs hperm
     (by append_decode(vyperVaultBytecode, (immutableLayout.suffixWords (wordsOf imms)), (⟨916⟩ : UInt256), .CALL, none))
     (show (hashMem2 I).readWithPadding 0 0 = ByteArray.empty from byteArray_readWithPadding_zero _ _)
@@ -382,6 +384,7 @@ theorem vyperVaultWithdrawBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit
     have rd9 := vyperVaultBlocks.vyperVault_block_917_fallthrough (by simp) (by decide) rd8
     simp only [vyperVaultBlocks.vyperVault_block_917_fallthrough_stack] at rd9
     have rd10 := vyperVaultBlocks.vyperVault_block_922 (by simp) hperm rd9
+    rw [← withdrawnLog_eq_logEntry] at rd10
     have hok : evalExpr? config (frame imms (((wStore I).insert "__ok0" (.bool true)).insert "__data0" (.bytes out))) evm'
         (.var "__ok0") = .ok (.bool true) :=
       evalVar imms _ _ "__ok0" _ (by rw [store_get_ne _ _ (by decide), store_get_self])
@@ -390,21 +393,24 @@ theorem vyperVaultWithdrawBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit
       rw [evalExprs?, evalExpr_caller, evalExprs?,
         evalVar imms _ _ "amount" _ (by rw [store_get_ne2 _ _ _ (by decide) (by decide), store_get_self]), evalExprs?]
       rfl
-    have hlit3 : evalExpr? config (frame imms ((wStore I).insert "__r" .unit)) evm' (.intLit 3) =
+    set evmE := appendLog evm' (withdrawnLog I.codeOwner (UInt256.ofNat I.source.val) (argWord I))
+      with hevmE
+    have hsE : SourceState (initState σ σ₀ (Sat256.ofUInt256 g) A I) I σ' evmE := hs'.appendLog _
+    have hlit3 : evalExpr? config (frame imms ((wStore I).insert "__r" .unit)) evmE (.intLit 3) =
         .ok (uint256Value (UInt256.ofNat 3)) := evalExpr_intLit_word _ 3 (by decide)
-    have hassign3 : assignStorageRef? config (frame imms ((wStore I).insert "__r" .unit)) evm' .storage lockRef
+    have hassign3 : assignStorageRef? config (frame imms ((wStore I).insert "__r" .unit)) evmE .storage lockRef
         (uint256Value (UInt256.ofNat 3)) =
-        .ok (frame imms ((wStore I).insert "__r" .unit), Stele.EVM.storageStore evm' I.codeOwner ⟨0⟩ (UInt256.ofNat 3)) := by
+        .ok (frame imms ((wStore I).insert "__r" .unit), Stele.EVM.storageStore evmE I.codeOwner ⟨0⟩ (UInt256.ofNat 3)) := by
       apply assignStorageRef_storage_vyper_scalar (hbackend := rfl) (hcheck := by rfl)
         (er := { base := "nonreentrant_lock", steps := [] })
         (hleaf := Or.inl ⟨_, rfl⟩) (ty := .elem (.int (.uint ⟨256, by decide⟩))) (loc := vyperUint256Loc ⟨0⟩)
         (hbase := by simp) (her := by simp [evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
         (hty := by show storageTypeAt? contract.storage _ = _; decide) (hloc := rfl)
-      erw [storageLocStore_uint256, hs'.env]
+      erw [storageLocStore_uint256, hsE.env]
     have hbody : ExecTransitionBody fork config contract (initState σ σ₀ (Sat256.ofUInt256 g) A I) (wStore I)
         withdrawTransition.body
         (.returned (frame imms ((wStore I).insert "__r" .unit))
-          (Stele.EVM.storageStore evm' I.codeOwner ⟨0⟩ (UInt256.ofNat 3)) none)
+          (Stele.EVM.storageStore evmE I.codeOwner ⟨0⟩ (UInt256.ofNat 3)) none)
         (restrictImmutables contract imms) := by
       rw [withdrawBody_eq]
       exact ExecFuncBody.execBlockOK (ExecBlock.consNormal (ExecStmt.requireTrue hcv)
@@ -416,9 +422,11 @@ theorem vyperVaultWithdrawBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit
                   (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [storageStore_executionEnv, initState] using hperm)) hsub2 hassignT)
                     (ExecBlock.consNormal hcallStmt
                       (ExecBlock.consNormal (ExecStmt.requireTrue hok)
-                        (ExecBlock.consNormal (ExecStmt.emit (hperm := by simpa only [hs'.env] using hperm) hemit) ExecBlock.nil))))))))
-              (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [hs'.env] using hperm)) hlit3 hassign3) ExecBlock.nil)))))
-    exact rd10.reEquivExecutionGen hcode' hd hdec hbody ((hs'.storageWrite ⟨0⟩ (UInt256.ofNat 3)).accounts)
+                        (ExecBlock.consNormal (ExecStmt.emit (hperm := by simpa only [hs'.env] using hperm) hemit
+                          (by rw [hs'.env]; exact emitLog?_withdrawn _ _ _)) ExecBlock.nil))))))))
+              (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [appendLog_executionEnv, hs'.env] using hperm)) hlit3 hassign3) ExecBlock.nil)))))
+    exact rd10.reEquivExecutionGen hcode' hd hdec hbody ((hsE.storageWrite ⟨0⟩ (UInt256.ofNat 3)).accounts)
       (returnEquiv.fallthrough rfl rfl (by native_decide))
+      (hLogs := by rw [storageStore_substate, hevmE, appendLog_logSeries])
 
 end Tests.Pipeline.VyperVault

@@ -222,6 +222,8 @@ theorem vyperVaultCollectFeesBody {σ σ₀ A I} {g : UInt256} (imms : Store) (h
   -- the `CALL` (pc 656)
   have hs : SourceState (initState σ σ₀ (Sat256.ofUInt256 g) A I) I (σF σ I) (evmF σ σ₀ (Sat256.ofUInt256 g) A I) :=
     (SourceState.init.storageWrite ⟨0⟩ (UInt256.ofNat 2)).storageWrite (UInt256.ofNat 3) ⟨0⟩
+  rw [show (initState σ σ₀ (Sat256.ofUInt256 g) A I).substate.logSeries =
+    (evmF σ σ₀ (Sat256.ofUInt256 g) A I).substate.logSeries by simp only [storageStore_substate]] at rd4
   obtain ⟨evm', σ', z, out, _, _, hcall, hs', rd5, _⟩ := callBridge rd4 hs hperm
     (by append_decode(vyperVaultBytecode, (immutableLayout.suffixWords (wordsOf imms)), (⟨656⟩ : UInt256), .CALL, none))
     (show (mem628 σ I a).readWithPadding 0 0 = ByteArray.empty from byteArray_readWithPadding_zero _ _)

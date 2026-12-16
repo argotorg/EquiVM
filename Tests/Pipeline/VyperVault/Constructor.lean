@@ -86,14 +86,14 @@ theorem vyperVaultConstructorCorrect :
         (ExecStmt.requireTrue (evalCallvalueEq_true (by simpa [initState] using hwv)))
         (ExecBlock.consNormal (ExecStmt.setImmutable (evalExpr_caller _) (by rfl) (by simp [elemValueFits]))
           ExecBlock.nil))
-    rcases rd2 with hoog | ⟨s, hX, hacc⟩
+    rcases rd2 with hoog | ⟨s, hX, hacc, hlogs⟩
     · exact typedConstructorRefinementFor.outOfGas
         (by simpa using Xi_error_of_X (by rw [← hcodeC] at hoog; exact hoog))
     · have hxi := Xi_success_of_X (by rw [← hcodeC] at hX; exact hX)
       rw [hacc] at hxi
       exact typedConstructorRefinementFor.execution (by simpa using hxi)
         (steleCtorExec.intro rfl (by rfl) (by rfl) hbody)
-        (ctorResultEquiv.success rfl rfl rfl (by
+        (ctorResultEquiv.success rfl rfl rfl hlogs (by
           show vyperVaultBytecode ++ (UInt256.ofNat I.source.val).toByteArray =
             immutableLayout.deployed vyperVaultBytecode (ctorImms I)
           rw [deployed_of_fit (ctorImms_fit I), suffixWords_OWNER, wordsOf_OWNER (store_get_self _ _ _)]

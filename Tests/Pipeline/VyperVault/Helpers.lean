@@ -1,4 +1,5 @@
 import Tests.Pipeline.VyperVault.Dispatch
+import Tests.Pipeline.VyperVault.Events
 import Reasoning.Immutables
 
 /-!
