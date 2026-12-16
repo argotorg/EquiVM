@@ -82,8 +82,8 @@ case. Only bounds above 2^24 are acceptable.
 Do not rerun the differential test suite. This is a HARD RULE.
 
 Do a thorough read of the Stele spec and the bytecode. Check that the
-Stele spec matches the bytecode's storage reads/writes, arithmetic, and
-control flow. If you find a mismatch, report it immediately. After
+Stele spec matches the bytecode's storage reads/writes, arithmetic,
+control flow, and logs. If you find a mismatch, report it immediately. After
 this pass, you should be confident that the Stele spec is a faithful
 model of the bytecode, and that it is possible to prove the
 refinement.
@@ -194,7 +194,7 @@ The proof of each function follows, roughly, four phases:
    theorem unless another proof genuinely reuses the signature equality.
 
 3. Stele source body. Prove the `ExecTransitionBody` result (return
-   value / storage update / revert) using `Reasoning.SteleBody`
+   value / storage update / logs / revert) using `Reasoning.SteleBody`
    (`ExecStmt`/`ExecBlock` combinators, `evalExpr_*`, `requireStep`,
    `returns`). For mutating functions, split success and revert
    branches early.
@@ -213,7 +213,9 @@ The proof of each function follows, roughly, four phases:
    `reEquivNoDispatch` / `reEquivElim` glue the source result, the
    decode fact, and the EVM `RDret`/`RDrev` into
    `runtimeRefinementFor`; `RDstatic.reEquivStaticHalt` does the same
-   for a static-mode halt.
+   for a static-mode halt. On success the two final states must have
+   equal account maps and equal logs. `hLogs` is the equality of the
+   logs; pass it by name when its default proof fails (Section 6).
 
 ---
 
@@ -271,6 +273,7 @@ The proof of a contract `<Name>` goes in a directory `<Name>/`:
 | `Selectors.lean` | selector table, `selIs`/`selWord`, and ABI selector theorems. |
 | `Trusted.lean` (when required) | explicitly authorized contract-specific assumptions. |
 | `Common.lean` | single proof import point plus contract-specific helpers shared by ≥2 proof files. |
+| `Events.lean` (with events) | the topic and the log of each event (Section 6). |
 | `Storage.lean` | contract-wide storage load/store + RBMap preservation + bool-return facts (only if it has storage). |
 | `<Fn>.lean` | one file per interface (public/external) function — its decode, source body, EVM trace, and `…BodyCore` refinement. |
 | `Constructor.lean` | the equivalence proof of the contract's constructor. |
@@ -434,7 +437,7 @@ directory and flag it for promotion to the library if it is general enough.
 
 ---
 
-## 6. Function Calls and loops
+## 6. Function calls, loops and events
 
 Function calls should be proven modularly. In particular:
 
@@ -487,6 +490,52 @@ Function calls should be proven modularly. In particular:
   the invariant over the loop counter, prove a single reusable
   body-step lemma, and close the loop by induction on the remaining
   iterations, on both the Stele side and the bytecode trace.
+
+- Events:
+
+  The refinement compares the log series of the two executions: the
+  same logs, in the same order, each with the same address, topics
+  and data.
+
+  On the EVM side, `RD` and `RDret` carry the log series. A `LOG`
+  step, or the summary of its block, pushes
+  `logEntry I #[topic, …] mem offset size`. On the Stele side,
+  `ExecStmt.emit` appends the log that `emitLog?` computes
+  (`appendLog evm log`).
+
+  For each event, define its topic and its log in `Events.lean`, and
+  prove there:
+
+  1. the topic is the hash of the signature
+     (`eventSignatureTopic ⟨name, types⟩ = topic`), with the tactic
+     `event_topic`;
+  2. `emitLog? contract emitter name values = some log`, with
+     `emitLog?_words`, which takes the encoding of each argument
+     (`encodeABIValue_address`, `encodeABIValue_uint256`, …). An
+     address argument becomes `UInt256.ofNat a.val`; the word on the
+     stack is the same word only if it is canonical
+     (`addressWord_eq_ofNat_address`);
+  3. `log = logEntry I #[topic, …] mem offset size`, with
+     `logEntry_words` and the fact that `mem` holds the data words at
+     `offset`.
+
+  Rewrite the trace with the third fact right after the `LOG`, so that
+  later steps carry `log` instead of the memory.
+
+  A storage write keeps the logs (`storageStore_substate`). After an
+  external call both sides continue from the logs that the callee
+  returns: the call lemmas and bridges state the `RD` after the call
+  at the log series of the source state after the call, and need the
+  `RD` before the call at the log series of the source state before
+  it.
+
+  If the bytecode logs a value that it holds on the stack and the spec
+  reads the same value back from storage, the two agree only if the
+  executing account exists. `Reasoning/SteleAccounts.lean` proves, for
+  Solidity storage, that an account that exists stays.
+
+  Reference: `Examples/ERC20`; `Examples/SimpleAuction` for an event
+  and a call in one function.
 ---
 
 ## 7. Immutables
@@ -565,8 +614,9 @@ template with every immutable site patched with `wordsOf imms`, each immutable's
    immutable's word (`deployed_eq_deployedRuntime`, by `Layout.runtime_congr` and
    `immutableLayout_keys`); per path, `wordsOf_of_get (<…>_get_<x> …) rfl` gives each word.
 5. Close each success case with
-   `.execution hΞ hstele (ctorResultEquiv.success rfl rfl rfl (<deployed lemma>).symm) (<…>_fit …)`,
-   and each revert with `.execution hΞ hstele (ctorResultEquiv.revert rfl rfl) trivial`.
+   `.execution hΞ hstele (ctorResultEquiv.success rfl rfl rfl <logs> (<deployed lemma>).symm) (<…>_fit …)`,
+   where `<logs>` proves that the two log series are equal, and each revert with
+   `.execution hΞ hstele (ctorResultEquiv.revert rfl rfl) trivial`.
 
 ---
 

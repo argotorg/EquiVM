@@ -31,7 +31,7 @@ dependencies.
 | `SteleBody.lean` | The Stele side: `ExecTransitionBody`/`ExecStmt`/`ExecBlock` lemmas. Non-payable guard, call wrappers (external/checked/low-level/delegate), loop rules, block sequencing (`execBlock_append`), locals lookup, storage-access collapse through either a specified backend read/write or a Solidity-layout leaf. |
 | `Memory.lean` | Byte-level memory: little-endian word arithmetic, `MSTORE`/`MLOAD` read-write facts, scratch memory for mapping hashes, selector extraction, calldata decode coupling, mapping-slot keccak facts, and the `keccak_size` theorem. |
 | `Reach.lean` | The EVM trace layer. `RD` (reached-or-out-of-gas invariant), one forward step lemma per opcode (`RD.<op>`), `CALL`/`STATICCALL` with the callee treated as an opaque `Θ` result, terminal forms `RDret`/`RDrev` with the `reEquiv_*` case builders for `runtimeRefinementFor` and the `reEquivElim` eliminators, `Cursor`/`RDc`, and the `evm_run` macro that chains steps with auto-discharged decode/overflow side conditions. |
-| `ABI.lean` | Calldata decoding and return-value encoding: per-shape decode lemmas (address/uint256/bool/bytes32/string/dynamic-array combinations), decode-mode variants, failure cases (short, huge, non-canonical), return encodings. |
+| `ABI.lean` | Calldata decoding and return-value encoding: per-shape decode lemmas (address/uint256/bool/bytes32/string/dynamic-array combinations), decode-mode variants, failure cases (short, huge, non-canonical), return encodings, and the log of an `emit` with elementary arguments (`emitLog?_words`). |
 | `ABICalldata.lean` | The calldata of a call with elementary arguments is the selector and one word for each argument (`encodeCallWithSelector?_size`); the calldata decoder binds the parameter names of a transition only (`decodeCalldata_get?_none`). |
 | `MemCascade.lean` | Word-write cascades, sparse writes, scratch-memory shapes, and read/size preservation, including two-word preimages written in either order. |
 | `JumpDest.lean` | The `@[valid_jumps]` attribute and `jump_dest` tactic discharging jump-target validity: rewrite by the contract's `@[valid_jumps]` equation (membership as a lookup in the tree of the contract's sections; a bytecode file written with `gen_bytecode.py --valid-jumps`, proved by `EVM/Disassembly/JumpTable.lean`), then `decide +kernel`. A bytecode file also gives each destination through its `jumpdest_code`. |
@@ -163,6 +163,7 @@ source of the constraint and the rule's reuse, rather than the absence of numeri
   `SteleArithmetic`.
 - What a function body can do to the EVM state → `SteleEffects`, `SteleAccounts`; taking a body
   apart at a statement → `SteleBlocks`.
+- The log of an event → `ABI` (`emitLog?_words`) and `Reach` (`logEntry_words`).
 - Immutable bytecode patching and decode preservation → `BytecodePatching`.
 - Named immutable layouts and generated-summary decoding → `Immutables`.
 - Selector dispatch, connecting a trace to `runtimeRefinement` → `Dispatch`.

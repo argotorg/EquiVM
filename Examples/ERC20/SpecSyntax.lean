@@ -9,9 +9,8 @@ The public storage getters are written explicitly at the end, using the existing
 Non-payable guards are implicit. Explicit `as uint256` checks appear only where the preceding
 guards do not already establish the result's range.
 
-Lean keywords `from` and `to` need guillemet escapes. Event declarations and literal require
-messages are accepted, but logs and revert payloads are outside the refinement relation.
-The checked-in creation wrapper stores the initial balances without emitting a log.
+Lean keywords `from` and `to` need guillemet escapes. Literal require messages are accepted, but
+revert payloads are outside the refinement relation.
 -/
 
 open Stele Stele.Notation
