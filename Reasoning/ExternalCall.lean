@@ -282,11 +282,11 @@ theorem callNotMade_depthLimit {cfg : Config} {evm : EVM.State} {tgt : EVM.Addre
 theorem rawZeroCall_source_of_theta
     {evm : EVM.State} {s0 : State} {I : ExecutionEnv}
     {σ σ' : AccountMap}
-    {targetWord callGas : UInt256} {A_in : Substate} {z : Bool} {data out : ByteArray}
+    {targetWord callGas : UInt256} {A_in A' : Substate} {z : Bool} {data out : ByteArray}
     (hAccounts : σ = evm.accountMap) (henv : evm.executionEnv = I)
     (hσ0 : evm.σ₀ = s0.σ₀)
     (hdepth : I.depth.val < 1024) (hperm : I.perm = true)
-    (hΘ : ∃ (g'' : UInt256) (A' : Substate),
+    (hΘ : ∃ g'' : UInt256,
       (σ', g'', A', z, out) =
         Ethereum.EVM.Θ fork σ s0.σ₀ A_in
           (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val)) I.sender
@@ -295,13 +295,14 @@ theorem rawZeroCall_source_of_theta
           I.header I.blobVersionedHashes I.blocks I.perm)
     (hlogs : A_in.logSeries = evm.substate.logSeries) :
     ∃ evm', callViaEVM fork evm (AccountAddress.ofUInt256 targetWord) 0 data (z, evm', out) ∧
-      σ' = evm'.accountMap ∧ evm'.σ₀ = s0.σ₀ ∧ evm'.executionEnv = I := by
+      σ' = evm'.accountMap ∧ evm'.σ₀ = s0.σ₀ ∧ evm'.executionEnv = I ∧
+      evm'.substate.logSeries = A'.logSeries := by
   let evmE : EVM.State :=
     { evm with
       accountMap := σ
       σ₀ := s0.σ₀
       executionEnv := I }
-  obtain ⟨g', A', hΘ⟩ := hΘ
+  obtain ⟨g', hΘ⟩ := hΘ
   have hcallE : callViaEVM fork evmE (AccountAddress.ofUInt256 targetWord) 0 data
       (z, { evmE with accountMap := σ', substate := A' }, out) := by
     refine callViaEVM.callMade (perm := true) (g' := g') wordOfInt_zero.symm ?_ rfl ?_ ?_
@@ -316,7 +317,7 @@ theorem rawZeroCall_source_of_theta
   have hevmE : evmE = evm := by
     cases evm
     simp_all [evmE]
-  refine ⟨{ evm with accountMap := σ', substate := A' }, ?_, rfl, ?_, ?_⟩
+  refine ⟨{ evm with accountMap := σ', substate := A' }, ?_, rfl, ?_, ?_, rfl⟩
   · simpa [hevmE] using hcallE
   · exact hσ0
   · exact henv
