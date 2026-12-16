@@ -4,7 +4,7 @@ import Examples.VyperImmutable.Immutables
 import Examples.VyperImmutable.ImmutableCode
 import Examples.VyperImmutable.Bytecode
 
-variable {fork : Ethereum.Fork}
+variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}
 
 open Stele ABI Ethereum Ethereum.EVM
 open Reasoning.Theory Reasoning.Reach
@@ -25,8 +25,8 @@ def immutable_block_0_memory {suffix : ByteArray} {ee : ExecutionEnv} {mem : Byt
 theorem immutable_block_0 {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 4 ≤ 1024)
     (hvalid : (D_J (Examples.VyperImmutable.immutableBytecode ++ suffix) 0).contains (memLoad (⟨0⟩ : UInt256) ((Examples.VyperImmutable.immutableBytecode ++ suffix).write ((UInt256.ofNat 135) + (UInt256.shiftLeft (UInt256.land (UInt256.shiftRight (uInt256OfByteArray (ee.calldata.readBytes (⟨0⟩ : UInt256).toNat 32)) (UInt256.ofNat 224)) (UInt256.ofNat 3)) (UInt256.ofNat 1))).toNat mem (UInt256.ofNat 30).toNat (UInt256.ofNat 2).toNat)) = true)
-    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 0) R mem aw rdata σ k C)
-    : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (memLoad (⟨0⟩ : UInt256) ((Examples.VyperImmutable.immutableBytecode ++ suffix).write ((UInt256.ofNat 135) + (UInt256.shiftLeft (UInt256.land (UInt256.shiftRight (uInt256OfByteArray (ee.calldata.readBytes (⟨0⟩ : UInt256).toNat 32)) (UInt256.ofNat 224)) (UInt256.ofNat 3)) (UInt256.ofNat 1))).toNat mem (UInt256.ofNat 30).toNat (UInt256.ofNat 2).toNat)) (immutable_block_0_stack (ee := ee) (R := R)) (immutable_block_0_memory (suffix := suffix) (ee := ee) (mem := mem)) (M (M aw (UInt256.ofNat 30) (UInt256.ofNat 2)) (⟨0⟩ : UInt256) (⟨32⟩ : UInt256)) rdata σ (k + 17) (C + ((51) + (memExpansionCost aw (UInt256.ofNat 30) (UInt256.ofNat 2)) + (3 + 3 * (((UInt256.ofNat 2).toNat + 31) / 32)) + (memExpansionCost (M aw (UInt256.ofNat 30) (UInt256.ofNat 2)) (⟨0⟩ : UInt256) (⟨32⟩ : UInt256)))) := by
+    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 0) R mem aw rdata σ k C logs)
+    : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (memLoad (⟨0⟩ : UInt256) ((Examples.VyperImmutable.immutableBytecode ++ suffix).write ((UInt256.ofNat 135) + (UInt256.shiftLeft (UInt256.land (UInt256.shiftRight (uInt256OfByteArray (ee.calldata.readBytes (⟨0⟩ : UInt256).toNat 32)) (UInt256.ofNat 224)) (UInt256.ofNat 3)) (UInt256.ofNat 1))).toNat mem (UInt256.ofNat 30).toNat (UInt256.ofNat 2).toNat)) (immutable_block_0_stack (ee := ee) (R := R)) (immutable_block_0_memory (suffix := suffix) (ee := ee) (mem := mem)) (M (M aw (UInt256.ofNat 30) (UInt256.ofNat 2)) (⟨0⟩ : UInt256) (⟨32⟩ : UInt256)) rdata σ (k + 17) (C + ((51) + (memExpansionCost aw (UInt256.ofNat 30) (UInt256.ofNat 2)) + (3 + 3 * (((UInt256.ofNat 2).toNat + 31) / 32)) + (memExpansionCost (M aw (UInt256.ofNat 30) (UInt256.ofNat 2)) (⟨0⟩ : UInt256) (⟨32⟩ : UInt256)))) logs := by
   let r0 := h
   have d0 := Examples.VyperImmutable.Bytecode.decodes_code suffix (t := 0) rfl
   have r1 := r0.push0 d0.head (by evm_ov)
@@ -68,8 +68,8 @@ theorem immutable_block_0 {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat256} 
 theorem immutable_block_0_packed {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 4 ≤ 1024)
     (hvalid : (D_J (Examples.VyperImmutable.immutableBytecode ++ suffix) 0).contains (memLoad (⟨0⟩ : UInt256) ((Examples.VyperImmutable.immutableBytecode ++ suffix).write ((UInt256.ofNat 135) + (UInt256.shiftLeft (UInt256.land (UInt256.shiftRight (uInt256OfByteArray (ee.calldata.readBytes (⟨0⟩ : UInt256).toNat 32)) (UInt256.ofNat 224)) (UInt256.ofNat 3)) (UInt256.ofNat 1))).toNat mem (UInt256.ofNat 30).toNat (UInt256.ofNat 2).toNat)) = true)
-    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 0) R mem aw rdata σ k C)
-    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (memLoad (⟨0⟩ : UInt256) ((Examples.VyperImmutable.immutableBytecode ++ suffix).write ((UInt256.ofNat 135) + (UInt256.shiftLeft (UInt256.land (UInt256.shiftRight (uInt256OfByteArray (ee.calldata.readBytes (⟨0⟩ : UInt256).toNat 32)) (UInt256.ofNat 224)) (UInt256.ofNat 3)) (UInt256.ofNat 1))).toNat mem (UInt256.ofNat 30).toNat (UInt256.ofNat 2).toNat)) (immutable_block_0_stack (ee := ee) (R := R)) (immutable_block_0_memory (suffix := suffix) (ee := ee) (mem := mem)) aw' rdata σ k' C' := by
+    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 0) R mem aw rdata σ k C logs)
+    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (memLoad (⟨0⟩ : UInt256) ((Examples.VyperImmutable.immutableBytecode ++ suffix).write ((UInt256.ofNat 135) + (UInt256.shiftLeft (UInt256.land (UInt256.shiftRight (uInt256OfByteArray (ee.calldata.readBytes (⟨0⟩ : UInt256).toNat 32)) (UInt256.ofNat 224)) (UInt256.ofNat 3)) (UInt256.ofNat 1))).toNat mem (UInt256.ofNat 30).toNat (UInt256.ofNat 2).toNat)) (immutable_block_0_stack (ee := ee) (R := R)) (immutable_block_0_memory (suffix := suffix) (ee := ee) (mem := mem)) aw' rdata σ k' C' logs := by
   obtain ⟨k', C', h'⟩ := RD.pack (immutable_block_0 hstack hvalid h)
   exact ⟨_, k', C', h'⟩
 
@@ -77,8 +77,8 @@ theorem immutable_block_0_packed {suffix : ByteArray} {ee : ExecutionEnv} {g : S
 theorem immutable_block_24_taken {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
     (hcond : (UInt256.xor x0 (UInt256.ofNat 1474176676)) ≠ (UInt256.ofNat 0))
-    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 24) (x0 :: R) mem aw rdata σ k C)
-    : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 127) (x0 :: R) mem aw rdata σ (k + 6) (C + ((23))) := by
+    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 24) (x0 :: R) mem aw rdata σ k C logs)
+    : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 127) (x0 :: R) mem aw rdata σ (k + 6) (C + ((23))) logs := by
   let r0 := h
   have d0 := Examples.VyperImmutable.Bytecode.decodes_code suffix (t := 24) rfl
   have r1 := r0.jumpdest d0.head (by evm_ov)
@@ -98,8 +98,8 @@ theorem immutable_block_24_taken {suffix : ByteArray} {ee : ExecutionEnv} {g : S
 theorem immutable_block_24_taken_packed {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
     (hcond : (UInt256.xor x0 (UInt256.ofNat 1474176676)) ≠ (UInt256.ofNat 0))
-    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 24) (x0 :: R) mem aw rdata σ k C)
-    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 127) (x0 :: R) mem aw' rdata σ k' C' := by
+    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 24) (x0 :: R) mem aw rdata σ k C logs)
+    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 127) (x0 :: R) mem aw' rdata σ k' C' logs := by
   obtain ⟨k', C', h'⟩ := RD.pack (immutable_block_24_taken hstack hcond h)
   exact ⟨_, k', C', h'⟩
 
@@ -107,8 +107,8 @@ theorem immutable_block_24_taken_packed {suffix : ByteArray} {ee : ExecutionEnv}
 theorem immutable_block_24_fallthrough {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
     (hcond : (UInt256.xor x0 (UInt256.ofNat 1474176676)) = (UInt256.ofNat 0))
-    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 24) (x0 :: R) mem aw rdata σ k C)
-    : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 36) (x0 :: R) mem aw rdata σ (k + 6) (C + ((23))) := by
+    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 24) (x0 :: R) mem aw rdata σ k C logs)
+    : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 36) (x0 :: R) mem aw rdata σ (k + 6) (C + ((23))) logs := by
   let r0 := h
   have d0 := Examples.VyperImmutable.Bytecode.decodes_code suffix (t := 24) rfl
   have r1 := r0.jumpdest d0.head (by evm_ov)
@@ -128,8 +128,8 @@ theorem immutable_block_24_fallthrough {suffix : ByteArray} {ee : ExecutionEnv} 
 theorem immutable_block_24_fallthrough_packed {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
     (hcond : (UInt256.xor x0 (UInt256.ofNat 1474176676)) = (UInt256.ofNat 0))
-    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 24) (x0 :: R) mem aw rdata σ k C)
-    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 36) (x0 :: R) mem aw' rdata σ k' C' := by
+    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 24) (x0 :: R) mem aw rdata σ k C logs)
+    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 36) (x0 :: R) mem aw' rdata σ k' C' logs := by
   obtain ⟨k', C', h'⟩ := RD.pack (immutable_block_24_fallthrough hstack hcond h)
   exact ⟨_, k', C', h'⟩
 
@@ -137,8 +137,8 @@ theorem immutable_block_24_fallthrough_packed {suffix : ByteArray} {ee : Executi
 theorem immutable_block_36_taken {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 2 ≤ 1024)
     (hcond : ee.weiValue ≠ (UInt256.ofNat 0))
-    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 36) R mem aw rdata σ k C)
-    : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 131) R mem aw rdata σ (k + 3) (C + ((15))) := by
+    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 36) R mem aw rdata σ k C logs)
+    : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 131) R mem aw rdata σ (k + 3) (C + ((15))) logs := by
   let r0 := h
   have d0 := (Examples.VyperImmutable.Bytecode.decodes_code suffix (t := 24) rfl).drop 6 36 rfl
   have r1 := r0.callvalue d0.head (by evm_ov)
@@ -152,8 +152,8 @@ theorem immutable_block_36_taken {suffix : ByteArray} {ee : ExecutionEnv} {g : S
 theorem immutable_block_36_taken_packed {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 2 ≤ 1024)
     (hcond : ee.weiValue ≠ (UInt256.ofNat 0))
-    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 36) R mem aw rdata σ k C)
-    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 131) R mem aw' rdata σ k' C' := by
+    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 36) R mem aw rdata σ k C logs)
+    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 131) R mem aw' rdata σ k' C' logs := by
   obtain ⟨k', C', h'⟩ := RD.pack (immutable_block_36_taken hstack hcond h)
   exact ⟨_, k', C', h'⟩
 
@@ -161,8 +161,8 @@ theorem immutable_block_36_taken_packed {suffix : ByteArray} {ee : ExecutionEnv}
 theorem immutable_block_36_fallthrough {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 2 ≤ 1024)
     (hcond : ee.weiValue = (UInt256.ofNat 0))
-    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 36) R mem aw rdata σ k C)
-    : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 41) R mem aw rdata σ (k + 3) (C + ((15))) := by
+    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 36) R mem aw rdata σ k C logs)
+    : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 41) R mem aw rdata σ (k + 3) (C + ((15))) logs := by
   let r0 := h
   have d0 := (Examples.VyperImmutable.Bytecode.decodes_code suffix (t := 24) rfl).drop 6 36 rfl
   have r1 := r0.callvalue d0.head (by evm_ov)
@@ -176,8 +176,8 @@ theorem immutable_block_36_fallthrough {suffix : ByteArray} {ee : ExecutionEnv} 
 theorem immutable_block_36_fallthrough_packed {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 2 ≤ 1024)
     (hcond : ee.weiValue = (UInt256.ofNat 0))
-    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 36) R mem aw rdata σ k C)
-    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 41) R mem aw' rdata σ k' C' := by
+    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 36) R mem aw rdata σ k C logs)
+    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 41) R mem aw' rdata σ k' C' logs := by
   obtain ⟨k', C', h'⟩ := RD.pack (immutable_block_36_fallthrough hstack hcond h)
   exact ⟨_, k', C', h'⟩
 
@@ -186,8 +186,8 @@ theorem immutable_block_41 {immWords : String → UInt256}
     {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray}
     {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
-    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ Examples.VyperImmutable.immutableLayout.suffixWords immWords) ee g s0 (UInt256.ofNat 41) R mem aw rdata σ k C) :
-    RDret fork (Examples.VyperImmutable.immutableBytecode ++ Examples.VyperImmutable.immutableLayout.suffixWords immWords) g s0 σ (Examples.VyperImmutable.immutableLayout.suffixWords immWords) := by
+    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ Examples.VyperImmutable.immutableLayout.suffixWords immWords) ee g s0 (UInt256.ofNat 41) R mem aw rdata σ k C logs) :
+    RDret fork (Examples.VyperImmutable.immutableBytecode ++ Examples.VyperImmutable.immutableLayout.suffixWords immWords) g s0 σ (Examples.VyperImmutable.immutableLayout.suffixWords immWords) logs := by
   have hcode : Examples.VyperImmutable.immutableBytecode.size = 143 := by decide +kernel
   have hsize : (Examples.VyperImmutable.immutableLayout.suffixWords immWords).size = Examples.VyperImmutable.immutableLayout.size :=
     Reasoning.VyperImmutables.Layout.suffixWords_size Examples.VyperImmutable.immutableLayout immWords
@@ -218,8 +218,8 @@ theorem immutable_block_41 {immWords : String → UInt256}
 theorem immutable_block_54_taken {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
     (hcond : (UInt256.xor x0 (UInt256.ofNat 2376452955)) ≠ (UInt256.ofNat 0))
-    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 54) (x0 :: R) mem aw rdata σ k C)
-    : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 127) (x0 :: R) mem aw rdata σ (k + 6) (C + ((23))) := by
+    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 54) (x0 :: R) mem aw rdata σ k C logs)
+    : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 127) (x0 :: R) mem aw rdata σ (k + 6) (C + ((23))) logs := by
   let r0 := h
   have d0 := Examples.VyperImmutable.Bytecode.decodes_code suffix (t := 54) rfl
   have r1 := r0.jumpdest d0.head (by evm_ov)
@@ -239,8 +239,8 @@ theorem immutable_block_54_taken {suffix : ByteArray} {ee : ExecutionEnv} {g : S
 theorem immutable_block_54_taken_packed {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
     (hcond : (UInt256.xor x0 (UInt256.ofNat 2376452955)) ≠ (UInt256.ofNat 0))
-    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 54) (x0 :: R) mem aw rdata σ k C)
-    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 127) (x0 :: R) mem aw' rdata σ k' C' := by
+    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 54) (x0 :: R) mem aw rdata σ k C logs)
+    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 127) (x0 :: R) mem aw' rdata σ k' C' logs := by
   obtain ⟨k', C', h'⟩ := RD.pack (immutable_block_54_taken hstack hcond h)
   exact ⟨_, k', C', h'⟩
 
@@ -248,8 +248,8 @@ theorem immutable_block_54_taken_packed {suffix : ByteArray} {ee : ExecutionEnv}
 theorem immutable_block_54_fallthrough {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
     (hcond : (UInt256.xor x0 (UInt256.ofNat 2376452955)) = (UInt256.ofNat 0))
-    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 54) (x0 :: R) mem aw rdata σ k C)
-    : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 66) (x0 :: R) mem aw rdata σ (k + 6) (C + ((23))) := by
+    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 54) (x0 :: R) mem aw rdata σ k C logs)
+    : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 66) (x0 :: R) mem aw rdata σ (k + 6) (C + ((23))) logs := by
   let r0 := h
   have d0 := Examples.VyperImmutable.Bytecode.decodes_code suffix (t := 54) rfl
   have r1 := r0.jumpdest d0.head (by evm_ov)
@@ -269,8 +269,8 @@ theorem immutable_block_54_fallthrough {suffix : ByteArray} {ee : ExecutionEnv} 
 theorem immutable_block_54_fallthrough_packed {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
     (hcond : (UInt256.xor x0 (UInt256.ofNat 2376452955)) = (UInt256.ofNat 0))
-    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 54) (x0 :: R) mem aw rdata σ k C)
-    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 66) (x0 :: R) mem aw' rdata σ k' C' := by
+    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 54) (x0 :: R) mem aw rdata σ k C logs)
+    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 66) (x0 :: R) mem aw' rdata σ k' C' logs := by
   obtain ⟨k', C', h'⟩ := RD.pack (immutable_block_54_fallthrough hstack hcond h)
   exact ⟨_, k', C', h'⟩
 
@@ -278,8 +278,8 @@ theorem immutable_block_54_fallthrough_packed {suffix : ByteArray} {ee : Executi
 theorem immutable_block_66_taken {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 2 ≤ 1024)
     (hcond : ee.weiValue ≠ (UInt256.ofNat 0))
-    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 66) R mem aw rdata σ k C)
-    : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 131) R mem aw rdata σ (k + 3) (C + ((15))) := by
+    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 66) R mem aw rdata σ k C logs)
+    : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 131) R mem aw rdata σ (k + 3) (C + ((15))) logs := by
   let r0 := h
   have d0 := (Examples.VyperImmutable.Bytecode.decodes_code suffix (t := 54) rfl).drop 6 66 rfl
   have r1 := r0.callvalue d0.head (by evm_ov)
@@ -293,8 +293,8 @@ theorem immutable_block_66_taken {suffix : ByteArray} {ee : ExecutionEnv} {g : S
 theorem immutable_block_66_taken_packed {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 2 ≤ 1024)
     (hcond : ee.weiValue ≠ (UInt256.ofNat 0))
-    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 66) R mem aw rdata σ k C)
-    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 131) R mem aw' rdata σ k' C' := by
+    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 66) R mem aw rdata σ k C logs)
+    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 131) R mem aw' rdata σ k' C' logs := by
   obtain ⟨k', C', h'⟩ := RD.pack (immutable_block_66_taken hstack hcond h)
   exact ⟨_, k', C', h'⟩
 
@@ -302,8 +302,8 @@ theorem immutable_block_66_taken_packed {suffix : ByteArray} {ee : ExecutionEnv}
 theorem immutable_block_66_fallthrough {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 2 ≤ 1024)
     (hcond : ee.weiValue = (UInt256.ofNat 0))
-    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 66) R mem aw rdata σ k C)
-    : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 71) R mem aw rdata σ (k + 3) (C + ((15))) := by
+    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 66) R mem aw rdata σ k C logs)
+    : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 71) R mem aw rdata σ (k + 3) (C + ((15))) logs := by
   let r0 := h
   have d0 := (Examples.VyperImmutable.Bytecode.decodes_code suffix (t := 54) rfl).drop 6 66 rfl
   have r1 := r0.callvalue d0.head (by evm_ov)
@@ -317,8 +317,8 @@ theorem immutable_block_66_fallthrough {suffix : ByteArray} {ee : ExecutionEnv} 
 theorem immutable_block_66_fallthrough_packed {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 2 ≤ 1024)
     (hcond : ee.weiValue = (UInt256.ofNat 0))
-    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 66) R mem aw rdata σ k C)
-    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 71) R mem aw' rdata σ k' C' := by
+    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 66) R mem aw rdata σ k C logs)
+    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 71) R mem aw' rdata σ k' C' logs := by
   obtain ⟨k', C', h'⟩ := RD.pack (immutable_block_66_fallthrough hstack hcond h)
   exact ⟨_, k', C', h'⟩
 
@@ -327,8 +327,8 @@ theorem immutable_block_71 {immWords : String → UInt256}
     {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray}
     {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
-    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ Examples.VyperImmutable.immutableLayout.suffixWords immWords) ee g s0 (UInt256.ofNat 71) R mem aw rdata σ k C) :
-    RDret fork (Examples.VyperImmutable.immutableBytecode ++ Examples.VyperImmutable.immutableLayout.suffixWords immWords) g s0 σ (immWords "OWNER").toByteArray := by
+    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ Examples.VyperImmutable.immutableLayout.suffixWords immWords) ee g s0 (UInt256.ofNat 71) R mem aw rdata σ k C logs) :
+    RDret fork (Examples.VyperImmutable.immutableBytecode ++ Examples.VyperImmutable.immutableLayout.suffixWords immWords) g s0 σ (immWords "OWNER").toByteArray logs := by
   have hcode : Examples.VyperImmutable.immutableBytecode.size = 143 := by decide +kernel
   have hcopy : ((Examples.VyperImmutable.immutableBytecode ++ Examples.VyperImmutable.immutableLayout.suffixWords immWords).write (UInt256.ofNat 143).toNat mem (UInt256.ofNat 64).toNat (UInt256.ofNat 32).toNat) = ((immWords "OWNER").toByteArray.write 0 mem (UInt256.ofNat 64).toNat 32) := by
     simpa [hcode] using Examples.VyperImmutable.immutableCopyWord_OWNER immWords mem (UInt256.ofNat 64).toNat
@@ -359,8 +359,8 @@ theorem immutable_block_71 {immWords : String → UInt256}
 theorem immutable_block_84_taken {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
     (hcond : (UInt256.xor x0 (UInt256.ofNat 1597203657)) ≠ (UInt256.ofNat 0))
-    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 84) (x0 :: R) mem aw rdata σ k C)
-    : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 127) (x0 :: R) mem aw rdata σ (k + 6) (C + ((23))) := by
+    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 84) (x0 :: R) mem aw rdata σ k C logs)
+    : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 127) (x0 :: R) mem aw rdata σ (k + 6) (C + ((23))) logs := by
   let r0 := h
   have d0 := Examples.VyperImmutable.Bytecode.decodes_code suffix (t := 84) rfl
   have r1 := r0.jumpdest d0.head (by evm_ov)
@@ -380,8 +380,8 @@ theorem immutable_block_84_taken {suffix : ByteArray} {ee : ExecutionEnv} {g : S
 theorem immutable_block_84_taken_packed {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
     (hcond : (UInt256.xor x0 (UInt256.ofNat 1597203657)) ≠ (UInt256.ofNat 0))
-    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 84) (x0 :: R) mem aw rdata σ k C)
-    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 127) (x0 :: R) mem aw' rdata σ k' C' := by
+    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 84) (x0 :: R) mem aw rdata σ k C logs)
+    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 127) (x0 :: R) mem aw' rdata σ k' C' logs := by
   obtain ⟨k', C', h'⟩ := RD.pack (immutable_block_84_taken hstack hcond h)
   exact ⟨_, k', C', h'⟩
 
@@ -389,8 +389,8 @@ theorem immutable_block_84_taken_packed {suffix : ByteArray} {ee : ExecutionEnv}
 theorem immutable_block_84_fallthrough {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
     (hcond : (UInt256.xor x0 (UInt256.ofNat 1597203657)) = (UInt256.ofNat 0))
-    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 84) (x0 :: R) mem aw rdata σ k C)
-    : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 96) (x0 :: R) mem aw rdata σ (k + 6) (C + ((23))) := by
+    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 84) (x0 :: R) mem aw rdata σ k C logs)
+    : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 96) (x0 :: R) mem aw rdata σ (k + 6) (C + ((23))) logs := by
   let r0 := h
   have d0 := Examples.VyperImmutable.Bytecode.decodes_code suffix (t := 84) rfl
   have r1 := r0.jumpdest d0.head (by evm_ov)
@@ -410,8 +410,8 @@ theorem immutable_block_84_fallthrough {suffix : ByteArray} {ee : ExecutionEnv} 
 theorem immutable_block_84_fallthrough_packed {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
     (hcond : (UInt256.xor x0 (UInt256.ofNat 1597203657)) = (UInt256.ofNat 0))
-    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 84) (x0 :: R) mem aw rdata σ k C)
-    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 96) (x0 :: R) mem aw' rdata σ k' C' := by
+    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 84) (x0 :: R) mem aw rdata σ k C logs)
+    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 96) (x0 :: R) mem aw' rdata σ k' C' logs := by
   obtain ⟨k', C', h'⟩ := RD.pack (immutable_block_84_fallthrough hstack hcond h)
   exact ⟨_, k', C', h'⟩
 
@@ -419,8 +419,8 @@ theorem immutable_block_84_fallthrough_packed {suffix : ByteArray} {ee : Executi
 theorem immutable_block_96_taken {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 2 ≤ 1024)
     (hcond : (UInt256.lor ee.weiValue (UInt256.lt (UInt256.ofNat ee.calldata.size) (UInt256.ofNat 36))) ≠ (UInt256.ofNat 0))
-    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 96) R mem aw rdata σ k C)
-    : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 131) R mem aw rdata σ (k + 7) (C + ((26))) := by
+    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 96) R mem aw rdata σ k C logs)
+    : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 131) R mem aw rdata σ (k + 7) (C + ((26))) logs := by
   let r0 := h
   have d0 := (Examples.VyperImmutable.Bytecode.decodes_code suffix (t := 84) rfl).drop 6 96 rfl
   have r1 := r0.push1 (UInt256.ofNat 36) d0.head (by evm_ov)
@@ -442,8 +442,8 @@ theorem immutable_block_96_taken {suffix : ByteArray} {ee : ExecutionEnv} {g : S
 theorem immutable_block_96_taken_packed {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 2 ≤ 1024)
     (hcond : (UInt256.lor ee.weiValue (UInt256.lt (UInt256.ofNat ee.calldata.size) (UInt256.ofNat 36))) ≠ (UInt256.ofNat 0))
-    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 96) R mem aw rdata σ k C)
-    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 131) R mem aw' rdata σ k' C' := by
+    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 96) R mem aw rdata σ k C logs)
+    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 131) R mem aw' rdata σ k' C' logs := by
   obtain ⟨k', C', h'⟩ := RD.pack (immutable_block_96_taken hstack hcond h)
   exact ⟨_, k', C', h'⟩
 
@@ -451,8 +451,8 @@ theorem immutable_block_96_taken_packed {suffix : ByteArray} {ee : ExecutionEnv}
 theorem immutable_block_96_fallthrough {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 2 ≤ 1024)
     (hcond : (UInt256.lor ee.weiValue (UInt256.lt (UInt256.ofNat ee.calldata.size) (UInt256.ofNat 36))) = (UInt256.ofNat 0))
-    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 96) R mem aw rdata σ k C)
-    : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 106) R mem aw rdata σ (k + 7) (C + ((26))) := by
+    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 96) R mem aw rdata σ k C logs)
+    : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 106) R mem aw rdata σ (k + 7) (C + ((26))) logs := by
   let r0 := h
   have d0 := (Examples.VyperImmutable.Bytecode.decodes_code suffix (t := 84) rfl).drop 6 96 rfl
   have r1 := r0.push1 (UInt256.ofNat 36) d0.head (by evm_ov)
@@ -474,16 +474,16 @@ theorem immutable_block_96_fallthrough {suffix : ByteArray} {ee : ExecutionEnv} 
 theorem immutable_block_96_fallthrough_packed {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 2 ≤ 1024)
     (hcond : (UInt256.lor ee.weiValue (UInt256.lt (UInt256.ofNat ee.calldata.size) (UInt256.ofNat 36))) = (UInt256.ofNat 0))
-    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 96) R mem aw rdata σ k C)
-    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 106) R mem aw' rdata σ k' C' := by
+    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 96) R mem aw rdata σ k C logs)
+    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 106) R mem aw' rdata σ k' C' logs := by
   obtain ⟨k', C', h'⟩ := RD.pack (immutable_block_96_fallthrough hstack hcond h)
   exact ⟨_, k', C', h'⟩
 
 /-- Vyper scalar immutable summary for block at pc 106. -/
 theorem immutable_block_106 {immWords : String → UInt256} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
-    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ Examples.VyperImmutable.immutableLayout.suffixWords immWords) ee g s0 (UInt256.ofNat 106) R mem aw rdata σ k C)
-    : RDret fork (Examples.VyperImmutable.immutableBytecode ++ Examples.VyperImmutable.immutableLayout.suffixWords immWords) g s0 σ ((UInt256.eq (uInt256OfByteArray (ee.calldata.readBytes (UInt256.ofNat 4).toNat 32)) (immWords "LIMIT"))).toByteArray := by
+    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ Examples.VyperImmutable.immutableLayout.suffixWords immWords) ee g s0 (UInt256.ofNat 106) R mem aw rdata σ k C logs)
+    : RDret fork (Examples.VyperImmutable.immutableBytecode ++ Examples.VyperImmutable.immutableLayout.suffixWords immWords) g s0 σ ((UInt256.eq (uInt256OfByteArray (ee.calldata.readBytes (UInt256.ofNat 4).toNat 32)) (immWords "LIMIT"))).toByteArray logs := by
   have hcode : Examples.VyperImmutable.immutableBytecode.size = 143 := by decide +kernel
   have hcopy0 : ((Examples.VyperImmutable.immutableBytecode ++ Examples.VyperImmutable.immutableLayout.suffixWords immWords).write (UInt256.ofNat 175).toNat mem (⟨0⟩ : UInt256).toNat (UInt256.ofNat 32).toNat) = ((immWords "LIMIT").toByteArray.write 0 mem (⟨0⟩ : UInt256).toNat 32) := by
     simpa [hcode] using Examples.VyperImmutable.immutableCopyWord_LIMIT immWords (mem) (⟨0⟩ : UInt256).toNat
@@ -530,7 +530,7 @@ theorem immutable_block_106 {immWords : String → UInt256} {ee : ExecutionEnv} 
 /-- Automatically generated RD summary for bytecode block at pc 127. -/
 theorem immutable_block_127 {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 2 ≤ 1024)
-    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 127) R mem aw rdata σ k C)
+    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 127) R mem aw rdata σ k C logs)
     : RDrev fork (Examples.VyperImmutable.immutableBytecode ++ suffix) g s0 := by
   let r0 := h
   have d0 := Examples.VyperImmutable.Bytecode.decodes_code suffix (t := 127) rfl
@@ -545,7 +545,7 @@ theorem immutable_block_127 {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat256
 /-- Automatically generated RD summary for bytecode block at pc 131. -/
 theorem immutable_block_131 {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 2 ≤ 1024)
-    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 131) R mem aw rdata σ k C)
+    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 131) R mem aw rdata σ k C logs)
     : RDrev fork (Examples.VyperImmutable.immutableBytecode ++ suffix) g s0 := by
   let r0 := h
   have d0 := (Examples.VyperImmutable.Bytecode.decodes_last suffix).drop 0 131 rfl
@@ -560,8 +560,8 @@ theorem immutable_block_131 {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat256
 /-- Automatically generated RD summary for bytecode block at pc 135. -/
 theorem immutable_block_135 {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 0 ≤ 1024)
-    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 135) R mem aw rdata σ k C)
-    : RDret fork (Examples.VyperImmutable.immutableBytecode ++ suffix) g s0 σ ByteArray.empty := by
+    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 135) R mem aw rdata σ k C logs)
+    : RDret fork (Examples.VyperImmutable.immutableBytecode ++ suffix) g s0 σ ByteArray.empty logs := by
   let r0 := h
   have d0 := (Examples.VyperImmutable.Bytecode.decodes_last suffix).drop 4 135 rfl
   exact r0.stop d0.head (by evm_ov)
@@ -569,8 +569,8 @@ theorem immutable_block_135 {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat256
 /-- Automatically generated RD summary for bytecode block at pc 136. -/
 theorem immutable_block_136 {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 : UInt256} {R : List UInt256}
     (hstack : R.length + 2 ≤ 1024)
-    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 136) (x0 :: x1 :: R) mem aw rdata σ k C)
-    : RDret fork (Examples.VyperImmutable.immutableBytecode ++ suffix) g s0 σ ByteArray.empty := by
+    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 136) (x0 :: x1 :: R) mem aw rdata σ k C logs)
+    : RDret fork (Examples.VyperImmutable.immutableBytecode ++ suffix) g s0 σ ByteArray.empty logs := by
   let r0 := h
   have d0 := (Examples.VyperImmutable.Bytecode.decodes_last suffix).drop 5 136 rfl
   have r1 := r0.xor d0.head (by evm_ov)
@@ -580,8 +580,8 @@ theorem immutable_block_136 {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat256
 /-- Automatically generated RD summary for bytecode block at pc 138. -/
 theorem immutable_block_138 {suffix : ByteArray} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
     (hstack : R.length + 1 ≤ 1024)
-    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 138) (x0 :: R) mem aw rdata σ k C)
-    : RDret fork (Examples.VyperImmutable.immutableBytecode ++ suffix) g s0 σ ByteArray.empty := by
+    (h : RD fork (Examples.VyperImmutable.immutableBytecode ++ suffix) ee g s0 (UInt256.ofNat 138) (x0 :: R) mem aw rdata σ k C logs)
+    : RDret fork (Examples.VyperImmutable.immutableBytecode ++ suffix) g s0 σ ByteArray.empty logs := by
   let r0 := h
   have d0 := (Examples.VyperImmutable.Bytecode.decodes_last suffix).drop 7 138 rfl
   obtain ⟨_, _, r1⟩ := RD.sload r0 d0.head (by evm_ov)

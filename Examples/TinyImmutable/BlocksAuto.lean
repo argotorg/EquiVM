@@ -3,7 +3,7 @@ import Reasoning.Immutables
 import Examples.TinyImmutable.ImmutableCode
 import Examples.TinyImmutable.Bytecode
 
-variable {fork : Ethereum.Fork}
+variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}
 
 open Stele ABI Ethereum Ethereum.EVM
 open Reasoning.Theory Reasoning.Reach
@@ -25,8 +25,8 @@ def tinyImmutable_block_0_taken_memory {mem : ByteArray} : ByteArray :=
 theorem tinyImmutable_block_0_taken {immWords : String → UInt256} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
     (hcond : (UInt256.isZero ee.weiValue) ≠ (UInt256.ofNat 0))
-    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 0) R mem aw rdata σ k C)
-    : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 15) (tinyImmutable_block_0_taken_stack (ee := ee) (R := R)) (tinyImmutable_block_0_taken_memory (mem := mem)) (M aw (UInt256.ofNat 64) (⟨32⟩ : UInt256)) rdata σ (k + 8) (C + ((30) + (memExpansionCost aw (UInt256.ofNat 64) (⟨32⟩ : UInt256)))) := by
+    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 0) R mem aw rdata σ k C logs)
+    : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 15) (tinyImmutable_block_0_taken_stack (ee := ee) (R := R)) (tinyImmutable_block_0_taken_memory (mem := mem)) (M aw (UInt256.ofNat 64) (⟨32⟩ : UInt256)) rdata σ (k + 8) (C + ((30) + (memExpansionCost aw (UInt256.ofNat 64) (⟨32⟩ : UInt256)))) logs := by
   let r0 := h
   have d0 := Examples.TinyImmutable.Bytecode.decodes_code immWords (t := 0) rfl
   have r1 := r0.push1 (UInt256.ofNat 128) d0.head (by evm_ov)
@@ -50,8 +50,8 @@ theorem tinyImmutable_block_0_taken {immWords : String → UInt256} {ee : Execut
 theorem tinyImmutable_block_0_taken_packed {immWords : String → UInt256} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
     (hcond : (UInt256.isZero ee.weiValue) ≠ (UInt256.ofNat 0))
-    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 0) R mem aw rdata σ k C)
-    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 15) (tinyImmutable_block_0_taken_stack (ee := ee) (R := R)) (tinyImmutable_block_0_taken_memory (mem := mem)) aw' rdata σ k' C' := by
+    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 0) R mem aw rdata σ k C logs)
+    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 15) (tinyImmutable_block_0_taken_stack (ee := ee) (R := R)) (tinyImmutable_block_0_taken_memory (mem := mem)) aw' rdata σ k' C' logs := by
   obtain ⟨k', C', h'⟩ := RD.pack (tinyImmutable_block_0_taken hstack hcond h)
   exact ⟨_, k', C', h'⟩
 
@@ -67,8 +67,8 @@ def tinyImmutable_block_0_fallthrough_memory {mem : ByteArray} : ByteArray :=
 theorem tinyImmutable_block_0_fallthrough {immWords : String → UInt256} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
     (hcond : (UInt256.isZero ee.weiValue) = (UInt256.ofNat 0))
-    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 0) R mem aw rdata σ k C)
-    : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 12) (tinyImmutable_block_0_fallthrough_stack (ee := ee) (R := R)) (tinyImmutable_block_0_fallthrough_memory (mem := mem)) (M aw (UInt256.ofNat 64) (⟨32⟩ : UInt256)) rdata σ (k + 8) (C + ((30) + (memExpansionCost aw (UInt256.ofNat 64) (⟨32⟩ : UInt256)))) := by
+    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 0) R mem aw rdata σ k C logs)
+    : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 12) (tinyImmutable_block_0_fallthrough_stack (ee := ee) (R := R)) (tinyImmutable_block_0_fallthrough_memory (mem := mem)) (M aw (UInt256.ofNat 64) (⟨32⟩ : UInt256)) rdata σ (k + 8) (C + ((30) + (memExpansionCost aw (UInt256.ofNat 64) (⟨32⟩ : UInt256)))) logs := by
   let r0 := h
   have d0 := Examples.TinyImmutable.Bytecode.decodes_code immWords (t := 0) rfl
   have r1 := r0.push1 (UInt256.ofNat 128) d0.head (by evm_ov)
@@ -92,15 +92,15 @@ theorem tinyImmutable_block_0_fallthrough {immWords : String → UInt256} {ee : 
 theorem tinyImmutable_block_0_fallthrough_packed {immWords : String → UInt256} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
     (hcond : (UInt256.isZero ee.weiValue) = (UInt256.ofNat 0))
-    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 0) R mem aw rdata σ k C)
-    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 12) (tinyImmutable_block_0_fallthrough_stack (ee := ee) (R := R)) (tinyImmutable_block_0_fallthrough_memory (mem := mem)) aw' rdata σ k' C' := by
+    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 0) R mem aw rdata σ k C logs)
+    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 12) (tinyImmutable_block_0_fallthrough_stack (ee := ee) (R := R)) (tinyImmutable_block_0_fallthrough_memory (mem := mem)) aw' rdata σ k' C' logs := by
   obtain ⟨k', C', h'⟩ := RD.pack (tinyImmutable_block_0_fallthrough hstack hcond h)
   exact ⟨_, k', C', h'⟩
 
 /-- Automatically generated RD summary for bytecode block at pc 12. -/
 theorem tinyImmutable_block_12 {immWords : String → UInt256} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 2 ≤ 1024)
-    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 12) R mem aw rdata σ k C)
+    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 12) R mem aw rdata σ k C logs)
     : RDrev fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) g s0 := by
   let r0 := h
   have d0 := (Examples.TinyImmutable.Bytecode.decodes_code immWords (t := 0) rfl).drop 8 12 rfl
@@ -118,8 +118,8 @@ def tinyImmutable_block_15_taken_stack {R : List UInt256} : List UInt256 :=
 theorem tinyImmutable_block_15_taken {immWords : String → UInt256} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
     (hstack : R.length + 2 ≤ 1024)
     (hcond : (UInt256.lt (UInt256.ofNat ee.calldata.size) (UInt256.ofNat 4)) ≠ (UInt256.ofNat 0))
-    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 15) (x0 :: R) mem aw rdata σ k C)
-    : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 63) (tinyImmutable_block_15_taken_stack (R := R)) mem aw rdata σ (k + 7) (C + ((24))) := by
+    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 15) (x0 :: R) mem aw rdata σ k C logs)
+    : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 63) (tinyImmutable_block_15_taken_stack (R := R)) mem aw rdata σ (k + 7) (C + ((24))) logs := by
   let r0 := h
   have d0 := Examples.TinyImmutable.Bytecode.decodes_code immWords (t := 15) rfl
   have r1 := r0.jumpdest d0.head (by evm_ov)
@@ -141,8 +141,8 @@ theorem tinyImmutable_block_15_taken {immWords : String → UInt256} {ee : Execu
 theorem tinyImmutable_block_15_taken_packed {immWords : String → UInt256} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
     (hstack : R.length + 2 ≤ 1024)
     (hcond : (UInt256.lt (UInt256.ofNat ee.calldata.size) (UInt256.ofNat 4)) ≠ (UInt256.ofNat 0))
-    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 15) (x0 :: R) mem aw rdata σ k C)
-    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 63) (tinyImmutable_block_15_taken_stack (R := R)) mem aw' rdata σ k' C' := by
+    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 15) (x0 :: R) mem aw rdata σ k C logs)
+    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 63) (tinyImmutable_block_15_taken_stack (R := R)) mem aw' rdata σ k' C' logs := by
   obtain ⟨k', C', h'⟩ := RD.pack (tinyImmutable_block_15_taken hstack hcond h)
   exact ⟨_, k', C', h'⟩
 
@@ -154,8 +154,8 @@ def tinyImmutable_block_15_fallthrough_stack {R : List UInt256} : List UInt256 :
 theorem tinyImmutable_block_15_fallthrough {immWords : String → UInt256} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
     (hstack : R.length + 2 ≤ 1024)
     (hcond : (UInt256.lt (UInt256.ofNat ee.calldata.size) (UInt256.ofNat 4)) = (UInt256.ofNat 0))
-    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 15) (x0 :: R) mem aw rdata σ k C)
-    : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 25) (tinyImmutable_block_15_fallthrough_stack (R := R)) mem aw rdata σ (k + 7) (C + ((24))) := by
+    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 15) (x0 :: R) mem aw rdata σ k C logs)
+    : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 25) (tinyImmutable_block_15_fallthrough_stack (R := R)) mem aw rdata σ (k + 7) (C + ((24))) logs := by
   let r0 := h
   have d0 := Examples.TinyImmutable.Bytecode.decodes_code immWords (t := 15) rfl
   have r1 := r0.jumpdest d0.head (by evm_ov)
@@ -177,8 +177,8 @@ theorem tinyImmutable_block_15_fallthrough {immWords : String → UInt256} {ee :
 theorem tinyImmutable_block_15_fallthrough_packed {immWords : String → UInt256} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
     (hstack : R.length + 2 ≤ 1024)
     (hcond : (UInt256.lt (UInt256.ofNat ee.calldata.size) (UInt256.ofNat 4)) = (UInt256.ofNat 0))
-    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 15) (x0 :: R) mem aw rdata σ k C)
-    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 25) (tinyImmutable_block_15_fallthrough_stack (R := R)) mem aw' rdata σ k' C' := by
+    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 15) (x0 :: R) mem aw rdata σ k C logs)
+    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 25) (tinyImmutable_block_15_fallthrough_stack (R := R)) mem aw' rdata σ k' C' logs := by
   obtain ⟨k', C', h'⟩ := RD.pack (tinyImmutable_block_15_fallthrough hstack hcond h)
   exact ⟨_, k', C', h'⟩
 
@@ -190,8 +190,8 @@ def tinyImmutable_block_25_taken_stack {ee : ExecutionEnv} {R : List UInt256} : 
 theorem tinyImmutable_block_25_taken {immWords : String → UInt256} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
     (hcond : (UInt256.eq (UInt256.ofNat 2376452955) (UInt256.shiftRight (uInt256OfByteArray (ee.calldata.readBytes (⟨0⟩ : UInt256).toNat 32)) (UInt256.ofNat 224))) ≠ (UInt256.ofNat 0))
-    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 25) R mem aw rdata σ k C)
-    : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 67) (tinyImmutable_block_25_taken_stack (ee := ee) (R := R)) mem aw rdata σ (k + 9) (C + ((33))) := by
+    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 25) R mem aw rdata σ k C logs)
+    : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 67) (tinyImmutable_block_25_taken_stack (ee := ee) (R := R)) mem aw rdata σ (k + 9) (C + ((33))) logs := by
   let r0 := h
   have d0 := (Examples.TinyImmutable.Bytecode.decodes_code immWords (t := 15) rfl).drop 7 25 rfl
   have r1 := r0.push0 d0.head (by evm_ov)
@@ -217,8 +217,8 @@ theorem tinyImmutable_block_25_taken {immWords : String → UInt256} {ee : Execu
 theorem tinyImmutable_block_25_taken_packed {immWords : String → UInt256} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
     (hcond : (UInt256.eq (UInt256.ofNat 2376452955) (UInt256.shiftRight (uInt256OfByteArray (ee.calldata.readBytes (⟨0⟩ : UInt256).toNat 32)) (UInt256.ofNat 224))) ≠ (UInt256.ofNat 0))
-    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 25) R mem aw rdata σ k C)
-    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 67) (tinyImmutable_block_25_taken_stack (ee := ee) (R := R)) mem aw' rdata σ k' C' := by
+    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 25) R mem aw rdata σ k C logs)
+    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 67) (tinyImmutable_block_25_taken_stack (ee := ee) (R := R)) mem aw' rdata σ k' C' logs := by
   obtain ⟨k', C', h'⟩ := RD.pack (tinyImmutable_block_25_taken hstack hcond h)
   exact ⟨_, k', C', h'⟩
 
@@ -230,8 +230,8 @@ def tinyImmutable_block_25_fallthrough_stack {ee : ExecutionEnv} {R : List UInt2
 theorem tinyImmutable_block_25_fallthrough {immWords : String → UInt256} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
     (hcond : (UInt256.eq (UInt256.ofNat 2376452955) (UInt256.shiftRight (uInt256OfByteArray (ee.calldata.readBytes (⟨0⟩ : UInt256).toNat 32)) (UInt256.ofNat 224))) = (UInt256.ofNat 0))
-    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 25) R mem aw rdata σ k C)
-    : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 41) (tinyImmutable_block_25_fallthrough_stack (ee := ee) (R := R)) mem aw rdata σ (k + 9) (C + ((33))) := by
+    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 25) R mem aw rdata σ k C logs)
+    : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 41) (tinyImmutable_block_25_fallthrough_stack (ee := ee) (R := R)) mem aw rdata σ (k + 9) (C + ((33))) logs := by
   let r0 := h
   have d0 := (Examples.TinyImmutable.Bytecode.decodes_code immWords (t := 15) rfl).drop 7 25 rfl
   have r1 := r0.push0 d0.head (by evm_ov)
@@ -257,8 +257,8 @@ theorem tinyImmutable_block_25_fallthrough {immWords : String → UInt256} {ee :
 theorem tinyImmutable_block_25_fallthrough_packed {immWords : String → UInt256} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
     (hcond : (UInt256.eq (UInt256.ofNat 2376452955) (UInt256.shiftRight (uInt256OfByteArray (ee.calldata.readBytes (⟨0⟩ : UInt256).toNat 32)) (UInt256.ofNat 224))) = (UInt256.ofNat 0))
-    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 25) R mem aw rdata σ k C)
-    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 41) (tinyImmutable_block_25_fallthrough_stack (ee := ee) (R := R)) mem aw' rdata σ k' C' := by
+    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 25) R mem aw rdata σ k C logs)
+    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 41) (tinyImmutable_block_25_fallthrough_stack (ee := ee) (R := R)) mem aw' rdata σ k' C' logs := by
   obtain ⟨k', C', h'⟩ := RD.pack (tinyImmutable_block_25_fallthrough hstack hcond h)
   exact ⟨_, k', C', h'⟩
 
@@ -266,8 +266,8 @@ theorem tinyImmutable_block_25_fallthrough_packed {immWords : String → UInt256
 theorem tinyImmutable_block_41_taken {immWords : String → UInt256} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
     (hcond : (UInt256.eq (UInt256.ofNat 3978024812) x0) ≠ (UInt256.ofNat 0))
-    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 41) (x0 :: R) mem aw rdata σ k C)
-    : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 148) (x0 :: R) mem aw rdata σ (k + 5) (C + ((22))) := by
+    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 41) (x0 :: R) mem aw rdata σ k C logs)
+    : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 148) (x0 :: R) mem aw rdata σ (k + 5) (C + ((22))) logs := by
   let r0 := h
   have d0 := (Examples.TinyImmutable.Bytecode.decodes_code immWords (t := 15) rfl).drop 16 41 rfl
   have r1 := r0.dup1 d0.head (by evm_ov)
@@ -285,8 +285,8 @@ theorem tinyImmutable_block_41_taken {immWords : String → UInt256} {ee : Execu
 theorem tinyImmutable_block_41_taken_packed {immWords : String → UInt256} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
     (hcond : (UInt256.eq (UInt256.ofNat 3978024812) x0) ≠ (UInt256.ofNat 0))
-    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 41) (x0 :: R) mem aw rdata σ k C)
-    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 148) (x0 :: R) mem aw' rdata σ k' C' := by
+    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 41) (x0 :: R) mem aw rdata σ k C logs)
+    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 148) (x0 :: R) mem aw' rdata σ k' C' logs := by
   obtain ⟨k', C', h'⟩ := RD.pack (tinyImmutable_block_41_taken hstack hcond h)
   exact ⟨_, k', C', h'⟩
 
@@ -294,8 +294,8 @@ theorem tinyImmutable_block_41_taken_packed {immWords : String → UInt256} {ee 
 theorem tinyImmutable_block_41_fallthrough {immWords : String → UInt256} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
     (hcond : (UInt256.eq (UInt256.ofNat 3978024812) x0) = (UInt256.ofNat 0))
-    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 41) (x0 :: R) mem aw rdata σ k C)
-    : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 52) (x0 :: R) mem aw rdata σ (k + 5) (C + ((22))) := by
+    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 41) (x0 :: R) mem aw rdata σ k C logs)
+    : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 52) (x0 :: R) mem aw rdata σ (k + 5) (C + ((22))) logs := by
   let r0 := h
   have d0 := (Examples.TinyImmutable.Bytecode.decodes_code immWords (t := 15) rfl).drop 16 41 rfl
   have r1 := r0.dup1 d0.head (by evm_ov)
@@ -313,8 +313,8 @@ theorem tinyImmutable_block_41_fallthrough {immWords : String → UInt256} {ee :
 theorem tinyImmutable_block_41_fallthrough_packed {immWords : String → UInt256} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
     (hcond : (UInt256.eq (UInt256.ofNat 3978024812) x0) = (UInt256.ofNat 0))
-    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 41) (x0 :: R) mem aw rdata σ k C)
-    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 52) (x0 :: R) mem aw' rdata σ k' C' := by
+    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 41) (x0 :: R) mem aw rdata σ k C logs)
+    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 52) (x0 :: R) mem aw' rdata σ k' C' logs := by
   obtain ⟨k', C', h'⟩ := RD.pack (tinyImmutable_block_41_fallthrough hstack hcond h)
   exact ⟨_, k', C', h'⟩
 
@@ -322,8 +322,8 @@ theorem tinyImmutable_block_41_fallthrough_packed {immWords : String → UInt256
 theorem tinyImmutable_block_52_taken {immWords : String → UInt256} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
     (hcond : (UInt256.eq (UInt256.ofNat 4112390170) x0) ≠ (UInt256.ofNat 0))
-    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 52) (x0 :: R) mem aw rdata σ k C)
-    : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 181) (x0 :: R) mem aw rdata σ (k + 5) (C + ((22))) := by
+    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 52) (x0 :: R) mem aw rdata σ k C logs)
+    : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 181) (x0 :: R) mem aw rdata σ (k + 5) (C + ((22))) logs := by
   let r0 := h
   have d0 := (Examples.TinyImmutable.Bytecode.decodes_code immWords (t := 15) rfl).drop 21 52 rfl
   have r1 := r0.dup1 d0.head (by evm_ov)
@@ -341,8 +341,8 @@ theorem tinyImmutable_block_52_taken {immWords : String → UInt256} {ee : Execu
 theorem tinyImmutable_block_52_taken_packed {immWords : String → UInt256} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
     (hcond : (UInt256.eq (UInt256.ofNat 4112390170) x0) ≠ (UInt256.ofNat 0))
-    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 52) (x0 :: R) mem aw rdata σ k C)
-    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 181) (x0 :: R) mem aw' rdata σ k' C' := by
+    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 52) (x0 :: R) mem aw rdata σ k C logs)
+    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 181) (x0 :: R) mem aw' rdata σ k' C' logs := by
   obtain ⟨k', C', h'⟩ := RD.pack (tinyImmutable_block_52_taken hstack hcond h)
   exact ⟨_, k', C', h'⟩
 
@@ -350,8 +350,8 @@ theorem tinyImmutable_block_52_taken_packed {immWords : String → UInt256} {ee 
 theorem tinyImmutable_block_52_fallthrough {immWords : String → UInt256} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
     (hcond : (UInt256.eq (UInt256.ofNat 4112390170) x0) = (UInt256.ofNat 0))
-    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 52) (x0 :: R) mem aw rdata σ k C)
-    : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 63) (x0 :: R) mem aw rdata σ (k + 5) (C + ((22))) := by
+    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 52) (x0 :: R) mem aw rdata σ k C logs)
+    : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 63) (x0 :: R) mem aw rdata σ (k + 5) (C + ((22))) logs := by
   let r0 := h
   have d0 := (Examples.TinyImmutable.Bytecode.decodes_code immWords (t := 15) rfl).drop 21 52 rfl
   have r1 := r0.dup1 d0.head (by evm_ov)
@@ -369,15 +369,15 @@ theorem tinyImmutable_block_52_fallthrough {immWords : String → UInt256} {ee :
 theorem tinyImmutable_block_52_fallthrough_packed {immWords : String → UInt256} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
     (hcond : (UInt256.eq (UInt256.ofNat 4112390170) x0) = (UInt256.ofNat 0))
-    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 52) (x0 :: R) mem aw rdata σ k C)
-    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 63) (x0 :: R) mem aw' rdata σ k' C' := by
+    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 52) (x0 :: R) mem aw rdata σ k C logs)
+    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 63) (x0 :: R) mem aw' rdata σ k' C' logs := by
   obtain ⟨k', C', h'⟩ := RD.pack (tinyImmutable_block_52_fallthrough hstack hcond h)
   exact ⟨_, k', C', h'⟩
 
 /-- Automatically generated RD summary for bytecode block at pc 63. -/
 theorem tinyImmutable_block_63 {immWords : String → UInt256} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 2 ≤ 1024)
-    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 63) R mem aw rdata σ k C)
+    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 63) R mem aw rdata σ k C logs)
     : RDrev fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) g s0 := by
   let r0 := h
   have d0 := Examples.TinyImmutable.Bytecode.decodes_code immWords (t := 63) rfl
@@ -396,8 +396,8 @@ def tinyImmutable_block_67_stack {immWords : String → UInt256} {R : List UInt2
 /-- Automatically generated RD summary for bytecode block at pc 67. -/
 theorem tinyImmutable_block_67 {immWords : String → UInt256} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
-    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 67) R mem aw rdata σ k C)
-    : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 106) (tinyImmutable_block_67_stack (immWords := immWords) (R := R)) mem aw rdata σ (k + 5) (C + ((18))) := by
+    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 67) R mem aw rdata σ k C logs)
+    : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 106) (tinyImmutable_block_67_stack (immWords := immWords) (R := R)) mem aw rdata σ (k + 5) (C + ((18))) logs := by
   let r0 := h
   have d0 := Examples.TinyImmutable.Bytecode.decodes_code immWords (t := 67) rfl
   have r1 := r0.jumpdest d0.head (by evm_ov)
@@ -414,8 +414,8 @@ theorem tinyImmutable_block_67 {immWords : String → UInt256} {ee : ExecutionEn
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem tinyImmutable_block_67_packed {immWords : String → UInt256} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
-    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 67) R mem aw rdata σ k C)
-    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 106) (tinyImmutable_block_67_stack (immWords := immWords) (R := R)) mem aw' rdata σ k' C' := by
+    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 67) R mem aw rdata σ k C logs)
+    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 106) (tinyImmutable_block_67_stack (immWords := immWords) (R := R)) mem aw' rdata σ k' C' logs := by
   obtain ⟨k', C', h'⟩ := RD.pack (tinyImmutable_block_67 hstack h)
   exact ⟨_, k', C', h'⟩
 
@@ -430,8 +430,8 @@ def tinyImmutable_block_106_memory {mem : ByteArray} {x0 : UInt256} : ByteArray 
 /-- Automatically generated RD summary for bytecode block at pc 106. -/
 theorem tinyImmutable_block_106 {immWords : String → UInt256} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
-    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 106) (x0 :: R) mem aw rdata σ k C)
-    : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 139) (tinyImmutable_block_106_stack (mem := mem) (R := R)) (tinyImmutable_block_106_memory (mem := mem) (x0 := x0)) (M (M aw (UInt256.ofNat 64) (⟨32⟩ : UInt256)) (memLoad (UInt256.ofNat 64) mem) (⟨32⟩ : UInt256)) rdata σ (k + 11) (C + ((31) + (memExpansionCost aw (UInt256.ofNat 64) (⟨32⟩ : UInt256)) + (memExpansionCost (M aw (UInt256.ofNat 64) (⟨32⟩ : UInt256)) (memLoad (UInt256.ofNat 64) mem) (⟨32⟩ : UInt256)))) := by
+    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 106) (x0 :: R) mem aw rdata σ k C logs)
+    : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 139) (tinyImmutable_block_106_stack (mem := mem) (R := R)) (tinyImmutable_block_106_memory (mem := mem) (x0 := x0)) (M (M aw (UInt256.ofNat 64) (⟨32⟩ : UInt256)) (memLoad (UInt256.ofNat 64) mem) (⟨32⟩ : UInt256)) rdata σ (k + 11) (C + ((31) + (memExpansionCost aw (UInt256.ofNat 64) (⟨32⟩ : UInt256)) + (memExpansionCost (M aw (UInt256.ofNat 64) (⟨32⟩ : UInt256)) (memLoad (UInt256.ofNat 64) mem) (⟨32⟩ : UInt256)))) logs := by
   let r0 := h
   have d0 := Examples.TinyImmutable.Bytecode.decodes_code immWords (t := 106) rfl
   have r1 := r0.jumpdest d0.head (by evm_ov)
@@ -460,16 +460,16 @@ theorem tinyImmutable_block_106 {immWords : String → UInt256} {ee : ExecutionE
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem tinyImmutable_block_106_packed {immWords : String → UInt256} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
-    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 106) (x0 :: R) mem aw rdata σ k C)
-    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 139) (tinyImmutable_block_106_stack (mem := mem) (R := R)) (tinyImmutable_block_106_memory (mem := mem) (x0 := x0)) aw' rdata σ k' C' := by
+    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 106) (x0 :: R) mem aw rdata σ k C logs)
+    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 139) (tinyImmutable_block_106_stack (mem := mem) (R := R)) (tinyImmutable_block_106_memory (mem := mem) (x0 := x0)) aw' rdata σ k' C' logs := by
   obtain ⟨k', C', h'⟩ := RD.pack (tinyImmutable_block_106 hstack h)
   exact ⟨_, k', C', h'⟩
 
 /-- Automatically generated RD summary for bytecode block at pc 139. -/
 theorem tinyImmutable_block_139 {immWords : String → UInt256} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
-    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 139) (x0 :: R) mem aw rdata σ k C)
-    : RDret fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) g s0 σ (mem.readWithPadding (memLoad (UInt256.ofNat 64) mem).toNat (UInt256.sub x0 (memLoad (UInt256.ofNat 64) mem)).toNat) := by
+    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 139) (x0 :: R) mem aw rdata σ k C logs)
+    : RDret fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) g s0 σ (mem.readWithPadding (memLoad (UInt256.ofNat 64) mem).toNat (UInt256.sub x0 (memLoad (UInt256.ofNat 64) mem)).toNat) logs := by
   let r0 := h
   have d0 := Examples.TinyImmutable.Bytecode.decodes_code immWords (t := 139) rfl
   have r1 := r0.jumpdest d0.head (by evm_ov)
@@ -495,8 +495,8 @@ def tinyImmutable_block_148_stack {ee : ExecutionEnv} {R : List UInt256} : List 
 /-- Automatically generated RD summary for bytecode block at pc 148. -/
 theorem tinyImmutable_block_148 {immWords : String → UInt256} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 5 ≤ 1024)
-    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 148) R mem aw rdata σ k C)
-    : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 396) (tinyImmutable_block_148_stack (ee := ee) (R := R)) mem aw rdata σ (k + 7) (C + ((23))) := by
+    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 148) R mem aw rdata σ k C logs)
+    : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 396) (tinyImmutable_block_148_stack (ee := ee) (R := R)) mem aw rdata σ (k + 7) (C + ((23))) logs := by
   let r0 := h
   have d0 := Examples.TinyImmutable.Bytecode.decodes_code immWords (t := 148) rfl
   have r1 := r0.jumpdest d0.head (by evm_ov)
@@ -517,16 +517,16 @@ theorem tinyImmutable_block_148 {immWords : String → UInt256} {ee : ExecutionE
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem tinyImmutable_block_148_packed {immWords : String → UInt256} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 5 ≤ 1024)
-    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 148) R mem aw rdata σ k C)
-    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 396) (tinyImmutable_block_148_stack (ee := ee) (R := R)) mem aw' rdata σ k' C' := by
+    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 148) R mem aw rdata σ k C logs)
+    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 396) (tinyImmutable_block_148_stack (ee := ee) (R := R)) mem aw' rdata σ k' C' logs := by
   obtain ⟨k', C', h'⟩ := RD.pack (tinyImmutable_block_148 hstack h)
   exact ⟨_, k', C', h'⟩
 
 /-- Automatically generated RD summary for bytecode block at pc 162. -/
 theorem tinyImmutable_block_162 {immWords : String → UInt256} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 1 ≤ 1024)
-    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 162) R mem aw rdata σ k C)
-    : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 220) R mem aw rdata σ (k + 3) (C + ((12))) := by
+    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 162) R mem aw rdata σ k C logs)
+    : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 220) R mem aw rdata σ (k + 3) (C + ((12))) logs := by
   let r0 := h
   have d0 := Examples.TinyImmutable.Bytecode.decodes_code immWords (t := 162) rfl
   have r1 := r0.jumpdest d0.head (by evm_ov)
@@ -539,8 +539,8 @@ theorem tinyImmutable_block_162 {immWords : String → UInt256} {ee : ExecutionE
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem tinyImmutable_block_162_packed {immWords : String → UInt256} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 1 ≤ 1024)
-    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 162) R mem aw rdata σ k C)
-    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 220) R mem aw' rdata σ k' C' := by
+    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 162) R mem aw rdata σ k C logs)
+    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 220) R mem aw' rdata σ k' C' logs := by
   obtain ⟨k', C', h'⟩ := RD.pack (tinyImmutable_block_162 hstack h)
   exact ⟨_, k', C', h'⟩
 
@@ -555,8 +555,8 @@ def tinyImmutable_block_167_memory {mem : ByteArray} {x0 : UInt256} : ByteArray 
 /-- Automatically generated RD summary for bytecode block at pc 167. -/
 theorem tinyImmutable_block_167 {immWords : String → UInt256} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
-    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 167) (x0 :: R) mem aw rdata σ k C)
-    : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 139) (tinyImmutable_block_167_stack (mem := mem) (R := R)) (tinyImmutable_block_167_memory (mem := mem) (x0 := x0)) (M (M aw (UInt256.ofNat 64) (⟨32⟩ : UInt256)) (memLoad (UInt256.ofNat 64) mem) (⟨32⟩ : UInt256)) rdata σ (k + 10) (C + ((33) + (memExpansionCost aw (UInt256.ofNat 64) (⟨32⟩ : UInt256)) + (memExpansionCost (M aw (UInt256.ofNat 64) (⟨32⟩ : UInt256)) (memLoad (UInt256.ofNat 64) mem) (⟨32⟩ : UInt256)))) := by
+    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 167) (x0 :: R) mem aw rdata σ k C logs)
+    : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 139) (tinyImmutable_block_167_stack (mem := mem) (R := R)) (tinyImmutable_block_167_memory (mem := mem) (x0 := x0)) (M (M aw (UInt256.ofNat 64) (⟨32⟩ : UInt256)) (memLoad (UInt256.ofNat 64) mem) (⟨32⟩ : UInt256)) rdata σ (k + 10) (C + ((33) + (memExpansionCost aw (UInt256.ofNat 64) (⟨32⟩ : UInt256)) + (memExpansionCost (M aw (UInt256.ofNat 64) (⟨32⟩ : UInt256)) (memLoad (UInt256.ofNat 64) mem) (⟨32⟩ : UInt256)))) logs := by
   let r0 := h
   have d0 := Examples.TinyImmutable.Bytecode.decodes_code immWords (t := 167) rfl
   have r1 := r0.jumpdest d0.head (by evm_ov)
@@ -583,8 +583,8 @@ theorem tinyImmutable_block_167 {immWords : String → UInt256} {ee : ExecutionE
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem tinyImmutable_block_167_packed {immWords : String → UInt256} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 : UInt256} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
-    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 167) (x0 :: R) mem aw rdata σ k C)
-    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 139) (tinyImmutable_block_167_stack (mem := mem) (R := R)) (tinyImmutable_block_167_memory (mem := mem) (x0 := x0)) aw' rdata σ k' C' := by
+    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 167) (x0 :: R) mem aw rdata σ k C logs)
+    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 139) (tinyImmutable_block_167_stack (mem := mem) (R := R)) (tinyImmutable_block_167_memory (mem := mem) (x0 := x0)) aw' rdata σ k' C' logs := by
   obtain ⟨k', C', h'⟩ := RD.pack (tinyImmutable_block_167 hstack h)
   exact ⟨_, k', C', h'⟩
 
@@ -595,8 +595,8 @@ def tinyImmutable_block_181_stack {immWords : String → UInt256} {R : List UInt
 /-- Automatically generated RD summary for bytecode block at pc 181. -/
 theorem tinyImmutable_block_181 {immWords : String → UInt256} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
-    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 181) R mem aw rdata σ k C)
-    : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 167) (tinyImmutable_block_181_stack (immWords := immWords) (R := R)) mem aw rdata σ (k + 5) (C + ((18))) := by
+    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 181) R mem aw rdata σ k C logs)
+    : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 167) (tinyImmutable_block_181_stack (immWords := immWords) (R := R)) mem aw rdata σ (k + 5) (C + ((18))) logs := by
   let r0 := h
   have d0 := Examples.TinyImmutable.Bytecode.decodes_code immWords (t := 181) rfl
   have r1 := r0.jumpdest d0.head (by evm_ov)
@@ -613,8 +613,8 @@ theorem tinyImmutable_block_181 {immWords : String → UInt256} {ee : ExecutionE
 /-- Packed RD summary for bytecode block with abstract final counters and active words. -/
 theorem tinyImmutable_block_181_packed {immWords : String → UInt256} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
-    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 181) R mem aw rdata σ k C)
-    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 167) (tinyImmutable_block_181_stack (immWords := immWords) (R := R)) mem aw' rdata σ k' C' := by
+    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 181) R mem aw rdata σ k C logs)
+    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 167) (tinyImmutable_block_181_stack (immWords := immWords) (R := R)) mem aw' rdata σ k' C' logs := by
   obtain ⟨k', C', h'⟩ := RD.pack (tinyImmutable_block_181 hstack h)
   exact ⟨_, k', C', h'⟩
 
@@ -626,8 +626,8 @@ def tinyImmutable_block_220_taken_stack {R : List UInt256} : List UInt256 :=
 theorem tinyImmutable_block_220_taken {immWords : String → UInt256} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 4 ≤ 1024)
     (hcond : (UInt256.eq (UInt256.land (immWords "owner") (UInt256.ofNat 1461501637330902918203684832716283019655932542975)) (UInt256.ofNat ee.source.val)) ≠ (UInt256.ofNat 0))
-    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 220) R mem aw rdata σ k C)
-    : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 358) (tinyImmutable_block_220_taken_stack (R := R)) mem aw rdata σ (k + 9) (C + ((30))) := by
+    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 220) R mem aw rdata σ k C logs)
+    : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 358) (tinyImmutable_block_220_taken_stack (R := R)) mem aw rdata σ (k + 9) (C + ((30))) logs := by
   let r0 := h
   have d0 := Examples.TinyImmutable.Bytecode.decodes_code immWords (t := 220) rfl
   have r1 := r0.jumpdest d0.head (by evm_ov)
@@ -653,8 +653,8 @@ theorem tinyImmutable_block_220_taken {immWords : String → UInt256} {ee : Exec
 theorem tinyImmutable_block_220_taken_packed {immWords : String → UInt256} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 4 ≤ 1024)
     (hcond : (UInt256.eq (UInt256.land (immWords "owner") (UInt256.ofNat 1461501637330902918203684832716283019655932542975)) (UInt256.ofNat ee.source.val)) ≠ (UInt256.ofNat 0))
-    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 220) R mem aw rdata σ k C)
-    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 358) (tinyImmutable_block_220_taken_stack (R := R)) mem aw' rdata σ k' C' := by
+    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 220) R mem aw rdata σ k C logs)
+    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 358) (tinyImmutable_block_220_taken_stack (R := R)) mem aw' rdata σ k' C' logs := by
   obtain ⟨k', C', h'⟩ := RD.pack (tinyImmutable_block_220_taken hstack hcond h)
   exact ⟨_, k', C', h'⟩
 
@@ -666,8 +666,8 @@ def tinyImmutable_block_220_fallthrough_stack {R : List UInt256} : List UInt256 
 theorem tinyImmutable_block_220_fallthrough {immWords : String → UInt256} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 4 ≤ 1024)
     (hcond : (UInt256.eq (UInt256.land (immWords "owner") (UInt256.ofNat 1461501637330902918203684832716283019655932542975)) (UInt256.ofNat ee.source.val)) = (UInt256.ofNat 0))
-    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 220) R mem aw rdata σ k C)
-    : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 283) (tinyImmutable_block_220_fallthrough_stack (R := R)) mem aw rdata σ (k + 9) (C + ((30))) := by
+    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 220) R mem aw rdata σ k C logs)
+    : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 283) (tinyImmutable_block_220_fallthrough_stack (R := R)) mem aw rdata σ (k + 9) (C + ((30))) logs := by
   let r0 := h
   have d0 := Examples.TinyImmutable.Bytecode.decodes_code immWords (t := 220) rfl
   have r1 := r0.jumpdest d0.head (by evm_ov)
@@ -693,15 +693,15 @@ theorem tinyImmutable_block_220_fallthrough {immWords : String → UInt256} {ee 
 theorem tinyImmutable_block_220_fallthrough_packed {immWords : String → UInt256} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 4 ≤ 1024)
     (hcond : (UInt256.eq (UInt256.land (immWords "owner") (UInt256.ofNat 1461501637330902918203684832716283019655932542975)) (UInt256.ofNat ee.source.val)) = (UInt256.ofNat 0))
-    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 220) R mem aw rdata σ k C)
-    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 283) (tinyImmutable_block_220_fallthrough_stack (R := R)) mem aw' rdata σ k' C' := by
+    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 220) R mem aw rdata σ k C logs)
+    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 283) (tinyImmutable_block_220_fallthrough_stack (R := R)) mem aw' rdata σ k' C' logs := by
   obtain ⟨k', C', h'⟩ := RD.pack (tinyImmutable_block_220_fallthrough hstack hcond h)
   exact ⟨_, k', C', h'⟩
 
 /-- Automatically generated RD summary for bytecode block at pc 283. -/
 theorem tinyImmutable_block_283 {immWords : String → UInt256} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 4 ≤ 1024)
-    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 283) R mem aw rdata σ k C)
+    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 283) R mem aw rdata σ k C logs)
     : RDrev fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) g s0 := by
   let r0 := h
   have d0 := (Examples.TinyImmutable.Bytecode.decodes_code immWords (t := 220) rfl).drop 9 283 rfl
@@ -775,8 +775,8 @@ def tinyImmutable_block_358_stack {immWords : String → UInt256} {x1 : UInt256}
 theorem tinyImmutable_block_358 {immWords : String → UInt256} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 x2 : UInt256} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
     (hvalid : (D_J (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) 0).contains x2 = true)
-    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 358) (x0 :: x1 :: x2 :: R) mem aw rdata σ k C)
-    : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 x2 (tinyImmutable_block_358_stack (immWords := immWords) (x1 := x1) (R := R)) mem aw rdata σ (k + 6) (C + ((22))) := by
+    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 358) (x0 :: x1 :: x2 :: R) mem aw rdata σ k C logs)
+    : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 x2 (tinyImmutable_block_358_stack (immWords := immWords) (x1 := x1) (R := R)) mem aw rdata σ (k + 6) (C + ((22))) logs := by
   let r0 := h
   have d0 := Examples.TinyImmutable.Bytecode.decodes_code immWords (t := 358) rfl
   have r1 := r0.jumpdest d0.head (by evm_ov)
@@ -796,8 +796,8 @@ theorem tinyImmutable_block_358 {immWords : String → UInt256} {ee : ExecutionE
 theorem tinyImmutable_block_358_packed {immWords : String → UInt256} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 x2 : UInt256} {R : List UInt256}
     (hstack : R.length + 3 ≤ 1024)
     (hvalid : (D_J (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) 0).contains x2 = true)
-    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 358) (x0 :: x1 :: x2 :: R) mem aw rdata σ k C)
-    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 x2 (tinyImmutable_block_358_stack (immWords := immWords) (x1 := x1) (R := R)) mem aw' rdata σ k' C' := by
+    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 358) (x0 :: x1 :: x2 :: R) mem aw rdata σ k C logs)
+    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 x2 (tinyImmutable_block_358_stack (immWords := immWords) (x1 := x1) (R := R)) mem aw' rdata σ k' C' logs := by
   obtain ⟨k', C', h'⟩ := RD.pack (tinyImmutable_block_358 hstack hvalid h)
   exact ⟨_, k', C', h'⟩
 
@@ -809,8 +809,8 @@ def tinyImmutable_block_396_taken_stack {x0 : UInt256} {x1 : UInt256} {R : List 
 theorem tinyImmutable_block_396_taken {immWords : String → UInt256} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 : UInt256} {R : List UInt256}
     (hstack : R.length + 6 ≤ 1024)
     (hcond : (UInt256.isZero (UInt256.slt (UInt256.sub x1 x0) (UInt256.ofNat 32))) ≠ (UInt256.ofNat 0))
-    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 396) (x0 :: x1 :: R) mem aw rdata σ k C)
-    : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 412) (tinyImmutable_block_396_taken_stack (x0 := x0) (x1 := x1) (R := R)) mem aw rdata σ (k + 10) (C + ((34))) := by
+    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 396) (x0 :: x1 :: R) mem aw rdata σ k C logs)
+    : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 412) (tinyImmutable_block_396_taken_stack (x0 := x0) (x1 := x1) (R := R)) mem aw rdata σ (k + 10) (C + ((34))) logs := by
   let r0 := h
   have d0 := Examples.TinyImmutable.Bytecode.decodes_code immWords (t := 396) rfl
   have r1 := r0.jumpdest d0.head (by evm_ov)
@@ -838,8 +838,8 @@ theorem tinyImmutable_block_396_taken {immWords : String → UInt256} {ee : Exec
 theorem tinyImmutable_block_396_taken_packed {immWords : String → UInt256} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 : UInt256} {R : List UInt256}
     (hstack : R.length + 6 ≤ 1024)
     (hcond : (UInt256.isZero (UInt256.slt (UInt256.sub x1 x0) (UInt256.ofNat 32))) ≠ (UInt256.ofNat 0))
-    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 396) (x0 :: x1 :: R) mem aw rdata σ k C)
-    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 412) (tinyImmutable_block_396_taken_stack (x0 := x0) (x1 := x1) (R := R)) mem aw' rdata σ k' C' := by
+    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 396) (x0 :: x1 :: R) mem aw rdata σ k C logs)
+    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 412) (tinyImmutable_block_396_taken_stack (x0 := x0) (x1 := x1) (R := R)) mem aw' rdata σ k' C' logs := by
   obtain ⟨k', C', h'⟩ := RD.pack (tinyImmutable_block_396_taken hstack hcond h)
   exact ⟨_, k', C', h'⟩
 
@@ -851,8 +851,8 @@ def tinyImmutable_block_396_fallthrough_stack {x0 : UInt256} {x1 : UInt256} {R :
 theorem tinyImmutable_block_396_fallthrough {immWords : String → UInt256} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 : UInt256} {R : List UInt256}
     (hstack : R.length + 6 ≤ 1024)
     (hcond : (UInt256.isZero (UInt256.slt (UInt256.sub x1 x0) (UInt256.ofNat 32))) = (UInt256.ofNat 0))
-    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 396) (x0 :: x1 :: R) mem aw rdata σ k C)
-    : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 409) (tinyImmutable_block_396_fallthrough_stack (x0 := x0) (x1 := x1) (R := R)) mem aw rdata σ (k + 10) (C + ((34))) := by
+    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 396) (x0 :: x1 :: R) mem aw rdata σ k C logs)
+    : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 409) (tinyImmutable_block_396_fallthrough_stack (x0 := x0) (x1 := x1) (R := R)) mem aw rdata σ (k + 10) (C + ((34))) logs := by
   let r0 := h
   have d0 := Examples.TinyImmutable.Bytecode.decodes_code immWords (t := 396) rfl
   have r1 := r0.jumpdest d0.head (by evm_ov)
@@ -880,15 +880,15 @@ theorem tinyImmutable_block_396_fallthrough {immWords : String → UInt256} {ee 
 theorem tinyImmutable_block_396_fallthrough_packed {immWords : String → UInt256} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 : UInt256} {R : List UInt256}
     (hstack : R.length + 6 ≤ 1024)
     (hcond : (UInt256.isZero (UInt256.slt (UInt256.sub x1 x0) (UInt256.ofNat 32))) = (UInt256.ofNat 0))
-    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 396) (x0 :: x1 :: R) mem aw rdata σ k C)
-    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 409) (tinyImmutable_block_396_fallthrough_stack (x0 := x0) (x1 := x1) (R := R)) mem aw' rdata σ k' C' := by
+    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 396) (x0 :: x1 :: R) mem aw rdata σ k C logs)
+    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 409) (tinyImmutable_block_396_fallthrough_stack (x0 := x0) (x1 := x1) (R := R)) mem aw' rdata σ k' C' logs := by
   obtain ⟨k', C', h'⟩ := RD.pack (tinyImmutable_block_396_fallthrough hstack hcond h)
   exact ⟨_, k', C', h'⟩
 
 /-- Automatically generated RD summary for bytecode block at pc 409. -/
 theorem tinyImmutable_block_409 {immWords : String → UInt256} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
     (hstack : R.length + 2 ≤ 1024)
-    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 409) R mem aw rdata σ k C)
+    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 409) R mem aw rdata σ k C logs)
     : RDrev fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) g s0 := by
   let r0 := h
   have d0 := (Examples.TinyImmutable.Bytecode.decodes_code immWords (t := 396) rfl).drop 10 409 rfl
@@ -906,8 +906,8 @@ def tinyImmutable_block_412_stack {ee : ExecutionEnv} {x1 : UInt256} {R : List U
 theorem tinyImmutable_block_412 {immWords : String → UInt256} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 x2 x3 : UInt256} {R : List UInt256}
     (hstack : R.length + 4 ≤ 1024)
     (hvalid : (D_J (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) 0).contains x3 = true)
-    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 412) (x0 :: x1 :: x2 :: x3 :: R) mem aw rdata σ k C)
-    : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 x3 (tinyImmutable_block_412_stack (ee := ee) (x1 := x1) (R := R)) mem aw rdata σ (k + 7) (C + ((22))) := by
+    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 412) (x0 :: x1 :: x2 :: x3 :: R) mem aw rdata σ k C logs)
+    : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 x3 (tinyImmutable_block_412_stack (ee := ee) (x1 := x1) (R := R)) mem aw rdata σ (k + 7) (C + ((22))) logs := by
   let r0 := h
   have d0 := Examples.TinyImmutable.Bytecode.decodes_code immWords (t := 412) rfl
   have r1 := r0.jumpdest d0.head (by evm_ov)
@@ -929,14 +929,14 @@ theorem tinyImmutable_block_412 {immWords : String → UInt256} {ee : ExecutionE
 theorem tinyImmutable_block_412_packed {immWords : String → UInt256} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {x0 x1 x2 x3 : UInt256} {R : List UInt256}
     (hstack : R.length + 4 ≤ 1024)
     (hvalid : (D_J (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) 0).contains x3 = true)
-    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 412) (x0 :: x1 :: x2 :: x3 :: R) mem aw rdata σ k C)
-    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 x3 (tinyImmutable_block_412_stack (ee := ee) (x1 := x1) (R := R)) mem aw' rdata σ k' C' := by
+    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 412) (x0 :: x1 :: x2 :: x3 :: R) mem aw rdata σ k C logs)
+    : ∃ (aw' : UInt256) (k' C' : ℕ), RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 x3 (tinyImmutable_block_412_stack (ee := ee) (x1 := x1) (R := R)) mem aw' rdata σ k' C' logs := by
   obtain ⟨k', C', h'⟩ := RD.pack (tinyImmutable_block_412 hstack hvalid h)
   exact ⟨_, k', C', h'⟩
 
 /-- Automatically generated RD summary for bytecode block at pc 419. -/
 theorem tinyImmutable_block_419 {immWords : String → UInt256} {ee : ExecutionEnv} {g : Sat256} {s0 : State} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray} {σ : AccountMap} {k C : ℕ} {R : List UInt256}
-    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 419) R mem aw rdata σ k C)
+    (h : RD fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) ee g s0 (UInt256.ofNat 419) R mem aw rdata σ k C logs)
     : RDinvalid fork (TinyImmutable.immutableLayout.runtime TinyImmutable.tinyImmutableBytecode immWords) g s0 := by
   let r0 := h
   have d0 := (Examples.TinyImmutable.Bytecode.decodes_code immWords (t := 412) rfl).drop 7 419 rfl

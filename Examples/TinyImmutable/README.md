@@ -56,6 +56,7 @@ python3 scripts/generate_rd_blocks.py Examples/TinyImmutable/runtime.hex \
   --bytecode-import Examples.TinyImmutable.Bytecode \
   --import Examples.TinyImmutable.ImmutableCode \
   --layout-term TinyImmutable.immutableLayout \
+  --disassembly Examples.TinyImmutable.Bytecode \
   --output Examples/TinyImmutable/BlocksAuto.lean
 ```
 
