@@ -1,7 +1,7 @@
 import Examples.UniswapV2Pair.MintInternalMintRuntime
 import Examples.UniswapV2Pair.MintFeeArithmeticBridge
 
-variable {fork : Ethereum.Fork}
+variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}
 
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 
@@ -21,7 +21,7 @@ theorem uniswapMintFeeRuntimeAfterRootsNoMintReturnOfInt
       [UInt256.ofNat rootKLast.toNat, ⟨0⟩, UInt256.ofNat rootK.toNat, kLast, feeTo, ⟨1⟩,
         reserve1, reserve0, ⟨3701⟩, ⟨0⟩, amount1, amount0, balance1, balance0,
         reserve1, reserve0, ⟨0⟩, toWord, ⟨861⟩, sel]
-      mem aw rdata σFee k C)
+      mem aw rdata σFee k C logs)
     (hroot : ¬ rootK > rootKLast)
     (hrootKSize : rootK.toNat < UInt256.size)
     (hrootKLastSize : rootKLast.toNat < UInt256.size) :
@@ -29,7 +29,7 @@ theorem uniswapMintFeeRuntimeAfterRootsNoMintReturnOfInt
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨3701⟩
       [⟨1⟩, ⟨0⟩, amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩, toWord,
         ⟨861⟩, sel]
-      mem aw rdata σFee k' C' := by
+      mem aw rdata σFee k' C' logs := by
   exact uniswapMintFeeRuntimeAfterRootsNoMintReturn rd7899
     (wordOfInt_toNat_le_of_int_not_gt rootK rootKLast hroot hrootKSize hrootKLastSize)
 
@@ -45,7 +45,7 @@ theorem uniswapMintFeeRuntimeAfterRootsPositiveNoLiquidityReturn
       [UInt256.ofNat rootKLast.toNat, ⟨0⟩, UInt256.ofNat rootK.toNat, kLast, feeTo, ⟨1⟩,
         reserve1, reserve0, ⟨3701⟩, ⟨0⟩, amount1, amount0, balance1, balance0,
         reserve1, reserve0, ⟨0⟩, toWord, ⟨861⟩, sel]
-      mem aw rdata σFee k C)
+      mem aw rdata σFee k C logs)
     (evmFeeS : EVM.State)
     (htotalEq : mintFunctionTotalSupplyWord evmFeeS = solcSlotWordAt ⟨0⟩ σFee I)
     (hroot : rootK > rootKLast)
@@ -61,7 +61,7 @@ theorem uniswapMintFeeRuntimeAfterRootsPositiveNoLiquidityReturn
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨3701⟩
       [⟨1⟩, ⟨0⟩, amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩, toWord,
         ⟨861⟩, sel]
-      mem aw rdata σFee k' C' := by
+      mem aw rdata σFee k' C' logs := by
   have hrootGt :=
     wordOfInt_toNat_lt_of_int_lt rootK rootKLast hroot hrootKSize hrootKLastNonneg
   have hnumFitRuntime :
@@ -122,7 +122,7 @@ theorem uniswapMintFeeRuntimeAfterRootsPositiveWithLiquidityReturn
       [UInt256.ofNat rootKLast.toNat, ⟨0⟩, UInt256.ofNat rootK.toNat, kLast, feeTo, ⟨1⟩,
         reserve1, reserve0, ⟨3701⟩, ⟨0⟩, amount1, amount0, balance1, balance0,
         reserve1, reserve0, ⟨0⟩, toWord, ⟨861⟩, sel]
-      mem feeToStaticcallActiveWords rdata σFee k C)
+      mem feeToStaticcallActiveWords rdata σFee k C logs)
     (evmFeeS : EVM.State)
     (htotalEq : mintFunctionTotalSupplyWord evmFeeS = solcSlotWordAt ⟨0⟩ σFee I)
     (hroot : rootK > rootKLast)
@@ -186,7 +186,10 @@ theorem uniswapMintFeeRuntimeAfterRootsPositiveWithLiquidityReturn
           (sstoreAccountMap I.codeOwner σFee ⟨0⟩
             (solcSlotWordAt ⟨0⟩ σFee I + mintFeeLiquidityWord evmFeeS rootK rootKLast))
           (uniswapInternalMintBalanceHashSlot feeTo mem) +
-            mintFeeLiquidityWord evmFeeS rootK rootKLast)) k' C' := by
+            mintFeeLiquidityWord evmFeeS rootK rootKLast)) k' C'
+      (logs.push
+        (transferEventLog I.codeOwner ⟨0⟩ (UInt256.land feeTo solcAddrMask)
+          (mintFeeLiquidityWord evmFeeS rootK rootKLast))) := by
   have hrootGt :=
     wordOfInt_toNat_lt_of_int_lt rootK rootKLast hroot hrootKSize hrootKLastNonneg
   have hnumFitRuntime :

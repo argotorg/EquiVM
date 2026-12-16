@@ -1,7 +1,7 @@
 import Examples.UniswapV2Pair.MintProportionalRuntimeCalls
 import Examples.UniswapV2Pair.MintSourceReturns
 
-variable {fork : Ethereum.Fork}
+variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}
 
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 
@@ -72,7 +72,7 @@ theorem RD.uniswapMintProportionalDiv0Zero
     {mem rdata : ByteArray} {aw : UInt256} {k C : ℕ} {R : List UInt256}
     {product : UInt256}
     (rd : RD fork uniswapV2PairBytecode ee g s0 ⟨3791⟩
-      (product :: ⟨0⟩ :: R) mem aw rdata acc k C)
+      (product :: ⟨0⟩ :: R) mem aw rdata acc k C logs)
     (hov : R.length + 4 ≤ 1024) : RDinvalid fork uniswapV2PairBytecode g s0 := by
   obtain ⟨_, _, rdGuard⟩ := RD.uniswapMintProportionalDiv0Guard rd hov
   have rdInvalid := evm_run rdGuard with [jumpiNT (by native_decide)]
@@ -85,7 +85,7 @@ theorem RD.uniswapMintProportionalDiv1Zero
     {mem rdata : ByteArray} {aw : UInt256} {k C : ℕ} {R : List UInt256}
     {product : UInt256}
     (rd : RD fork uniswapV2PairBytecode ee g s0 ⟨3825⟩
-      (product :: ⟨0⟩ :: R) mem aw rdata acc k C)
+      (product :: ⟨0⟩ :: R) mem aw rdata acc k C logs)
     (hov : R.length + 4 ≤ 1024) : RDinvalid fork uniswapV2PairBytecode g s0 := by
   obtain ⟨_, _, rdGuard⟩ := RD.uniswapMintProportionalDiv1Guard rd hov
   have rdInvalid := evm_run rdGuard with [jumpiNT (by native_decide)]

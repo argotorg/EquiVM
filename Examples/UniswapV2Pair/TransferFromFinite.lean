@@ -102,7 +102,10 @@ theorem uniswapTransferFromX_allowanceFiniteAfterTransferEvent {σ σ₀ A I}
           (mapSlot (transferFromFromWord I) ⟨1⟩)
           (transferFromBalanceDebitWord (initState σ σ₀ g A I) I))
         (mapSlot (transferFromToWord I) ⟨1⟩)
-        (transferFromNewToWord (initState σ σ₀ g A I) I)) k C := by
+        (transferFromNewToWord (initState σ σ₀ g A I) I)) k C
+      ((initState σ σ₀ g A I).substate.logSeries.push
+        (transferEventLog I.codeOwner (transferFromFromWord I) (transferFromToWord I)
+          (transferFromValueWord I))) := by
   obtain ⟨_, _, rd7638⟩ := uniswapTransferFromX_allowanceFiniteAfterCreditStore
     hsz100 hsize hperm hcanonFrom hcanonTo hnotMax hallowance hbalance hfit hreach
   obtain ⟨_, _, rd3082⟩ := RD.uniswapTransferInternalEmitAndJumpMem
@@ -150,7 +153,10 @@ theorem uniswapX_transferFrom_finiteAllowance {σ σ₀ A I} {g : Sat256}
           (transferFromBalanceDebitWord (initState σ σ₀ g A I) I))
         (mapSlot (transferFromToWord I) ⟨1⟩)
         (transferFromNewToWord (initState σ σ₀ g A I) I))
-      (UInt256.toByteArray (⟨1⟩ : UInt256)) := by
+      (UInt256.toByteArray (⟨1⟩ : UInt256))
+      ((initState σ σ₀ g A I).substate.logSeries.push
+        (transferEventLog I.codeOwner (transferFromFromWord I) (transferFromToWord I)
+          (transferFromValueWord I))) := by
   let baseMem := uniswapTransferFromAllowanceStoreMemOf (transferFromFromWord I)
     (uniswapSourceWord I)
     (uniswapTransferFromAllowanceStoreMem (transferFromFromWord I) (uniswapSourceWord I))
@@ -248,7 +254,8 @@ theorem uniswapTransferFromBodyCoreOk_finiteAllowance
   have hbody :
       ExecTransitionBody fork config contract evmS (transferFromStore I) transferFromTransition.body
         (.returned { contract := contract, locals := transferFromStoreToBalance evmS I }
-          (transferFromPostState evmS I) (some [(.bool true)])) := by
+          (appendLog (transferFromPostState evmS I) (transferFromLog evmS I))
+          (some [(.bool true)])) := by
     exact uniswapTransferFromBodyReturns_finiteAllowance (hperm := by assumption) evmS I
       (by simp only [evmS, initState]; exact hwv) hnotMaxS hallowanceS hbalanceS hfitS
   have hfromKeyWord : keyValueToWord (transferFromFromKey I) = transferFromFromWord I := by
@@ -288,6 +295,10 @@ theorem uniswapTransferFromBodyCoreOk_finiteAllowance
     |>.reEquivExecutionGen hcode hdispatch hdecode hbody
       (by simpa [evmE, evmS] using hAccountsPost)
       (returnEquiv_of_encode boolTrueReturnEncoding)
+      (hLogs := by
+        rw [appendLog_logSeries, transferFromPostState_substate, transferFromLog,
+          solcAddrMask_clean_left hcanonFrom, solcAddrMask_clean_left hcanonTo]
+        rfl)
 
 /-- Canonical finite-allowance `transferFrom(address,address,uint256)` refinement slice, packaged
 from selector dispatch through the body core. -/

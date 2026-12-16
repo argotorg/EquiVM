@@ -2,7 +2,7 @@ import Examples.UniswapV2Pair.SkimSafeTransferReturn
 import Examples.UniswapV2Pair.SafeTransferDynamicCallRuntime
 import Examples.UniswapV2Pair.SafeTransferDynamicCalldata
 
-variable {fork : Ethereum.Fork}
+variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}
 
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 
@@ -920,7 +920,7 @@ theorem RD.uniswapSafeTransferEntryToCallMade {g : Sat256} {s0 : State}
     {σ : AccountMap}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨6370⟩
       (value :: toWord :: token :: ret :: R)
-      base balanceOfThisStaticcallActiveWords rdata σ k C)
+      base balanceOfThisStaticcallActiveWords rdata σ k C logs)
     (hbase : base.size = 164)
     (hbaseMload64 :
       (if (⟨64⟩ : UInt256).toNat ≥ base.size then ⟨0⟩
@@ -930,9 +930,9 @@ theorem RD.uniswapSafeTransferEntryToCallMade {g : Sat256} {s0 : State}
     (hdepth : ee.depth.val < 1024)
     (hR : R.length + 20 ≤ 1024) :
     ∃ (σ' : AccountMap)
-      (z : Bool) (out : ByteArray) (A_in : Substate) (callGas _gasArg : UInt256)
+      (z : Bool) (out : ByteArray) (A_in A' : Substate) (callGas _gasArg : UInt256)
       (k' C' : ℕ),
-      (∃ (g'' : UInt256) (A' : Substate),
+      (∃ g'' : UInt256,
         (σ', g'', A', z, out) =
           Ethereum.EVM.Θ fork σ s0.σ₀ A_in
             (AccountAddress.ofUInt256 (UInt256.ofNat ee.codeOwner)) ee.sender
@@ -941,18 +941,19 @@ theorem RD.uniswapSafeTransferEntryToCallMade {g : Sat256} {s0 : State}
             callGas (UInt256.ofNat ee.gasPrice) ⟨0⟩ ⟨0⟩
             ((safeTransferRuntimeCallMem2 base toWord value).readWithPadding 292 68)
             (ee.depth + 1) ee.header ee.blobVersionedHashes ee.blocks ee.perm)
+      ∧ A_in.logSeries = logs
       ∧ RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨6595⟩
           ((if z then ⟨1⟩ else ⟨0⟩) :: ⟨360⟩ ::
             UInt256.land token solcAddrMask :: ⟨96⟩ :: ⟨0⟩ ::
             value :: toWord :: token :: ret :: R)
           (safeTransferRuntimeCallMem2 base toWord value) (UInt256.ofNat 13) out
-          σ' k' C'
+          σ' k' C' A'.logSeries
       ∧ out.size < UInt256.size := by
-  obtain ⟨σ', z, out, A_in, callGas, k', C', hΘ, rd6595, houtSize⟩ :=
+  obtain ⟨σ', z, out, A_in, A', callGas, k', C', hΘ, hlogs, rd6595, houtSize⟩ :=
     RD.uniswapSafeTransferDynamicEntryToCallMade (ptr := ⟨128⟩) h hbaseMload64 (by native_decide)
       (by omega) (by change 128 - base.size < USize.size; rw [hbase]; exact lt_usize 0 (by omega))
       (by decide) (by change base.size ≤ 128 + 228; omega) (by native_decide) (by native_decide) hdepth hR
-  refine ⟨σ', z, out, A_in, callGas, ⟨0⟩, k', C', ?_, ?_, houtSize⟩
+  refine ⟨σ', z, out, A_in, A', callGas, ⟨0⟩, k', C', ?_, hlogs, ?_, houtSize⟩
   · simpa only [safeTransferDynamicCallMem2_default] using hΘ
   · simpa only [safeTransferDynamicCallMem2_default, safeTransferDynamicCallWords2_default] using rd6595
 
@@ -1253,13 +1254,13 @@ theorem RD.uniswapSafeTransferCallMem2NonemptyReturnToCheck
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨6595⟩
       (status :: ⟨360⟩ :: UInt256.land token solcAddrMask :: ⟨96⟩ :: ⟨0⟩ ::
         value :: toWord :: token :: ret :: R)
-      (safeTransferRuntimeCallMem2 base toWord value) (UInt256.ofNat 13) out σ k C)
+      (safeTransferRuntimeCallMem2 base toWord value) (UInt256.ofNat 13) out σ k C logs)
     (houtNe : out.size ≠ 0) (houtSize : out.size < 2 ^ 255)
     (hbase : base.size = 164) (hR : R.length + 16 ≤ 1024) :
     ∃ k' C', RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨6652⟩
       (⟨292⟩ :: status :: value :: toWord :: token :: ret :: R)
       (safeTransferRuntimeReturnDataMem base toWord value out)
-      (safeTransferRuntimeReturnDataActiveWords out) out σ k' C' := by
+      (safeTransferRuntimeReturnDataActiveWords out) out σ k' C' logs := by
   exact RD.uniswapSafeTransferReturnNonemptyReturnToCheck
     (dataPtr := ⟨292⟩)
     (finalAw := safeTransferRuntimeReturnDataActiveWords out)
@@ -1286,7 +1287,7 @@ theorem RD.uniswapSafeTransferCallMem2NonemptyHugeReverts
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨6595⟩
       (status :: ⟨360⟩ :: UInt256.land token solcAddrMask :: ⟨96⟩ :: ⟨0⟩ ::
         value :: toWord :: token :: ret :: R)
-      (safeTransferRuntimeCallMem2 base toWord value) (UInt256.ofNat 13) out σ k C)
+      (safeTransferRuntimeCallMem2 base toWord value) (UInt256.ofNat 13) out σ k C logs)
     (houtNe : out.size ≠ 0) (hhi : 2 ^ 255 ≤ out.size)
     (houtSize : out.size < UInt256.size)
     (hbase : base.size = 164) (hR : R.length + 16 ≤ 1024) :
@@ -1312,7 +1313,7 @@ theorem RD.uniswapSafeTransferCallMem2NonemptyFailureReverts
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨6595⟩
       (⟨0⟩ :: ⟨360⟩ :: UInt256.land token solcAddrMask :: ⟨96⟩ :: ⟨0⟩ ::
         value :: toWord :: token :: ret :: R)
-      (safeTransferRuntimeCallMem2 base toWord value) (UInt256.ofNat 13) out σ k C)
+      (safeTransferRuntimeCallMem2 base toWord value) (UInt256.ofNat 13) out σ k C logs)
     (houtNe : out.size ≠ 0) (houtSize : out.size < 2 ^ 255)
     (hbase : base.size = 164) (hR : R.length + 16 ≤ 1024) :
     RDrev fork UniswapV2Pair.uniswapV2PairBytecode g s0 := by
@@ -1330,14 +1331,14 @@ theorem RD.uniswapSafeTransferCallMem2NonemptyTrueStatusToLengthLoaded
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨6595⟩
       (⟨1⟩ :: ⟨360⟩ :: UInt256.land token solcAddrMask :: ⟨96⟩ :: ⟨0⟩ ::
         value :: toWord :: token :: ret :: R)
-      (safeTransferRuntimeCallMem2 base toWord value) (UInt256.ofNat 13) out σ k C)
+      (safeTransferRuntimeCallMem2 base toWord value) (UInt256.ofNat 13) out σ k C logs)
     (houtNe : out.size ≠ 0) (houtSize : out.size < 2 ^ 255)
     (hbase : base.size = 164) (hR : R.length + 16 ≤ 1024) :
     ∃ k' C', RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨6676⟩
       (UInt256.ofNat out.size :: ⟨324⟩ :: ⟨292⟩ :: ⟨1⟩ ::
         value :: toWord :: token :: ret :: R)
       (safeTransferRuntimeReturnDataMem base toWord value out)
-      (safeTransferRuntimeReturnDataActiveWords out) out σ k' C' := by
+      (safeTransferRuntimeReturnDataActiveWords out) out σ k' C' logs := by
   obtain ⟨_, _, rd6652⟩ :=
     RD.uniswapSafeTransferCallMem2NonemptyReturnToCheck
       h houtNe houtSize hbase hR
@@ -1358,7 +1359,7 @@ theorem RD.uniswapSafeTransferCallMem2NonemptyShortReverts
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨6595⟩
       (⟨1⟩ :: ⟨360⟩ :: UInt256.land token solcAddrMask :: ⟨96⟩ :: ⟨0⟩ ::
         value :: toWord :: token :: ret :: R)
-      (safeTransferRuntimeCallMem2 base toWord value) (UInt256.ofNat 13) out σ k C)
+      (safeTransferRuntimeCallMem2 base toWord value) (UInt256.ofNat 13) out σ k C logs)
     (houtNe : out.size ≠ 0) (hshort : out.size < 32) (houtSize : out.size < 2 ^ 255)
     (hbase : base.size = 164) (hR : R.length + 16 ≤ 1024) :
     RDrev fork UniswapV2Pair.uniswapV2PairBytecode g s0 := by
@@ -1377,7 +1378,7 @@ theorem RD.uniswapSafeTransferCallMem2NonemptyFalseReverts
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨6595⟩
       (⟨1⟩ :: ⟨360⟩ :: UInt256.land token solcAddrMask :: ⟨96⟩ :: ⟨0⟩ ::
         value :: toWord :: token :: ret :: R)
-      (safeTransferRuntimeCallMem2 base toWord value) (UInt256.ofNat 13) out σ k C)
+      (safeTransferRuntimeCallMem2 base toWord value) (UInt256.ofNat 13) out σ k C logs)
     (houtNe : out.size ≠ 0) (hout32 : 32 ≤ out.size) (houtSize : out.size < 2 ^ 255)
     (hword : UInt256.ofNat (fromByteArrayBigEndian (out.extract 0 32)) = ⟨0⟩)
     (hbase : base.size = 164) (hR : R.length + 16 ≤ 1024) :
@@ -1401,14 +1402,14 @@ theorem RD.uniswapSafeTransferCallMem2NonemptyTrueToRet
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨6595⟩
       (⟨1⟩ :: ⟨360⟩ :: UInt256.land token solcAddrMask :: ⟨96⟩ :: ⟨0⟩ ::
         value :: toWord :: token :: ret :: R)
-      (safeTransferRuntimeCallMem2 base toWord value) (UInt256.ofNat 13) out σ k C)
+      (safeTransferRuntimeCallMem2 base toWord value) (UInt256.ofNat 13) out σ k C logs)
     (houtNe : out.size ≠ 0) (hout32 : 32 ≤ out.size) (houtSize : out.size < 2 ^ 255)
     (hword : UInt256.ofNat (fromByteArrayBigEndian (out.extract 0 32)) ≠ ⟨0⟩)
     (hbase : base.size = 164) (hR : R.length + 16 ≤ 1024)
     (hret : (D_J UniswapV2Pair.uniswapV2PairBytecode 0).contains ret = true) :
     ∃ k' C', RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ret R
       (safeTransferRuntimeReturnDataMem base toWord value out)
-      (safeTransferRuntimeReturnDataActiveWords out) out σ k' C' := by
+      (safeTransferRuntimeReturnDataActiveWords out) out σ k' C' logs := by
   obtain ⟨_, _, rd6676⟩ :=
     RD.uniswapSafeTransferCallMem2NonemptyTrueStatusToLengthLoaded
       h houtNe houtSize hbase hR

@@ -19,9 +19,10 @@ theorem uniswapMintProportionalRuntimeCases
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨3701⟩
       [feeOn, ⟨0⟩, amount1, amount0, balance1, balance0, reserve1, reserve0,
         ⟨0⟩, toWord, ⟨861⟩, sel]
-      mem feeToStaticcallActiveWords rdata σFee k C)
+      mem feeToStaticcallActiveWords rdata σFee k C evm.substate.logSeries)
     (hAccounts : Eq σFee evm.accountMap)
     (henv : evm.executionEnv = I)
+    (hpresent : ∃ acc, evm.accountMap.get? I.codeOwner = some acc)
     (hrecipient : recipient = AccountAddress.ofNat toWord.toNat)
     (hto : locals.get? "to" = some (.address recipient))
     (htotalSlot : solcSlotWordAt ⟨0⟩ σFee I = totalSupply)
@@ -57,7 +58,7 @@ theorem uniswapMintProportionalRuntimeCases
       σ' = evm'.accountMap ∧
       RDret fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
         (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-        σ' (UInt256.toByteArray liquidity)) := by
+        σ' (UInt256.toByteArray liquidity) evm'.substate.logSeries) := by
   obtain ⟨_, _, rd3762⟩ := uniswapMintRuntimeAfterMintFeeTotalSupplyNonzero rd3701
     htotalSlot htotalNonzero
   rcases uniswapMintProportionalArithmeticCases evm rd3762 hclean0 hclean1 hmem hmem64
@@ -80,14 +81,18 @@ theorem uniswapMintProportionalRuntimeCases
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨3841⟩
         [totalSupply, feeOn, amount1, amount0, balance1, balance0, reserve1, reserve0,
           liquidity, toWord, ⟨861⟩, sel]
-        mem feeToStaticcallActiveWords rdata σFee k3841 C3841 := by
+        mem feeToStaticcallActiveWords rdata σFee k3841 C3841 evm.substate.logSeries := by
       simpa only [liquidity, liquidity0, liquidity1, mintProportionalLiquidityWord,
         mintAmountProductWord_eq_mul _ _ hfit0, mintAmountProductWord_eq_mul _ _ hfit1]
         using rd3841Raw
     have htail := uniswapMintTailRuntimeCases (locals := afterBranch.locals) evm recipient fee
-      rd3841 hAccounts henv hrecipient
+      rd3841 hAccounts henv hpresent hrecipient
       (by simp only [afterBranch]; rw [store_get_ne _ _ (by decide), store_get_ne _ _ (by decide),
         store_get_ne _ _ (by decide), hto])
+      (by simp only [afterBranch]; rw [store_get_ne _ _ (by decide), store_get_ne _ _ (by decide),
+        store_get_ne _ _ (by decide), hamount0])
+      (by simp only [afterBranch]; rw [store_get_ne _ _ (by decide), store_get_ne _ _ (by decide),
+        store_get_ne _ _ (by decide), hamount1])
       (store_get_self _ _ _) hflag
       (by simp only [afterBranch]; rw [store_get_ne _ _ (by decide), store_get_ne _ _ (by decide),
         store_get_ne _ _ (by decide), hfee])

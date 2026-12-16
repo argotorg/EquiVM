@@ -1,7 +1,7 @@
 import Examples.UniswapV2Pair.MintRuntimeAfterFee
 import Examples.UniswapV2Pair.ErrorStringCopyRoutines
 
-variable {fork : Ethereum.Fork}
+variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}
 
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 
@@ -20,7 +20,7 @@ theorem uniswapMintRuntimeLiquidityZeroReverts
       s0 ⟨3841⟩
       [totalSupply, feeOn, amount1, amount0, balance1, balance0, reserve1, reserve0,
         liquidity, toWord, ⟨861⟩, sel]
-      mem feeToStaticcallActiveWords rdata σFee k C)
+      mem feeToStaticcallActiveWords rdata σFee k C logs)
     (hliqZero : liquidity = ⟨0⟩)
     (hmem : mem.size = 164)
     (hmem64 : mem.readWithPadding 64 32 = UInt256.toByteArray ⟨128⟩) :

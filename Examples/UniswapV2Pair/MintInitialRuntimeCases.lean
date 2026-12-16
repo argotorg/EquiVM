@@ -19,9 +19,10 @@ theorem uniswapMintInitialRuntimeCases
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨3701⟩
       [feeOn, ⟨0⟩, amount1, amount0, balance1, balance0, reserve1, reserve0,
         ⟨0⟩, toWord, ⟨861⟩, sel]
-      mem feeToStaticcallActiveWords rdata σFee k C)
+      mem feeToStaticcallActiveWords rdata σFee k C evm.substate.logSeries)
     (hAccounts : Eq σFee evm.accountMap)
     (henv : evm.executionEnv = I)
+    (hpresent : ∃ acc, evm.accountMap.get? I.codeOwner = some acc)
     (hrecipient : recipient = AccountAddress.ofNat toWord.toNat)
     (hto : locals.get? "to" = some (.address recipient))
     (htotalZero : solcSlotWordAt ⟨0⟩ σFee I = ⟨0⟩)
@@ -54,21 +55,24 @@ theorem uniswapMintInitialRuntimeCases
       σ' = evm'.accountMap ∧
       RDret fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
         (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-        σ' (UInt256.toByteArray liquidity)) := by
+        σ' (UInt256.toByteArray liquidity) evm'.substate.logSeries) := by
   rcases uniswapMintInitialBranchRuntimeCases evm rd3701 hAccounts henv htotalZero htotal
       hamount0 hamount1 hperm hmem hmem64 with ⟨hrev, rdRev⟩ |
       ⟨root, liquidity, _, _, hbranch, hMinAccounts, rd3841, hmemMin, hmemMin64⟩
   · exact Or.inl ⟨ExecBlock.consRevert hrev, rdRev⟩
   have henvMin : (mintFunctionPostState evm (AccountAddress.ofNat 0) ⟨1000⟩).executionEnv = I := by
-    simp only [mintFunctionPostState, mintFunctionAfterTotalSupplyState,
-      storageStore_executionEnv, henv]
+    rw [mintFunctionPostState_executionEnv, henv]
   have htail := uniswapMintTailRuntimeCases
     (locals := ((locals.insert "rootLiquidity" (.int root)).insert
       "liquidity" (uniswapUint256Value liquidity)).insert "_minimumMint" Value.unit)
     (mintFunctionPostState evm (AccountAddress.ofNat 0) ⟨1000⟩) recipient fee rd3841
-    hMinAccounts henvMin hrecipient
+    hMinAccounts henvMin (mintFunctionPostState_account_exists hpresent) hrecipient
     (by rw [store_get_ne _ _ (by decide), store_get_ne _ _ (by decide),
       store_get_ne _ _ (by decide), hto])
+    (by rw [store_get_ne _ _ (by decide), store_get_ne _ _ (by decide),
+      store_get_ne _ _ (by decide), hamount0])
+    (by rw [store_get_ne _ _ (by decide), store_get_ne _ _ (by decide),
+      store_get_ne _ _ (by decide), hamount1])
     (by rw [store_get_ne _ _ (by decide), store_get_self]) hflag
     (by rw [store_get_ne _ _ (by decide), store_get_ne _ _ (by decide),
       store_get_ne _ _ (by decide), hfee])

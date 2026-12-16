@@ -74,10 +74,43 @@ abbrev burnFunctionTotalSupplyDebitValue
     (evm : EVM.State) (holder : AccountAddress) (value : UInt256) : Value :=
   uniswapUint256Value (burnFunctionTotalSupplyDebitWord evm holder value)
 
-def burnFunctionPostState
+abbrev burnFunctionAfterTotalSupplyState
     (evm : EVM.State) (holder : AccountAddress) (value : UInt256) : EVM.State :=
   Stele.EVM.storageStore (burnFunctionAfterBalanceState evm holder value)
     evm.executionEnv.codeOwner ⟨0⟩ (burnFunctionTotalSupplyDebitWord evm holder value)
+
+/-- The log of `Transfer(from, address(0), value)`. -/
+abbrev burnFunctionLog (evm : EVM.State) (holder : AccountAddress) (value : UInt256) :
+    LogEntry :=
+  transferEventLog evm.executionEnv.codeOwner (UInt256.ofNat holder.val) ⟨0⟩ value
+
+def burnFunctionPostState
+    (evm : EVM.State) (holder : AccountAddress) (value : UInt256) : EVM.State :=
+  appendLog (burnFunctionAfterTotalSupplyState evm holder value)
+    (burnFunctionLog evm holder value)
+
+theorem burnFunctionPostState_executionEnv
+    (evm : EVM.State) (holder : AccountAddress) (value : UInt256) :
+    (burnFunctionPostState evm holder value).executionEnv = evm.executionEnv := by
+  rw [burnFunctionPostState, appendLog_executionEnv, storageStore_executionEnv,
+    burnFunctionAfterBalanceState, storageStore_executionEnv]
+
+theorem burnFunctionPostState_logSeries
+    (evm : EVM.State) (holder : AccountAddress) (value : UInt256) :
+    (burnFunctionPostState evm holder value).substate.logSeries =
+      evm.substate.logSeries.push (burnFunctionLog evm holder value) := by
+  rw [burnFunctionPostState, appendLog_logSeries, storageStore_substate,
+    burnFunctionAfterBalanceState, storageStore_substate]
+
+theorem burnFunctionPostState_logSeries_of_word {evm : EVM.State} {I : ExecutionEnv}
+    {holder : AccountAddress} {holderWord value : UInt256}
+    (henv : evm.executionEnv = I)
+    (hholder : holder = AccountAddress.ofNat holderWord.toNat) :
+    (burnFunctionPostState evm holder value).substate.logSeries =
+      evm.substate.logSeries.push
+        (transferEventLog I.codeOwner (UInt256.land holderWord solcAddrMask) ⟨0⟩ value) := by
+  rw [burnFunctionPostState_logSeries, burnFunctionLog, henv, hholder,
+    accountAddressOfNat_word_eq_mask, u256_land_comm]
 
 def burnFunctionFromEvaledRef (holder : AccountAddress) : EvaledStorageRef :=
   { base := "balanceOf", steps := [.mindex (burnFunctionFromKey holder)] }
@@ -127,6 +160,13 @@ theorem burnFunctionAfterBalanceStore_totalSupply (evm : EVM.State)
     (burnFunctionAfterBalanceStore evm holder value).get? "totalSupply" = none := by
   rw [burnFunctionAfterBalanceStore, store_get_ne _ _ (by decide),
     burnFunctionCallStore_totalSupply]
+
+theorem burnFunctionAfterTotalSupplyStore_from (evm : EVM.State)
+    (holder : AccountAddress) (value : UInt256) :
+    (burnFunctionAfterTotalSupplyStore evm holder value).get? "from" =
+      some (burnFunctionFromValue holder) := by
+  rw [burnFunctionAfterTotalSupplyStore, store_get_ne _ _ (by decide),
+    burnFunctionAfterBalanceStore_from]
 
 theorem burnFunctionAfterTotalSupplyStore_value (evm : EVM.State)
     (holder : AccountAddress) (value : UInt256) :
@@ -377,7 +417,7 @@ theorem burnFunctionAssignTotalSupply (evm : EVM.State) (holder : AccountAddress
           ((show Frame from
             { contract := contract,
               locals := burnFunctionAfterTotalSupplyStore evm holder value }),
-          burnFunctionPostState evm holder value) := by
+          burnFunctionAfterTotalSupplyState evm holder value) := by
   apply assignStorageRef_storage_scalar (hbackend := rfl) (hleaf := Or.inl ⟨_, rfl⟩)
       (ty := uint256St) (loc := wordLoc ⟨0⟩)
       (hbase := by simp [totalSupplyRef])
@@ -385,8 +425,26 @@ theorem burnFunctionAssignTotalSupply (evm : EVM.State) (holder : AccountAddress
       (hty := by simp [storageTypeAt?, contract, storageDecls, uint256St])
       (hloc := by rfl)
   erw [storageLocStore_uint256]
-  simp [burnFunctionPostState, burnFunctionTotalSupplyDebitWord,
+  simp [burnFunctionAfterTotalSupplyState, burnFunctionTotalSupplyDebitWord,
     burnFunctionAfterBalance_codeOwner]
+
+theorem evalExprs_burnFunction_event
+    (base evm : EVM.State) (holder : AccountAddress) (value : UInt256) :
+    evalExprs? config
+        { contract := contract, locals := burnFunctionAfterTotalSupplyStore base holder value } evm
+        [.var "from", zeroAddr, .var "value"] =
+      .ok [burnFunctionFromValue holder, .address (AccountAddress.ofNat 0),
+        burnFunctionValueValue value] := by
+  simp only [evalExprs?, evalExpr_zeroAddr, evalExpr?, EvalResult.ofOption,
+    burnFunctionAfterTotalSupplyStore_from, burnFunctionAfterTotalSupplyStore_value,
+    EvalResult.bind, bind, pure]
+
+theorem emitLog?_burnFunction (evm : EVM.State) (holder : AccountAddress) (value : UInt256) :
+    emitLog? contract evm.executionEnv.codeOwner "Transfer"
+        [burnFunctionFromValue holder, .address (AccountAddress.ofNat 0),
+          burnFunctionValueValue value] =
+      some (burnFunctionLog evm holder value) :=
+  emitLog?_transfer _ _ _ _
 
 theorem uniswapLookupBurnFunction :
     lookupCallable? contract "_burn" = some burnFunction.toCallable := by
@@ -414,7 +472,8 @@ theorem uniswapBurnFunctionBody (evm : EVM.State) (holder : AccountAddress) (val
         (.binary .sub (.var "fromBalance") (.var "value")),
       .letDecl "_totalSupply" (some uint256) (.storage totalSupplyRef),
       .require (.binary .ge (.var "_totalSupply") (.var "value")),
-      .assign .storage totalSupplyRef (.binary .sub (.var "_totalSupply") (.var "value")) ]
+      .assign .storage totalSupplyRef (.binary .sub (.var "_totalSupply") (.var "value")),
+      .emit "Transfer" [.var "from", zeroAddr, .var "value"] ]
     (.ok { contract := contract, locals := burnFunctionAfterTotalSupplyStore evm holder value }
       (burnFunctionPostState evm holder value))
   refine ExecBlock.consNormal
@@ -432,11 +491,18 @@ theorem uniswapBurnFunctionBody (evm : EVM.State) (holder : AccountAddress) (val
   refine ExecBlock.consNormal
     (ExecStmt.requireTrue
       (evalExpr_burnFunction_totalSupply_require_true evm holder value hsupply)) ?_
-  exact ExecBlock.consNormal
+  refine ExecBlock.consNormal
     (ExecStmt.assign
       (hperm := Or.inr (by simpa [burnFunctionAfterBalanceState] using hperm))
       (evalExpr_burnFunction_totalSupply_debit evm holder value hsupply)
-      (burnFunctionAssignTotalSupply evm holder value))
+      (burnFunctionAssignTotalSupply evm holder value)) ?_
+  have henv : (burnFunctionAfterTotalSupplyState evm holder value).executionEnv =
+      evm.executionEnv := by
+    rw [storageStore_executionEnv, burnFunctionAfterBalanceState, storageStore_executionEnv]
+  exact ExecBlock.consNormal
+    (ExecStmt.emit (by rw [henv]; exact hperm)
+      (evalExprs_burnFunction_event evm _ holder value)
+      (by rw [henv]; exact emitLog?_burnFunction evm holder value))
     ExecBlock.nil
 
 theorem uniswapBurnFunctionCallSuccess {caller : Frame} {evm : EVM.State}

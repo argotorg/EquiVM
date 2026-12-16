@@ -16,7 +16,7 @@ import Examples.UniswapV2Pair.UpdateRoutines
 import Reasoning.ExternalCall
 import Reasoning.ABIComposite
 
-variable {fork : Ethereum.Fork}
+variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}
 
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 
@@ -198,7 +198,7 @@ theorem feeToSelectorMem_mload64_of_rebuiltStaticcallMem
 
 theorem uniswapMintFeeToTypedCall_source_of_mem
     {σ1 σ₀ I} {evm1S : EVM.State} {σ2 : AccountMap}
-    {z2 : Bool} {out2 : ByteArray} {A_in2 : Substate} {callGas2 : UInt256}
+    {z2 : Bool} {out2 : ByteArray} {A_in2 A2' : Substate} {callGas2 : UInt256}
     {mem : ByteArray}
     (hPost : Eq σ1 evm1S.accountMap)
     (hσ0 : evm1S.σ₀ = σ₀)
@@ -206,8 +206,8 @@ theorem uniswapMintFeeToTypedCall_source_of_mem
     (hdepth : I.depth.val < 1024)
     (hmem : 160 ≤ mem.size)
     (hΘ :
-      ∃ (g'' : UInt256) (A'_evm : Substate),
-        (σ2, g'', A'_evm, z2, out2) = Ethereum.EVM.Θ
+      ∃ g'' : UInt256,
+        (σ2, g'', A2', z2, out2) = Ethereum.EVM.Θ
           fork σ1 σ₀ A_in2
           (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val)) I.sender
           (AccountAddress.ofUInt256 (mintFeeFactoryWord σ1 I))
@@ -216,15 +216,17 @@ theorem uniswapMintFeeToTypedCall_source_of_mem
           ((feeToSelectorMem
             mem)
             |>.readWithPadding 128 4)
-          (I.depth + 1) I.header I.blobVersionedHashes I.blocks false) :
+          (I.depth + 1) I.header I.blobVersionedHashes I.blocks false)
+    (hlogs : A_in2.logSeries = evm1S.substate.logSeries) :
     ∃ evm2S : EVM.State,
       typedCallViaEVM fork config evm1S
         (EVM.address (uniswapAddressAtSlot evm1S ⟨5⟩))
         "feeTo" 0 [] (z2, evm2S, out2) false ∧
       Eq σ2 evm2S.accountMap ∧
       evm2S.σ₀ = σ₀ ∧
-      evm2S.executionEnv = evm1S.executionEnv := by
-  obtain ⟨g'', A'_evm, hΘeq⟩ := hΘ
+      evm2S.executionEnv = evm1S.executionEnv ∧
+      evm2S.substate.logSeries = A2'.logSeries := by
+  obtain ⟨g'', hΘeq⟩ := hΘ
   let factoryWord := solcSlotWordAt ⟨5⟩ σ1 I
   let factoryClean := UInt256.land solcAddrMask factoryWord
   have hslot : factoryWord = solcSlotWordAt ⟨5⟩ evm1S.accountMap evm1S.executionEnv := by
@@ -261,7 +263,7 @@ theorem uniswapMintFeeToTypedCall_source_of_mem
     change uniswapExternalABI.encode? "feeTo" [] = some feeToSelector
     simp [uniswapExternalABI]
   have hΘE :
-      (σ2, g'', A'_evm, z2, out2) =
+      (σ2, g'', A2', z2, out2) =
         Ethereum.EVM.Θ fork evm1S.accountMap evm1S.σ₀ A_in2
           (AccountAddress.ofUInt256 (UInt256.ofNat evm1S.executionEnv.codeOwner))
           evm1S.executionEnv.sender (AccountAddress.ofUInt256 (mintFeeFactoryWord σ1 I))
@@ -277,17 +279,17 @@ theorem uniswapMintFeeToTypedCall_source_of_mem
   have hcallStele :=
     callCoincides (cfg := config) (evm := evm1S)
       (tgt := target) (targetWord := mintFeeFactoryWord σ1 I)
-      (name := "feeTo") (args := []) (σ' := σ2) (A' := A'_evm)
+      (name := "feeTo") (args := []) (σ' := σ2) (A' := A2')
       (A_in := A_in2) (z := z2) (o := out2) (g'' := g'') (callGas := callGas2)
       (mem := feeToSelectorMem mem) (inOff := ⟨128⟩) (inSize := ⟨4⟩)
       (callPerm := false) hdepthNe
       (by simpa [target, mintFeeFactoryWord, factoryClean, factoryWord] using htargetSource.symm)
-      hcdE hΘE
+      hcdE hΘE hlogs
   let evm2S : EVM.State :=
     { evm1S with
       accountMap := σ2
-      substate := A'_evm }
-  refine ⟨evm2S, ?_, ?_, ?_, ?_⟩
+      substate := A2' }
+  refine ⟨evm2S, ?_, ?_, ?_, ?_, rfl⟩
   · simpa [evm2S, target] using hcallStele
   · rfl
   · simp [evm2S, hσ0]
@@ -295,7 +297,7 @@ theorem uniswapMintFeeToTypedCall_source_of_mem
 
 theorem uniswapMintFeeToTypedCall_source
     {σ1 σ₀ I} {evm1S : EVM.State} {σ2 : AccountMap}
-    {z2 : Bool} {out2 : ByteArray} {A_in2 : Substate} {callGas2 : UInt256}
+    {z2 : Bool} {out2 : ByteArray} {A_in2 A2' : Substate} {callGas2 : UInt256}
     {oPrev o : ByteArray}
     (hPost : Eq σ1 evm1S.accountMap)
     (hσ0 : evm1S.σ₀ = σ₀)
@@ -304,8 +306,8 @@ theorem uniswapMintFeeToTypedCall_source
     (hprevlo : 32 ≤ oPrev.size) (hprevhi : oPrev.size < UInt256.size)
     (hlo : 32 ≤ o.size) (hhi : o.size < UInt256.size)
     (hΘ :
-      ∃ (g'' : UInt256) (A'_evm : Substate),
-        (σ2, g'', A'_evm, z2, out2) = Ethereum.EVM.Θ
+      ∃ g'' : UInt256,
+        (σ2, g'', A2', z2, out2) = Ethereum.EVM.Θ
           fork σ1 σ₀ A_in2
           (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val)) I.sender
           (AccountAddress.ofUInt256 (mintFeeFactoryWord σ1 I))
@@ -314,19 +316,21 @@ theorem uniswapMintFeeToTypedCall_source
           ((feeToSelectorMem
             (balanceOfThisRebuiltStaticcallMem (UInt256.ofNat I.codeOwner.val) oPrev o))
             |>.readWithPadding 128 4)
-          (I.depth + 1) I.header I.blobVersionedHashes I.blocks false) :
+          (I.depth + 1) I.header I.blobVersionedHashes I.blocks false)
+    (hlogs : A_in2.logSeries = evm1S.substate.logSeries) :
     ∃ evm2S : EVM.State,
       typedCallViaEVM fork config evm1S
         (EVM.address (uniswapAddressAtSlot evm1S ⟨5⟩))
         "feeTo" 0 [] (z2, evm2S, out2) false ∧
       Eq σ2 evm2S.accountMap ∧
       evm2S.σ₀ = σ₀ ∧
-      evm2S.executionEnv = evm1S.executionEnv := by
+      evm2S.executionEnv = evm1S.executionEnv ∧
+      evm2S.substate.logSeries = A2'.logSeries := by
   exact uniswapMintFeeToTypedCall_source_of_mem hPost hσ0 henv
     hdepth (by
       rw [balanceOfThisRebuiltStaticcallMem_size_of_size_ge
         (UInt256.ofNat I.codeOwner.val) oPrev o hprevlo hprevhi hlo hhi]
-      omega) hΘ
+      omega) hΘ hlogs
 
 theorem feeToStaticcallMem_size_of_size_ge
     (self : UInt256) (oPrev o outFee : ByteArray)
@@ -598,10 +602,10 @@ theorem uniswapMintX_decoded_masked {σ σ₀ A I} {g : Sat256} {sel : UInt256}
     (hsz36 : 36 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I g
       (initState σ σ₀ g A I) ⟨1041⟩ [sel]
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C logs) :
     ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I) ⟨3283⟩
       [mintToMaskedWord I, ⟨861⟩, sel]
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C logs := by
   obtain ⟨_, _, rd1063⟩ := RD.uniswapOneAddressExternalLenOk
     (entry := ⟨1041⟩) (ret := ⟨861⟩) (routine := ⟨3283⟩) hreach
     uniswap_one_address_external_entry_wf (by jump_dest) hsz36 hsize
@@ -617,7 +621,7 @@ theorem uniswapMintX_shortarg {σ σ₀ A I} {g : Sat256} {sel : UInt256}
     (hshort : I.calldata.size < 36)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I g
       (initState σ σ₀ g A I) ⟨1041⟩ [sel]
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C logs) :
     RDrev fork uniswapV2PairBytecode g (initState σ σ₀ g A I) := by
   exact RD.uniswapOneAddressExternalShort
     (entry := ⟨1041⟩) (ret := ⟨861⟩) (routine := ⟨3283⟩)
@@ -632,7 +636,7 @@ theorem uniswapMintX_locked {σ σ₀ A I} {g : Sat256} {sel : UInt256}
     (hdecoded : ∃ k C, RD fork uniswapV2PairBytecode I g
       (initState σ σ₀ g A I) ⟨3283⟩
       [mintToMaskedWord I, ⟨861⟩, sel]
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C logs) :
     RDrev fork uniswapV2PairBytecode g (initState σ σ₀ g A I) := by
   obtain ⟨_, _, rd3283⟩ := hdecoded
   have rd3286 := evm_run rd3283 with [jumpdest, push1 ⟨0⟩]
@@ -651,11 +655,11 @@ theorem uniswapMintX_lockEntered {σ σ₀ A I} {g : Sat256} {sel : UInt256}
     (hdecoded : ∃ k C, RD fork uniswapV2PairBytecode I g
       (initState σ σ₀ g A I) ⟨3283⟩
       [mintToMaskedWord I, ⟨861⟩, sel]
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C logs) :
     ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I) ⟨3368⟩
       [⟨0⟩, ⟨0⟩, mintToMaskedWord I, ⟨861⟩, sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
-      (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) k C := by
+      (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) k C logs := by
   obtain ⟨_, _, rd3283⟩ := hdecoded
   have rd3286 := evm_run rd3283 with [jumpdest, push1 ⟨0⟩]
   obtain ⟨_, _, rd3368⟩ := RD.uniswapLockEnterBodyOk
@@ -674,7 +678,7 @@ theorem uniswapMintX_lockEnteredStatic {σ σ₀ A I} {g : Sat256} {sel : UInt25
     (hdecoded : ∃ k C, RD fork uniswapV2PairBytecode I g
       (initState σ σ₀ g A I) ⟨3283⟩
       [mintToMaskedWord I, ⟨861⟩, sel]
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C logs) :
     RDstatic fork uniswapV2PairBytecode g (initState σ σ₀ g A I) := by
   obtain ⟨_, _, rd3283⟩ := hdecoded
   have rd3286 := evm_run rd3283 with [jumpdest, push1 ⟨0⟩]
@@ -1487,6 +1491,35 @@ abbrev mintLiquidityBranchStmt : Stmt :=
     mintInitialLiquidityBranchStmts
     mintProportionalLiquidityBranchStmts
 
+/-- The state after `emit Mint(msg.sender, amount0, amount1)`. -/
+def mintEmittedState (evm : EVM.State) (amount0 amount1 : UInt256) : EVM.State :=
+  appendLog evm (mintEventLog evm.executionEnv.codeOwner
+    (UInt256.ofNat evm.executionEnv.source.val) amount0 amount1)
+
+@[simp] theorem mintEmittedState_accountMap (evm : EVM.State) (amount0 amount1 : UInt256) :
+    (mintEmittedState evm amount0 amount1).accountMap = evm.accountMap := rfl
+
+@[simp] theorem mintEmittedState_executionEnv (evm : EVM.State) (amount0 amount1 : UInt256) :
+    (mintEmittedState evm amount0 amount1).executionEnv = evm.executionEnv := rfl
+
+theorem mintEmittedState_logSeries (evm : EVM.State) (amount0 amount1 : UInt256) :
+    (mintEmittedState evm amount0 amount1).substate.logSeries =
+      evm.substate.logSeries.push (mintEventLog evm.executionEnv.codeOwner
+        (UInt256.ofNat evm.executionEnv.source.val) amount0 amount1) := rfl
+
+theorem execStmt_emitMint {evm : EVM.State} {locals : Store} {amount0 amount1 : UInt256}
+    (hamount0 : locals.get? "amount0" = some (uniswapUint256Value amount0))
+    (hamount1 : locals.get? "amount1" = some (uniswapUint256Value amount1))
+    (hperm : evm.executionEnv.perm = true) :
+    ExecStmt fork config { contract := contract, locals := locals } evm
+      (.emit "Mint" [sender, .var "amount0", .var "amount1"])
+      (.ok { contract := contract, locals := locals } (mintEmittedState evm amount0 amount1)) :=
+  ExecStmt.emit hperm
+    (by
+      simp only [evalExprs?, sender, evalExpr?, envValue, EvalResult.ofOption, hamount0, hamount1,
+        EvalResult.bind, bind, pure])
+    (emitLog?_mint _ _ _ _)
+
 abbrev mintAfterLiquidityTailStmts : List Stmt :=
   [ .require (.binary .gt (.var "liquidity") (.intLit 0)),
     .internalCall "_mint" [.var "to", .var "liquidity"] "_mintResult" ] ++
@@ -1495,7 +1528,8 @@ abbrev mintAfterLiquidityTailStmts : List Stmt :=
   [ .ite (.var "feeOn")
       [ .assign .storage kLastRef
           (u256 (.binary .mul (.storage reserve0Ref) (.storage reserve1Ref))) ]
-      [] ] ++
+      [],
+    .emit "Mint" [sender, .var "amount0", .var "amount1"] ] ++
   lockExit ++
   [ .return [(.var "liquidity")] ]
 

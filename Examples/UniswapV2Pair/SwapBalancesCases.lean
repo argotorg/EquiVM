@@ -21,7 +21,7 @@ theorem uniswapSwapBalancesCases
     {caller : Frame} (evm : EVM.State) (token0Addr token1Addr : AccountAddress)
     (rd2091 : RD fork uniswapV2PairBytecode I g s0 ⟨2091⟩
       (token1 :: token0 :: scratch1 :: scratch0 :: reserve1 :: reserve0 :: dataLen :: dataPtr ::
-        toWord :: amount1Out :: amount0Out :: R) mem aw rdata σ k C)
+        toWord :: amount1Out :: amount0Out :: R) mem aw rdata σ k C evm.substate.logSeries)
     (ha : σ = evm.accountMap) (he : evm.executionEnv = I)
     (hs : evm.σ₀ = s0.σ₀)
     (hcaller : caller.contract = contract)
@@ -43,7 +43,8 @@ theorem uniswapSwapBalancesCases
       96 ≤ aw'.toNat * 32 ∧ mem'.readWithPadding 64 32 = ptr.toByteArray ∧
       RD fork uniswapV2PairBytecode I g s0 ⟨2331⟩
         (⟨0⟩ :: balance1 :: balance0 :: reserve1 :: reserve0 :: dataLen :: dataPtr ::
-          toWord :: amount1Out :: amount0Out :: R) mem' aw' out σ' k' C' := by
+          toWord :: amount1Out :: amount0Out :: R) mem' aw' out σ' k' C'
+            evm'.substate.logSeries := by
   rcases caller with ⟨decl, locals, imms⟩
   dsimp only at hcaller himm
   subst decl imms

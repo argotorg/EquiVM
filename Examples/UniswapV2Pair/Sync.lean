@@ -1,7 +1,7 @@
 import Reasoning.ExternalCall
 import Examples.UniswapV2Pair.UpdateSource
 
-variable {fork : Ethereum.Fork}
+variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 
 set_option maxRecDepth 2000000
@@ -735,7 +735,7 @@ theorem uniswapSyncBodyCoreRevert_locked
     (hdispatch : dispatchMsg contract I.calldata = some syncTransition)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨1467⟩ [sel]
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C logs) :
     runtimeRefinementFor fork config contract σ σ₀ g A I := by
   let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
   have hlockedStele :

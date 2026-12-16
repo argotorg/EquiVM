@@ -30,6 +30,15 @@ theorem burnBeforeUpdateStore_gets (reserveEvm callEvm feeEvm : EVM.State) (I : 
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   all_goals repeat' first | rw [store_get_self] | rw [store_get_ne _ _ (by decide)]
 
+theorem burnBeforeUpdateStore_to (reserveEvm callEvm feeEvm : EVM.State) (I : ExecutionEnv)
+    (balance0 balance1 : UInt256) (feeOn : Bool) (newBalance0 newBalance1 : UInt256) :
+    (burnBeforeUpdateStore reserveEvm callEvm feeEvm I balance0 balance1 feeOn newBalance0
+      newBalance1).get? "to" = some (burnToValue I) := by
+  unfold burnBeforeUpdateStore burnAfterTransfersStore burnAfterInternalStore burnAmountsStore
+    burnTotalSupplyStore burnFeeStore burnLiquidityStore burnBalanceStore burnBalance0Store
+    burnCacheStore burnReserveStore burnStore
+  repeat' first | rw [store_get_self] | rw [store_get_ne _ _ (by decide)]
+
 theorem evalExprs_burn_updateArgs (reserveEvm callEvm feeEvm updateEvm : EVM.State) (I : ExecutionEnv)
     (balance0 balance1 : UInt256) (feeOn : Bool) (newBalance0 newBalance1 : UInt256) :
     evalExprs? config

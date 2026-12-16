@@ -1,6 +1,6 @@
 import Examples.UniswapV2Pair.SkimSafeTransferRuntime
 
-variable {fork : Ethereum.Fork}
+variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}
 
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 
@@ -329,14 +329,14 @@ theorem RD.uniswapSkimSecondBalanceReturnWordDecodeOk {g : Sat256} {s0 : State}
     {d0 d1 d2 : UInt256} {R : List UInt256}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨5291⟩ (d0 :: d1 :: d2 :: R)
       (skimSecondBalanceStaticcallMem self o toWord value out) (UInt256.ofNat 13) out
-      σ k C)
+      σ k C logs)
     (ho32 : 32 ≤ o.size) (hoSize : o.size < UInt256.size)
     (hout32 : 32 ≤ out.size) (houtSize : out.size < UInt256.size)
     (hov : R.length + 4 ≤ 1024) :
     ∃ k' C', RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨5314⟩
       (UInt256.ofNat (fromByteArrayBigEndian (out.extract 0 32)) :: R)
       (skimSecondBalanceStaticcallMem self o toWord value out) (UInt256.ofNat 13) out
-      σ k' C' := by
+      σ k' C' logs := by
   have rdPop0 := RD.pop h (by native_decide) (by simp only [List.length_cons]; omega)
   have rdPop1 := RD.pop rdPop0 (by native_decide)
     (by simp only [List.length_cons]; omega)
@@ -395,7 +395,7 @@ theorem RD.uniswapSkimSecondBalanceReturnWordDecodeShortReverts {g : Sat256} {s0
     {d0 d1 d2 : UInt256} {R : List UInt256}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨5291⟩ (d0 :: d1 :: d2 :: R)
       (skimSecondBalanceStaticcallMem self o toWord value out) (UInt256.ofNat 13) out
-      σ k C)
+      σ k C logs)
     (ho32 : 32 ≤ o.size) (hoSize : o.size < UInt256.size)
     (hshort : out.size < 32) (houtSize : out.size < UInt256.size)
     (hov : R.length + 4 ≤ 1024) :
@@ -444,7 +444,7 @@ theorem RD.uniswapSkimSecondBalanceCallFailureReverts {g : Sat256} {s0 : State}
     {σ : AccountMap}
     {status : UInt256} {R : List UInt256}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨5273⟩
-      (status :: R) mem (UInt256.ofNat 13) out σ k C)
+      (status :: R) mem (UInt256.ofNat 13) out σ k C logs)
     (hstatus : status = ⟨0⟩) (houtSize : out.size < UInt256.size)
     (hov : R.length + 5 ≤ 1024) :
     RDrev fork UniswapV2Pair.uniswapV2PairBytecode g s0 := by
@@ -459,10 +459,10 @@ theorem RD.uniswapSkimSecondBalanceCallSuccessToDecode {g : Sat256} {s0 : State}
     {σ : AccountMap}
     {status : UInt256} {R : List UInt256}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨5273⟩
-      (status :: R) mem (UInt256.ofNat 13) out σ k C)
+      (status :: R) mem (UInt256.ofNat 13) out σ k C logs)
     (hstatus : status ≠ ⟨0⟩) (hov : R.length + 3 ≤ 1024) :
     ∃ k' C', RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨5291⟩
-      R mem (UInt256.ofNat 13) out σ k' C' := by
+      R mem (UInt256.ofNat 13) out σ k' C' logs := by
   exact RD.solcCallSuccessGuardOk (okPc := ⟨5289⟩) h hstatus
     (by native_decide) (by native_decide) (by native_decide) (by native_decide)
     (by native_decide) (by jump_dest) (by native_decide) (by native_decide) hov
@@ -473,7 +473,7 @@ theorem RD.uniswapSafeMathSubUnderflow_aw13_free292 {g : Sat256} {s0 : State}
     {mem : ByteArray} {rdata : ByteArray}
     {σ : AccountMap}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨6879⟩ (b :: a :: ret :: R)
-      mem (UInt256.ofNat 13) rdata σ k C)
+      mem (UInt256.ofNat 13) rdata σ k C logs)
     (hlt : a.toNat < b.toNat)
     (hmem : mem.size = 388)
     (hread64 : mem.readWithPadding 64 32 = UInt256.toByteArray ⟨292⟩)
@@ -600,13 +600,13 @@ theorem RD.uniswapSkimSecondBalanceOfStaticcallMade {g : Sat256} {s0 : State}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨5330⟩
       (token1 :: token0 :: toWord :: ⟨570⟩ :: sel :: [])
       (skimSafeTransferCallMem2 (UInt256.ofNat ee.codeOwner.val) o toWord value)
-      (UInt256.ofNat 13) out0 σ k C)
+      (UInt256.ofNat 13) out0 σ k C logs)
     (ho32 : 32 ≤ o.size) (hoSize : o.size < UInt256.size)
     (hdepth : ee.depth.val < 1024)
     (htoken1Code : extCodeSizeWord σ (UInt256.land token1 solcAddrMask) ≠ ⟨0⟩) :
-    ∃ (σ' : AccountMap) (z : Bool) (out : ByteArray) (A_in : Substate)
+    ∃ (σ' : AccountMap) (z : Bool) (out : ByteArray) (A_in A' : Substate)
       (callGas : UInt256) (k' C' : ℕ),
-      (∃ (g'' : UInt256) (A' : Substate),
+      (∃ g'' : UInt256,
         (σ', g'', A', z, out) = Ethereum.EVM.Θ
           fork σ s0.σ₀ A_in
           (AccountAddress.ofUInt256 (UInt256.ofNat ee.codeOwner)) ee.sender
@@ -616,6 +616,7 @@ theorem RD.uniswapSkimSecondBalanceOfStaticcallMade {g : Sat256} {s0 : State}
           ((skimSecondBalanceCalldataMem (UInt256.ofNat ee.codeOwner.val) o toWord value)
             |>.readWithPadding 292 36)
           (ee.depth + 1) ee.header ee.blobVersionedHashes ee.blocks false)
+      ∧ A_in.logSeries = logs
       ∧ RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨5273⟩
           ((if z then (⟨1⟩ : UInt256) else ⟨0⟩) :: ⟨328⟩ ::
             balanceOfSelectorWord :: UInt256.land token1 solcAddrMask ::
@@ -623,7 +624,7 @@ theorem RD.uniswapSkimSecondBalanceOfStaticcallMade {g : Sat256} {s0 : State}
             ⟨5325⟩ :: toWord :: token1 :: ⟨5433⟩ ::
             token1 :: token0 :: toWord :: ⟨570⟩ :: sel :: [])
           (skimSecondBalanceStaticcallMem (UInt256.ofNat ee.codeOwner.val) o toWord value out)
-          (UInt256.ofNat 13) out σ' k' C'
+          (UInt256.ofNat 13) out σ' k' C' A'.logSeries
       ∧ out.size < UInt256.size := by
   let packedWord := solcSlotWordAt ⟨8⟩ σ ee
   let token1Clean := UInt256.land token1 solcAddrMask
@@ -633,7 +634,7 @@ theorem RD.uniswapSkimSecondBalanceOfStaticcallMade {g : Sat256} {s0 : State}
   have rd5334 : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨5334⟩
       (packedWord :: token1 :: token0 :: toWord :: ⟨570⟩ :: sel :: [])
       (skimSafeTransferCallMem2 (UInt256.ofNat ee.codeOwner.val) o toWord value)
-      (UInt256.ofNat 13) out0 σ k5334 C5334 := by
+      (UInt256.ofNat 13) out0 σ k5334 C5334 logs := by
     simpa [packedWord, solcSlotWordAt, solcSlotWord] using rd5334₀
   have rd5347 := evm_run rd5334 with [
     push1 ⟨64⟩, dup1,
@@ -689,10 +690,10 @@ theorem RD.uniswapSkimSecondBalanceOfStaticcallMade {g : Sat256} {s0 : State}
       (by native_decide) (by native_decide) (by jump_dest)
       (by native_decide) (by native_decide) (by native_decide)
       (by simp only [List.length_cons, List.length_nil]; omega)
-  obtain ⟨σ', z, out, A_in, callGas, k', C', hΘ, rd5273, houtSize⟩ :=
+  obtain ⟨σ', z, out, A_in, A', callGas, k', C', hΘ, hlogs, rd5273, houtSize⟩ :=
     RD.solcStaticcall rd5272 (by native_decide) hdepth
       (by simp only [List.length_cons, List.length_nil]; omega)
-  refine ⟨σ', z, out, A_in, callGas, k', C', ?_, ?_, houtSize⟩
+  refine ⟨σ', z, out, A_in, A', callGas, k', C', ?_, hlogs, ?_, houtSize⟩
   · simpa [token1Clean, skimSecondBalanceStaticcallMem] using hΘ
   · have haw :
         UInt256.ofNat
@@ -709,7 +710,7 @@ theorem RD.uniswapSkimSecondBalanceOfNoCodeReverts {g : Sat256} {s0 : State}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨5330⟩
       (token1 :: token0 :: toWord :: ⟨570⟩ :: sel :: [])
       (skimSafeTransferCallMem2 (UInt256.ofNat ee.codeOwner.val) o toWord value)
-      (UInt256.ofNat 13) out0 σ k C)
+      (UInt256.ofNat 13) out0 σ k C logs)
     (ho32 : 32 ≤ o.size) (hoSize : o.size < UInt256.size)
     (htoken1NoCode : extCodeSizeWord σ (UInt256.land token1 solcAddrMask) = ⟨0⟩) :
     RDrev fork UniswapV2Pair.uniswapV2PairBytecode g s0 := by
@@ -720,7 +721,7 @@ theorem RD.uniswapSkimSecondBalanceOfNoCodeReverts {g : Sat256} {s0 : State}
   have rd5334 : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨5334⟩
       (packedWord :: token1 :: token0 :: toWord :: ⟨570⟩ :: sel :: [])
       (skimSafeTransferCallMem2 (UInt256.ofNat ee.codeOwner.val) o toWord value)
-      (UInt256.ofNat 13) out0 σ k5334 C5334 := by
+      (UInt256.ofNat 13) out0 σ k5334 C5334 logs := by
     simpa [packedWord, solcSlotWordAt, solcSlotWord] using rd5334₀
   have rd5347 := evm_run rd5334 with [
     push1 ⟨64⟩, dup1,

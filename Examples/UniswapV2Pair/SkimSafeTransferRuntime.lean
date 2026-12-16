@@ -3,7 +3,7 @@ import Examples.UniswapV2Pair.BalanceCallMemory
 import Examples.UniswapV2Pair.SkimRuntime
 import Examples.UniswapV2Pair.StringReturn
 
-variable {fork : Ethereum.Fork}
+variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}
 
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 
@@ -854,12 +854,12 @@ theorem RD.uniswapSkimSafeTransferCopySetupToSelectorPatch {g : Sat256} {s0 : St
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨6466⟩
       (solcAddrMask :: ⟨192⟩ :: ⟨32⟩ :: ⟨64⟩ :: value :: toWord ::
         token :: ret :: token1 :: token :: toWord :: ⟨570⟩ :: sel :: [])
-      (skimSafeTransferMem6 self o toWord value) (UInt256.ofNat 10) o acc k C)
+      (skimSafeTransferMem6 self o toWord value) (UInt256.ofNat 10) o acc k C logs)
     (ho32 : 32 ≤ o.size) (hoSize : o.size < UInt256.size) :
     ∃ k' C', RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨6491⟩
       (⟨224⟩ :: ⟨192⟩ :: solcAddrMask :: ⟨64⟩ :: value :: toWord ::
         token :: ret :: token1 :: token :: toWord :: ⟨570⟩ :: sel :: [])
-      (skimSafeTransferMem7 self o toWord value) (UInt256.ofNat 10) o acc k' C' := by
+      (skimSafeTransferMem7 self o toWord value) (UInt256.ofNat 10) o acc k' C' logs := by
   have rd6471 := evm_run h with [
     swap2, dup2, add, dup1,
     raw mload 0 (skimSafeTransferWord224 self o toWord value) (UInt256.ofNat 10)
@@ -885,13 +885,13 @@ theorem RD.uniswapSkimSafeTransferSelectorPatchToCopyLoop {g : Sat256} {s0 : Sta
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨6491⟩
       (⟨224⟩ :: ⟨192⟩ :: solcAddrMask :: ⟨64⟩ :: value :: toWord ::
         token :: ret :: token1 :: token :: toWord :: ⟨570⟩ :: sel :: [])
-      (skimSafeTransferMem7 self o toWord value) (UInt256.ofNat 10) o acc k C)
+      (skimSafeTransferMem7 self o toWord value) (UInt256.ofNat 10) o acc k C logs)
     (ho32 : 32 ≤ o.size) (hoSize : o.size < UInt256.size) :
     ∃ k' C', RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨6512⟩
       (⟨224⟩ :: ⟨292⟩ :: ⟨68⟩ :: ⟨68⟩ :: ⟨224⟩ :: ⟨292⟩ :: ⟨292⟩ ::
         ⟨192⟩ :: UInt256.land token solcAddrMask :: ⟨96⟩ :: ⟨0⟩ ::
         value :: toWord :: token :: ret :: token1 :: token :: toWord :: ⟨570⟩ :: sel :: [])
-      (skimSafeTransferMem7 self o toWord value) (UInt256.ofNat 10) o acc k' C' := by
+      (skimSafeTransferMem7 self o toWord value) (UInt256.ofNat 10) o acc k' C' logs := by
   have rd6512 := evm_run h with [
     swap3,
     raw mload 0 ⟨292⟩ (UInt256.ofNat 10) (by native_decide)
@@ -913,13 +913,13 @@ theorem RD.uniswapSkimSafeTransferCopyLoopFirst {g : Sat256} {s0 : State}
       (⟨224⟩ :: ⟨292⟩ :: ⟨68⟩ :: ⟨68⟩ :: ⟨224⟩ :: ⟨292⟩ :: ⟨292⟩ ::
         ⟨192⟩ :: UInt256.land token solcAddrMask :: ⟨96⟩ :: ⟨0⟩ ::
         value :: toWord :: token :: ret :: token1 :: token :: toWord :: ⟨570⟩ :: sel :: [])
-      (skimSafeTransferMem7 self o toWord value) (UInt256.ofNat 10) o acc k C)
+      (skimSafeTransferMem7 self o toWord value) (UInt256.ofNat 10) o acc k C logs)
     (ho32 : 32 ≤ o.size) (hoSize : o.size < UInt256.size) :
     ∃ k' C', RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨6512⟩
       (⟨256⟩ :: ⟨324⟩ :: ⟨36⟩ :: ⟨68⟩ :: ⟨224⟩ :: ⟨292⟩ :: ⟨292⟩ ::
         ⟨192⟩ :: UInt256.land token solcAddrMask :: ⟨96⟩ :: ⟨0⟩ ::
         value :: toWord :: token :: ret :: token1 :: token :: toWord :: ⟨570⟩ :: sel :: [])
-      (skimSafeTransferCallMem0 self o toWord value) (UInt256.ofNat 11) o acc k' C' := by
+      (skimSafeTransferCallMem0 self o toWord value) (UInt256.ofNat 11) o acc k' C' logs := by
   have rd6521 := evm_run h with [
     jumpdest, push1 ⟨32⟩, dup4, lt, push2 ⟨6543⟩, jumpiNT (by native_decide)]
   have rd6539 := evm_run rd6521 with [
@@ -949,13 +949,13 @@ theorem RD.uniswapSkimSafeTransferCopyLoopSecond {g : Sat256} {s0 : State}
       (⟨256⟩ :: ⟨324⟩ :: ⟨36⟩ :: ⟨68⟩ :: ⟨224⟩ :: ⟨292⟩ :: ⟨292⟩ ::
         ⟨192⟩ :: UInt256.land token solcAddrMask :: ⟨96⟩ :: ⟨0⟩ ::
         value :: toWord :: token :: ret :: token1 :: token :: toWord :: ⟨570⟩ :: sel :: [])
-      (skimSafeTransferCallMem0 self o toWord value) (UInt256.ofNat 11) o acc k C)
+      (skimSafeTransferCallMem0 self o toWord value) (UInt256.ofNat 11) o acc k C logs)
     (ho32 : 32 ≤ o.size) (hoSize : o.size < UInt256.size) :
     ∃ k' C', RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨6512⟩
       (⟨288⟩ :: ⟨356⟩ :: ⟨4⟩ :: ⟨68⟩ :: ⟨224⟩ :: ⟨292⟩ :: ⟨292⟩ ::
         ⟨192⟩ :: UInt256.land token solcAddrMask :: ⟨96⟩ :: ⟨0⟩ ::
         value :: toWord :: token :: ret :: token1 :: token :: toWord :: ⟨570⟩ :: sel :: [])
-      (skimSafeTransferCallMem1 self o toWord value) (UInt256.ofNat 12) o acc k' C' := by
+      (skimSafeTransferCallMem1 self o toWord value) (UInt256.ofNat 12) o acc k' C' logs := by
   have rd6521 := evm_run h with [
     jumpdest, push1 ⟨32⟩, dup4, lt, push2 ⟨6543⟩, jumpiNT (by native_decide)]
   have rd6539 := evm_run rd6521 with [
@@ -985,13 +985,13 @@ theorem RD.uniswapSkimSafeTransferCopyTail {g : Sat256} {s0 : State}
       (⟨288⟩ :: ⟨356⟩ :: ⟨4⟩ :: ⟨68⟩ :: ⟨224⟩ :: ⟨292⟩ :: ⟨292⟩ ::
         ⟨192⟩ :: UInt256.land token solcAddrMask :: ⟨96⟩ :: ⟨0⟩ ::
         value :: toWord :: token :: ret :: token1 :: token :: toWord :: ⟨570⟩ :: sel :: [])
-      (skimSafeTransferCallMem1 self o toWord value) (UInt256.ofNat 12) o acc k C)
+      (skimSafeTransferCallMem1 self o toWord value) (UInt256.ofNat 12) o acc k C logs)
     (ho32 : 32 ≤ o.size) (hoSize : o.size < UInt256.size) :
     ∃ k' C', RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨6575⟩
       (⟨68⟩ :: ⟨224⟩ :: ⟨292⟩ :: ⟨292⟩ :: ⟨192⟩ ::
         UInt256.land token solcAddrMask :: ⟨96⟩ :: ⟨0⟩ ::
         value :: toWord :: token :: ret :: token1 :: token :: toWord :: ⟨570⟩ :: sel :: [])
-      (skimSafeTransferCallMem2 self o toWord value) (UInt256.ofNat 13) o acc k' C' := by
+      (skimSafeTransferCallMem2 self o toWord value) (UInt256.ofNat 13) o acc k' C' logs := by
   have rd6543 := evm_run h with [
     jumpdest, push1 ⟨32⟩, dup4, lt, push2 ⟨6543⟩,
     jumpiT (by native_decide) (by jump_dest)]
@@ -1022,14 +1022,14 @@ theorem RD.uniswapSkimSafeTransferBuiltToCall {g : Sat256} {s0 : State}
       (⟨68⟩ :: ⟨224⟩ :: ⟨292⟩ :: ⟨292⟩ :: ⟨192⟩ ::
         UInt256.land token solcAddrMask :: ⟨96⟩ :: ⟨0⟩ ::
         value :: toWord :: token :: ret :: token1 :: token :: toWord :: ⟨570⟩ :: sel :: [])
-      (skimSafeTransferCallMem2 self o toWord value) (UInt256.ofNat 13) o acc k C)
+      (skimSafeTransferCallMem2 self o toWord value) (UInt256.ofNat 13) o acc k C logs)
     (ho32 : 32 ≤ o.size) (hoSize : o.size < UInt256.size) :
     ∃ gasArg k' C', RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨6594⟩
       (gasArg :: UInt256.land token solcAddrMask :: ⟨0⟩ :: ⟨292⟩ :: ⟨68⟩ ::
         ⟨292⟩ :: ⟨0⟩ :: ⟨360⟩ :: UInt256.land token solcAddrMask :: ⟨96⟩ ::
         ⟨0⟩ :: value :: toWord :: token :: ret :: token1 :: token :: toWord :: ⟨570⟩ ::
         sel :: [])
-      (skimSafeTransferCallMem2 self o toWord value) (UInt256.ofNat 13) o acc k' C' := by
+      (skimSafeTransferCallMem2 self o toWord value) (UInt256.ofNat 13) o acc k' C' logs := by
   have rd6593 := evm_run h with [
     swap1, pop, add, swap2, pop, pop, push1 ⟨0⟩, push1 ⟨64⟩,
     raw mload 0 ⟨292⟩ (UInt256.ofNat 13) (by native_decide)
@@ -1051,11 +1051,11 @@ theorem RD.uniswapSkimSafeTransferCallMade {g : Sat256} {s0 : State}
         ⟨292⟩ :: ⟨0⟩ :: ⟨360⟩ :: UInt256.land token solcAddrMask :: ⟨96⟩ ::
         ⟨0⟩ :: value :: toWord :: token :: ret :: token1 :: token :: toWord :: ⟨570⟩ ::
         sel :: [])
-      (skimSafeTransferCallMem2 self o toWord value) (UInt256.ofNat 13) o σ k C)
+      (skimSafeTransferCallMem2 self o toWord value) (UInt256.ofNat 13) o σ k C logs)
     (hdepth : ee.depth.val < 1024) :
     ∃ (σ' : AccountMap)
-      (z : Bool) (out : ByteArray) (A_in : Substate) (callGas : UInt256) (k' C' : ℕ),
-      (∃ (g'' : UInt256) (A' : Substate),
+      (z : Bool) (out : ByteArray) (A_in A' : Substate) (callGas : UInt256) (k' C' : ℕ),
+      (∃ g'' : UInt256,
         (σ', g'', A', z, out) =
           Ethereum.EVM.Θ fork σ s0.σ₀ A_in
             (AccountAddress.ofUInt256 (UInt256.ofNat ee.codeOwner)) ee.sender
@@ -1064,16 +1064,18 @@ theorem RD.uniswapSkimSafeTransferCallMade {g : Sat256} {s0 : State}
             callGas (UInt256.ofNat ee.gasPrice) ⟨0⟩ ⟨0⟩
             ((skimSafeTransferCallMem2 self o toWord value).readWithPadding 292 68)
             (ee.depth + 1) ee.header ee.blobVersionedHashes ee.blocks ee.perm)
+      ∧ A_in.logSeries = logs
       ∧ RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨6595⟩
           ((if z then ⟨1⟩ else ⟨0⟩) :: ⟨360⟩ ::
             UInt256.land token solcAddrMask :: ⟨96⟩ :: ⟨0⟩ ::
             value :: toWord :: token :: ret :: token1 :: token :: toWord :: ⟨570⟩ ::
             sel :: [])
           (skimSafeTransferCallMem2 self o toWord value) (UInt256.ofNat 13) out σ' k' C'
+            A'.logSeries
       ∧ out.size < UInt256.size := by
-  obtain ⟨σ', z, out, A_in, callGas, k', C', hΘ, rd6595, houtSize⟩ :=
+  obtain ⟨σ', z, out, A_in, A', callGas, k', C', hΘ, hlogs, rd6595, houtSize⟩ :=
     h.call (by native_decide) hdepth (by evm_ov)
-  refine ⟨σ', z, out, A_in, callGas, k', C', ?_, ?_, houtSize⟩
+  refine ⟨σ', z, out, A_in, A', callGas, k', C', ?_, hlogs, ?_, houtSize⟩
   · simpa using hΘ
   · have hlen :
         (min (⟨0⟩ : UInt256) (UInt256.ofNat out.size)).toNat = 0 := by
@@ -1098,13 +1100,13 @@ theorem RD.uniswapSkimSafeTransferEntryToCallMade {g : Sat256} {s0 : State}
     {o : ByteArray} {σ : AccountMap}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨6370⟩
       (value :: toWord :: token :: ret :: token1 :: token :: toWord :: ⟨570⟩ :: sel :: [])
-      (balanceOfThisStaticcallMem self o) balanceOfThisStaticcallActiveWords o σ k C)
+      (balanceOfThisStaticcallMem self o) balanceOfThisStaticcallActiveWords o σ k C logs)
     (ho32 : 32 ≤ o.size) (hoSize : o.size < UInt256.size)
     (hdepth : ee.depth.val < 1024) :
     ∃ (σ' : AccountMap)
-      (z : Bool) (out : ByteArray) (A_in : Substate) (callGas gasArg : UInt256)
+      (z : Bool) (out : ByteArray) (A_in A' : Substate) (callGas gasArg : UInt256)
       (k' C' : ℕ),
-      (∃ (g'' : UInt256) (A' : Substate),
+      (∃ g'' : UInt256,
         (σ', g'', A', z, out) =
           Ethereum.EVM.Θ fork σ s0.σ₀ A_in
             (AccountAddress.ofUInt256 (UInt256.ofNat ee.codeOwner)) ee.sender
@@ -1113,13 +1115,14 @@ theorem RD.uniswapSkimSafeTransferEntryToCallMade {g : Sat256} {s0 : State}
             callGas (UInt256.ofNat ee.gasPrice) ⟨0⟩ ⟨0⟩
             ((skimSafeTransferCallMem2 self o toWord value).readWithPadding 292 68)
             (ee.depth + 1) ee.header ee.blobVersionedHashes ee.blocks ee.perm)
+      ∧ A_in.logSeries = logs
       ∧ RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨6595⟩
           ((if z then ⟨1⟩ else ⟨0⟩) :: ⟨360⟩ ::
             UInt256.land token solcAddrMask :: ⟨96⟩ :: ⟨0⟩ ::
             value :: toWord :: token :: ret :: token1 :: token :: toWord :: ⟨570⟩ ::
             sel :: [])
           (skimSafeTransferCallMem2 self o toWord value) (UInt256.ofNat 13) out
-          σ' k' C'
+          σ' k' C' A'.logSeries
       ∧ out.size < UInt256.size := by
   obtain ⟨_, _, rd6375⟩ :=
     RD.uniswapSkimSafeTransferEntryToFreePtr h ho32 hoSize
@@ -1149,9 +1152,9 @@ theorem RD.uniswapSkimSafeTransferEntryToCallMade {g : Sat256} {s0 : State}
     RD.uniswapSkimSafeTransferCopyTail rd6512b ho32 hoSize
   obtain ⟨gasArg, _, _, rd6594⟩ :=
     RD.uniswapSkimSafeTransferBuiltToCall rd6575 ho32 hoSize
-  obtain ⟨σ', z, out, A_in, callGas, k', C', hΘ, rd6595, houtSize⟩ :=
+  obtain ⟨σ', z, out, A_in, A', callGas, k', C', hΘ, hlogs, rd6595, houtSize⟩ :=
     RD.uniswapSkimSafeTransferCallMade rd6594 hdepth
-  exact ⟨σ', z, out, A_in, callGas, gasArg, k', C', hΘ, rd6595, houtSize⟩
+  exact ⟨σ', z, out, A_in, A', callGas, gasArg, k', C', hΘ, hlogs, rd6595, houtSize⟩
 
 def uniswapSafeTransferFailedStringWord : UInt256 :=
   ⟨38641673103035791731704587915945305821834519506660595196760963476668136030208⟩
@@ -1754,7 +1757,7 @@ theorem RD.uniswapSkimSafeTransferEmptyFailureReverts {g : Sat256} {s0 : State}
       (⟨0⟩ :: ⟨360⟩ :: UInt256.land token solcAddrMask :: ⟨96⟩ :: ⟨0⟩ ::
         value :: toWord :: token :: ret :: token1 :: token :: toWord :: ⟨570⟩ ::
         sel :: [])
-      (skimSafeTransferCallMem2 self o toWord value) (UInt256.ofNat 13) out acc k C)
+      (skimSafeTransferCallMem2 self o toWord value) (UInt256.ofNat 13) out acc k C logs)
     (hout : out.size = 0)
     (ho32 : 32 ≤ o.size) (hoSize : o.size < UInt256.size) :
     RDrev fork UniswapV2Pair.uniswapV2PairBytecode g s0 := by
@@ -1813,13 +1816,13 @@ theorem RD.uniswapSkimSafeTransferEmptyReturnToRet {g : Sat256} {s0 : State}
       (⟨1⟩ :: ⟨360⟩ :: UInt256.land token solcAddrMask :: ⟨96⟩ :: ⟨0⟩ ::
         value :: toWord :: token :: ret :: token1 :: token :: toWord :: ⟨570⟩ ::
         sel :: [])
-      (skimSafeTransferCallMem2 self o toWord value) (UInt256.ofNat 13) out acc k C)
+      (skimSafeTransferCallMem2 self o toWord value) (UInt256.ofNat 13) out acc k C logs)
     (hout : out.size = 0)
     (ho32 : 32 ≤ o.size) (hoSize : o.size < UInt256.size)
     (hret : (D_J UniswapV2Pair.uniswapV2PairBytecode 0).contains ret = true) :
     ∃ k' C', RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ret
       (token1 :: token :: toWord :: ⟨570⟩ :: sel :: [])
-      (skimSafeTransferCallMem2 self o toWord value) (UInt256.ofNat 13) out acc k' C' := by
+      (skimSafeTransferCallMem2 self o toWord value) (UInt256.ofNat 13) out acc k' C' logs := by
   have rd6607 := evm_run h with [
     swap2, pop, pop, returndatasize, dup1, push1 ⟨0⟩, dup2, eq, push2 ⟨6641⟩]
   have rd6607' := rd6607
@@ -1851,11 +1854,11 @@ theorem RD.uniswapSkimSafeTransferEmptyReturnTo5330 {g : Sat256} {s0 : State}
       (⟨1⟩ :: ⟨360⟩ :: UInt256.land token solcAddrMask :: ⟨96⟩ :: ⟨0⟩ ::
         value :: toWord :: token :: ⟨5330⟩ :: token1 :: token :: toWord :: ⟨570⟩ ::
         sel :: [])
-      (skimSafeTransferCallMem2 self o toWord value) (UInt256.ofNat 13) out acc k C)
+      (skimSafeTransferCallMem2 self o toWord value) (UInt256.ofNat 13) out acc k C logs)
     (hout : out.size = 0) (ho32 : 32 ≤ o.size) (hoSize : o.size < UInt256.size) :
     ∃ k' C', RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨5330⟩
       (token1 :: token :: toWord :: ⟨570⟩ :: sel :: [])
-      (skimSafeTransferCallMem2 self o toWord value) (UInt256.ofNat 13) out acc k' C' := by
+      (skimSafeTransferCallMem2 self o toWord value) (UInt256.ofNat 13) out acc k' C' logs := by
   exact RD.uniswapSkimSafeTransferEmptyReturnToRet h hout ho32 hoSize (by jump_dest)
 
 end UniswapV2Pair

@@ -366,6 +366,29 @@ theorem transferAssignTo (evm : EVM.State) (I : ExecutionEnv)
   erw [storageLocStore_uint256]
   simp [transferPostState, transferToSlot, transferAfterDebit_codeOwner]
 
+theorem evalExprs_transfer_event (evm evm' : EVM.State) (I : ExecutionEnv) :
+    evalExprs? config { contract := contract, locals := transferStoreToBalance evm I } evm'
+        [sender, .var "to", .var "value"] =
+      .ok [.address evm'.executionEnv.source, transferToValue I, transferValueValue I] := by
+  simp only [evalExprs?, sender, envValue, evalExpr?, EvalResult.ofOption,
+    transferStoreToBalance_to, transferStoreToBalance_value, EvalResult.bind, bind, pure]
+
+/-- The log of `Transfer(msg.sender, to, value)`. -/
+abbrev transferLog (evm : EVM.State) (I : ExecutionEnv) : LogEntry :=
+  transferEventLog evm.executionEnv.codeOwner (UInt256.ofNat evm.executionEnv.source.val)
+    (transferToMaskedWord I) (transferValueWord I)
+
+theorem emitLog?_transferBody (evm : EVM.State) (I : ExecutionEnv) :
+    emitLog? contract evm.executionEnv.codeOwner "Transfer"
+        [.address evm.executionEnv.source, transferToValue I, transferValueValue I] =
+      some (transferLog evm I) := by
+  rw [emitLog?_transfer, accountAddressOfNat_word_eq_mask]
+
+theorem transferPostState_executionEnv (evm : EVM.State) (I : ExecutionEnv) :
+    (transferPostState evm I).executionEnv = evm.executionEnv := by
+  rw [transferPostState, transferAfterDebitState, storageStore_executionEnv,
+    storageStore_executionEnv]
+
 theorem uniswapTransferBodyReturns (evm : EVM.State) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
     (henough : (transferValueWord I).toNat ≤ (transferFromBalanceWord evm).toNat)
@@ -373,7 +396,7 @@ theorem uniswapTransferBodyReturns (evm : EVM.State) (I : ExecutionEnv)
     (hperm : evm.executionEnv.perm = true) :
     ExecTransitionBody fork config contract evm (transferStore I) transferTransition.body
       (.returned { contract := contract, locals := transferStoreToBalance evm I }
-        (transferPostState evm I) (some [(.bool true)])) := by
+        (appendLog (transferPostState evm I) (transferLog evm I)) (some [(.bool true)])) := by
   refine ExecFuncBody.execBlockRet ?_
   refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv)) ?_
   refine ExecBlock.consNormal (ExecStmt.letDecl (evalExpr_transfer_sender_balance evm I)) ?_
@@ -389,6 +412,10 @@ theorem uniswapTransferBodyReturns (evm : EVM.State) (I : ExecutionEnv)
       (hperm := Or.inr (by simpa [transferAfterDebitState] using hperm))
       (evalExpr_transfer_newToBalance evm I hfit)
       (transferAssignTo evm I hfit)) ?_
+  refine ExecBlock.consNormal
+    (ExecStmt.emit (by rw [transferPostState_executionEnv]; exact hperm)
+      (evalExprs_transfer_event evm _ I)
+      (by rw [transferPostState_executionEnv]; exact emitLog?_transferBody evm I)) ?_
   exact ExecBlock.consReturn (ExecStmt.return (by simp [evalExprs?, evalExpr?, EvalResult.bind, bind, pure]))
 
 theorem uniswapTransferBodyReverts_insufficient (evm : EVM.State) (I : ExecutionEnv)
@@ -790,7 +817,9 @@ theorem uniswapX_transfer {σ σ₀ A I} {g : Sat256} {sel : UInt256}
           (transferDebitWord (initState σ σ₀ g A I) I))
         (mapSlot (transferToMaskedWord I) ⟨1⟩)
         (transferNewToWord (initState σ σ₀ g A I) I))
-      (UInt256.toByteArray (⟨1⟩ : UInt256)) := by
+      (UInt256.toByteArray (⟨1⟩ : UInt256))
+      ((initState σ σ₀ g A I).substate.logSeries.push
+        (transferLog (initState σ σ₀ g A I) I)) := by
   obtain ⟨_, _, rd7638⟩ := uniswapTransferX_afterCreditStore (g := g)
     hsz68 hsize hperm henough hfit hreach
   obtain ⟨_, _, rd2907⟩ := RD.uniswapTransferInternalEmitAndJump
@@ -869,7 +898,8 @@ theorem uniswapTransferBodyCoreOk
   have hbody :
       ExecTransitionBody fork config contract evmS (transferStore I) transferTransition.body
         (.returned { contract := contract, locals := transferStoreToBalance evmS I }
-          (transferPostState evmS I) (some [(.bool true)])) := by
+          (appendLog (transferPostState evmS I) (transferLog evmS I))
+          (some [(.bool true)])) := by
     exact uniswapTransferBodyReturns (hperm := by assumption) evmS I (by simp only [evmS, initState]; exact hwv)
       henoughS hfitS
   have htoSlot : transferToSlot I = mapSlot (transferToMaskedWord I) ⟨1⟩ :=
@@ -892,6 +922,9 @@ theorem uniswapTransferBodyCoreOk
     |>.reEquivExecutionGen hcode hdispatch hdecode hbody
       (by simpa [evmE, evmS] using hAccountsPost)
       (returnEquiv_of_encode boolTrueReturnEncoding)
+      (hLogs := by
+        rw [appendLog_logSeries, transferPostState, transferAfterDebitState, storageStore_substate,
+          storageStore_substate])
 
 /-- Insufficient-balance revert refinement slice for `transfer(address,uint256)`. -/
 theorem uniswapTransferBodyCoreRevert_insufficient

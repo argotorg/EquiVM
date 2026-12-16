@@ -1,7 +1,7 @@
 import Examples.UniswapV2Pair.MintFeeSqrtLoopBridge
 import Examples.UniswapV2Pair.MintRuntimeAfterFee
 
-variable {fork : Ethereum.Fork}
+variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}
 
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 
@@ -171,9 +171,12 @@ theorem uniswapMintInitialLiquidityBranchStmtUnderflowReverts
 set_option maxHeartbeats 1000000 in
 theorem uniswapMintInitialLiquidityUpdateElapsedZeroFeeOffReturn
     {locals : Store} (evm : EVM.State) (rootLiquidity : Int)
-    (recipient : AccountAddress) (balance0 balance1 reserve0 reserve1 liquidity : UInt256)
+    (recipient : AccountAddress)
+    (amount0 amount1 balance0 balance1 reserve0 reserve1 liquidity : UInt256)
     (htotal : locals.get? "_totalSupply" = some (uniswapUint256Value (⟨0⟩ : UInt256)))
     (hto : locals.get? "to" = some (.address recipient))
+    (hamount0 : locals.get? "amount0" = some (uniswapUint256Value amount0))
+    (hamount1 : locals.get? "amount1" = some (uniswapUint256Value amount1))
     (hbalance0 : locals.get? "balance0" = some (uniswapUint256Value balance0))
     (hbalance1 : locals.get? "balance1" = some (uniswapUint256Value balance1))
     (hreserve0 : locals.get? "_reserve0" = some (.int (Int.ofNat reserve0.toNat)))
@@ -230,8 +233,10 @@ theorem uniswapMintInitialLiquidityUpdateElapsedZeroFeeOffReturn
     ExecBlock fork config caller evm ([mintLiquidityBranchStmt] ++ mintAfterLiquidityTailStmts)
       (.returned afterUpdate
         (uniswapLockExitedState
-          (syncUpdatePackedReserveState
-            (mintFunctionPostState evmMinimum recipient liquidity) balance0 balance1))
+          (mintEmittedState
+            (syncUpdatePackedReserveState
+              (mintFunctionPostState evmMinimum recipient liquidity) balance0 balance1)
+            amount0 amount1))
         (some [uniswapUint256Value liquidity])) := by
   intro caller afterRoot afterLiquidity afterMinimum evmMinimum afterMint afterUpdate
   have hbranchStmt :=
@@ -247,6 +252,20 @@ theorem uniswapMintInitialLiquidityUpdateElapsedZeroFeeOffReturn
         some (.address recipient)
     rw [store_get_ne _ _ (by decide), store_get_ne _ _ (by decide),
       store_get_ne _ _ (by decide), hto]
+  have hamount0After :
+      afterMinimum.locals.get? "amount0" = some (uniswapUint256Value amount0) := by
+    change (((locals.insert "rootLiquidity" (.int rootLiquidity)).insert "liquidity"
+      (uniswapUint256Value liquidity)).insert "_minimumMint" Value.unit).get? "amount0" =
+        some (uniswapUint256Value amount0)
+    rw [store_get_ne _ _ (by decide), store_get_ne _ _ (by decide),
+      store_get_ne _ _ (by decide), hamount0]
+  have hamount1After :
+      afterMinimum.locals.get? "amount1" = some (uniswapUint256Value amount1) := by
+    change (((locals.insert "rootLiquidity" (.int rootLiquidity)).insert "liquidity"
+      (uniswapUint256Value liquidity)).insert "_minimumMint" Value.unit).get? "amount1" =
+        some (uniswapUint256Value amount1)
+    rw [store_get_ne _ _ (by decide), store_get_ne _ _ (by decide),
+      store_get_ne _ _ (by decide), hamount1]
   have hliqAfter :
       afterMinimum.locals.get? "liquidity" = some (uniswapUint256Value liquidity) := by
     change (((locals.insert "rootLiquidity" (.int rootLiquidity)).insert "liquidity"
@@ -310,13 +329,17 @@ theorem uniswapMintInitialLiquidityUpdateElapsedZeroFeeOffReturn
       ExecBlock fork config afterMinimum evmMinimum mintAfterLiquidityTailStmts
         (.returned afterUpdate
           (uniswapLockExitedState
-            (syncUpdatePackedReserveState
-              (mintFunctionPostState evmMinimum recipient liquidity) balance0 balance1))
+            (mintEmittedState
+              (syncUpdatePackedReserveState
+                (mintFunctionPostState evmMinimum recipient liquidity) balance0 balance1)
+              amount0 amount1))
           (some [uniswapUint256Value liquidity])) := by
     simpa [mintAfterLiquidityTailStmts, afterMint, afterUpdate] using
-      uniswapMintLiquidityMintUpdateElapsedZeroFeeOffReturn (hperm := by simpa [evmMinimum, mintFunctionPostState, mintFunctionAfterTotalSupplyState] using hperm)
-        (locals := afterMinimum.locals) evmMinimum recipient balance0 balance1 reserve0 reserve1
-        liquidity htoAfter hliqAfter hbalance0After hbalance1After hfeeOnAfter
+      uniswapMintLiquidityMintUpdateElapsedZeroFeeOffReturn
+        (hperm := by simpa [evmMinimum, mintFunctionPostState_executionEnv] using hperm)
+        (locals := afterMinimum.locals) evmMinimum recipient amount0 amount1 balance0 balance1
+        reserve0 reserve1 liquidity htoAfter hamount0After hamount1After hliqAfter
+        hbalance0After hbalance1After hfeeOnAfter
         hreserve0After hreserve1After hreserve0BaseAfter hreserve1BaseAfter hunlockedBaseAfter
         hliqNonzero hfitSupply hfitBalance hbound0 hbound1 helapsed
   simpa [List.append_assoc] using execBlock_append hbranch htail
@@ -324,9 +347,12 @@ theorem uniswapMintInitialLiquidityUpdateElapsedZeroFeeOffReturn
 set_option maxHeartbeats 1000000 in
 theorem uniswapMintInitialLiquidityUpdateElapsedZeroFeeOnReturn
     {locals : Store} (evm : EVM.State) (rootLiquidity : Int)
-    (recipient : AccountAddress) (balance0 balance1 reserve0 reserve1 liquidity : UInt256)
+    (recipient : AccountAddress)
+    (amount0 amount1 balance0 balance1 reserve0 reserve1 liquidity : UInt256)
     (htotal : locals.get? "_totalSupply" = some (uniswapUint256Value (⟨0⟩ : UInt256)))
     (hto : locals.get? "to" = some (.address recipient))
+    (hamount0 : locals.get? "amount0" = some (uniswapUint256Value amount0))
+    (hamount1 : locals.get? "amount1" = some (uniswapUint256Value amount1))
     (hbalance0 : locals.get? "balance0" = some (uniswapUint256Value balance0))
     (hbalance1 : locals.get? "balance1" = some (uniswapUint256Value balance1))
     (hreserve0 : locals.get? "_reserve0" = some (.int (Int.ofNat reserve0.toNat)))
@@ -399,9 +425,11 @@ theorem uniswapMintInitialLiquidityUpdateElapsedZeroFeeOnReturn
     ExecBlock fork config caller evm ([mintLiquidityBranchStmt] ++ mintAfterLiquidityTailStmts)
       (.returned afterUpdate
         (uniswapLockExitedState
-          (mintKLastUpdatedState
-            (syncUpdatePackedReserveState
-              (mintFunctionPostState evmMinimum recipient liquidity) balance0 balance1)))
+          (mintEmittedState
+            (mintKLastUpdatedState
+              (syncUpdatePackedReserveState
+                (mintFunctionPostState evmMinimum recipient liquidity) balance0 balance1))
+            amount0 amount1))
         (some [uniswapUint256Value liquidity])) := by
   intro caller afterRoot afterLiquidity afterMinimum evmMinimum afterMint afterUpdate
   have hbranchStmt :=
@@ -417,6 +445,20 @@ theorem uniswapMintInitialLiquidityUpdateElapsedZeroFeeOnReturn
         some (.address recipient)
     rw [store_get_ne _ _ (by decide), store_get_ne _ _ (by decide),
       store_get_ne _ _ (by decide), hto]
+  have hamount0After :
+      afterMinimum.locals.get? "amount0" = some (uniswapUint256Value amount0) := by
+    change (((locals.insert "rootLiquidity" (.int rootLiquidity)).insert "liquidity"
+      (uniswapUint256Value liquidity)).insert "_minimumMint" Value.unit).get? "amount0" =
+        some (uniswapUint256Value amount0)
+    rw [store_get_ne _ _ (by decide), store_get_ne _ _ (by decide),
+      store_get_ne _ _ (by decide), hamount0]
+  have hamount1After :
+      afterMinimum.locals.get? "amount1" = some (uniswapUint256Value amount1) := by
+    change (((locals.insert "rootLiquidity" (.int rootLiquidity)).insert "liquidity"
+      (uniswapUint256Value liquidity)).insert "_minimumMint" Value.unit).get? "amount1" =
+        some (uniswapUint256Value amount1)
+    rw [store_get_ne _ _ (by decide), store_get_ne _ _ (by decide),
+      store_get_ne _ _ (by decide), hamount1]
   have hliqAfter :
       afterMinimum.locals.get? "liquidity" = some (uniswapUint256Value liquidity) := by
     change (((locals.insert "rootLiquidity" (.int rootLiquidity)).insert "liquidity"
@@ -486,14 +528,18 @@ theorem uniswapMintInitialLiquidityUpdateElapsedZeroFeeOnReturn
       ExecBlock fork config afterMinimum evmMinimum mintAfterLiquidityTailStmts
         (.returned afterUpdate
           (uniswapLockExitedState
-            (mintKLastUpdatedState
-              (syncUpdatePackedReserveState
-                (mintFunctionPostState evmMinimum recipient liquidity) balance0 balance1)))
+            (mintEmittedState
+              (mintKLastUpdatedState
+                (syncUpdatePackedReserveState
+                  (mintFunctionPostState evmMinimum recipient liquidity) balance0 balance1))
+              amount0 amount1))
           (some [uniswapUint256Value liquidity])) := by
     simpa [mintAfterLiquidityTailStmts, afterMint, afterUpdate] using
-      uniswapMintLiquidityMintUpdateElapsedZeroFeeOnReturn (hperm := by simpa [evmMinimum, mintFunctionPostState, mintFunctionAfterTotalSupplyState] using hperm)
-        (locals := afterMinimum.locals) evmMinimum recipient balance0 balance1 reserve0 reserve1
-        liquidity htoAfter hliqAfter hbalance0After hbalance1After hfeeOnAfter
+      uniswapMintLiquidityMintUpdateElapsedZeroFeeOnReturn
+        (hperm := by simpa [evmMinimum, mintFunctionPostState_executionEnv] using hperm)
+        (locals := afterMinimum.locals) evmMinimum recipient amount0 amount1 balance0 balance1
+        reserve0 reserve1 liquidity htoAfter hamount0After hamount1After hliqAfter
+        hbalance0After hbalance1After hfeeOnAfter
         hreserve0After hreserve1After hreserve0BaseAfter hreserve1BaseAfter hkLastBaseAfter
         hunlockedBaseAfter hliqNonzero hfitSupply hfitBalance hbound0 hbound1 helapsed
         hfitKLast
@@ -509,7 +555,7 @@ theorem uniswapMintRuntimeInitialLiquidityAfterRootUnderflowReverts
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨2531⟩
       [root, ⟨1000⟩, ⟨3742⟩, ⟨0⟩, feeOn, amount1, amount0, balance1, balance0,
         reserve1, reserve0, ⟨0⟩, toWord, ⟨861⟩, sel]
-      mem feeToStaticcallActiveWords rdata σFee k C)
+      mem feeToStaticcallActiveWords rdata σFee k C logs)
     (hrootLt : root.toNat < (⟨1000⟩ : UInt256).toNat)
     (hmem : mem.size = 164)
     (hmem64 : mem.readWithPadding 64 32 = UInt256.toByteArray ⟨128⟩) :
@@ -541,7 +587,7 @@ theorem mintInitialLiquiditySqrtPrefixRuntimeBounded
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨3701⟩
       [feeOn, ⟨0⟩, amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩,
         toWord, ⟨861⟩, sel]
-      mem aw rdata σFee k C)
+      mem aw rdata σFee k C logs)
     (htotalZero : solcSlotWordAt ⟨0⟩ σFee I = ⟨0⟩)
     (hfit : mintAmountProductNat amount0 amount1 < UInt256.size)
     (himm : caller.immutables = ∅ := by first | rfl | assumption) :
@@ -555,7 +601,7 @@ theorem mintInitialLiquiditySqrtPrefixRuntimeBounded
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨2531⟩
         [UInt256.ofNat root.toNat, ⟨1000⟩, ⟨3742⟩, ⟨0⟩, feeOn, amount1, amount0,
           balance1, balance0, reserve1, reserve0, ⟨0⟩, toWord, ⟨861⟩, sel]
-        mem aw rdata σFee k' C' := by
+        mem aw rdata σFee k' C' logs := by
   obtain ⟨_, _, rd3713⟩ :=
     uniswapMintRuntimeAfterMintFeeTotalSupplyZero rd3701 htotalZero
   obtain ⟨k8046, C8046, rd8046Raw⟩ :=
@@ -569,7 +615,7 @@ theorem mintInitialLiquiditySqrtPrefixRuntimeBounded
       [mintAmountProductWord amount0 amount1, ⟨2531⟩, ⟨1000⟩, ⟨3742⟩, ⟨0⟩,
         feeOn, amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩, toWord,
         ⟨861⟩, sel]
-      mem aw rdata σFee k8046 C8046 := by
+      mem aw rdata σFee k8046 C8046 logs := by
     simpa [hprodWord] using rd8046Raw
   obtain ⟨root, k', C', hstmt, hrootNonneg, hrootSize, rd2531⟩ :=
     uniswapSqrtFunctionCallRuntimeSuccessIntBounded

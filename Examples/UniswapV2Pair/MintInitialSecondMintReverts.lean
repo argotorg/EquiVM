@@ -1,6 +1,6 @@
 import Examples.UniswapV2Pair.MintInitialMinimumMintReverts
 
-variable {fork : Ethereum.Fork}
+variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}
 
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 
@@ -35,7 +35,8 @@ theorem uniswapMintAfterLiquidityMintTotalSupplyOverflowReverts
         [ .ite (.var "feeOn")
             [ .assign .storage kLastRef
                 (u256 (.binary .mul (.storage reserve0Ref) (.storage reserve1Ref))) ]
-            [] ] ++
+            [],
+          .emit "Mint" [sender, .var "amount0", .var "amount1"] ] ++
         lockExit ++
         [ .return [(.var "liquidity")] ]))
     .reverted
@@ -76,7 +77,8 @@ theorem uniswapMintAfterLiquidityMintBalanceOverflowReverts
         [ .ite (.var "feeOn")
             [ .assign .storage kLastRef
                 (u256 (.binary .mul (.storage reserve0Ref) (.storage reserve1Ref))) ]
-            [] ] ++
+            [],
+          .emit "Mint" [sender, .var "amount0", .var "amount1"] ] ++
         lockExit ++
         [ .return [(.var "liquidity")] ]))
     .reverted
@@ -191,7 +193,7 @@ theorem uniswapMintInitialAfterMintFeeSecondMintTotalSupplyOverflowRevertCase
       [UInt256.ofNat rootLiquidity.toNat, ⟨1000⟩, ⟨3742⟩, ⟨0⟩, feeOn,
         amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩, toWord,
         ⟨861⟩, sel]
-      mem feeToStaticcallActiveWords rdata σFee k C)
+      mem feeToStaticcallActiveWords rdata σFee k C logs)
     (hrootSize : rootLiquidity.toNat < UInt256.size)
     (hrootGeMin : minimumLiquidity ≤ rootLiquidity)
     (hliquiditySource : liquidity = UInt256.ofNat (rootLiquidity - minimumLiquidity).toNat)
@@ -453,7 +455,7 @@ theorem uniswapMintInitialAfterMintFeeSecondMintBalanceOverflowRevertCase
       [UInt256.ofNat rootLiquidity.toNat, ⟨1000⟩, ⟨3742⟩, ⟨0⟩, feeOn,
         amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩, toWord,
         ⟨861⟩, sel]
-      mem feeToStaticcallActiveWords rdata σFee k C)
+      mem feeToStaticcallActiveWords rdata σFee k C logs)
     (hrootSize : rootLiquidity.toNat < UInt256.size)
     (hrootGeMin : minimumLiquidity ≤ rootLiquidity)
     (hliquiditySource : liquidity = UInt256.ofNat (rootLiquidity - minimumLiquidity).toNat)

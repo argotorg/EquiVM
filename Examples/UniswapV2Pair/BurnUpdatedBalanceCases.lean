@@ -16,7 +16,7 @@ theorem uniswapBurnUpdatedBalanceCallRuntimeCases
     (rd : RD fork uniswapV2PairBytecode I g s0 (if second then ⟨4815⟩ else ⟨4697⟩)
       (target :: target :: ptr :: ⟨36⟩ :: ptr :: ⟨32⟩ :: (ptr + ⟨36⟩) :: balanceOfSelectorWord :: target :: R)
       (balanceDynamicCalldataMem base ptr (UInt256.ofNat I.codeOwner.val))
-      (balanceDynamicCalldataWords aw ptr) rdata σ k C)
+      (balanceDynamicCalldataWords aw ptr) rdata σ k C evm.substate.logSeries)
     (ha : σ = evm.accountMap) (he : evm.executionEnv = I)
     (hs : evm.σ₀ = s0.σ₀)
     (hreceiver : evalExpr? config { contract := contract, locals := locals } evm (.var var) = .ok (.address token))
@@ -35,7 +35,7 @@ theorem uniswapBurnUpdatedBalanceCallRuntimeCases
       RD fork uniswapV2PairBytecode I g s0 (if second then ⟨4872⟩ else ⟨4754⟩)
         (UInt256.ofNat (fromByteArrayBigEndian (out.extract 0 32)) :: R)
         (balanceDynamicReturnMem base ptr (UInt256.ofNat I.codeOwner.val) out)
-        (balanceDynamicCalldataWords aw ptr) out σ' k' C' := by
+        (balanceDynamicCalldataWords aw ptr) out σ' k' C' evm'.substate.logSeries := by
   cases second with
   | false =>
     exact uniswapPairBalanceCallRuntimeCases (site := .burn0) evm token locals var retVar rd

@@ -2,7 +2,7 @@ import Examples.UniswapV2Pair.StackRoutines
 import Examples.UniswapV2Pair.BurnAmountsRuntime
 import Examples.UniswapV2Pair.ErrorStringCopyRoutines
 
-variable {fork : Ethereum.Fork}
+variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}
 
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 namespace UniswapV2Pair
@@ -17,7 +17,7 @@ theorem uniswapBurnRuntimeAmountsGuardCases
     (rd4533 : RD fork uniswapV2PairBytecode I g s0 ⟨4533⟩
       (totalSupply :: feeOn :: liquidity :: balance1 :: balance0 :: token1 :: token0 ::
         reserve1 :: reserve0 :: amount1 :: amount0 :: R)
-      mem feeToStaticcallActiveWords rdata σ k C)
+      mem feeToStaticcallActiveWords rdata σ k C logs)
     (hmem : mem.size = 164)
     (hread64 : mem.readWithPadding 64 32 = UInt256.toByteArray ⟨128⟩)
     (hov : R.length + 24 ≤ 1024) :
@@ -27,12 +27,12 @@ theorem uniswapBurnRuntimeAmountsGuardCases
         (liquidity :: UInt256.ofNat I.codeOwner.val :: ⟨4617⟩ ::
           totalSupply :: feeOn :: liquidity :: balance1 :: balance0 :: token1 :: token0 ::
           reserve1 :: reserve0 :: amount1 :: amount0 :: R)
-        mem feeToStaticcallActiveWords rdata σ k' C' := by
+        mem feeToStaticcallActiveWords rdata σ k' C' logs := by
   have hto4548 : ∃ k' C', RD fork uniswapV2PairBytecode I g s0 ⟨4548⟩
       ((if 0 < amount0.toNat ∧ 0 < amount1.toNat then ⟨1⟩ else ⟨0⟩) ::
         totalSupply :: feeOn :: liquidity :: balance1 :: balance0 :: token1 :: token0 ::
         reserve1 :: reserve0 :: amount1 :: amount0 :: R)
-      mem feeToStaticcallActiveWords rdata σ k' C' := by
+      mem feeToStaticcallActiveWords rdata σ k' C' logs := by
     have rd4542 := evm_run rd4533 with [push1 ⟨0⟩, dup12, gt, dup1, iszero, push2 ⟨4548⟩]
     by_cases hp0 : 0 < amount0.toNat
     · rw [ugt_one (by exact hp0)] at rd4542

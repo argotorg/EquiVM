@@ -1,6 +1,6 @@
 import Examples.UniswapV2Pair.MintProportionalSecondMintFactoryKLastNonzeroReverts
 
-variable {fork : Ethereum.Fork}
+variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}
 
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 
@@ -247,7 +247,7 @@ theorem uniswapMintProportionalSecondMintOverflowFromFactoryCases
       (feeToStaticcallMem
         (balanceOfThisRebuiltStaticcallMem (UInt256.ofNat I.codeOwner.val) o o1)
         outFee)
-      feeToStaticcallActiveWords outFee σFee k C)
+      feeToStaticcallActiveWords outFee σFee k C logs)
     (ho32 : 32 ≤ o.size) (hoSize : o.size < UInt256.size)
     (ho132 : 32 ≤ o1.size) (ho1Size : o1.size < UInt256.size)
     (houtFeeSize : outFee.size < UInt256.size)

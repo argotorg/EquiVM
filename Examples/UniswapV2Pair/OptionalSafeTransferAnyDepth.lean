@@ -13,9 +13,10 @@ theorem uniswapOptionalSafeTransferAnyDepthCases
     {mem rdata : ByteArray} {ptr aw value toWord tokenWord ret : UInt256} {R : List UInt256}
     {caller : Frame} {condition tokenExpr toExpr valueExpr : Expr} {retVar : Ident}
     (evm : EVM.State) (token recipient : AccountAddress)
-    (hentry : (value = ⟨0⟩ ∧ ∃ k C, RD fork uniswapV2PairBytecode I g s0 ret R mem aw rdata σ k C) ∨
+    (hentry : (value = ⟨0⟩ ∧ ∃ k C, RD fork uniswapV2PairBytecode I g s0 ret R mem aw rdata σ k C
+      evm.substate.logSeries) ∨
       (value ≠ ⟨0⟩ ∧ ∃ k C, RD fork uniswapV2PairBytecode I g s0 ⟨6370⟩
-        (value :: toWord :: tokenWord :: ret :: R) mem aw rdata σ k C))
+        (value :: toWord :: tokenWord :: ret :: R) mem aw rdata σ k C evm.substate.logSeries))
     (hAccounts : σ = evm.accountMap) (henv : evm.executionEnv = I)
     (hσ0 : evm.σ₀ = s0.σ₀)
     (hcaller : caller.contract = contract)
@@ -34,7 +35,8 @@ theorem uniswapOptionalSafeTransferAnyDepthCases
         (.ok (optionalSafeTransferFrame caller retVar value) evm') ∧
       σ' = evm'.accountMap ∧ evm'.σ₀ = s0.σ₀ ∧ evm'.executionEnv = I ∧
       SafeTransferMemoryReady mem' aw' ptr' ∧ ptr'.toNat ≤ ptr.toNat + 2 ^ 138 + 227 ∧
-      RD fork uniswapV2PairBytecode I g s0 ret R mem' aw' data' σ' k' C') := by
+      RD fork uniswapV2PairBytecode I g s0 ret R mem' aw' data' σ' k' C'
+        evm'.substate.logSeries) := by
   by_cases hdepth : I.depth.val < 1024
   · exact uniswapOptionalSafeTransferCases evm token recipient hentry hAccounts henv
       hσ0 hcaller hcond hargs htoken hrecipient hdepth hperm hready hptrCap hret hov

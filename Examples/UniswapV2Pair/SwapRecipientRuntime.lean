@@ -1,6 +1,6 @@
 import Examples.UniswapV2Pair.SwapReserveGuardRuntime
 
-variable {fork : Ethereum.Fork}
+variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 namespace UniswapV2Pair
 set_option maxRecDepth 2000000
@@ -13,13 +13,13 @@ theorem uniswapSwapRuntimeTokensLoaded
     {R : List UInt256} {k C : Nat}
     (rd1735 : RD fork uniswapV2PairBytecode I g s0 ⟨1735⟩
       (reserve1 :: reserve0 :: dataLen :: dataPtr :: toWord :: amount1Out :: amount0Out :: R)
-      mem aw rdata σ k C)
+      mem aw rdata σ k C logs)
     (hov : R.length + 15 ≤ 1024) :
     ∃ k' C', RD fork uniswapV2PairBytecode I g s0 ⟨1765⟩
       (UInt256.land toWord solcAddrMask :: UInt256.land solcAddrMask (solcSlotWordAt ⟨7⟩ σ I) ::
         UInt256.land solcAddrMask (solcSlotWordAt ⟨6⟩ σ I) :: ⟨0⟩ :: ⟨0⟩ ::
         reserve1 :: reserve0 :: dataLen :: dataPtr :: toWord :: amount1Out :: amount0Out :: R)
-      mem aw rdata σ k' C' := by
+      mem aw rdata σ k' C' logs := by
   have rd1738 := evm_run rd1735 with [jumpdest, push1 ⟨6⟩]
   obtain ⟨_, _, rd1739⟩ := RD.sload rd1738 (by native_decide) (by evm_ov)
   have rd1741 := evm_run rd1739 with [push1 ⟨7⟩]
@@ -39,7 +39,7 @@ theorem uniswapSwapRecipientGuardRuntimeCases
     (rd1765 : RD fork uniswapV2PairBytecode I g s0 ⟨1765⟩
       (UInt256.land toWord solcAddrMask :: token1 :: token0 :: ⟨0⟩ :: ⟨0⟩ ::
         reserve1 :: reserve0 :: dataLen :: dataPtr :: toWord :: amount1Out :: amount0Out :: R)
-      mem (UInt256.ofNat 3) rdata σ k C)
+      mem (UInt256.ofNat 3) rdata σ k C logs)
     (hclean1 : UInt256.land token1 solcAddrMask = token1)
     (hmem : mem.size = 96) (hread : mem.readWithPadding 64 32 = (⟨128⟩ : UInt256).toByteArray)
     (hov : R.length + 17 ≤ 1024) :
@@ -48,13 +48,13 @@ theorem uniswapSwapRecipientGuardRuntimeCases
     (UInt256.land toWord solcAddrMask ≠ token0 ∧ UInt256.land toWord solcAddrMask ≠ token1) ∧ ∃ k' C',
       RD fork uniswapV2PairBytecode I g s0 ⟨1870⟩
         (token1 :: token0 :: ⟨0⟩ :: ⟨0⟩ :: reserve1 :: reserve0 :: dataLen :: dataPtr ::
-          toWord :: amount1Out :: amount0Out :: R) mem (UInt256.ofNat 3) rdata σ k' C' := by
+          toWord :: amount1Out :: amount0Out :: R) mem (UInt256.ofNat 3) rdata σ k' C' logs := by
   have hmask : UInt256.sub (UInt256.shiftLeft (⟨1⟩ : UInt256) ⟨160⟩) ⟨1⟩ = solcAddrMask := by native_decide
   have hto1797 : ∃ k' C', RD fork uniswapV2PairBytecode I g s0 ⟨1797⟩
       ((if UInt256.land toWord solcAddrMask ≠ token0 ∧ UInt256.land toWord solcAddrMask ≠ token1
           then ⟨1⟩ else ⟨0⟩) :: token1 :: token0 :: ⟨0⟩ :: ⟨0⟩ ::
         reserve1 :: reserve0 :: dataLen :: dataPtr :: toWord :: amount1Out :: amount0Out :: R)
-      mem (UInt256.ofNat 3) rdata σ k' C' := by
+      mem (UInt256.ofNat 3) rdata σ k' C' logs := by
     have rd1773 := evm_run rd1765 with [dup3, eq, dup1, iszero, swap1, push2 ⟨1797⟩]
     by_cases heq0 : UInt256.land toWord solcAddrMask = token0
     · rw [heq0, u256_eq_refl] at rd1773

@@ -2,7 +2,7 @@ import Examples.UniswapV2Pair.SwapTransfersRuntime
 import Examples.UniswapV2Pair.MemorySteps
 import Examples.UniswapV2Pair.MintCommon
 
-variable {fork : Ethereum.Fork}
+variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 namespace UniswapV2Pair
 set_option maxRecDepth 2000000
@@ -41,7 +41,7 @@ theorem uniswapSwapCallbackHeadStored
       dataLen dataPtr toWord amount1Out amount0Out : UInt256} {R : List UInt256} {k C : Nat}
     (rd1911 : RD fork uniswapV2PairBytecode I g s0 ⟨1911⟩
       (token1 :: token0 :: scratch1 :: scratch0 :: reserve1 :: reserve0 :: dataLen :: dataPtr ::
-        toWord :: amount1Out :: amount0Out :: R) mem aw rdata σ k C)
+        toWord :: amount1Out :: amount0Out :: R) mem aw rdata σ k C logs)
     (hload : memoryWordLoad mem ⟨64⟩ = ptr) (hw64 : memoryWordActiveWords aw ⟨64⟩ = aw)
     (hov : R.length + 28 ≤ 1024) :
     ∃ k' C', RD fork uniswapV2PairBytecode I g s0 ⟨2001⟩
@@ -50,7 +50,7 @@ theorem uniswapSwapCallbackHeadStored
         UInt256.land solcAddrMask toWord :: token1 :: token0 :: scratch1 :: scratch0 ::
         reserve1 :: reserve0 :: dataLen :: dataPtr :: toWord :: amount1Out :: amount0Out :: R)
       (swapCallbackHeadMem5 mem ptr (UInt256.land solcAddrMask (UInt256.ofNat I.source.val))
-        amount0Out amount1Out dataLen) (swapCallbackHeadWords5 aw ptr) rdata σ k' C' := by
+        amount0Out amount1Out dataLen) (swapCallbackHeadWords5 aw ptr) rdata σ k' C' logs := by
   have rd1933 := evm_run rd1911 with [dup9, push1 ⟨1⟩, push1 ⟨1⟩, push1 ⟨160⟩, shl, sub,
     and, push4 ⟨282191964⟩, caller, dup14, dup14, dup13, dup13, push1 ⟨64⟩]
   have rd1934 := RD.mloadWord rd1933 (by native_decide) hload (by evm_ov)

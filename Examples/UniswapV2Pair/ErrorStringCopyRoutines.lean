@@ -2,7 +2,7 @@ import Reasoning.SolcRoutines
 import Examples.UniswapV2Pair.TransferRoutines
 import Examples.UniswapV2Pair.ErrorStringCopyCore
 
-variable {fork : Ethereum.Fork}
+variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}
 
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 namespace UniswapV2Pair
@@ -55,7 +55,7 @@ theorem RD.solcErrorString40CopyReverts
     {code : ByteArray} {g : Sat256} {s0 : State} {I : ExecutionEnv}
     {acc : AccountMap}
     {mem rdata : ByteArray} {pc source : UInt256} {R : List UInt256} {k C : ℕ}
-    (rd : RD fork code I g s0 pc R mem ⟨6⟩ rdata acc k C)
+    (rd : RD fork code I g s0 pc R mem ⟨6⟩ rdata acc k C logs)
     (hwf : SolcErrorString40CopyWf code pc source)
     (hsource : source.toNat + 40 ≤ code.size)
     (hmem : mem.size = 164)

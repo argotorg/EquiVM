@@ -1,6 +1,6 @@
 import Examples.UniswapV2Pair.Storage
 
-variable {fork : Ethereum.Fork}
+variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}
 
 -- Concrete decoder facts must reduce the empty padding of a complete PUSH operand.
 set_option allowUnsafeReducibility true in
@@ -114,7 +114,7 @@ theorem RD.uniswapTwoAddressExternalLenOk {σ σ₀ A I} {g : Sat256} {sel : UIn
     {entry ret routine : UInt256}
     (hreach : ∃ k C, RD fork UniswapV2Pair.uniswapV2PairBytecode I g
       (Reasoning.Theory.initState σ σ₀ g A I) entry [sel]
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C logs)
     (hwf : uniswapTwoAddressExternalEntryWf entry ret routine)
     (hdecoded : (D_J UniswapV2Pair.uniswapV2PairBytecode 0).contains
       (uniswapTwoAddressExternalDecodedPc entry) = true)
@@ -123,7 +123,7 @@ theorem RD.uniswapTwoAddressExternalLenOk {σ σ₀ A I} {g : Sat256} {sel : UIn
       (Reasoning.Theory.initState σ σ₀ g A I)
       (uniswapTwoAddressExternalDecodedPc entry)
       (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩ :: ⟨4⟩ :: ret :: [sel])
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C logs := by
   rcases hwf with
     ⟨hd0, hd1, hd4, hd6, hd7, hd8, hd9, hd11, hd12, hd13, hd14, hd17, _hd18,
       _hd20, _hd21, hd22, _hd23, _hd24, _hd26, _hd28, _hd30, _hd31, _hd32,
@@ -137,7 +137,7 @@ theorem RD.uniswapTwoAddressExternalMaskAndJump {g : Sat256} {s0 : State} {ee : 
     {σ : AccountMap}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0
       (uniswapTwoAddressExternalDecodedPc entry) (de :: ⟨4⟩ :: ret :: R)
-      solcFreePtrMem (UInt256.ofNat 3) rdata σ k C)
+      solcFreePtrMem (UInt256.ofNat 3) rdata σ k C logs)
     (hwf : uniswapTwoAddressExternalEntryWf entry ret routine)
     (hcanon0 : (calldataWord ee.calldata 4).toNat < EVM.addressModulus)
     (hcanon1 : (calldataWord ee.calldata 36).toNat < EVM.addressModulus)
@@ -145,7 +145,7 @@ theorem RD.uniswapTwoAddressExternalMaskAndJump {g : Sat256} {s0 : State} {ee : 
     (hov : R.length + 7 ≤ 1024) :
     ∃ k' C', RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 routine
       (calldataWord ee.calldata 36 :: calldataWord ee.calldata 4 :: ret :: R)
-      solcFreePtrMem (UInt256.ofNat 3) rdata σ k' C' := by
+      solcFreePtrMem (UInt256.ofNat 3) rdata σ k' C' logs := by
   rcases hwf with
     ⟨_hd0, _hd1, _hd4, _hd6, _hd7, _hd8, _hd9, _hd11, _hd12, _hd13, _hd14,
       _hd17, _hd18, _hd20, _hd21, hd22, hd23, hd24, hd26, hd28, hd30, hd31,
@@ -249,7 +249,7 @@ theorem RD.addressUint256ExternalLenOk {σ σ₀ A I} {g : Sat256}
     {sel : UInt256} {entry ret routine : UInt256}
     (hreach : ∃ k C, RD fork UniswapV2Pair.uniswapV2PairBytecode I g
       (Reasoning.Theory.initState σ σ₀ g A I) entry [sel]
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C logs)
     (hwf : uniswapAddressUint256ExternalEntryWf entry ret routine)
     (hdecoded : (D_J UniswapV2Pair.uniswapV2PairBytecode 0).contains
       (uniswapAddressUint256ExternalDecodedPc entry) = true)
@@ -258,7 +258,7 @@ theorem RD.addressUint256ExternalLenOk {σ σ₀ A I} {g : Sat256}
       (Reasoning.Theory.initState σ σ₀ g A I)
       (uniswapAddressUint256ExternalDecodedPc entry)
       (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩ :: ⟨4⟩ :: ret :: [sel])
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C logs := by
   rcases hwf with
     ⟨hd0, hd1, hd4, hd6, hd7, hd8, hd9, hd11, hd12, hd13, hd14, hd17, _hd18,
       _hd20, _hd21, hd22, _hd23, _hd24, _hd26, _hd28, _hd30, _hd31, _hd32,
@@ -272,14 +272,14 @@ theorem RD.addressUint256ExternalMaskAndJump {g : Sat256} {s0 : State}
     {rdata : ByteArray} {σ : AccountMap}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0
       (uniswapAddressUint256ExternalDecodedPc entry) (de :: ⟨4⟩ :: ret :: R)
-      solcFreePtrMem (UInt256.ofNat 3) rdata σ k C)
+      solcFreePtrMem (UInt256.ofNat 3) rdata σ k C logs)
     (hwf : uniswapAddressUint256ExternalEntryWf entry ret routine)
     (hcanon : (calldataWord ee.calldata 4).toNat < EVM.addressModulus)
     (hroutine : (D_J UniswapV2Pair.uniswapV2PairBytecode 0).contains routine = true)
     (hov : R.length + 6 ≤ 1024) :
     ∃ k' C', RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 routine
       (calldataWord ee.calldata 36 :: calldataWord ee.calldata 4 :: ret :: R)
-      solcFreePtrMem (UInt256.ofNat 3) rdata σ k' C' := by
+      solcFreePtrMem (UInt256.ofNat 3) rdata σ k' C' logs := by
   rcases hwf with
     ⟨_hd0, _hd1, _hd4, _hd6, _hd7, _hd8, _hd9, _hd11, _hd12, _hd13, _hd14,
       _hd17, _hd18, _hd20, _hd21, hd22, hd23, hd24, hd26, hd28, hd30, hd31,
@@ -293,14 +293,14 @@ theorem RD.addressUint256ExternalMaskAndJumpMasked {g : Sat256} {s0 : State}
     {rdata : ByteArray} {σ : AccountMap}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0
       (uniswapAddressUint256ExternalDecodedPc entry) (de :: ⟨4⟩ :: ret :: R)
-      solcFreePtrMem (UInt256.ofNat 3) rdata σ k C)
+      solcFreePtrMem (UInt256.ofNat 3) rdata σ k C logs)
     (hwf : uniswapAddressUint256ExternalEntryWf entry ret routine)
     (hroutine : (D_J UniswapV2Pair.uniswapV2PairBytecode 0).contains routine = true)
     (hov : R.length + 6 ≤ 1024) :
     ∃ k' C', RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 routine
       (calldataWord ee.calldata 36 :: UInt256.land solcAddrMask (calldataWord ee.calldata 4) ::
         ret :: R)
-      solcFreePtrMem (UInt256.ofNat 3) rdata σ k' C' := by
+      solcFreePtrMem (UInt256.ofNat 3) rdata σ k' C' logs := by
   rcases hwf with
     ⟨_hd0, _hd1, _hd4, _hd6, _hd7, _hd8, _hd9, _hd11, _hd12, _hd13, _hd14,
       _hd17, _hd18, _hd20, _hd21, hd22, hd23, hd24, hd26, hd28, hd30, hd31,
@@ -424,7 +424,7 @@ theorem RD.addressAddressUint256ExternalLenOk {σ σ₀ A I} {g : Sat256}
     {sel : UInt256} {entry ret routine : UInt256}
     (hreach : ∃ k C, RD fork UniswapV2Pair.uniswapV2PairBytecode I g
       (Reasoning.Theory.initState σ σ₀ g A I) entry [sel]
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C logs)
     (hwf : uniswapAddressAddressUint256ExternalEntryWf entry ret routine)
     (hdecoded : (D_J UniswapV2Pair.uniswapV2PairBytecode 0).contains
       (uniswapAddressAddressUint256ExternalDecodedPc entry) = true)
@@ -433,7 +433,7 @@ theorem RD.addressAddressUint256ExternalLenOk {σ σ₀ A I} {g : Sat256}
       (Reasoning.Theory.initState σ σ₀ g A I)
       (uniswapAddressAddressUint256ExternalDecodedPc entry)
       (UInt256.sub (UInt256.ofNat I.calldata.size) ⟨4⟩ :: ⟨4⟩ :: ret :: [sel])
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C logs := by
   rcases hwf with
     ⟨hd0, hd1, hd4, hd6, hd7, hd8, hd9, hd11, hd12, hd13, hd14, hd17, _hd18,
       _hd20, _hd21, _hd22, _hd23, _hd24, _hd26, _hd28, _hd30, _hd31, _hd32,
@@ -451,7 +451,7 @@ theorem RD.addressAddressUint256ExternalMaskAndJump {g : Sat256} {s0 : State}
     {rdata : ByteArray} {σ : AccountMap}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0
       (uniswapAddressAddressUint256ExternalDecodedPc entry) (de :: ⟨4⟩ :: ret :: R)
-      solcFreePtrMem (UInt256.ofNat 3) rdata σ k C)
+      solcFreePtrMem (UInt256.ofNat 3) rdata σ k C logs)
     (hwf : uniswapAddressAddressUint256ExternalEntryWf entry ret routine)
     (hcanon0 : (calldataWord ee.calldata 4).toNat < EVM.addressModulus)
     (hcanon1 : (calldataWord ee.calldata 36).toNat < EVM.addressModulus)
@@ -460,7 +460,7 @@ theorem RD.addressAddressUint256ExternalMaskAndJump {g : Sat256} {s0 : State}
     ∃ k' C', RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 routine
       (calldataWord ee.calldata 68 :: calldataWord ee.calldata 36 ::
         calldataWord ee.calldata 4 :: ret :: R)
-      solcFreePtrMem (UInt256.ofNat 3) rdata σ k' C' := by
+      solcFreePtrMem (UInt256.ofNat 3) rdata σ k' C' logs := by
   rcases hwf with
     ⟨_hd0, _hd1, _hd4, _hd6, _hd7, _hd8, _hd9, _hd11, _hd12, _hd13, _hd14,
       _hd17, _hd18, _hd20, _hd21, hd22, hd23, hd24, hd26, hd28, hd30, hd31,
@@ -477,12 +477,12 @@ theorem RD.uniswapSafeMathSubSuccess {g : Sat256} {s0 : State} {ee : ExecutionEn
     {k C : ℕ} {a b ret : UInt256} {R : List UInt256} {mem : ByteArray} {aw : UInt256}
     {rdata : ByteArray} {acc : AccountMap}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨6879⟩ (b :: a :: ret :: R)
-      mem aw rdata acc k C)
+      mem aw rdata acc k C logs)
     (hle : b.toNat ≤ a.toNat)
     (hret : (D_J UniswapV2Pair.uniswapV2PairBytecode 0).contains ret = true)
     (hov : R.length + 9 ≤ 1024) :
     ∃ k' C', RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ret
-      (UInt256.sub a b :: R) mem aw rdata acc k' C' := by
+      (UInt256.sub a b :: R) mem aw rdata acc k' C' logs := by
   exact RD.solcCheckedSubSuccess (pc := ⟨6879⟩) (okPc := ⟨2911⟩) h
     (by
       unfold solcCheckedSubSuccessWf
@@ -495,7 +495,7 @@ theorem RD.uniswapSafeMathSubUnderflow_aw6_size164_shared {g : Sat256} {s0 : Sta
     {mem : ByteArray} {rdata : ByteArray}
     {acc : AccountMap}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨6879⟩ (b :: a :: ret :: R)
-      mem (UInt256.ofNat 6) rdata acc k C)
+      mem (UInt256.ofNat 6) rdata acc k C logs)
     (hlt : a.toNat < b.toNat)
     (hmem : mem.size = 164)
     (hread64 : mem.readWithPadding 64 32 = UInt256.toByteArray ⟨128⟩)
@@ -570,12 +570,12 @@ theorem RD.uniswapSafeMathAddSuccess {g : Sat256} {s0 : State} {ee : ExecutionEn
     {k C : ℕ} {a b ret : UInt256} {R : List UInt256} {mem : ByteArray} {aw : UInt256}
     {rdata : ByteArray} {acc : AccountMap}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨8515⟩ (b :: a :: ret :: R)
-      mem aw rdata acc k C)
+      mem aw rdata acc k C logs)
     (hfit : a.toNat + b.toNat < UInt256.size)
     (hret : (D_J UniswapV2Pair.uniswapV2PairBytecode 0).contains ret = true)
     (hov : R.length + 9 ≤ 1024) :
     ∃ k' C', RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ret
-      ((a + b) :: R) mem aw rdata acc k' C' := by
+      ((a + b) :: R) mem aw rdata acc k' C' logs := by
   exact RD.solcCheckedAddSuccess (pc := ⟨8515⟩) (okPc := ⟨2911⟩) h
     (by
       unfold solcCheckedAddSuccessWf
@@ -587,12 +587,12 @@ theorem RD.uniswapSafeMathMulSuccess {g : Sat256} {s0 : State} {ee : ExecutionEn
     {k C : ℕ} {a b ret : UInt256} {R : List UInt256} {mem : ByteArray} {aw : UInt256}
     {rdata : ByteArray} {acc : AccountMap}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨6780⟩ (b :: a :: ret :: R)
-      mem aw rdata acc k C)
+      mem aw rdata acc k C logs)
     (hfit : a.toNat * b.toNat < UInt256.size)
     (hret : (D_J UniswapV2Pair.uniswapV2PairBytecode 0).contains ret = true)
     (hov : R.length + 9 ≤ 1024) :
     ∃ k' C', RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ret
-      (UInt256.mul a b :: R) mem aw rdata acc k' C' := by
+      (UInt256.mul a b :: R) mem aw rdata acc k' C' logs := by
   by_cases hb : b = ⟨0⟩
   · subst b
     have hmulZero : UInt256.mul a (⟨0⟩ : UInt256) = ⟨0⟩ := by
@@ -652,7 +652,7 @@ theorem RD.uniswapTransferInternalFromBalanceLoadMem {g : Sat256} {s0 : State}
     {σ : AccountMap}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨7510⟩
         (value :: toWord :: src :: ret :: R)
-        mem (UInt256.ofNat 3) rdata σ k C)
+        mem (UInt256.ofNat 3) rdata σ k C logs)
     (hmem : mem.size = 96)
     (hcanonSrc : src.toNat < EVM.addressModulus)
     (hov : R.length + 16 ≤ 1024) :
@@ -660,7 +660,7 @@ theorem RD.uniswapTransferInternalFromBalanceLoadMem {g : Sat256} {s0 : State}
       (value :: uniswapCodeOwnerStorageWord ee σ (mapSlot src ⟨1⟩) ::
         ⟨7551⟩ :: value :: toWord :: src :: ret :: R)
       (twoWordHashMem src ⟨1⟩ mem)
-      (UInt256.ofNat 3) rdata σ k' C' := by
+      (UInt256.ofNat 3) rdata σ k' C' logs := by
   simpa [uniswapCodeOwnerStorageWord, mapSlot, solcMappingSlot] using
     RD.solcSingleMappingLoadToRoutineMem
       (code := UniswapV2Pair.uniswapV2PairBytecode)
@@ -679,14 +679,14 @@ theorem RD.uniswapTransferInternalFromBalanceLoad {g : Sat256} {s0 : State}
     {σ : AccountMap}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨7510⟩
         (value :: toWord :: src :: ret :: R)
-        solcFreePtrMem (UInt256.ofNat 3) rdata σ k C)
+        solcFreePtrMem (UInt256.ofNat 3) rdata σ k C logs)
     (hcanonSrc : src.toNat < EVM.addressModulus)
     (hov : R.length + 16 ≤ 1024) :
     ∃ k' C', RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨6879⟩
       (value :: uniswapCodeOwnerStorageWord ee σ (mapSlot src ⟨1⟩) ::
         ⟨7551⟩ :: value :: toWord :: src :: ret :: R)
       (twoWordHashMem src ⟨1⟩ solcFreePtrMem)
-      (UInt256.ofNat 3) rdata σ k' C' := by
+      (UInt256.ofNat 3) rdata σ k' C' logs := by
   simpa using RD.uniswapTransferInternalFromBalanceLoadMem
     (mem := solcFreePtrMem) h solcFreePtrMem_size hcanonSrc hov
 
@@ -697,7 +697,7 @@ theorem RD.uniswapTransferInternalAfterDebitMem {g : Sat256} {s0 : State}
     {σ : AccountMap}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨7510⟩
         (value :: toWord :: src :: ret :: R)
-        mem (UInt256.ofNat 3) rdata σ k C)
+        mem (UInt256.ofNat 3) rdata σ k C logs)
     (hmem : mem.size = 96)
     (hcanonSrc : src.toNat < EVM.addressModulus)
     (hbalance :
@@ -707,7 +707,7 @@ theorem RD.uniswapTransferInternalAfterDebitMem {g : Sat256} {s0 : State}
       (UInt256.sub (uniswapCodeOwnerStorageWord ee σ (mapSlot src ⟨1⟩)) value ::
         value :: toWord :: src :: ret :: R)
       (twoWordHashMem src ⟨1⟩ mem)
-      (UInt256.ofNat 3) rdata σ k' C' := by
+      (UInt256.ofNat 3) rdata σ k' C' logs := by
   simpa [uniswapCodeOwnerStorageWord, mapSlot, solcMappingSlot] using
     RD.solcSingleMappingLoadCheckedSubMem
       (code := UniswapV2Pair.uniswapV2PairBytecode)
@@ -729,7 +729,7 @@ theorem RD.uniswapTransferInternalAfterDebit {g : Sat256} {s0 : State}
     {σ : AccountMap}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨7510⟩
         (value :: toWord :: src :: ret :: R)
-        solcFreePtrMem (UInt256.ofNat 3) rdata σ k C)
+        solcFreePtrMem (UInt256.ofNat 3) rdata σ k C logs)
     (hcanonSrc : src.toNat < EVM.addressModulus)
     (hbalance :
       value.toNat ≤ (uniswapCodeOwnerStorageWord ee σ (mapSlot src ⟨1⟩)).toNat)
@@ -738,7 +738,7 @@ theorem RD.uniswapTransferInternalAfterDebit {g : Sat256} {s0 : State}
       (UInt256.sub (uniswapCodeOwnerStorageWord ee σ (mapSlot src ⟨1⟩)) value ::
         value :: toWord :: src :: ret :: R)
       (twoWordHashMem src ⟨1⟩ solcFreePtrMem)
-      (UInt256.ofNat 3) rdata σ k' C' := by
+      (UInt256.ofNat 3) rdata σ k' C' logs := by
   simpa using RD.uniswapTransferInternalAfterDebitMem
     (mem := solcFreePtrMem) h solcFreePtrMem_size hcanonSrc hbalance hov
 
@@ -766,7 +766,7 @@ theorem RD.uniswapTransferInternalStoreDebitMem {g : Sat256} {s0 : State}
     {σ : AccountMap}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨7551⟩
         (debit :: value :: toWord :: src :: ret :: R)
-        (twoWordHashMem src ⟨1⟩ mem) (UInt256.ofNat 3) rdata σ k C)
+        (twoWordHashMem src ⟨1⟩ mem) (UInt256.ofNat 3) rdata σ k C logs)
     (hmem : mem.size = 96)
     (hperm : ee.perm = true)
     (hcanonSrc : src.toNat < EVM.addressModulus)
@@ -774,7 +774,7 @@ theorem RD.uniswapTransferInternalStoreDebitMem {g : Sat256} {s0 : State}
     ∃ k' C', RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨7582⟩
       (⟨0⟩ :: solcAddrMask :: ⟨64⟩ :: value :: toWord :: src :: ret :: R)
       (uniswapTransferDebitHashMemOf src mem) (UInt256.ofNat 3) rdata
-      (sstoreAccountMap ee.codeOwner σ (mapSlot src ⟨1⟩) debit) k' C' := by
+      (sstoreAccountMap ee.codeOwner σ (mapSlot src ⟨1⟩) debit) k' C' logs := by
   simpa [uniswapTransferDebitHashMemOf, mapSlot, solcMappingSlot,
     solcSingleMappingStoreDebitOutPc] using
     RD.solcSingleMappingStoreDebitMem
@@ -793,14 +793,14 @@ theorem RD.uniswapTransferInternalStoreDebit {g : Sat256} {s0 : State}
     {σ : AccountMap}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨7551⟩
         (debit :: value :: toWord :: src :: ret :: R)
-        (twoWordHashMem src ⟨1⟩ solcFreePtrMem) (UInt256.ofNat 3) rdata σ k C)
+        (twoWordHashMem src ⟨1⟩ solcFreePtrMem) (UInt256.ofNat 3) rdata σ k C logs)
     (hperm : ee.perm = true)
     (hcanonSrc : src.toNat < EVM.addressModulus)
     (hov : R.length + 16 ≤ 1024) :
     ∃ k' C', RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨7582⟩
       (⟨0⟩ :: solcAddrMask :: ⟨64⟩ :: value :: toWord :: src :: ret :: R)
       (uniswapTransferDebitHashMem src) (UInt256.ofNat 3) rdata
-      (sstoreAccountMap ee.codeOwner σ (mapSlot src ⟨1⟩) debit) k' C' := by
+      (sstoreAccountMap ee.codeOwner σ (mapSlot src ⟨1⟩) debit) k' C' logs := by
   simpa [uniswapTransferDebitHashMem] using RD.uniswapTransferInternalStoreDebitMem
     (mem := solcFreePtrMem) h solcFreePtrMem_size hperm hcanonSrc hov
 
@@ -811,7 +811,7 @@ theorem RD.uniswapTransferInternalStoreDebitStatic {g : Sat256} {s0 : State}
     {σ : AccountMap}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨7551⟩
         (debit :: value :: toWord :: src :: ret :: R)
-        (twoWordHashMem src ⟨1⟩ mem) (UInt256.ofNat 3) rdata σ k C)
+        (twoWordHashMem src ⟨1⟩ mem) (UInt256.ofNat 3) rdata σ k C logs)
     (hmem : mem.size = 96)
     (hperm : ee.perm = false)
     (hcanonSrc : src.toNat < EVM.addressModulus)
@@ -934,14 +934,14 @@ theorem RD.uniswapTransferInternalToBalanceLoadMem {g : Sat256} {s0 : State}
     {σ : AccountMap}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨7582⟩
       (⟨0⟩ :: solcAddrMask :: ⟨64⟩ :: value :: toWord :: src :: ret :: R)
-      (uniswapTransferDebitHashMemOf src mem) (UInt256.ofNat 3) rdata σ k C)
+      (uniswapTransferDebitHashMemOf src mem) (UInt256.ofNat 3) rdata σ k C logs)
     (hmem : mem.size = 96)
     (hcanonTo : toWord.toNat < EVM.addressModulus)
     (hov : R.length + 16 ≤ 1024) :
     ∃ k' C', RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨8515⟩
       (value :: uniswapCodeOwnerStorageWord ee σ (mapSlot toWord ⟨1⟩) ::
         ⟨7604⟩ :: value :: toWord :: src :: ret :: R)
-      (uniswapTransferToHashMemOf src toWord mem) (UInt256.ofNat 3) rdata σ k' C' := by
+      (uniswapTransferToHashMemOf src toWord mem) (UInt256.ofNat 3) rdata σ k' C' logs := by
   simpa [uniswapCodeOwnerStorageWord, uniswapTransferToHashMemOf, mapSlot, solcMappingSlot] using
     RD.solcPreparedSingleMappingLoadToRoutineMem
       (code := UniswapV2Pair.uniswapV2PairBytecode)
@@ -961,13 +961,13 @@ theorem RD.uniswapTransferInternalToBalanceLoad {g : Sat256} {s0 : State}
     {σ : AccountMap}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨7582⟩
       (⟨0⟩ :: solcAddrMask :: ⟨64⟩ :: value :: toWord :: src :: ret :: R)
-      (uniswapTransferDebitHashMem src) (UInt256.ofNat 3) rdata σ k C)
+      (uniswapTransferDebitHashMem src) (UInt256.ofNat 3) rdata σ k C logs)
     (hcanonTo : toWord.toNat < EVM.addressModulus)
     (hov : R.length + 16 ≤ 1024) :
     ∃ k' C', RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨8515⟩
       (value :: uniswapCodeOwnerStorageWord ee σ (mapSlot toWord ⟨1⟩) ::
         ⟨7604⟩ :: value :: toWord :: src :: ret :: R)
-      (uniswapTransferToHashMem src toWord) (UInt256.ofNat 3) rdata σ k' C' := by
+      (uniswapTransferToHashMem src toWord) (UInt256.ofNat 3) rdata σ k' C' logs := by
   simpa [uniswapTransferDebitHashMem, uniswapTransferToHashMem] using
     RD.uniswapTransferInternalToBalanceLoadMem
       (mem := solcFreePtrMem) h solcFreePtrMem_size hcanonTo hov
@@ -979,7 +979,7 @@ theorem RD.uniswapTransferInternalAfterCreditCalcMem {g : Sat256} {s0 : State}
     {σ : AccountMap}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨7582⟩
       (⟨0⟩ :: solcAddrMask :: ⟨64⟩ :: value :: toWord :: src :: ret :: R)
-      (uniswapTransferDebitHashMemOf src mem) (UInt256.ofNat 3) rdata σ k C)
+      (uniswapTransferDebitHashMemOf src mem) (UInt256.ofNat 3) rdata σ k C logs)
     (hmem : mem.size = 96)
     (hcanonTo : toWord.toNat < EVM.addressModulus)
     (hfit : (uniswapCodeOwnerStorageWord ee σ (mapSlot toWord ⟨1⟩)).toNat +
@@ -988,7 +988,7 @@ theorem RD.uniswapTransferInternalAfterCreditCalcMem {g : Sat256} {s0 : State}
     ∃ k' C', RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨7604⟩
       ((uniswapCodeOwnerStorageWord ee σ (mapSlot toWord ⟨1⟩) + value) ::
         value :: toWord :: src :: ret :: R)
-      (uniswapTransferToHashMemOf src toWord mem) (UInt256.ofNat 3) rdata σ k' C' := by
+      (uniswapTransferToHashMemOf src toWord mem) (UInt256.ofNat 3) rdata σ k' C' logs := by
   simpa [uniswapCodeOwnerStorageWord, uniswapTransferToHashMemOf, mapSlot, solcMappingSlot] using
     RD.solcPreparedSingleMappingLoadCheckedAddMem
       (code := UniswapV2Pair.uniswapV2PairBytecode)
@@ -1011,7 +1011,7 @@ theorem RD.uniswapTransferInternalAfterCreditCalc {g : Sat256} {s0 : State}
     {σ : AccountMap}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨7582⟩
       (⟨0⟩ :: solcAddrMask :: ⟨64⟩ :: value :: toWord :: src :: ret :: R)
-      (uniswapTransferDebitHashMem src) (UInt256.ofNat 3) rdata σ k C)
+      (uniswapTransferDebitHashMem src) (UInt256.ofNat 3) rdata σ k C logs)
     (hcanonTo : toWord.toNat < EVM.addressModulus)
     (hfit : (uniswapCodeOwnerStorageWord ee σ (mapSlot toWord ⟨1⟩)).toNat +
       value.toNat < UInt256.size)
@@ -1019,7 +1019,7 @@ theorem RD.uniswapTransferInternalAfterCreditCalc {g : Sat256} {s0 : State}
     ∃ k' C', RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨7604⟩
       ((uniswapCodeOwnerStorageWord ee σ (mapSlot toWord ⟨1⟩) + value) ::
         value :: toWord :: src :: ret :: R)
-      (uniswapTransferToHashMem src toWord) (UInt256.ofNat 3) rdata σ k' C' := by
+      (uniswapTransferToHashMem src toWord) (UInt256.ofNat 3) rdata σ k' C' logs := by
   simpa [uniswapTransferDebitHashMem, uniswapTransferToHashMem] using
     RD.uniswapTransferInternalAfterCreditCalcMem
       (mem := solcFreePtrMem) h solcFreePtrMem_size hcanonTo hfit hov
@@ -1049,14 +1049,14 @@ theorem RD.uniswapTransferInternalStoreCredit {g : Sat256} {s0 : State}
     {σ : AccountMap}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨7604⟩
       (newTo :: value :: toWord :: src :: ret :: R)
-      (uniswapTransferToHashMem src toWord) (UInt256.ofNat 3) rdata σ k C)
+      (uniswapTransferToHashMem src toWord) (UInt256.ofNat 3) rdata σ k C logs)
     (hperm : ee.perm = true)
     (hcanonTo : toWord.toNat < EVM.addressModulus)
     (hov : R.length + 16 ≤ 1024) :
     ∃ k' C', RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨7638⟩
       (⟨64⟩ :: toWord :: solcAddrMask :: ⟨32⟩ :: value :: toWord :: src :: ret :: R)
       (uniswapTransferCreditHashMem src toWord) (UInt256.ofNat 3) rdata
-      (sstoreAccountMap ee.codeOwner σ (mapSlot toWord ⟨1⟩) newTo) k' C' := by
+      (sstoreAccountMap ee.codeOwner σ (mapSlot toWord ⟨1⟩) newTo) k' C' logs := by
   simpa [solcSingleMappingStoreCreditOutPc, uniswapTransferCreditHashMem,
     uniswapTransferToHashMem, mapSlot, solcMappingSlot] using
     RD.solcSingleMappingStoreCreditMem
@@ -1071,9 +1071,6 @@ theorem RD.uniswapTransferInternalStoreCredit {g : Sat256} {s0 : State}
         simpa [uniswapTransferCreditHashMem, mapSlot, solcMappingSlot] using
           uniswapTransferCreditHashMem_slot src toWord)
       hperm hcanonTo hov
-
-def uniswapTransferTopic : UInt256 :=
-  ⟨0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef⟩
 
 theorem uniswapTransferDebitHashMem_read64 (src : UInt256) :
     (uniswapTransferDebitHashMem src).readWithPadding 64 32 =
@@ -1224,13 +1221,16 @@ theorem RD.uniswapTransferInternalEmitAndJump {g : Sat256} {s0 : State}
     {acc : AccountMap}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨7638⟩
       (⟨64⟩ :: toWord :: solcAddrMask :: ⟨32⟩ :: value :: toWord :: src :: ret :: R)
-      (uniswapTransferCreditHashMem src toWord) (UInt256.ofNat 3) rdata acc k C)
+      (uniswapTransferCreditHashMem src toWord) (UInt256.ofNat 3) rdata acc k C logs)
     (hperm : ee.perm = true)
     (hcanonSrc : src.toNat < EVM.addressModulus)
     (hret : (D_J UniswapV2Pair.uniswapV2PairBytecode 0).contains ret = true)
     (hov : R.length + 16 ≤ 1024) :
     ∃ k' C', RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ret R
-      (uniswapTransferLogMem src toWord value) (UInt256.ofNat 5) rdata acc k' C' := by
+      (uniswapTransferLogMem src toWord value) (UInt256.ofNat 5) rdata acc k' C'
+      (logs.push (transferEventLog ee.codeOwner src toWord value)) := by
+  rw [transferEventLog_eq_logEntry ee src toWord (a := ⟨128⟩)
+    ⟨uniswapTransferLogMem_read128 src toWord value, trivial⟩]
   simpa [uniswapTransferLogMem] using
     RD.solcMaskedTransferLog3AndJump
       (code := UniswapV2Pair.uniswapV2PairBytecode) (pc := ⟨7638⟩)
@@ -1250,11 +1250,11 @@ theorem RD.uniswapInternalTransferReturnTrue {g : Sat256} {s0 : State}
     {R : List UInt256} {mem rdata : ByteArray} {aw : UInt256}
     {acc : AccountMap}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨2907⟩
-      (discard :: a :: b :: ret :: R) mem aw rdata acc k C)
+      (discard :: a :: b :: ret :: R) mem aw rdata acc k C logs)
     (hret : (D_J UniswapV2Pair.uniswapV2PairBytecode 0).contains ret = true)
     (hov : R.length + 5 ≤ 1024) :
     ∃ k' C', RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ret
-      (⟨1⟩ :: R) mem aw rdata acc k' C' := by
+      (⟨1⟩ :: R) mem aw rdata acc k' C' logs := by
   exact RD.solcDiscard2ReturnTrue (pc := ⟨2907⟩) h
     (by
       unfold solcDiscard2ReturnTrueWf
@@ -1262,9 +1262,6 @@ theorem RD.uniswapInternalTransferReturnTrue {g : Sat256} {s0 : State}
     hret hov
 
 /-! ## Shared internal `_approve` routine prefix -/
-
-def uniswapApprovalTopic : UInt256 :=
-  ⟨0x8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b925⟩
 
 abbrev uniswapApproveHashMem (owner spender : UInt256) : ByteArray :=
   twoWordHashMem spender (mapSlot owner ⟨2⟩) (twoWordHashMem owner ⟨2⟩ solcFreePtrMem)
@@ -1308,7 +1305,7 @@ theorem RD.uniswapTransferFromAllowanceMaxBranch {g : Sat256} {s0 : State}
     {σ : AccountMap}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨2938⟩
       (value :: toWord :: src :: ret :: R)
-      solcFreePtrMem (UInt256.ofNat 3) rdata σ k C)
+      solcFreePtrMem (UInt256.ofNat 3) rdata σ k C logs)
     (hcanonSrc : src.toNat < EVM.addressModulus)
     (hmax :
       (uniswapCodeOwnerStorageWord ee σ
@@ -1318,7 +1315,7 @@ theorem RD.uniswapTransferFromAllowanceMaxBranch {g : Sat256} {s0 : State}
     ∃ k' C', RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨3071⟩
       (⟨0⟩ :: value :: toWord :: src :: ret :: R)
       (uniswapApproveHashMem src (uniswapSourceWord ee))
-      (UInt256.ofNat 3) rdata σ k' C' := by
+      (UInt256.ofNat 3) rdata σ k' C' logs := by
   have hmax' :
       (solcSlotWord σ ee
         (solcMappingSlot (solcMappingSlot (⟨2⟩ : UInt256) src) (solcSourceWord ee))).toNat =
@@ -1356,11 +1353,11 @@ theorem RD.uniswapTransferFromMaxAllowanceToInternal {g : Sat256} {s0 : State}
     {R : List UInt256} {mem rdata : ByteArray} {aw : UInt256}
     {acc : AccountMap}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨3071⟩
-      (discard :: value :: toWord :: src :: ret :: R) mem aw rdata acc k C)
+      (discard :: value :: toWord :: src :: ret :: R) mem aw rdata acc k C logs)
     (hov : R.length + 10 ≤ 1024) :
     ∃ k' C', RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨7510⟩
       (value :: toWord :: src :: ⟨3082⟩ :: discard :: value :: toWord :: src :: ret :: R)
-      mem aw rdata acc k' C' := by
+      mem aw rdata acc k' C' logs := by
   exact RD.solcInternalCallSetup3
     (pc := ⟨3071⟩) (contPc := ⟨3082⟩) (routinePc := ⟨7510⟩) h
     (by
@@ -1474,14 +1471,14 @@ theorem RD.uniswapApproveInternalInnerHash {g : Sat256} {s0 : State} {ee : Execu
     {σ : AccountMap}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨7412⟩
         (value :: spender :: owner :: ret :: R)
-        solcFreePtrMem (UInt256.ofNat 3) rdata σ k C)
+        solcFreePtrMem (UInt256.ofNat 3) rdata σ k C logs)
     (hcanonOwner : owner.toNat < EVM.addressModulus)
     (hov : R.length + 13 ≤ 1024) :
     ∃ k' C', RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨7441⟩
       (mapSlot owner ⟨2⟩ :: ⟨64⟩ :: ⟨32⟩ :: ⟨0⟩ :: owner :: solcAddrMask :: value ::
         spender :: owner :: ret :: R)
       (twoWordHashMem owner ⟨2⟩ solcFreePtrMem)
-      (UInt256.ofNat 3) rdata σ k' C' := by
+      (UInt256.ofNat 3) rdata σ k' C' logs := by
   simpa [solcNestedMappingStoreInnerHashOutPc, mapSlot, solcMappingSlot] using
     RD.solcNestedMappingStoreInnerHash
       (code := UniswapV2Pair.uniswapV2PairBytecode) (pc := ⟨7412⟩)
@@ -1500,7 +1497,7 @@ theorem RD.uniswapApproveInternalStore {g : Sat256} {s0 : State} {ee : Execution
       (mapSlot owner ⟨2⟩ :: ⟨64⟩ :: ⟨32⟩ :: ⟨0⟩ :: owner :: solcAddrMask ::
         value :: spender :: owner :: ret :: R)
       (twoWordHashMem owner ⟨2⟩ solcFreePtrMem)
-      (UInt256.ofNat 3) rdata σ k C)
+      (UInt256.ofNat 3) rdata σ k C logs)
     (hperm : ee.perm = true)
     (hcanonSpender : spender.toNat < EVM.addressModulus)
     (hov : R.length + 13 ≤ 1024) :
@@ -1510,7 +1507,7 @@ theorem RD.uniswapApproveInternalStore {g : Sat256} {s0 : State} {ee : Execution
         (twoWordHashMem owner ⟨2⟩ solcFreePtrMem))
       (UInt256.ofNat 3) rdata
       (sstoreAccountMap ee.codeOwner σ (mapSlot spender (mapSlot owner ⟨2⟩)) value)
-      k' C' := by
+      k' C' logs := by
   simpa [solcNestedMappingStoreOuterSstoreOutPc, mapSlot, solcMappingSlot] using
     RD.solcNestedMappingStoreOuterSstore
       (code := UniswapV2Pair.uniswapV2PairBytecode) (pc := ⟨7441⟩)
@@ -1531,7 +1528,7 @@ theorem RD.uniswapApproveInternalStoreStatic {g : Sat256} {s0 : State} {ee : Exe
       (mapSlot owner ⟨2⟩ :: ⟨64⟩ :: ⟨32⟩ :: ⟨0⟩ :: owner :: solcAddrMask ::
         value :: spender :: owner :: ret :: R)
       (twoWordHashMem owner ⟨2⟩ solcFreePtrMem)
-      (UInt256.ofNat 3) rdata σ k C)
+      (UInt256.ofNat 3) rdata σ k C logs)
     (hperm : ee.perm = false)
     (hcanonSpender : spender.toNat < EVM.addressModulus)
     (hov : R.length + 13 ≤ 1024) :
@@ -1549,12 +1546,15 @@ theorem RD.uniswapApproveInternalEmitAndJump {g : Sat256} {s0 : State} {ee : Exe
     {acc : AccountMap}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨7457⟩
       (⟨32⟩ :: ⟨64⟩ :: owner :: spender :: value :: spender :: owner :: ret :: R)
-      (uniswapApproveHashMem owner spender) (UInt256.ofNat 3) rdata acc k C)
+      (uniswapApproveHashMem owner spender) (UInt256.ofNat 3) rdata acc k C logs)
     (hperm : ee.perm = true)
     (hret : (D_J UniswapV2Pair.uniswapV2PairBytecode 0).contains ret = true)
     (hov : R.length + 11 ≤ 1024) :
     ∃ k' C', RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ret R
-      (uniswapApproveLogMem owner spender value) (UInt256.ofNat 5) rdata acc k' C' := by
+      (uniswapApproveLogMem owner spender value) (UInt256.ofNat 5) rdata acc k' C'
+      (logs.push (approvalEventLog ee.codeOwner owner spender value)) := by
+  rw [approvalEventLog_eq_logEntry ee owner spender (a := ⟨128⟩)
+    ⟨uniswapApproveLogMem_read128 owner spender value, trivial⟩]
   simpa [uniswapApproveLogMem] using
     RD.solcPlainLog3AndJump
       (code := UniswapV2Pair.uniswapV2PairBytecode) (pc := ⟨7457⟩)
@@ -1572,7 +1572,7 @@ theorem RD.uniswapReturnBool797FromMem {g : Sat256} {s0 : State} {ee : Execution
     {k C : ℕ} {val : UInt256} {R : List UInt256} {mem memout rdata : ByteArray}
     {acc : AccountMap}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨797⟩ (val :: R)
-      mem (UInt256.ofNat 5) rdata acc k C)
+      mem (UInt256.ofNat 5) rdata acc k C logs)
     (hmload64 :
       (if (⟨64⟩ : UInt256).toNat ≥ mem.size then ⟨0⟩
        else UInt256.ofNat
@@ -1591,7 +1591,7 @@ theorem RD.uniswapReturnBool797FromMem {g : Sat256} {s0 : State} {ee : Execution
         UInt256.toByteArray (UInt256.isZero (UInt256.isZero val)))
     (hov : R.length + 5 ≤ 1024) :
     RDret fork UniswapV2Pair.uniswapV2PairBytecode g s0 acc
-      (UInt256.toByteArray (UInt256.isZero (UInt256.isZero val))) := by
+      (UInt256.toByteArray (UInt256.isZero (UInt256.isZero val))) logs := by
   exact RD.solcReturnBoolFromMem h
     (by
       unfold solcReturnBoolFromMemWf

@@ -91,8 +91,8 @@ theorem burnRuntimePostMap_eq_postState
   have hstore := congrArg (fun accounts => sstoreAccountMap I.codeOwner accounts ⟨0⟩
     (UInt256.sub (uniswapCodeOwnerStorageWord I (burnRuntimeBalanceMap σ I holderWord value)
       ⟨0⟩) value)) hpost
-  simpa [burnRuntimePostMap, burnFunctionPostState, storageStore_accountMap, henv,
-    hdebit, hword] using hstore
+  simpa [burnRuntimePostMap, burnFunctionPostState, burnFunctionAfterTotalSupplyState,
+    storageStore_accountMap, henv, hdebit, hword] using hstore
 
 
 set_option maxRecDepth 2000000 in
@@ -103,7 +103,8 @@ theorem uniswapInternalBurnCallRuntimeCasesWithMemory
     {R : List UInt256} {caller : Frame} {args : List Expr} {retVar : Ident}
     (evm : EVM.State) (holder : AccountAddress)
     (rd8302 : RD fork uniswapV2PairBytecode I g s0 ⟨8302⟩
-      (value :: holderWord :: ret :: R) mem feeToStaticcallActiveWords rdata σ k C)
+      (value :: holderWord :: ret :: R) mem feeToStaticcallActiveWords rdata σ k C
+        evm.substate.logSeries)
     (hAccounts : σ = evm.accountMap) (henv : evm.executionEnv = I)
     (hholder : holder = AccountAddress.ofNat holderWord.toNat)
     (hcontract : caller.contract = contract)
@@ -122,7 +123,8 @@ theorem uniswapInternalBurnCallRuntimeCasesWithMemory
       (burnRuntimePostMap σ I holderWord value) =
         (burnFunctionPostState evm holder value).accountMap ∧
       RD fork uniswapV2PairBytecode I g s0 ret R mem' feeToStaticcallActiveWords rdata
-        (burnRuntimePostMap σ I holderWord value) k' C' ∧
+        (burnRuntimePostMap σ I holderWord value) k' C'
+        (burnFunctionPostState evm holder value).substate.logSeries ∧
       mem'.size = 164 ∧ mem'.readWithPadding 64 32 = UInt256.toByteArray ⟨128⟩ ∧
       mem'.readWithPadding 96 32 = mem.readWithPadding 96 32) := by
   have hhashSize := uniswapInternalMintBalanceHashMem_size_of_ge64 holderWord
@@ -148,7 +150,7 @@ theorem uniswapInternalBurnCallRuntimeCasesWithMemory
         (uniswapInternalMintBalanceHashMem holderWord
           (uniswapInternalMintBalanceHashMem holderWord mem))
         feeToStaticcallActiveWords rdata (burnRuntimeBalanceMap σ I holderWord value)
-        kSub1 CSub1 := by
+        kSub1 CSub1 evm.substate.logSeries := by
       simpa only [hslot1, hbalanceEq, hsupplyEq, burnRuntimeBalanceMap] using rdSub1'
     have hhash2Size := uniswapInternalMintDoubleBalanceHashMem_size_of_ge64 holderWord
       (mem := mem) (by omega)
@@ -165,7 +167,8 @@ theorem uniswapInternalBurnCallRuntimeCasesWithMemory
         uniswapBurnFunctionCallSuccess (hperm := by simpa only [henv] using hperm) hcontract hargs hbalance hsupply,
         burnRuntimePostMap_eq_postState hAccounts henv hholder hbalance hsupply,
         ?_, ?_, ?_, ?_⟩
-      · simpa only [burnRuntimePostMap, hsupplyEq] using rdRet
+      · rw [burnFunctionPostState_logSeries_of_word henv hholder]
+        simpa only [burnRuntimePostMap, hsupplyEq] using rdRet
       · exact (uniswapInternalMintSuccessMem_size_of_ge160 holderWord value
           (by omega)).trans hmem
       · exact uniswapInternalMintSuccessMem_read64_of_ge160 holderWord value (by omega) hread64
@@ -187,7 +190,8 @@ theorem uniswapInternalBurnCallRuntimeCases
     {R : List UInt256} {caller : Frame} {args : List Expr} {retVar : Ident}
     (evm : EVM.State) (holder : AccountAddress)
     (rd8302 : RD fork uniswapV2PairBytecode I g s0 ⟨8302⟩
-      (value :: holderWord :: ret :: R) mem feeToStaticcallActiveWords rdata σ k C)
+      (value :: holderWord :: ret :: R) mem feeToStaticcallActiveWords rdata σ k C
+        evm.substate.logSeries)
     (hAccounts : σ = evm.accountMap) (henv : evm.executionEnv = I)
     (hholder : holder = AccountAddress.ofNat holderWord.toNat)
     (hcontract : caller.contract = contract)
@@ -206,7 +210,8 @@ theorem uniswapInternalBurnCallRuntimeCases
       (burnRuntimePostMap σ I holderWord value) =
         (burnFunctionPostState evm holder value).accountMap ∧
       RD fork uniswapV2PairBytecode I g s0 ret R mem' feeToStaticcallActiveWords rdata
-        (burnRuntimePostMap σ I holderWord value) k' C' ∧
+        (burnRuntimePostMap σ I holderWord value) k' C'
+        (burnFunctionPostState evm holder value).substate.logSeries ∧
       mem'.size = 164 ∧ mem'.readWithPadding 64 32 = UInt256.toByteArray ⟨128⟩) := by
   rcases uniswapInternalBurnCallRuntimeCasesWithMemory evm holder rd8302 hAccounts henv hholder
       hcontract hargs hperm hmem hread64 hret hov with

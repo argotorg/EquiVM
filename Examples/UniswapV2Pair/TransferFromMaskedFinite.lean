@@ -322,7 +322,9 @@ theorem uniswapTransferFromX_allowanceFiniteAfterTransferEvent_masked {σ σ₀ 
           (mapSlot (transferFromFromMaskedWord I) ⟨1⟩)
           (transferFromBalanceDebitWord (initState σ σ₀ g A I) I))
         (mapSlot (transferFromToMaskedWord I) ⟨1⟩)
-        (transferFromNewToWord (initState σ σ₀ g A I) I)) k C := by
+        (transferFromNewToWord (initState σ σ₀ g A I) I)) k C
+      ((initState σ σ₀ g A I).substate.logSeries.push
+        (transferFromLog (initState σ σ₀ g A I) I)) := by
   obtain ⟨_, _, rd7638⟩ := uniswapTransferFromX_allowanceFiniteAfterCreditStore_masked
     hsz100 hsize hperm hnotMax hallowance hbalance hfit hreach
   obtain ⟨_, _, rd3082⟩ := RD.uniswapTransferInternalEmitAndJumpMem
@@ -369,7 +371,9 @@ theorem uniswapX_transferFrom_finiteAllowance_masked {σ σ₀ A I} {g : Sat256}
           (transferFromBalanceDebitWord (initState σ σ₀ g A I) I))
         (mapSlot (transferFromToMaskedWord I) ⟨1⟩)
         (transferFromNewToWord (initState σ σ₀ g A I) I))
-      (UInt256.toByteArray (⟨1⟩ : UInt256)) := by
+      (UInt256.toByteArray (⟨1⟩ : UInt256))
+      ((initState σ σ₀ g A I).substate.logSeries.push
+        (transferFromLog (initState σ σ₀ g A I) I)) := by
   let baseMem := uniswapTransferFromAllowanceStoreMemOf (transferFromFromMaskedWord I)
     (uniswapSourceWord I)
     (uniswapTransferFromAllowanceStoreMem (transferFromFromMaskedWord I) (uniswapSourceWord I))
@@ -688,7 +692,8 @@ theorem uniswapTransferFromBodyCoreOk_finiteAllowance_masked
   have hbody :
       ExecTransitionBody fork config contract evmS (transferFromStore I) transferFromTransition.body
         (.returned { contract := contract, locals := transferFromStoreToBalance evmS I }
-          (transferFromPostState evmS I) (some [(.bool true)])) := by
+          (appendLog (transferFromPostState evmS I) (transferFromLog evmS I))
+          (some [(.bool true)])) := by
     exact uniswapTransferFromBodyReturns_finiteAllowance (hperm := by assumption) evmS I
       (by simp only [evmS, initState]; exact hwv) hnotMaxS hallowanceS hbalanceS hfitS
   have hallowanceSlot : transferFromAllowanceSlot evmE I =
@@ -716,6 +721,7 @@ theorem uniswapTransferFromBodyCoreOk_finiteAllowance_masked
       hsz100 hsize hperm hnotMax hallowance hbalance hfit hreach)
     |>.reEquivExecutionGen hcode hdispatch hdecode hbody
       hPostMap (returnEquiv_of_encode boolTrueReturnEncoding)
+      (hLogs := by rw [appendLog_logSeries, transferFromPostState_substate])
 
 theorem uniswapTransferFromBodyOk_finiteAllowance_masked
     {σ σ₀ A I} {g : UInt256}

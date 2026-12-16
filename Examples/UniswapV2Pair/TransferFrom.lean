@@ -1084,7 +1084,10 @@ theorem uniswapTransferFromX_allowanceMaxAfterTransferEvent {σ σ₀ A I} {g : 
         (sstoreAccountMap I.codeOwner σ (mapSlot (transferFromFromWord I) ⟨1⟩)
           (transferFromBalanceDebitWordMax (initState σ σ₀ g A I) I))
         (mapSlot (transferFromToWord I) ⟨1⟩)
-        (transferFromNewToWordMax (initState σ σ₀ g A I) I)) k C := by
+        (transferFromNewToWordMax (initState σ σ₀ g A I) I)) k C
+      ((initState σ σ₀ g A I).substate.logSeries.push
+        (transferEventLog I.codeOwner (transferFromFromWord I) (transferFromToWord I)
+          (transferFromValueWord I))) := by
   obtain ⟨_, _, rd7638⟩ := uniswapTransferFromX_allowanceMaxAfterCreditStore
     hsz100 hsize hperm hcanonFrom hcanonTo hmax hbalance hfit hreach
   obtain ⟨_, _, rd3082⟩ := RD.uniswapTransferInternalEmitAndJumpMem
@@ -1118,7 +1121,10 @@ theorem uniswapX_transferFrom_maxAllowance {σ σ₀ A I} {g : Sat256} {sel : UI
           (transferFromBalanceDebitWordMax (initState σ σ₀ g A I) I))
         (mapSlot (transferFromToWord I) ⟨1⟩)
         (transferFromNewToWordMax (initState σ σ₀ g A I) I))
-      (UInt256.toByteArray (⟨1⟩ : UInt256)) := by
+      (UInt256.toByteArray (⟨1⟩ : UInt256))
+      ((initState σ σ₀ g A I).substate.logSeries.push
+        (transferEventLog I.codeOwner (transferFromFromWord I) (transferFromToWord I)
+          (transferFromValueWord I))) := by
   obtain ⟨_, _, rd3082⟩ := uniswapTransferFromX_allowanceMaxAfterTransferEvent
     hsz100 hsize hperm hcanonFrom hcanonTo hmax hbalance hfit hreach
   obtain ⟨_, _, rd797⟩ := RD.uniswapTransferFromContinuationReturnTrue
@@ -1772,6 +1778,7 @@ theorem uniswapTransferFromBodyReverts_nonpayable (evm : EVM.State) (I : Executi
         .letDecl "toBalance" (some uint256) (.storage (balanceOfRef (.var "to"))),
         .assign .storage (balanceOfRef (.var "to"))
           (u256 (.binary .add (.var "toBalance") (.var "value"))),
+        .emit "Transfer" [.var "from", .var "to", .var "value"],
         .return [(.boolLit true)] ])
     .reverted
   change ExecBlock fork config { contract := contract, locals := transferFromStore I } evm
@@ -1789,9 +1796,65 @@ theorem uniswapTransferFromBodyReverts_nonpayable (evm : EVM.State) (I : Executi
       .letDecl "toBalance" (some uint256) (.storage (balanceOfRef (.var "to"))),
       .assign .storage (balanceOfRef (.var "to"))
         (u256 (.binary .add (.var "toBalance") (.var "value"))),
+      .emit "Transfer" [.var "from", .var "to", .var "value"],
       .return [(.boolLit true)] ]
     .reverted
   exact ExecBlock.consRevert (ExecStmt.requireFalse (evalCallvalueEq_false hwv))
+
+theorem transferFromStoreToBalance_from (evm : EVM.State) (I : ExecutionEnv) :
+    (transferFromStoreToBalance evm I).get? "from" = some (transferFromFromValue I) := by
+  rw [transferFromStoreToBalance, store_get_ne _ _ (by decide), transferFromStoreFromBalance_from]
+
+theorem transferFromStoreToBalanceMax_from (evm : EVM.State) (I : ExecutionEnv) :
+    (transferFromStoreToBalanceMax evm I).get? "from" = some (transferFromFromValue I) := by
+  rw [transferFromStoreToBalanceMax, store_get_ne _ _ (by decide),
+    transferFromStoreFromBalanceMax_from]
+
+theorem evalExprs_transferFrom_event (evm evm' : EVM.State) (I : ExecutionEnv) :
+    evalExprs? config { contract := contract, locals := transferFromStoreToBalance evm I } evm'
+        [.var "from", .var "to", .var "value"] =
+      .ok [transferFromFromValue I, transferFromToValue I, transferFromValueValue I] := by
+  simp only [evalExprs?, evalExpr?, EvalResult.ofOption, transferFromStoreToBalance_from,
+    transferFromStoreToBalance_to, transferFromStoreToBalance_value, EvalResult.bind, bind, pure]
+
+theorem evalExprs_transferFrom_event_max (evm evm' : EVM.State) (I : ExecutionEnv) :
+    evalExprs? config { contract := contract, locals := transferFromStoreToBalanceMax evm I } evm'
+        [.var "from", .var "to", .var "value"] =
+      .ok [transferFromFromValue I, transferFromToValue I, transferFromValueValue I] := by
+  simp only [evalExprs?, evalExpr?, EvalResult.ofOption, transferFromStoreToBalanceMax_from,
+    transferFromStoreToBalanceMax_to, transferFromStoreToBalanceMax_value, EvalResult.bind, bind,
+    pure]
+
+/-- The log of `Transfer(from, to, value)`. -/
+abbrev transferFromLog (evm : EVM.State) (I : ExecutionEnv) : LogEntry :=
+  transferEventLog evm.executionEnv.codeOwner (UInt256.land solcAddrMask (transferFromFromWord I))
+    (UInt256.land solcAddrMask (transferFromToWord I)) (transferFromValueWord I)
+
+theorem emitLog?_transferFrom (evm : EVM.State) (I : ExecutionEnv) :
+    emitLog? contract evm.executionEnv.codeOwner "Transfer"
+        [transferFromFromValue I, transferFromToValue I, transferFromValueValue I] =
+      some (transferFromLog evm I) := by
+  rw [emitLog?_transfer, accountAddressOfNat_word_eq_mask, accountAddressOfNat_word_eq_mask]
+
+theorem transferFromPostState_executionEnv (evm : EVM.State) (I : ExecutionEnv) :
+    (transferFromPostState evm I).executionEnv = evm.executionEnv := by
+  rw [transferFromPostState, transferFromAfterBalanceState, transferFromAfterAllowanceState,
+    storageStore_executionEnv, storageStore_executionEnv, storageStore_executionEnv]
+
+theorem transferFromPostStateMax_executionEnv (evm : EVM.State) (I : ExecutionEnv) :
+    (transferFromPostStateMax evm I).executionEnv = evm.executionEnv := by
+  rw [transferFromPostStateMax, transferFromAfterBalanceStateMax, storageStore_executionEnv,
+    storageStore_executionEnv]
+
+theorem transferFromPostState_substate (evm : EVM.State) (I : ExecutionEnv) :
+    (transferFromPostState evm I).substate = evm.substate := by
+  rw [transferFromPostState, transferFromAfterBalanceState, transferFromAfterAllowanceState,
+    storageStore_substate, storageStore_substate, storageStore_substate]
+
+theorem transferFromPostStateMax_substate (evm : EVM.State) (I : ExecutionEnv) :
+    (transferFromPostStateMax evm I).substate = evm.substate := by
+  rw [transferFromPostStateMax, transferFromAfterBalanceStateMax, storageStore_substate,
+    storageStore_substate]
 
 theorem uniswapTransferFromBodyReturns_finiteAllowance (evm : EVM.State) (I : ExecutionEnv)
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
@@ -1804,7 +1867,8 @@ theorem uniswapTransferFromBodyReturns_finiteAllowance (evm : EVM.State) (I : Ex
     (hperm : evm.executionEnv.perm = true) :
     ExecTransitionBody fork config contract evm (transferFromStore I) transferFromTransition.body
       (.returned { contract := contract, locals := transferFromStoreToBalance evm I }
-        (transferFromPostState evm I) (some [(.bool true)])) := by
+        (appendLog (transferFromPostState evm I) (transferFromLog evm I))
+        (some [(.bool true)])) := by
   refine ExecFuncBody.execBlockRet ?_
   change ExecBlock fork config { contract := contract, locals := transferFromStore I } evm
     (transferFromAllowancePrefixBody ++
@@ -1815,9 +1879,10 @@ theorem uniswapTransferFromBodyReturns_finiteAllowance (evm : EVM.State) (I : Ex
         .letDecl "toBalance" (some uint256) (.storage (balanceOfRef (.var "to"))),
         .assign .storage (balanceOfRef (.var "to"))
           (u256 (.binary .add (.var "toBalance") (.var "value"))),
+        .emit "Transfer" [.var "from", .var "to", .var "value"],
         .return [(.boolLit true)] ])
     (.returned { contract := contract, locals := transferFromStoreToBalance evm I }
-      (transferFromPostState evm I) (some [(.bool true)]))
+      (appendLog (transferFromPostState evm I) (transferFromLog evm I)) (some [(.bool true)]))
   refine execBlock_append
     (uniswapTransferFromAllowanceFinitePrefix (fork := fork) (hperm := by assumption) evm I hwv hnotMax hallowance) ?_
   refine ExecBlock.consNormal (ExecStmt.letDecl (evalExpr_transferFrom_from_balance evm I)) ?_
@@ -1834,6 +1899,10 @@ theorem uniswapTransferFromBodyReturns_finiteAllowance (evm : EVM.State) (I : Ex
       (hperm := Or.inr (by simpa [transferFromAfterBalanceState, transferFromAfterAllowanceState] using hperm))
       (evalExpr_transferFrom_newToBalance evm I hfit)
       (transferFromAssignTo evm I hfit)) ?_
+  refine ExecBlock.consNormal
+    (ExecStmt.emit (by rw [transferFromPostState_executionEnv]; exact hperm)
+      (evalExprs_transferFrom_event evm _ I)
+      (by rw [transferFromPostState_executionEnv]; exact emitLog?_transferFrom evm I)) ?_
   exact ExecBlock.consReturn (ExecStmt.return (by simp [evalExprs?, evalExpr?, EvalResult.bind, bind, pure]))
 
 theorem uniswapTransferFromBodyReturns_maxAllowance (evm : EVM.State) (I : ExecutionEnv)
@@ -1844,7 +1913,8 @@ theorem uniswapTransferFromBodyReturns_maxAllowance (evm : EVM.State) (I : Execu
     (hperm : evm.executionEnv.perm = true) :
     ExecTransitionBody fork config contract evm (transferFromStore I) transferFromTransition.body
       (.returned { contract := contract, locals := transferFromStoreToBalanceMax evm I }
-        (transferFromPostStateMax evm I) (some [(.bool true)])) := by
+        (appendLog (transferFromPostStateMax evm I) (transferFromLog evm I))
+        (some [(.bool true)])) := by
   refine ExecFuncBody.execBlockRet ?_
   change ExecBlock fork config { contract := contract, locals := transferFromStore I } evm
     (transferFromAllowancePrefixBody ++
@@ -1855,9 +1925,10 @@ theorem uniswapTransferFromBodyReturns_maxAllowance (evm : EVM.State) (I : Execu
         .letDecl "toBalance" (some uint256) (.storage (balanceOfRef (.var "to"))),
         .assign .storage (balanceOfRef (.var "to"))
           (u256 (.binary .add (.var "toBalance") (.var "value"))),
+        .emit "Transfer" [.var "from", .var "to", .var "value"],
         .return [(.boolLit true)] ])
     (.returned { contract := contract, locals := transferFromStoreToBalanceMax evm I }
-      (transferFromPostStateMax evm I) (some [(.bool true)]))
+      (appendLog (transferFromPostStateMax evm I) (transferFromLog evm I)) (some [(.bool true)]))
   refine execBlock_append (uniswapTransferFromAllowanceMaxPrefix evm I hwv hmax) ?_
   refine ExecBlock.consNormal (ExecStmt.letDecl (evalExpr_transferFrom_from_balance_max evm I)) ?_
   refine ExecBlock.consNormal
@@ -1873,6 +1944,10 @@ theorem uniswapTransferFromBodyReturns_maxAllowance (evm : EVM.State) (I : Execu
       (hperm := Or.inr (by simpa [transferFromAfterBalanceStateMax] using hperm))
       (evalExpr_transferFrom_newToBalanceMax evm I hfit)
       (transferFromAssignToMax evm I hfit)) ?_
+  refine ExecBlock.consNormal
+    (ExecStmt.emit (by rw [transferFromPostStateMax_executionEnv]; exact hperm)
+      (evalExprs_transferFrom_event_max evm _ I)
+      (by rw [transferFromPostStateMax_executionEnv]; exact emitLog?_transferFrom evm I)) ?_
   exact ExecBlock.consReturn (ExecStmt.return (by simp [evalExprs?, evalExpr?, EvalResult.bind, bind, pure]))
 
 theorem uniswapTransferFromBodyStatic_finiteAllowance (evm : EVM.State) (I : ExecutionEnv)
@@ -1899,6 +1974,7 @@ theorem uniswapTransferFromBodyStatic_finiteAllowance (evm : EVM.State) (I : Exe
       .letDecl "toBalance" (some uint256) (.storage (balanceOfRef (.var "to"))),
       .assign .storage (balanceOfRef (.var "to"))
         (u256 (.binary .add (.var "toBalance") (.var "value"))),
+      .emit "Transfer" [.var "from", .var "to", .var "value"],
       .return [(.boolLit true)] ]
     .staticViolation
   refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true hwv)) ?_
@@ -1928,6 +2004,7 @@ theorem uniswapTransferFromBodyStatic_maxAllowance (evm : EVM.State) (I : Execut
         .letDecl "toBalance" (some uint256) (.storage (balanceOfRef (.var "to"))),
         .assign .storage (balanceOfRef (.var "to"))
           (u256 (.binary .add (.var "toBalance") (.var "value"))),
+        .emit "Transfer" [.var "from", .var "to", .var "value"],
         .return [(.boolLit true)] ])
     .staticViolation
   refine execBlock_append (uniswapTransferFromAllowanceMaxPrefix evm I hwv hmax) ?_
@@ -1954,6 +2031,7 @@ theorem uniswapTransferFromBodyReverts_allowance (evm : EVM.State) (I : Executio
         .letDecl "toBalance" (some uint256) (.storage (balanceOfRef (.var "to"))),
         .assign .storage (balanceOfRef (.var "to"))
           (u256 (.binary .add (.var "toBalance") (.var "value"))),
+        .emit "Transfer" [.var "from", .var "to", .var "value"],
         .return [(.boolLit true)] ])
     .reverted
   exact execBlock_append_term
@@ -1965,6 +2043,7 @@ theorem uniswapTransferFromBodyReverts_allowance (evm : EVM.State) (I : Executio
         .letDecl "toBalance" (some uint256) (.storage (balanceOfRef (.var "to"))),
         .assign .storage (balanceOfRef (.var "to"))
           (u256 (.binary .add (.var "toBalance") (.var "value"))),
+        .emit "Transfer" [.var "from", .var "to", .var "value"],
         .return [(.boolLit true)] ])
     (uniswapTransferFromAllowanceFailurePrefix evm I hwv hlt) (by intro f e h; cases h)
 
@@ -1989,6 +2068,7 @@ theorem uniswapTransferFromBodyReverts_balance_finiteAllowance
         .letDecl "toBalance" (some uint256) (.storage (balanceOfRef (.var "to"))),
         .assign .storage (balanceOfRef (.var "to"))
           (u256 (.binary .add (.var "toBalance") (.var "value"))),
+        .emit "Transfer" [.var "from", .var "to", .var "value"],
         .return [(.boolLit true)] ])
     .reverted
   refine execBlock_append
@@ -2014,6 +2094,7 @@ theorem uniswapTransferFromBodyReverts_balance_maxAllowance
         .letDecl "toBalance" (some uint256) (.storage (balanceOfRef (.var "to"))),
         .assign .storage (balanceOfRef (.var "to"))
           (u256 (.binary .add (.var "toBalance") (.var "value"))),
+        .emit "Transfer" [.var "from", .var "to", .var "value"],
         .return [(.boolLit true)] ])
     .reverted
   refine execBlock_append (uniswapTransferFromAllowanceMaxPrefix evm I hwv hmax) ?_
@@ -2043,6 +2124,7 @@ theorem uniswapTransferFromBodyReverts_overflow_finiteAllowance
         .letDecl "toBalance" (some uint256) (.storage (balanceOfRef (.var "to"))),
         .assign .storage (balanceOfRef (.var "to"))
           (u256 (.binary .add (.var "toBalance") (.var "value"))),
+        .emit "Transfer" [.var "from", .var "to", .var "value"],
         .return [(.boolLit true)] ])
     .reverted
   refine execBlock_append
@@ -2078,6 +2160,7 @@ theorem uniswapTransferFromBodyReverts_overflow_maxAllowance
         .letDecl "toBalance" (some uint256) (.storage (balanceOfRef (.var "to"))),
         .assign .storage (balanceOfRef (.var "to"))
           (u256 (.binary .add (.var "toBalance") (.var "value"))),
+        .emit "Transfer" [.var "from", .var "to", .var "value"],
         .return [(.boolLit true)] ])
     .reverted
   refine execBlock_append (uniswapTransferFromAllowanceMaxPrefix evm I hwv hmax) ?_

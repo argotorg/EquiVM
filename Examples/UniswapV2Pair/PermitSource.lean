@@ -824,22 +824,57 @@ theorem bindParams_permit_approve_call (I : ExecutionEnv) :
       some (permitApproveCallStore I) := by
   simp [bindParams?, approveFunction, permitApproveCallStore]
 
+/-- The log of `Approval(owner, spender, value)`. -/
+abbrev permitLog (evm : EVM.State) (I : ExecutionEnv) : LogEntry :=
+  approvalEventLog evm.executionEnv.codeOwner (permitOwnerMaskedWord I)
+    (permitSpenderMaskedWord I) (permitValueWord I)
+
+/-- The state after `_approve(owner, spender, value)`: the allowance is stored and `Approval`
+    emitted. -/
+def permitApprovedState (evm : EVM.State) (I : ExecutionEnv) : EVM.State :=
+  appendLog (permitApprovePostState evm I) (permitLog evm I)
+
+theorem permitApprovedState_logSeries (evm : EVM.State) (I : ExecutionEnv) :
+    (permitApprovedState evm I).substate.logSeries =
+      evm.substate.logSeries.push (permitLog evm I) := by
+  rw [permitApprovedState, appendLog_logSeries, permitApprovePostState, storageStore_substate]
+
+theorem evalExprs_permit_approve_event (evm : EVM.State) (I : ExecutionEnv) :
+    evalExprs? config { contract := contract, locals := permitApproveCallStore I } evm
+        [.var "owner", .var "spender", .var "value"] =
+      .ok [permitOwnerValue I, permitSpenderValue I, permitValueValue I] := by
+  simp only [evalExprs?, evalExpr_permit_approve_owner, evalExpr_permit_approve_spender,
+    evalExpr_permit_approve_value, EvalResult.bind, bind, pure]
+
+theorem emitLog?_permitApprove (evm : EVM.State) (I : ExecutionEnv) :
+    emitLog? contract evm.executionEnv.codeOwner "Approval"
+        [permitOwnerValue I, permitSpenderValue I, permitValueValue I] =
+      some (permitLog evm I) := by
+  rw [emitLog?_approval, accountAddressOfNat_word_eq_mask, accountAddressOfNat_word_eq_mask]
+
 theorem uniswapPermitApproveFunctionBody (evm : EVM.State) (I : ExecutionEnv)
     (hperm : evm.executionEnv.perm = true) :
     ExecFuncBody fork config { contract := contract, locals := permitApproveCallStore I } evm
       approveFunction.body
       (.returned { contract := contract, locals := permitApproveCallStore I }
-        (permitApprovePostState evm I) none) := by
+        (permitApprovedState evm I) none) := by
   refine ExecFuncBody.execBlockOK ?_
   change ExecBlock fork config { contract := contract, locals := permitApproveCallStore I } evm
-    [ .assign .storage (allowanceRef (.var "owner") (.var "spender")) (.var "value") ]
+    [ .assign .storage (allowanceRef (.var "owner") (.var "spender")) (.var "value"),
+      .emit "Approval" [.var "owner", .var "spender", .var "value"] ]
     (.ok { contract := contract, locals := permitApproveCallStore I }
-      (permitApprovePostState evm I))
+      (permitApprovedState evm I))
   exact ExecBlock.consNormal
     (ExecStmt.assign
       (hperm := Or.inr hperm)
       (evalExpr_permit_approve_value evm I) (permitApproveAssign evm I))
-    ExecBlock.nil
+    (ExecBlock.consNormal
+      (ExecStmt.emit (by simpa [permitApprovePostState, storageStore_executionEnv] using hperm)
+        (evalExprs_permit_approve_event _ I)
+        (by
+          rw [permitApprovePostState, storageStore_executionEnv]
+          exact emitLog?_permitApprove evm I))
+      ExecBlock.nil)
 
 theorem uniswapPermitApproveCallSuccessAt {base cur : EVM.State} {I : ExecutionEnv}
     {structHash digest recovered : Value}
@@ -852,7 +887,7 @@ theorem uniswapPermitApproveCallSuccessAt {base cur : EVM.State} {I : ExecutionE
       (.ok (show Frame from
         { contract := contract,
           locals := permitAfterApproveStore base I structHash digest recovered })
-        (permitApprovePostState cur I)) := by
+        (permitApprovedState cur I)) := by
   have hstmt :
       ExecStmt fork config
         { contract := contract,
@@ -863,14 +898,14 @@ theorem uniswapPermitApproveCallSuccessAt {base cur : EVM.State} {I : ExecutionE
         (.ok (show Frame from
           { contract := contract,
             locals := permitAfterApproveStore base I structHash digest recovered })
-          (permitApprovePostState cur I)) := by
+          (permitApprovedState cur I)) := by
     simpa [permitAfterApproveStore, resumeAfterInternalCall] using
       (internalCallFunctionReturn
       (cfg := config)
       (caller :=
         { contract := contract,
           locals := permitAfterEcrecoverStore base I structHash digest recovered })
-      (evm := cur) (calleeEvm := permitApprovePostState cur I)
+      (evm := cur) (calleeEvm := permitApprovedState cur I)
       (name := "_approve") (retVar := "_approveResult")
       (args := [.var "owner", .var "spender", .var "value"])
       (argVals := [permitOwnerValue I, permitSpenderValue I, permitValueValue I])

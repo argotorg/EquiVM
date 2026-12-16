@@ -139,6 +139,16 @@ theorem uniswapMintInitialFeeOffKLastZeroReturnFromFactoryWitnessCase
         (uniswapLockEnteredState
           (initState σ σ₀ (Sat256.ofUInt256 g) A I))).toNat ≤
           balance1.toNat)
+    (hamount0Eq :
+      mintAmount0Word
+          (uniswapLockEnteredState
+            (initState σ σ₀ (Sat256.ofUInt256 g) A I)) balance0 =
+        amount0)
+    (hamount1Eq :
+      mintAmount1Word
+          (uniswapLockEnteredState
+            (initState σ σ₀ (Sat256.ofUInt256 g) A I)) balance1 =
+        amount1)
     (hfeeGuard :
       evalExpr? config
         (mintFeeCallFrame
@@ -193,7 +203,7 @@ theorem uniswapMintInitialFeeOffKLastZeroReturnFromFactoryWitnessCase
       [UInt256.ofNat rootLiquidity.toNat, ⟨1000⟩, ⟨3742⟩, ⟨0⟩, ⟨0⟩, amount1,
         amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩, mintToMaskedWord I,
         ⟨861⟩, sel]
-      mem feeToStaticcallActiveWords rdata σFee k C)
+      mem feeToStaticcallActiveWords rdata σFee k C evmFeeS.substate.logSeries)
     (hrootSize : rootLiquidity.toNat < UInt256.size)
     (hrootGeMin : minimumLiquidity ≤ rootLiquidity)
     (hliquidity : liquidity = UInt256.ofNat (rootLiquidity - minimumLiquidity).toNat)
@@ -333,12 +343,15 @@ theorem uniswapMintInitialFeeOffKLastZeroReturnFromFactoryWitnessCase
            let afterMint := resumeAfterInternalCall afterMinimum "_mintResult" none
            resumeAfterInternalCall afterMint "_updateResult" none)
           (uniswapLockExitedState
-            (syncUpdatePackedReserveState
-              (mintFunctionPostState
-                (mintFunctionPostState evmFeeS (AccountAddress.ofNat 0)
-                  (⟨1000⟩ : UInt256))
-                (AccountAddress.ofNat (mintToWord I).toNat) liquidity)
-              balance0 balance1))
+            (mintEmittedState
+              (syncUpdatePackedReserveState
+                (mintFunctionPostState
+                  (mintFunctionPostState evmFeeS (AccountAddress.ofNat 0)
+                    (⟨1000⟩ : UInt256))
+                  (AccountAddress.ofNat (mintToWord I).toNat) liquidity)
+                balance0 balance1)
+              (mintAmount0Word (uniswapLockEnteredState evmS) balance0)
+              (mintAmount1Word (uniswapLockEnteredState evmS) balance1)))
           (some [uniswapUint256Value liquidity])) := by
     exact ExecFuncBody.execBlockRet
       (uniswapMintInitialFeeOffReturn_kLastZero (fork := fork) (hperm := by assumption) evmS evm0S evm1S evmFeeS I feeTo
@@ -357,13 +370,19 @@ theorem uniswapMintInitialFeeOffKLastZeroReturnFromFactoryWitnessCase
           norm_num [maxUint112]
           exact_mod_cast hnat)
         helapsedSource)
+  rw [show mintAmount0Word (uniswapLockEnteredState evmS) balance0 = amount0 from hamount0Eq,
+    show mintAmount1Word (uniswapLockEnteredState evmS) balance1 = amount1 from hamount1Eq] at hbody
+  have hpresent : ∃ acc, evmFeeS.accountMap.get? I.codeOwner = some acc :=
+    typedCallViaEVM_account_exists hfeeCall (typedCallViaEVM_account_exists hcall1
+      (typedCallViaEVM_account_exists hcall0
+        (uniswapLockEnteredState_account_exists hunlockedStele)))
   have hrecipient :
       AccountAddress.ofNat (mintToWord I).toNat =
         AccountAddress.ofNat (mintToMaskedWord I).toNat := by
     have h := solcAddressValue_masked (mintToWord I)
     simpa [mintToMaskedWord, u256_land_comm] using h
   exact uniswapMintFinishInitialFeeOff hcode hdispatch hsz36 hbody rd2531
-    hPostAccountsFee henvFeeI hrecipient
+    hPostAccountsFee henvFeeI hpresent hrecipient
     (mintInitial_rootSub_word_eq rootLiquidity liquidity hrootSize hrootGeMin hliquidity)
     (mintInitial_rootGe_word rootLiquidity hrootSize hrootGeMin) hliqNonzero hperm
     hfitSupplyMinSource hfitBalanceMinSource htotalFitMin hbalanceFitMin hfitSupplySource
@@ -437,6 +456,16 @@ theorem uniswapMintInitialFeeOnKLastZeroReturnFromFactoryWitnessCase
         (uniswapLockEnteredState
           (initState σ σ₀ (Sat256.ofUInt256 g) A I))).toNat ≤
           balance1.toNat)
+    (hamount0Eq :
+      mintAmount0Word
+          (uniswapLockEnteredState
+            (initState σ σ₀ (Sat256.ofUInt256 g) A I)) balance0 =
+        amount0)
+    (hamount1Eq :
+      mintAmount1Word
+          (uniswapLockEnteredState
+            (initState σ σ₀ (Sat256.ofUInt256 g) A I)) balance1 =
+        amount1)
     (hfeeGuard :
       evalExpr? config
         (mintFeeCallFrame
@@ -491,7 +520,7 @@ theorem uniswapMintInitialFeeOnKLastZeroReturnFromFactoryWitnessCase
       [UInt256.ofNat rootLiquidity.toNat, ⟨1000⟩, ⟨3742⟩, ⟨0⟩, ⟨1⟩, amount1,
         amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩, mintToMaskedWord I,
         ⟨861⟩, sel]
-      mem feeToStaticcallActiveWords rdata σFee k C)
+      mem feeToStaticcallActiveWords rdata σFee k C evmFeeS.substate.logSeries)
     (hrootSize : rootLiquidity.toNat < UInt256.size)
     (hrootGeMin : minimumLiquidity ≤ rootLiquidity)
     (hliquidity : liquidity = UInt256.ofNat (rootLiquidity - minimumLiquidity).toNat)
@@ -680,13 +709,16 @@ theorem uniswapMintInitialFeeOnKLastZeroReturnFromFactoryWitnessCase
            let afterMint := resumeAfterInternalCall afterMinimum "_mintResult" none
            resumeAfterInternalCall afterMint "_updateResult" none)
           (uniswapLockExitedState
-            (mintKLastUpdatedState
-              (syncUpdatePackedReserveState
-                (mintFunctionPostState
-                  (mintFunctionPostState evmFeeS (AccountAddress.ofNat 0)
-                    (⟨1000⟩ : UInt256))
-                  (AccountAddress.ofNat (mintToWord I).toNat) liquidity)
-                balance0 balance1)))
+            (mintEmittedState
+              (mintKLastUpdatedState
+                (syncUpdatePackedReserveState
+                  (mintFunctionPostState
+                    (mintFunctionPostState evmFeeS (AccountAddress.ofNat 0)
+                      (⟨1000⟩ : UInt256))
+                    (AccountAddress.ofNat (mintToWord I).toNat) liquidity)
+                  balance0 balance1))
+              (mintAmount0Word (uniswapLockEnteredState evmS) balance0)
+              (mintAmount1Word (uniswapLockEnteredState evmS) balance1)))
           (some [uniswapUint256Value liquidity])) := by
     exact ExecFuncBody.execBlockRet
       (uniswapMintInitialFeeOnReturn_kLastZero (fork := fork) (hperm := by assumption) evmS evm0S evm1S evmFeeS I feeTo
@@ -705,13 +737,19 @@ theorem uniswapMintInitialFeeOnKLastZeroReturnFromFactoryWitnessCase
           norm_num [maxUint112]
           exact_mod_cast hnat)
         helapsedSource hfitKLastSource)
+  rw [show mintAmount0Word (uniswapLockEnteredState evmS) balance0 = amount0 from hamount0Eq,
+    show mintAmount1Word (uniswapLockEnteredState evmS) balance1 = amount1 from hamount1Eq] at hbody
+  have hpresent : ∃ acc, evmFeeS.accountMap.get? I.codeOwner = some acc :=
+    typedCallViaEVM_account_exists hfeeCall (typedCallViaEVM_account_exists hcall1
+      (typedCallViaEVM_account_exists hcall0
+        (uniswapLockEnteredState_account_exists hunlockedStele)))
   have hrecipient :
       AccountAddress.ofNat (mintToWord I).toNat =
         AccountAddress.ofNat (mintToMaskedWord I).toNat := by
     have h := solcAddressValue_masked (mintToWord I)
     simpa [mintToMaskedWord, u256_land_comm] using h
   exact uniswapMintFinishInitialFeeOn hcode hdispatch hsz36 hbody rd2531
-    hPostAccountsFee henvFeeI hrecipient
+    hPostAccountsFee henvFeeI hpresent hrecipient
     (mintInitial_rootSub_word_eq rootLiquidity liquidity hrootSize hrootGeMin hliquidity)
     (mintInitial_rootGe_word rootLiquidity hrootSize hrootGeMin) hliqNonzero hperm
     hfitSupplyMinSource hfitBalanceMinSource htotalFitMin hbalanceFitMin hfitSupplySource
@@ -786,6 +824,16 @@ theorem uniswapMintInitialFeeOffKLastNonzeroReturnFromFactoryWitnessCase
         (uniswapLockEnteredState
           (initState σ σ₀ (Sat256.ofUInt256 g) A I))).toNat ≤
           balance1.toNat)
+    (hamount0Eq :
+      mintAmount0Word
+          (uniswapLockEnteredState
+            (initState σ σ₀ (Sat256.ofUInt256 g) A I)) balance0 =
+        amount0)
+    (hamount1Eq :
+      mintAmount1Word
+          (uniswapLockEnteredState
+            (initState σ σ₀ (Sat256.ofUInt256 g) A I)) balance1 =
+        amount1)
     (hfeeGuard :
       evalExpr? config
         (mintFeeCallFrame
@@ -843,7 +891,7 @@ theorem uniswapMintInitialFeeOffKLastNonzeroReturnFromFactoryWitnessCase
         amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩, mintToMaskedWord I,
         ⟨861⟩, sel]
       mem feeToStaticcallActiveWords rdata
-      (sstoreAccountMap I.codeOwner σFee ⟨11⟩ ⟨0⟩) k C)
+      (sstoreAccountMap I.codeOwner σFee ⟨11⟩ ⟨0⟩) k C evmFeeS.substate.logSeries)
     (hrootSize : rootLiquidity.toNat < UInt256.size)
     (hrootGeMin : minimumLiquidity ≤ rootLiquidity)
     (hliquidity : liquidity = UInt256.ofNat (rootLiquidity - minimumLiquidity).toNat)
@@ -1010,6 +1058,10 @@ theorem uniswapMintInitialFeeOffKLastNonzeroReturnFromFactoryWitnessCase
           mintAfterMintFeeCallStore_totalSupply evmL I balance0 balance1 false)
         (by simpa [nextFrame, evmL, evmS, mintToValue] using
           mintAfterMintFeeCallStore_to evmL I balance0 balance1 false)
+        (by simpa [nextFrame, evmL, evmS, mintAmount0Value, hamount0Eq] using
+          mintAfterMintFeeCallStore_amount0 evmL I balance0 balance1 false)
+        (by simpa [nextFrame, evmL, evmS, mintAmount1Value, hamount1Eq] using
+          mintAfterMintFeeCallStore_amount1 evmL I balance0 balance1 false)
         (by simpa [nextFrame, evmL, evmS] using
           mintAfterMintFeeCallStore_balance0 evmL I balance0 balance1 false)
         (by simpa [nextFrame, evmL, evmS] using
@@ -1040,13 +1092,19 @@ theorem uniswapMintInitialFeeOffKLastNonzeroReturnFromFactoryWitnessCase
           norm_num [maxUint112]
           exact_mod_cast hnat)
         helapsedSource)
+  rw [← mintFeeKLastClearedState_logSeries evmFeeS] at rd2531
+  have hpresent : ∃ acc, evmAfterFee.accountMap.get? I.codeOwner = some acc :=
+    storageStore_account_exists _ _ _ (typedCallViaEVM_account_exists hfeeCall
+      (typedCallViaEVM_account_exists hcall1
+        (typedCallViaEVM_account_exists hcall0
+          (uniswapLockEnteredState_account_exists hunlockedStele))))
   have hrecipient :
       AccountAddress.ofNat (mintToWord I).toNat =
         AccountAddress.ofNat (mintToMaskedWord I).toNat := by
     have h := solcAddressValue_masked (mintToWord I)
     simpa [mintToMaskedWord, u256_land_comm] using h
   exact uniswapMintFinishInitialFeeOff hcode hdispatch hsz36 hbody rd2531
-    hPostCleared henvCleared hrecipient
+    hPostCleared henvCleared hpresent hrecipient
     (mintInitial_rootSub_word_eq rootLiquidity liquidity hrootSize hrootGeMin hliquidity)
     (mintInitial_rootGe_word rootLiquidity hrootSize hrootGeMin) hliqNonzero hperm
     hfitSupplyMinSource hfitBalanceMinSource htotalFitMin hbalanceFitMin hfitSupplySource

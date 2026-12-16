@@ -1,7 +1,7 @@
 import Examples.UniswapV2Pair.MintLiquidityZeroRuntime
 import Examples.UniswapV2Pair.MintSourceCases
 
-variable {fork : Ethereum.Fork}
+variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}
 
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 
@@ -204,7 +204,7 @@ theorem uniswapMintProportionalLiquidityZeroAfterMintFeeCase
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨3701⟩
       [feeOnFlag, ⟨0⟩, amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩,
         toWord, ⟨861⟩, sel]
-      mem feeToStaticcallActiveWords rdata σFee k C)
+      mem feeToStaticcallActiveWords rdata σFee k C logs)
     (htotalBase : nextLocals.get? "totalSupply" = none)
     (hamount0 : nextLocals.get? "amount0" = some (uniswapUint256Value amount0))
     (hamount1 : nextLocals.get? "amount1" = some (uniswapUint256Value amount1))
@@ -384,7 +384,7 @@ theorem uniswapMintProportionalFeeOffKLastZeroLiquidityZeroFromFactoryCase
       (feeToStaticcallMem
         (balanceOfThisRebuiltStaticcallMem (UInt256.ofNat I.codeOwner.val) o o1)
         outFee)
-      feeToStaticcallActiveWords outFee σFee k C)
+      feeToStaticcallActiveWords outFee σFee k C logs)
     (ho32 : 32 ≤ o.size) (hoSize : o.size < UInt256.size)
     (ho132 : 32 ≤ o1.size) (ho1Size : o1.size < UInt256.size)
     (houtFeeSize : outFee.size < UInt256.size)
@@ -474,7 +474,7 @@ theorem uniswapMintProportionalFeeOffKLastZeroLiquidityZeroFromFactoryCase
       (feeToStaticcallMem
         (balanceOfThisRebuiltStaticcallMem (UInt256.ofNat I.codeOwner.val) o o1)
         outFee)
-      feeToStaticcallActiveWords outFee σFee k3701 C3701 := by
+      feeToStaticcallActiveWords outFee σFee k3701 C3701 logs := by
     simpa [hruntimeReserve0, hruntimeReserve1] using rd3701Raw
   have hmem :
       (feeToStaticcallMem
@@ -615,7 +615,7 @@ theorem uniswapMintProportionalFeeOffKLastZeroLiquidityZeroCase
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨3701⟩
       [⟨0⟩, ⟨0⟩, amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩,
         toWord, ⟨861⟩, sel]
-      mem feeToStaticcallActiveWords rdata σFee k C)
+      mem feeToStaticcallActiveWords rdata σFee k C logs)
     (htotalEq : mintFunctionTotalSupplyWord evmFeeS = totalSupply)
     (htotalSlot : solcSlotWordAt ⟨0⟩ σFee I = totalSupply)
     (htotalNonzero : totalSupply ≠ ⟨0⟩)
@@ -806,7 +806,7 @@ theorem uniswapMintProportionalFeeOnKLastZeroLiquidityZeroCase
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨3701⟩
       [⟨1⟩, ⟨0⟩, amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩,
         toWord, ⟨861⟩, sel]
-      mem feeToStaticcallActiveWords rdata σFee k C)
+      mem feeToStaticcallActiveWords rdata σFee k C logs)
     (htotalEq : mintFunctionTotalSupplyWord evmFeeS = totalSupply)
     (htotalSlot : solcSlotWordAt ⟨0⟩ σFee I = totalSupply)
     (htotalNonzero : totalSupply ≠ ⟨0⟩)
@@ -973,7 +973,7 @@ theorem uniswapMintProportionalFeeOffKLastNonzeroLiquidityZeroCase
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨3701⟩
       [⟨0⟩, ⟨0⟩, amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩,
         toWord, ⟨861⟩, sel]
-      mem feeToStaticcallActiveWords rdata σCleared k C)
+      mem feeToStaticcallActiveWords rdata σCleared k C logs)
     (htotalEq : mintFunctionTotalSupplyWord (mintFeeKLastClearedState evmFeeS) = totalSupply)
     (htotalSlot : solcSlotWordAt ⟨0⟩ σCleared I = totalSupply)
     (htotalNonzero : totalSupply ≠ ⟨0⟩)

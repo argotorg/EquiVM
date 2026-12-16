@@ -2,7 +2,7 @@ import Examples.UniswapV2Pair.MintFeeFactoryCallRuntime
 import Examples.UniswapV2Pair.MintFeeBranchRuntime
 import Examples.UniswapV2Pair.MintRuntimeBalance
 
-variable {fork : Ethereum.Fork}
+variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}
 
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 
@@ -26,7 +26,7 @@ theorem uniswapMintFeeRuntimeFactoryExtcodesize
         reserve0Word (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I,
         ⟨0⟩, toWord, ⟨861⟩, sel]
       (balanceOfThisRebuiltStaticcallMem (UInt256.ofNat I.codeOwner.val) o o1)
-      balanceOfThisStaticcallActiveWords o1 σ'' k C)
+      balanceOfThisStaticcallActiveWords o1 σ'' k C logs)
     (ho32 : 32 ≤ o.size) (hoSize : o.size < UInt256.size)
     (ho132 : 32 ≤ o1.size) (ho1Size : o1.size < UInt256.size) :
     ∃ k' C', RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
@@ -41,7 +41,7 @@ theorem uniswapMintFeeRuntimeFactoryExtcodesize
         reserve0Word (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I,
         ⟨0⟩, toWord, ⟨861⟩, sel]
       (feeToSelectorMem (balanceOfThisRebuiltStaticcallMem (UInt256.ofNat I.codeOwner.val) o o1))
-      feeToStaticcallActiveWords o1 σ'' k' C' := by
+      feeToStaticcallActiveWords o1 σ'' k' C' logs := by
   exact uniswapMintFeeRuntimeFactoryExtcodesizeOfTail rd7696
     (by rw [balanceOfThisRebuiltStaticcallMem_size_of_size_ge
       (UInt256.ofNat I.codeOwner.val) o o1 ho32 hoSize ho132 ho1Size]; omega)
@@ -67,7 +67,7 @@ theorem uniswapMintFeeRuntimeFactoryMissingCodeReverts
         reserve0Word (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I,
         ⟨0⟩, toWord, ⟨861⟩, sel]
       (feeToSelectorMem (balanceOfThisRebuiltStaticcallMem (UInt256.ofNat I.codeOwner.val) o o1))
-      feeToStaticcallActiveWords o1 σ'' k C)
+      feeToStaticcallActiveWords o1 σ'' k C logs)
     (hfactoryNoCode : extCodeSizeWord σ'' (mintFeeFactoryWord σ'' I) = ⟨0⟩) :
     RDrev fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) := by
@@ -93,14 +93,14 @@ theorem uniswapMintFeeRuntimeFactoryStaticcallMade
         reserve0Word (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I,
         ⟨0⟩, toWord, ⟨861⟩, sel]
       (feeToSelectorMem (balanceOfThisRebuiltStaticcallMem (UInt256.ofNat I.codeOwner.val) o o1))
-      feeToStaticcallActiveWords o1 σ'' k C)
+      feeToStaticcallActiveWords o1 σ'' k C logs)
     (hdepth : I.depth.val < 1024)
     (hfactoryCode : extCodeSizeWord σ'' (mintFeeFactoryWord σ'' I) ≠ ⟨0⟩) :
     ∃ (σFee : AccountMap)
-      (zFee : Bool) (outFee : ByteArray) (A_inFee : Substate) (callGasFee : UInt256)
+      (zFee : Bool) (outFee : ByteArray) (A_inFee AFee' : Substate) (callGasFee : UInt256)
       (k' C' : ℕ),
-      (∃ (g'' : UInt256) (A' : Substate),
-        (σFee, g'', A', zFee, outFee) = Ethereum.EVM.Θ fork σ'' σ₀ A_inFee
+      (∃ g'' : UInt256,
+        (σFee, g'', AFee', zFee, outFee) = Ethereum.EVM.Θ fork σ'' σ₀ A_inFee
           (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val)) I.sender
           (AccountAddress.ofUInt256 (mintFeeFactoryWord σ'' I))
           (toExecute fork σ'' (AccountAddress.ofUInt256 (mintFeeFactoryWord σ'' I)))
@@ -109,6 +109,7 @@ theorem uniswapMintFeeRuntimeFactoryStaticcallMade
             (balanceOfThisRebuiltStaticcallMem (UInt256.ofNat I.codeOwner.val) o o1)).readWithPadding
               128 4)
           (I.depth + 1) I.header I.blobVersionedHashes I.blocks false)
+      ∧ A_inFee.logSeries = logs
       ∧ RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
           (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨7781⟩
           [(if zFee then (⟨1⟩ : UInt256) else ⟨0⟩), ⟨132⟩,
@@ -122,7 +123,7 @@ theorem uniswapMintFeeRuntimeFactoryStaticcallMade
           (feeToStaticcallMem
             (balanceOfThisRebuiltStaticcallMem (UInt256.ofNat I.codeOwner.val) o o1)
             outFee)
-          feeToStaticcallActiveWords outFee σFee k' C'
+          feeToStaticcallActiveWords outFee σFee k' C' AFee'.logSeries
       ∧ outFee.size < UInt256.size := by
   exact uniswapMintFeeRuntimeFactoryStaticcallMadeOfTail rd7765 hdepth hfactoryCode
     (by simp only [List.length_cons, List.length_nil]; omega)
@@ -147,7 +148,7 @@ theorem uniswapMintFeeRuntimeFactoryResultBranchesFromCall
       (feeToStaticcallMem
         (balanceOfThisRebuiltStaticcallMem (UInt256.ofNat I.codeOwner.val) o o1)
         outFee)
-      feeToStaticcallActiveWords outFee σFee k C)
+      feeToStaticcallActiveWords outFee σFee k C logs)
     (ho32 : 32 ≤ o.size) (hoSize : o.size < UInt256.size)
     (ho132 : 32 ≤ o1.size) (ho1Size : o1.size < UInt256.size)
     (houtFeeSize : outFee.size < UInt256.size) :
@@ -172,7 +173,7 @@ theorem uniswapMintFeeRuntimeFactoryResultBranchesFromCall
         (feeToStaticcallMem
           (balanceOfThisRebuiltStaticcallMem (UInt256.ofNat I.codeOwner.val) o o1)
           outFee)
-        feeToStaticcallActiveWords outFee σFee k' C') := by
+        feeToStaticcallActiveWords outFee σFee k' C' logs) := by
   exact uniswapMintFeeRuntimeFactoryResultBranchesFromCallOfTail rd7781
     (by rw [balanceOfThisRebuiltStaticcallMem_size_of_size_ge
       (UInt256.ofNat I.codeOwner.val) o o1 ho32 hoSize ho132 ho1Size]; omega)
@@ -192,13 +193,13 @@ theorem uniswapMintFeeRuntimeFeeOffEntry
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨7825⟩
       [kLast, feeTo, ⟨0⟩, ⟨0⟩, reserve1, reserve0, ⟨3701⟩, ⟨0⟩,
         amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩, toWord, ⟨861⟩, sel]
-      mem aw rdata σFee k C)
+      mem aw rdata σFee k C logs)
     (hfeeToZero : UInt256.land feeTo solcAddrMask = ⟨0⟩) :
     ∃ k' C', RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨8026⟩
       [kLast, feeTo, ⟨0⟩, reserve1, reserve0, ⟨3701⟩, ⟨0⟩,
         amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩, toWord, ⟨861⟩, sel]
-      mem aw rdata σFee k' C' := by
+      mem aw rdata σFee k' C' logs := by
   exact uniswapMintFeeRuntimeFeeOffEntryOfTail
     rd7825 hfeeToZero
     (by simp only [List.length_cons, List.length_nil]; omega)
@@ -214,13 +215,13 @@ theorem uniswapMintFeeRuntimeFeeOffKLastZeroReturn
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨8026⟩
       [kLast, feeTo, ⟨0⟩, reserve1, reserve0, ⟨3701⟩, ⟨0⟩,
         amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩, toWord, ⟨861⟩, sel]
-      mem aw rdata σFee k C)
+      mem aw rdata σFee k C logs)
     (hkLastZero : kLast = ⟨0⟩) :
     ∃ k' C', RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨3701⟩
       [⟨0⟩, ⟨0⟩, amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩, toWord,
         ⟨861⟩, sel]
-      mem aw rdata σFee k' C' := by
+      mem aw rdata σFee k' C' logs := by
   exact uniswapMintFeeRuntimeFeeOffKLastZeroReturnOfTail
     rd8026 hkLastZero (by jump_dest)
     (by simp only [List.length_cons, List.length_nil]; omega)
@@ -236,13 +237,13 @@ theorem uniswapMintFeeRuntimeFeeOffKLastNonzeroReturn
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨8026⟩
       [kLast, feeTo, ⟨0⟩, reserve1, reserve0, ⟨3701⟩, ⟨0⟩,
         amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩, toWord, ⟨861⟩, sel]
-      mem aw rdata σFee k C)
+      mem aw rdata σFee k C logs)
     (hperm : I.perm = true) (hkLastNonzero : kLast ≠ ⟨0⟩) :
     ∃ k' C', RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨3701⟩
       [⟨0⟩, ⟨0⟩, amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩, toWord,
         ⟨861⟩, sel]
-      mem aw rdata (sstoreAccountMap I.codeOwner σFee ⟨11⟩ ⟨0⟩) k' C' := by
+      mem aw rdata (sstoreAccountMap I.codeOwner σFee ⟨11⟩ ⟨0⟩) k' C' logs := by
   exact uniswapMintFeeRuntimeFeeOffKLastNonzeroReturnOfTail
     rd8026 hperm hkLastNonzero (by jump_dest)
     (by simp only [List.length_cons, List.length_nil]; omega)
@@ -259,13 +260,13 @@ theorem uniswapMintFeeRuntimeFeeOnEntry
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨7825⟩
       [kLast, feeTo, ⟨0⟩, ⟨0⟩, reserve1, reserve0, ⟨3701⟩, ⟨0⟩,
         amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩, toWord, ⟨861⟩, sel]
-      mem aw rdata σFee k C)
+      mem aw rdata σFee k C logs)
     (hfeeToNonzero : UInt256.land feeTo solcAddrMask ≠ ⟨0⟩) :
     ∃ k' C', RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨7848⟩
       [kLast, feeTo, ⟨1⟩, reserve1, reserve0, ⟨3701⟩, ⟨0⟩,
         amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩, toWord, ⟨861⟩, sel]
-      mem aw rdata σFee k' C' := by
+      mem aw rdata σFee k' C' logs := by
   exact uniswapMintFeeRuntimeFeeOnEntryOfTail
     rd7825 hfeeToNonzero
     (by simp only [List.length_cons, List.length_nil]; omega)
@@ -281,13 +282,13 @@ theorem uniswapMintFeeRuntimeFeeOnKLastZeroReturn
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨7848⟩
       [kLast, feeTo, ⟨1⟩, reserve1, reserve0, ⟨3701⟩, ⟨0⟩,
         amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩, toWord, ⟨861⟩, sel]
-      mem aw rdata σFee k C)
+      mem aw rdata σFee k C logs)
     (hkLastZero : kLast = ⟨0⟩) :
     ∃ k' C', RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨3701⟩
       [⟨1⟩, ⟨0⟩, amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩, toWord,
         ⟨861⟩, sel]
-      mem aw rdata σFee k' C' := by
+      mem aw rdata σFee k' C' logs := by
   exact uniswapMintFeeRuntimeFeeOnKLastZeroReturnOfTail
     rd7848 hkLastZero (by jump_dest)
     (by simp only [List.length_cons, List.length_nil]; omega)
@@ -303,14 +304,14 @@ theorem uniswapMintFeeRuntimeFeeOffKLastZeroFromDecodeReturn
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨7825⟩
       [kLast, feeTo, ⟨0⟩, ⟨0⟩, reserve1, reserve0, ⟨3701⟩, ⟨0⟩,
         amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩, toWord, ⟨861⟩, sel]
-      mem aw rdata σFee k C)
+      mem aw rdata σFee k C logs)
     (hfeeToZero : UInt256.land feeTo solcAddrMask = ⟨0⟩)
     (hkLastZero : kLast = ⟨0⟩) :
     ∃ k' C', RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨3701⟩
       [⟨0⟩, ⟨0⟩, amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩, toWord,
         ⟨861⟩, sel]
-      mem aw rdata σFee k' C' := by
+      mem aw rdata σFee k' C' logs := by
   obtain ⟨_, _, rd8026⟩ := uniswapMintFeeRuntimeFeeOffEntry rd7825 hfeeToZero
   exact uniswapMintFeeRuntimeFeeOffKLastZeroReturn rd8026 hkLastZero
 
@@ -325,7 +326,7 @@ theorem uniswapMintFeeRuntimeFeeOffKLastNonzeroFromDecodeReturn
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨7825⟩
       [kLast, feeTo, ⟨0⟩, ⟨0⟩, reserve1, reserve0, ⟨3701⟩, ⟨0⟩,
         amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩, toWord, ⟨861⟩, sel]
-      mem aw rdata σFee k C)
+      mem aw rdata σFee k C logs)
     (hfeeToZero : UInt256.land feeTo solcAddrMask = ⟨0⟩)
     (hperm : I.perm = true)
     (hkLastNonzero : kLast ≠ ⟨0⟩) :
@@ -333,7 +334,7 @@ theorem uniswapMintFeeRuntimeFeeOffKLastNonzeroFromDecodeReturn
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨3701⟩
       [⟨0⟩, ⟨0⟩, amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩, toWord,
         ⟨861⟩, sel]
-      mem aw rdata (sstoreAccountMap I.codeOwner σFee ⟨11⟩ ⟨0⟩) k' C' := by
+      mem aw rdata (sstoreAccountMap I.codeOwner σFee ⟨11⟩ ⟨0⟩) k' C' logs := by
   obtain ⟨_, _, rd8026⟩ := uniswapMintFeeRuntimeFeeOffEntry rd7825 hfeeToZero
   exact uniswapMintFeeRuntimeFeeOffKLastNonzeroReturn rd8026 hperm hkLastNonzero
 
@@ -348,14 +349,14 @@ theorem uniswapMintFeeRuntimeFeeOnKLastZeroFromDecodeReturn
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨7825⟩
       [kLast, feeTo, ⟨0⟩, ⟨0⟩, reserve1, reserve0, ⟨3701⟩, ⟨0⟩,
         amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩, toWord, ⟨861⟩, sel]
-      mem aw rdata σFee k C)
+      mem aw rdata σFee k C logs)
     (hfeeToNonzero : UInt256.land feeTo solcAddrMask ≠ ⟨0⟩)
     (hkLastZero : kLast = ⟨0⟩) :
     ∃ k' C', RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨3701⟩
       [⟨1⟩, ⟨0⟩, amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩, toWord,
         ⟨861⟩, sel]
-      mem aw rdata σFee k' C' := by
+      mem aw rdata σFee k' C' logs := by
   obtain ⟨_, _, rd7848⟩ := uniswapMintFeeRuntimeFeeOnEntry rd7825 hfeeToNonzero
   exact uniswapMintFeeRuntimeFeeOnKLastZeroReturn rd7848 hkLastZero
 
@@ -379,7 +380,7 @@ theorem uniswapMintFeeRuntimeFactoryResultFeeOffKLastZeroReturn
       (feeToStaticcallMem
         (balanceOfThisRebuiltStaticcallMem (UInt256.ofNat I.codeOwner.val) o o1)
         outFee)
-      feeToStaticcallActiveWords outFee σFee k C)
+      feeToStaticcallActiveWords outFee σFee k C logs)
     (ho32 : 32 ≤ o.size) (hoSize : o.size < UInt256.size)
     (ho132 : 32 ≤ o1.size) (ho1Size : o1.size < UInt256.size)
     (houtFeeSize : outFee.size < UInt256.size)
@@ -399,7 +400,7 @@ theorem uniswapMintFeeRuntimeFactoryResultFeeOffKLastZeroReturn
       (feeToStaticcallMem
         (balanceOfThisRebuiltStaticcallMem (UInt256.ofNat I.codeOwner.val) o o1)
         outFee)
-      feeToStaticcallActiveWords outFee σFee k' C' := by
+      feeToStaticcallActiveWords outFee σFee k' C' logs := by
   obtain ⟨_, _, hdecoded⟩ :=
     uniswapMintFeeRuntimeFactoryResultBranchesFromCall rd7781 ho32 hoSize ho132 ho1Size
       houtFeeSize
@@ -427,7 +428,7 @@ theorem uniswapMintFeeRuntimeFactoryResultFeeOffKLastNonzeroReturn
       (feeToStaticcallMem
         (balanceOfThisRebuiltStaticcallMem (UInt256.ofNat I.codeOwner.val) o o1)
         outFee)
-      feeToStaticcallActiveWords outFee σFee k C)
+      feeToStaticcallActiveWords outFee σFee k C logs)
     (ho32 : 32 ≤ o.size) (hoSize : o.size < UInt256.size)
     (ho132 : 32 ≤ o1.size) (ho1Size : o1.size < UInt256.size)
     (houtFeeSize : outFee.size < UInt256.size)
@@ -449,7 +450,7 @@ theorem uniswapMintFeeRuntimeFactoryResultFeeOffKLastNonzeroReturn
         (balanceOfThisRebuiltStaticcallMem (UInt256.ofNat I.codeOwner.val) o o1)
         outFee)
       feeToStaticcallActiveWords outFee
-      (sstoreAccountMap I.codeOwner σFee ⟨11⟩ ⟨0⟩) k' C' := by
+      (sstoreAccountMap I.codeOwner σFee ⟨11⟩ ⟨0⟩) k' C' logs := by
   obtain ⟨_, _, hdecoded⟩ :=
     uniswapMintFeeRuntimeFactoryResultBranchesFromCall rd7781 ho32 hoSize ho132 ho1Size
       houtFeeSize
@@ -477,7 +478,7 @@ theorem uniswapMintFeeRuntimeFactoryResultFeeOnKLastZeroReturn
       (feeToStaticcallMem
         (balanceOfThisRebuiltStaticcallMem (UInt256.ofNat I.codeOwner.val) o o1)
         outFee)
-      feeToStaticcallActiveWords outFee σFee k C)
+      feeToStaticcallActiveWords outFee σFee k C logs)
     (ho32 : 32 ≤ o.size) (hoSize : o.size < UInt256.size)
     (ho132 : 32 ≤ o1.size) (ho1Size : o1.size < UInt256.size)
     (houtFeeSize : outFee.size < UInt256.size)
@@ -497,7 +498,7 @@ theorem uniswapMintFeeRuntimeFactoryResultFeeOnKLastZeroReturn
       (feeToStaticcallMem
         (balanceOfThisRebuiltStaticcallMem (UInt256.ofNat I.codeOwner.val) o o1)
         outFee)
-      feeToStaticcallActiveWords outFee σFee k' C' := by
+      feeToStaticcallActiveWords outFee σFee k' C' logs := by
   obtain ⟨_, _, hdecoded⟩ :=
     uniswapMintFeeRuntimeFactoryResultBranchesFromCall rd7781 ho32 hoSize ho132 ho1Size
       houtFeeSize
@@ -516,7 +517,7 @@ theorem uniswapMintFeeRuntimeFeeOnKLastNonzeroMulEntry
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨7848⟩
       [kLast, feeTo, ⟨1⟩, reserve1, reserve0, ⟨3701⟩, ⟨0⟩,
         amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩, toWord, ⟨861⟩, sel]
-      mem aw rdata σFee k C)
+      mem aw rdata σFee k C logs)
     (hkLastNonzero : kLast ≠ ⟨0⟩)
     (hclean0 : UInt256.land reserve0 reserve112Mask = reserve0)
     (hclean1 : UInt256.land reserve1 reserve112Mask = reserve1) :
@@ -525,7 +526,7 @@ theorem uniswapMintFeeRuntimeFeeOnKLastNonzeroMulEntry
       [reserve1, reserve0, ⟨3737⟩, ⟨7886⟩, ⟨0⟩, kLast, feeTo, ⟨1⟩,
         reserve1, reserve0, ⟨3701⟩, ⟨0⟩, amount1, amount0, balance1, balance0,
         reserve1, reserve0, ⟨0⟩, toWord, ⟨861⟩, sel]
-      mem aw rdata σFee k' C' := by
+      mem aw rdata σFee k' C' logs := by
   exact uniswapMintFeeRuntimeFeeOnKLastNonzeroMulEntryOfTail
     rd7848 hkLastNonzero hclean0 hclean1
     (by simp only [List.length_cons, List.length_nil]; omega)
@@ -543,7 +544,7 @@ theorem uniswapMintFeeRuntimeFeeOnKLastNonzeroRootKEntry
       [reserve1, reserve0, ⟨3737⟩, ⟨7886⟩, ⟨0⟩, kLast, feeTo, ⟨1⟩,
         reserve1, reserve0, ⟨3701⟩, ⟨0⟩, amount1, amount0, balance1, balance0,
         reserve1, reserve0, ⟨0⟩, toWord, ⟨861⟩, sel]
-      mem aw rdata σFee k C)
+      mem aw rdata σFee k C logs)
     (hclean0 : UInt256.land reserve0 reserve112Mask = reserve0)
     (hclean1 : UInt256.land reserve1 reserve112Mask = reserve1) :
     ∃ k' C', RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
@@ -551,7 +552,7 @@ theorem uniswapMintFeeRuntimeFeeOnKLastNonzeroRootKEntry
       [UInt256.mul reserve0 reserve1, ⟨7886⟩, ⟨0⟩, kLast, feeTo, ⟨1⟩,
         reserve1, reserve0, ⟨3701⟩, ⟨0⟩, amount1, amount0, balance1, balance0,
         reserve1, reserve0, ⟨0⟩, toWord, ⟨861⟩, sel]
-      mem aw rdata σFee k' C' := by
+      mem aw rdata σFee k' C' logs := by
   exact uniswapMintFeeRuntimeFeeOnKLastNonzeroRootKEntryOfTail
     rd6780 hclean0 hclean1
     (by simp only [List.length_cons, List.length_nil]; omega)
@@ -567,7 +568,7 @@ theorem uniswapMintFeeRuntimeFeeOnKLastNonzeroRootKEntryFromDecode
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨7825⟩
       [kLast, feeTo, ⟨0⟩, ⟨0⟩, reserve1, reserve0, ⟨3701⟩, ⟨0⟩,
         amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩, toWord, ⟨861⟩, sel]
-      mem aw rdata σFee k C)
+      mem aw rdata σFee k C logs)
     (hfeeToNonzero : UInt256.land feeTo solcAddrMask ≠ ⟨0⟩)
     (hkLastNonzero : kLast ≠ ⟨0⟩)
     (hclean0 : UInt256.land reserve0 reserve112Mask = reserve0)
@@ -577,7 +578,7 @@ theorem uniswapMintFeeRuntimeFeeOnKLastNonzeroRootKEntryFromDecode
       [UInt256.mul reserve0 reserve1, ⟨7886⟩, ⟨0⟩, kLast, feeTo, ⟨1⟩,
         reserve1, reserve0, ⟨3701⟩, ⟨0⟩, amount1, amount0, balance1, balance0,
         reserve1, reserve0, ⟨0⟩, toWord, ⟨861⟩, sel]
-      mem aw rdata σFee k' C' := by
+      mem aw rdata σFee k' C' logs := by
   obtain ⟨_, _, rd7848⟩ := uniswapMintFeeRuntimeFeeOnEntry rd7825 hfeeToNonzero
   obtain ⟨_, _, rd6780⟩ :=
     uniswapMintFeeRuntimeFeeOnKLastNonzeroMulEntry rd7848 hkLastNonzero hclean0 hclean1

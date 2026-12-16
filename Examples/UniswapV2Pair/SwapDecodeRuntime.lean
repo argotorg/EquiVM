@@ -1,7 +1,7 @@
 import Examples.UniswapV2Pair.SwapDecoderPrefix
 import Examples.UniswapV2Pair.MemorySteps
 
-variable {fork : Ethereum.Fork}
+variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 namespace UniswapV2Pair
 set_option maxRecDepth 2000000
@@ -58,11 +58,11 @@ theorem uniswapSwapDecodeRuntimeOk {s0 : State} {I : ExecutionEnv} {σ : Account
     (hlenMax : ¬ solcLegacyMaxU32 < swapDataSize I)
     (hpayload : 4 + swapDataOffset I + 32 + swapDataSize I ≤ I.calldata.size)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I g s0 ⟨430⟩ [sel]
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C logs) :
     ∃ k' C', RD fork uniswapV2PairBytecode I g s0 ⟨1475⟩
       [swapDataSizeWord I, swapRuntimePayloadPtr I, swapToMaskedWord I,
         swapAmount1OutWord I, swapAmount0OutWord I, ⟨570⟩, sel]
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k' C' := by
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k' C' logs := by
   obtain ⟨_, _, rd541⟩ := uniswapSwapDecodeToPayloadGuard hsize hsz132 hoffMax hlenWord hreach
   obtain ⟨hgtPayload, hgtLen⟩ := swapRuntimePayloadGuard_ok hsize (by omega) hoffMax hlenMax hpayload
   dsimp only [swapPayloadGuardStack] at rd541

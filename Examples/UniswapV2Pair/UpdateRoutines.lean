@@ -1,7 +1,7 @@
 import Examples.UniswapV2Pair.UpdateOverflowRoutines
 import Examples.UniswapV2Pair.SyncDynamicCore
 
-variable {fork : Ethereum.Fork}
+variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}
 
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 
@@ -46,7 +46,7 @@ theorem RD.uniswapUpdateOverflowStringRevertTail_aw6_size164 {g : Sat256} {s0 : 
     {ee : ExecutionEnv} {k C : ℕ} {R : List UInt256} {mem : ByteArray}
     {rdata : ByteArray} {acc : AccountMap}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨6994⟩ R mem (UInt256.ofNat 6)
-      rdata acc k C)
+      rdata acc k C logs)
     (hmem : mem.size = 164)
     (hread64 : mem.readWithPadding 64 32 = UInt256.toByteArray ⟨128⟩)
     (hov : R.length + 5 ≤ 1024) :
@@ -62,7 +62,7 @@ theorem RD.uniswapUpdateOverflowGuardFirstReverts {g : Sat256} {s0 : State}
     {acc : AccountMap}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨6959⟩
       (reserve1 :: reserve0 :: balance1 :: balance0 :: R) mem (UInt256.ofNat 6) rdata acc
-      k C)
+      k C logs)
     (hfail0 : UniswapV2Pair.reserve112Mask.toNat < balance0.toNat)
     (hmem : mem.size = 164)
     (hread64 : mem.readWithPadding 64 32 = UInt256.toByteArray ⟨128⟩)
@@ -79,7 +79,7 @@ theorem RD.uniswapUpdateOverflowGuardSecondReverts {g : Sat256} {s0 : State}
     {acc : AccountMap}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨6959⟩
       (reserve1 :: reserve0 :: balance1 :: balance0 :: R) mem (UInt256.ofNat 6) rdata acc
-      k C)
+      k C logs)
     (hfit0 : balance0.toNat ≤ UniswapV2Pair.reserve112Mask.toNat)
     (hfail1 : UniswapV2Pair.reserve112Mask.toNat < balance1.toNat)
     (hmem : mem.size = 164)
@@ -98,12 +98,12 @@ theorem RD.uniswapUpdateOverflowGuardOk {g : Sat256} {s0 : State} {ee : Executio
     {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨6959⟩
-      (reserve1 :: reserve0 :: balance1 :: balance0 :: R) mem aw rdata acc k C)
+      (reserve1 :: reserve0 :: balance1 :: balance0 :: R) mem aw rdata acc k C logs)
     (hfit0 : balance0.toNat ≤ UniswapV2Pair.reserve112Mask.toNat)
     (hfit1 : balance1.toNat ≤ UniswapV2Pair.reserve112Mask.toNat)
     (hov : R.length + 9 ≤ 1024) :
     ∃ k' C', RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨7060⟩
-      (reserve1 :: reserve0 :: balance1 :: balance0 :: R) mem aw rdata acc k' C' := by
+      (reserve1 :: reserve0 :: balance1 :: balance0 :: R) mem aw rdata acc k' C' logs := by
   have hgt0 : UInt256.gt balance0 UniswapV2Pair.reserve112Mask = ⟨0⟩ :=
     ugt_zero hfit0
   have hgt1 : UInt256.gt balance1 UniswapV2Pair.reserve112Mask = ⟨0⟩ :=
@@ -140,7 +140,7 @@ theorem RD.uniswapUpdateElapsedZeroSkipsCumulatives {g : Sat256} {s0 : State}
     {R : List UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨7060⟩
-      (reserve1 :: reserve0 :: balance1 :: balance0 :: R) mem aw rdata acc k C)
+      (reserve1 :: reserve0 :: balance1 :: balance0 :: R) mem aw rdata acc k C logs)
     (helapsed0 :
       UInt256.land
         (UInt256.sub (UInt256.land reserve32Mask (UInt256.ofNat ee.header.timestamp))
@@ -160,7 +160,7 @@ theorem RD.uniswapUpdateElapsedZeroSkipsCumulatives {g : Sat256} {s0 : State}
               reserve224Shift)) ::
         UInt256.land reserve32Mask (UInt256.ofNat ee.header.timestamp) ::
         reserve1 :: reserve0 :: balance1 :: balance0 :: R)
-      mem aw rdata acc k' C' := by
+      mem aw rdata acc k' C' logs := by
   have rd7063 := evm_run h with [jumpdest, push1 ⟨8⟩]
   obtain ⟨_, _, rd7064⟩ := rd7063.sload (by native_decide)
     (by simp only [List.length_cons]; omega)
@@ -186,7 +186,7 @@ theorem RD.uniswapUpdateReserve0ZeroSkipsCumulatives {g : Sat256} {s0 : State}
     {R : List UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨7060⟩
-      (reserve1 :: reserve0 :: balance1 :: balance0 :: R) mem aw rdata acc k C)
+      (reserve1 :: reserve0 :: balance1 :: balance0 :: R) mem aw rdata acc k C logs)
     (helapsedNe :
       UInt256.land
         (UInt256.sub (UInt256.land reserve32Mask (UInt256.ofNat ee.header.timestamp))
@@ -207,7 +207,7 @@ theorem RD.uniswapUpdateReserve0ZeroSkipsCumulatives {g : Sat256} {s0 : State}
               reserve224Shift)) ::
         UInt256.land reserve32Mask (UInt256.ofNat ee.header.timestamp) ::
         reserve1 :: reserve0 :: balance1 :: balance0 :: R)
-      mem aw rdata acc k' C' := by
+      mem aw rdata acc k' C' logs := by
   have helapsedIsZero :
       UInt256.isZero
         (UInt256.land
@@ -254,7 +254,7 @@ theorem RD.uniswapUpdateReserve1ZeroSkipsCumulatives {g : Sat256} {s0 : State}
     {R : List UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨7060⟩
-      (reserve1 :: reserve0 :: balance1 :: balance0 :: R) mem aw rdata acc k C)
+      (reserve1 :: reserve0 :: balance1 :: balance0 :: R) mem aw rdata acc k C logs)
     (helapsedNe :
       UInt256.land
         (UInt256.sub (UInt256.land reserve32Mask (UInt256.ofNat ee.header.timestamp))
@@ -276,7 +276,7 @@ theorem RD.uniswapUpdateReserve1ZeroSkipsCumulatives {g : Sat256} {s0 : State}
               reserve224Shift)) ::
         UInt256.land reserve32Mask (UInt256.ofNat ee.header.timestamp) ::
         reserve1 :: reserve0 :: balance1 :: balance0 :: R)
-      mem aw rdata acc k' C' := by
+      mem aw rdata acc k' C' logs := by
   have helapsedIsZero :
       UInt256.isZero
         (UInt256.land
@@ -341,7 +341,7 @@ theorem RD.uniswapUpdateStorePackedReserves {g : Sat256} {s0 : State}
     {acc : AccountMap}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨7241⟩
       (elapsed :: timestamp :: reserve1 :: reserve0 :: balance1 :: balance0 :: R)
-      mem aw rdata acc k C)
+      mem aw rdata acc k C logs)
     (hperm : ee.perm = true)
     (hov : R.length + 13 ≤ 1024) :
     ∃ k' C', RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨7339⟩
@@ -353,7 +353,7 @@ theorem RD.uniswapUpdateStorePackedReserves {g : Sat256} {s0 : State}
       (sstoreAccountMap ee.codeOwner acc ⟨8⟩
         (uniswapUpdatePackedReserveWord (solcSlotWordAt ⟨8⟩ acc ee) timestamp balance1
           balance0))
-      k' C' := by
+      k' C' logs := by
   have rd7244 := evm_run h with [jumpdest, push1 ⟨8⟩, dup1]
   obtain ⟨_, _, rd7246⟩ := rd7244.sload (by native_decide)
     (by simp only [List.length_cons]; omega)
@@ -391,7 +391,7 @@ theorem RD.uniswapUpdateEmitSyncAndJump {g : Sat256} {s0 : State}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨7339⟩
       (reserve112Shift :: reserve112Mask :: packed :: elapsed :: timestamp :: reserve1 ::
         reserve0 :: balance1 :: balance0 :: ret :: R)
-      mem aw rdata acc k C)
+      mem aw rdata acc k C logs)
     (hmcLoad : Cₘ (M aw ⟨64⟩ ⟨32⟩) - Cₘ aw = mcostLoad)
     (hmload64 :
       (if (⟨64⟩ : UInt256).toNat ≥ mem.size then ⟨0⟩
@@ -421,9 +421,10 @@ theorem RD.uniswapUpdateEmitSyncAndJump {g : Sat256} {s0 : State}
     (hret : (D_J UniswapV2Pair.uniswapV2PairBytecode 0).contains ret = true)
     (hov : R.length + 16 ≤ 1024) :
     ∃ k' C', RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ret R
-      (uniswapSyncLogMem packed mem) awLog rdata acc k' C' := by
+      (uniswapSyncLogMem packed mem) awLog rdata acc k' C'
+      (logs.push (uniswapSyncPackedLog ee.codeOwner packed)) := by
   exact RD.uniswapUpdateEmitSyncAndJumpCore (ptr := ⟨128⟩) (awStore0 := awLog) h
     hmcLoad hmload64 hawLoad hmcStore0 hawStore0 hmcStore1 hawStore1
-    hmcLoadLog hmload64Log hawLoadLog hmcLog hawLog hperm hret hov
+    hmcLoadLog hmload64Log hawLoadLog hmcLog hawLog (by decide) hperm hret hov
 
 end UniswapV2Pair

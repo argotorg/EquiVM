@@ -2,7 +2,7 @@ import Reasoning.WordArithmetic
 import Examples.UniswapV2Pair.Dispatch
 import Reasoning.SteleBody
 
-variable {fork : Ethereum.Fork}
+variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}
 
 
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
@@ -345,13 +345,13 @@ theorem RD.uniswapGetReservesRoutine {g : Sat256} {s0 : State} {ee : ExecutionEn
     {k C : ℕ} {ret : UInt256} {R : List UInt256} {mem : ByteArray} {aw : UInt256}
     {rdata : ByteArray} {σ : AccountMap}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨2852⟩ (ret :: R) mem aw rdata
-        σ k C)
+        σ k C logs)
     (hret : (D_J UniswapV2Pair.uniswapV2PairBytecode 0).contains ret = true)
     (hov : R.length + 8 ≤ 1024) :
     ∃ k' C', RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ret
       (UniswapV2Pair.blockTimestampLastWord σ ee :: UniswapV2Pair.reserve1Word σ ee ::
         UniswapV2Pair.reserve0Word σ ee :: R)
-      mem aw rdata σ k' C' := by
+      mem aw rdata σ k' C' logs := by
   have rd2855 := evm_run h with [jumpdest, push1 ⟨8⟩]
   obtain ⟨_, _, rd2856⟩ := rd2855.sload (by native_decide)
     (by simp only [List.length_cons]; omega)

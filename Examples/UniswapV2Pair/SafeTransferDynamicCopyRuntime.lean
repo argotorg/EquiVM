@@ -1,7 +1,7 @@
 import Examples.UniswapV2Pair.SafeTransferDynamicCopyMemory
 import Examples.UniswapV2Pair.SafeTransferCopyRoutines
 
-variable {fork : Ethereum.Fork}
+variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}
 
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 namespace UniswapV2Pair
@@ -14,13 +14,13 @@ theorem RD.uniswapSafeTransferDynamicWordsCopied
     {base rdata : ByteArray} {ptr aw value toWord : UInt256} {R : List UInt256} {k C : Nat}
     (rd6512 : RD fork uniswapV2PairBytecode I g s0 ⟨6512⟩
       ((ptr + ⟨96⟩) :: (ptr + ⟨164⟩) :: ⟨68⟩ :: R)
-      (safeTransferDynamicMem7 base ptr toWord value) (safeTransferDynamicWords4 aw ptr) rdata σ k C)
+      (safeTransferDynamicMem7 base ptr toWord value) (safeTransferDynamicWords4 aw ptr) rdata σ k C logs)
     (hin : 96 ≤ base.size) (hgap : ptr.toNat - base.size < USize.size) (hptrLo : 96 ≤ ptr.toNat)
     (haw : aw.toNat * 32 < UInt256.size) (hptr : ptr.toNat + 291 < UInt256.size)
     (hov : R.length + 8 ≤ 1024) :
     ∃ k' C', RD fork uniswapV2PairBytecode I g s0 ⟨6512⟩
       ((ptr + ⟨160⟩) :: (ptr + ⟨228⟩) :: ⟨4⟩ :: R)
-      (safeTransferDynamicCallMem1 base ptr toWord value) (safeTransferDynamicCallWords1 aw ptr) rdata σ k' C' := by
+      (safeTransferDynamicCallMem1 base ptr toWord value) (safeTransferDynamicCallWords1 aw ptr) rdata σ k' C' logs := by
   have hp96 : (ptr + ⟨96⟩).toNat = ptr.toNat + 96 := uadd_word_ofNat_toNat ptr 96 (by omega)
   have hp128 : (ptr + ⟨128⟩).toNat = ptr.toNat + 128 := uadd_word_ofNat_toNat ptr 128 (by omega)
   obtain ⟨hb4, hc4⟩ := safeTransferDynamicWords4_bounds aw ptr haw (by omega)
@@ -40,7 +40,7 @@ theorem RD.uniswapSafeTransferDynamicWordsCopied
     show (⟨164⟩ : UInt256) + ⟨32⟩ = ⟨196⟩ by native_decide,
     show (⟨68⟩ : UInt256) + UInt256.lnot ⟨31⟩ = ⟨36⟩ by native_decide] at rd0
   change RD fork _ _ _ _ ⟨6512⟩ ((ptr + ⟨128⟩) :: (ptr + ⟨196⟩) :: ⟨36⟩ :: R)
-    (safeTransferDynamicCallMem0 base ptr toWord value) (safeTransferDynamicCallWords0 aw ptr) rdata σ k0 C0 at rd0
+    (safeTransferDynamicCallMem0 base ptr toWord value) (safeTransferDynamicCallWords0 aw ptr) rdata σ k0 C0 logs at rd0
   have hc128 : (ptr + ⟨128⟩).toNat + 32 ≤ (safeTransferDynamicCallWords0 aw ptr).toNat * 32 := by rw [hp128]; omega
   have hload1 : memoryWordLoad (safeTransferDynamicCallMem0 base ptr toWord value) (ptr + ⟨128⟩) = safeTransferDynamicCopyWord1 base ptr toWord value := by
     exact mloadValue_eq_readWithPadding_of_lt_size _ _ _
@@ -63,13 +63,13 @@ theorem RD.uniswapSafeTransferDynamicTailCopied
     {base rdata : ByteArray} {ptr aw value toWord : UInt256} {R : List UInt256} {k C : Nat}
     (rd6512 : RD fork uniswapV2PairBytecode I g s0 ⟨6512⟩
       ((ptr + ⟨160⟩) :: (ptr + ⟨228⟩) :: ⟨4⟩ :: R)
-      (safeTransferDynamicCallMem1 base ptr toWord value) (safeTransferDynamicCallWords1 aw ptr) rdata σ k C)
+      (safeTransferDynamicCallMem1 base ptr toWord value) (safeTransferDynamicCallWords1 aw ptr) rdata σ k C logs)
     (hin : 96 ≤ base.size) (hgap : ptr.toNat - base.size < USize.size)
     (hbase : base.size ≤ ptr.toNat + 228)
     (haw : aw.toNat * 32 < UInt256.size) (hptr : ptr.toNat + 291 < UInt256.size)
     (hov : R.length + 8 ≤ 1024) :
     ∃ k' C', RD fork uniswapV2PairBytecode I g s0 ⟨6575⟩ R
-      (safeTransferDynamicCallMem2 base ptr toWord value) (safeTransferDynamicCallWords2 aw ptr) rdata σ k' C' := by
+      (safeTransferDynamicCallMem2 base ptr toWord value) (safeTransferDynamicCallWords2 aw ptr) rdata σ k' C' logs := by
   have hp160 : (ptr + ⟨160⟩).toNat = ptr.toNat + 160 := uadd_word_ofNat_toNat ptr 160 (by omega)
   have hp228 : (ptr + ⟨228⟩).toNat = ptr.toNat + 228 := uadd_word_ofNat_toNat ptr 228 (by omega)
   obtain ⟨_, ⟨hb1, hc1⟩, ⟨hb2, hc2⟩⟩ := safeTransferDynamicCallWords_bounds aw ptr haw hptr

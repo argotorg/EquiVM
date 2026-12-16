@@ -1,6 +1,6 @@
 import Examples.UniswapV2Pair.PermitCoupling
 
-variable {fork : Ethereum.Fork}
+variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 
 set_option maxRecDepth 2000000
@@ -40,7 +40,7 @@ theorem uniswapPermitBodyCoreOk_afterNonce
         permitDeadlineWord I :: permitValueWord I :: permitSpenderMaskedWord I ::
         permitOwnerMaskedWord I :: ⟨570⟩ :: [sel])
       (permitEcrecoverStaticcallMem σ I o)
-      (UInt256.ofNat 20) o σ' k C)
+      (UInt256.ofNat 20) o σ' k C evmCallS.substate.logSeries)
     (hcall : typedCallViaEVM fork config
       (permitAfterNonceState (initState σ σ₀ (Sat256.ofUInt256 g) A I) I)
       (AccountAddress.ofNat 1) "ecrecover" 0
@@ -73,7 +73,7 @@ theorem uniswapPermitBodyCoreOk_afterNonce
           { contract := contract,
             locals := permitAfterApproveStore evmS I
               (permitStructHashValue σ I) (permitDigestValue σ I) recoveredValue })
-          (permitApprovePostState evmCallS I)) := by
+          (permitApprovedState evmCallS I)) := by
     exact uniswapPermitAfterNonceSuccessAt
       (hperm := by simpa [evmNonceS, evmS, permitAfterNonceState, initState] using hperm) (base := evmS) (cur := evmNonceS)
       (cur' := evmCallS) (I := I) (structHash := permitStructHashValue σ I)
@@ -88,7 +88,7 @@ theorem uniswapPermitBodyCoreOk_afterNonce
           { contract := contract,
             locals := permitAfterApproveStore evmS I
               (permitStructHashValue σ I) (permitDigestValue σ I) recoveredValue })
-          (permitApprovePostState evmCallS I)) := by
+          (permitApprovedState evmCallS I)) := by
     exact uniswapPermitBlockAfterNonce (hperm := by assumption) (evm := evmS) (I := I) hrest
   have hblock :
       ExecBlock fork config { contract := contract, locals := permitStore I } evmS
@@ -97,7 +97,7 @@ theorem uniswapPermitBodyCoreOk_afterNonce
           { contract := contract,
             locals := permitAfterApproveStore evmS I
               (permitStructHashValue σ I) (permitDigestValue σ I) recoveredValue })
-          (permitApprovePostState evmCallS I)) := by
+          (permitApprovedState evmCallS I)) := by
     exact uniswapPermitBlockAfterDeadline (evm := evmS) (I := I)
       (by simp only [evmS, initState]; exact hwv)
       (by simpa [evmS, initState] using hnotExpired)
@@ -110,7 +110,7 @@ theorem uniswapPermitBodyCoreOk_afterNonce
           { contract := contract,
             locals := permitAfterApproveStore evmS I
               (permitStructHashValue σ I) (permitDigestValue σ I) recoveredValue })
-          (permitApprovePostState evmCallS I) none) := by
+          (permitApprovedState evmCallS I) none) := by
     simpa [evmS, ExecTransitionBody] using ExecFuncBody.execBlockOK hblock
   have hok := uniswapPermitX_ecrecoverSignatureGuardOk
     (g := Sat256.ofUInt256 g) hdecoded hnz hmatch
@@ -121,12 +121,13 @@ theorem uniswapPermitBodyCoreOk_afterNonce
         (sstoreAccountMap I.codeOwner σ'
           (mapSlot (permitSpenderMaskedWord I) (mapSlot (permitOwnerMaskedWord I) ⟨2⟩))
           (permitValueWord I))
-        (permitApprovePostState evmCallS I).accountMap :=
+        (permitApprovedState evmCallS I).accountMap :=
     permitApprovePostState_accountMap_eq (evm := evmCallS) (I := I) (σ := σ')
       henvCall hAccountsCall
   exact rdRet.reEquivExecutionGen hcode hdispatch
     (uniswapDecode_permit_ok hsz228) hbody hAccountsPost
     (returnEquiv.fallthrough rfl rfl (by native_decide))
+    (hLogs := by rw [permitApprovedState_logSeries, permitLog, henvCall])
 
 theorem uniswapPermitBodyCoreOk_afterNonce_short
     {σ σ₀ A I} {g : UInt256} {sel : UInt256}
@@ -160,7 +161,7 @@ theorem uniswapPermitBodyCoreOk_afterNonce_short
         permitDeadlineWord I :: permitValueWord I :: permitSpenderMaskedWord I ::
         permitOwnerMaskedWord I :: ⟨570⟩ :: [sel])
       (permitEcrecoverStaticcallMem σ I o)
-      (UInt256.ofNat 20) o σ' k C)
+      (UInt256.ofNat 20) o σ' k C evmCallS.substate.logSeries)
     (hcall : typedCallViaEVM fork config
       (permitAfterNonceState (initState σ σ₀ (Sat256.ofUInt256 g) A I) I)
       (AccountAddress.ofNat 1) "ecrecover" 0
@@ -195,7 +196,7 @@ theorem uniswapPermitBodyCoreOk_afterNonce_short
           { contract := contract,
             locals := permitAfterApproveStore evmS I
               (permitStructHashValue σ I) (permitDigestValue σ I) recoveredValue })
-          (permitApprovePostState evmCallS I)) := by
+          (permitApprovedState evmCallS I)) := by
     exact uniswapPermitAfterNonceSuccessAt
       (hperm := by simpa [evmNonceS, evmS, permitAfterNonceState, initState] using hperm) (base := evmS) (cur := evmNonceS)
       (cur' := evmCallS) (I := I) (structHash := permitStructHashValue σ I)
@@ -210,7 +211,7 @@ theorem uniswapPermitBodyCoreOk_afterNonce_short
           { contract := contract,
             locals := permitAfterApproveStore evmS I
               (permitStructHashValue σ I) (permitDigestValue σ I) recoveredValue })
-          (permitApprovePostState evmCallS I)) := by
+          (permitApprovedState evmCallS I)) := by
     exact uniswapPermitBlockAfterNonce (hperm := by assumption) (evm := evmS) (I := I) hrest
   have hblock :
       ExecBlock fork config { contract := contract, locals := permitStore I } evmS
@@ -219,7 +220,7 @@ theorem uniswapPermitBodyCoreOk_afterNonce_short
           { contract := contract,
             locals := permitAfterApproveStore evmS I
               (permitStructHashValue σ I) (permitDigestValue σ I) recoveredValue })
-          (permitApprovePostState evmCallS I)) := by
+          (permitApprovedState evmCallS I)) := by
     exact uniswapPermitBlockAfterDeadline (evm := evmS) (I := I)
       (by simp only [evmS, initState]; exact hwv)
       (by simpa [evmS, initState] using hnotExpired)
@@ -232,7 +233,7 @@ theorem uniswapPermitBodyCoreOk_afterNonce_short
           { contract := contract,
             locals := permitAfterApproveStore evmS I
               (permitStructHashValue σ I) (permitDigestValue σ I) recoveredValue })
-          (permitApprovePostState evmCallS I) none) := by
+          (permitApprovedState evmCallS I) none) := by
     simpa [evmS, ExecTransitionBody] using ExecFuncBody.execBlockOK hblock
   have hok := uniswapPermitX_ecrecoverSignatureGuardOk
     (g := Sat256.ofUInt256 g) hdecoded hnz hmatch
@@ -243,12 +244,13 @@ theorem uniswapPermitBodyCoreOk_afterNonce_short
         (sstoreAccountMap I.codeOwner σ'
           (mapSlot (permitSpenderMaskedWord I) (mapSlot (permitOwnerMaskedWord I) ⟨2⟩))
           (permitValueWord I))
-        (permitApprovePostState evmCallS I).accountMap :=
+        (permitApprovedState evmCallS I).accountMap :=
     permitApprovePostState_accountMap_eq (evm := evmCallS) (I := I) (σ := σ')
       henvCall hAccountsCall
   exact rdRet.reEquivExecutionGen hcode hdispatch
     (uniswapDecode_permit_ok hsz228) hbody hAccountsPost
     (returnEquiv.fallthrough rfl rfl (by native_decide))
+    (hLogs := by rw [permitApprovedState_logSeries, permitLog, henvCall])
 
 theorem uniswapPermitBodyRevertsAfterNonce {evm : EVM.State} {I : ExecutionEnv}
     (hwv : evm.executionEnv.weiValue = ⟨0⟩)
@@ -350,7 +352,7 @@ theorem uniswapPermitBodyCoreRevert_zero_afterNonce
         permitDeadlineWord I :: permitValueWord I :: permitSpenderMaskedWord I ::
         permitOwnerMaskedWord I :: ⟨570⟩ :: [sel])
       (permitEcrecoverStaticcallMem σ I o)
-      (UInt256.ofNat 20) o σ' k C)
+      (UInt256.ofNat 20) o σ' k C logs)
     (hcall : typedCallViaEVM fork config
       (permitAfterNonceState (initState σ σ₀ (Sat256.ofUInt256 g) A I) I)
       (AccountAddress.ofNat 1) "ecrecover" 0
@@ -423,7 +425,7 @@ theorem uniswapPermitBodyCoreRevert_mismatch_afterNonce
         permitDeadlineWord I :: permitValueWord I :: permitSpenderMaskedWord I ::
         permitOwnerMaskedWord I :: ⟨570⟩ :: [sel])
       (permitEcrecoverStaticcallMem σ I o)
-      (UInt256.ofNat 20) o σ' k C)
+      (UInt256.ofNat 20) o σ' k C logs)
     (hcall : typedCallViaEVM fork config
       (permitAfterNonceState (initState σ σ₀ (Sat256.ofUInt256 g) A I) I)
       (AccountAddress.ofNat 1) "ecrecover" 0
@@ -508,7 +510,7 @@ theorem uniswapPermitBodyCoreRevert_zero_afterNonce_short
         permitDeadlineWord I :: permitValueWord I :: permitSpenderMaskedWord I ::
         permitOwnerMaskedWord I :: ⟨570⟩ :: [sel])
       (permitEcrecoverStaticcallMem σ I o)
-      (UInt256.ofNat 20) o σ' k C)
+      (UInt256.ofNat 20) o σ' k C logs)
     (hcall : typedCallViaEVM fork config
       (permitAfterNonceState (initState σ σ₀ (Sat256.ofUInt256 g) A I) I)
       (AccountAddress.ofNat 1) "ecrecover" 0
@@ -582,7 +584,7 @@ theorem uniswapPermitBodyCoreRevert_mismatch_afterNonce_short
         permitDeadlineWord I :: permitValueWord I :: permitSpenderMaskedWord I ::
         permitOwnerMaskedWord I :: ⟨570⟩ :: [sel])
       (permitEcrecoverStaticcallMem σ I o)
-      (UInt256.ofNat 20) o σ' k C)
+      (UInt256.ofNat 20) o σ' k C logs)
     (hcall : typedCallViaEVM fork config
       (permitAfterNonceState (initState σ σ₀ (Sat256.ofUInt256 g) A I) I)
       (AccountAddress.ofNat 1) "ecrecover" 0
@@ -672,7 +674,7 @@ theorem uniswapPermitBodyCoreDecodeFailed_short
     (hdispatch : dispatchMsg contract I.calldata = some permitTransition)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨1340⟩ [sel]
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C logs) :
     runtimeRefinementFor fork config contract σ σ₀ g A I := by
   have hdec := uniswapDecode_permit_none_short (I := I) hsz4 hshort
   exact (uniswapPermitX_shortarg (g := Sat256.ofUInt256 g) hsz4 hsize hshort hreach)
@@ -698,7 +700,7 @@ theorem uniswapPermitBodyCoreRevert_expired
     (hdispatch : dispatchMsg contract I.calldata = some permitTransition)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨1340⟩ [sel]
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C logs) :
     runtimeRefinementFor fork config contract σ σ₀ g A I := by
   let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
   have hbody :
@@ -752,7 +754,7 @@ theorem uniswapPermitBody_depthOk
         hnonceEvm
       have hdigestEvm := uniswapPermitX_digestHashed (g := Sat256.ofUInt256 g)
         hstructEvm
-      obtain ⟨σ', z, o, A_in, callGas, k, C, hΘ, rd5814, hoSize⟩ :=
+      obtain ⟨σ', z, o, A_in, A', callGas, k, C, hΘ, hlogs, rd5814, hoSize⟩ :=
         uniswapPermitX_ecrecoverStaticcallMade (g := Sat256.ofUInt256 g) hdigestEvm hdepth
       let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
       have hstructSource :
@@ -776,8 +778,9 @@ theorem uniswapPermitBody_depthOk
           (evalExpr_permit_digest_afterNonce_at
             (σ := σ) (σ₀ := σ₀)
             (A := A) (I := I) (g := Sat256.ofUInt256 g))
-      obtain ⟨evmCallS, hcall, hAccountsCall, _hσ0, henv⟩ :=
-        uniswapPermitEcrecoverTypedCall_source (g := g) hdepth hsz228 hΘ
+      obtain ⟨evmCallS, hcall, hAccountsCall, _hσ0, henv, hlogsS⟩ :=
+        uniswapPermitEcrecoverTypedCall_source (g := g) hdepth hsz228 hΘ hlogs
+      rw [← hlogsS] at rd5814
       obtain ⟨hfailure, hshortDecoded, hlongDecoded⟩ :=
         uniswapPermitX_ecrecoverStatusAndReturnDecodedAllAt rd5814 hoSize
       by_cases hz : z = false

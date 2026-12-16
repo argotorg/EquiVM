@@ -1,7 +1,7 @@
 import Examples.UniswapV2Pair.MintInternalMintRuntime
 import Examples.UniswapV2Pair.Invalid
 
-variable {fork : Ethereum.Fork}
+variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}
 
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 
@@ -18,13 +18,13 @@ theorem RD.uniswapMintProportionalMul0Entry
     {feeOn totalSupply amount0 amount1 balance0 balance1 reserve0 reserve1 : UInt256}
     (rd3762 : RD fork uniswapV2PairBytecode ee g s0 ⟨3762⟩
       (totalSupply :: feeOn :: amount1 :: amount0 :: balance1 :: balance0 ::
-        reserve1 :: reserve0 :: R) mem aw rdata acc k C)
+        reserve1 :: reserve0 :: R) mem aw rdata acc k C logs)
     (hclean : UInt256.land reserve0 reserve112Mask = reserve0)
     (hov : R.length + 32 ≤ 1024) :
     ∃ k' C', RD fork uniswapV2PairBytecode ee g s0 ⟨6780⟩
       (totalSupply :: amount0 :: ⟨3791⟩ :: reserve0 :: ⟨3838⟩ :: totalSupply ::
         feeOn :: amount1 :: amount0 :: balance1 :: balance0 :: reserve1 :: reserve0 :: R)
-      mem aw rdata acc k' C' := by
+      mem aw rdata acc k' C' logs := by
   have rd := evm_run rd3762 with [
     jumpdest, push2 ⟨3838⟩, push1 ⟨1⟩, push1 ⟨1⟩, push1 ⟨112⟩, shl, sub,
     dup10, and, push2 ⟨3791⟩, dup7, dup5, push4 ⟨0xffffffff⟩, push2 ⟨6780⟩, and]
@@ -42,13 +42,13 @@ theorem RD.uniswapMintProportionalMul1Entry
     {liquidity0 : UInt256}
     (rd3800 : RD fork uniswapV2PairBytecode ee g s0 ⟨3800⟩
       (liquidity0 :: ⟨3838⟩ :: totalSupply :: feeOn :: amount1 :: amount0 ::
-        balance1 :: balance0 :: reserve1 :: reserve0 :: R) mem aw rdata acc k C)
+        balance1 :: balance0 :: reserve1 :: reserve0 :: R) mem aw rdata acc k C logs)
     (hclean : UInt256.land reserve1 reserve112Mask = reserve1)
     (hov : R.length + 32 ≤ 1024) :
     ∃ k' C', RD fork uniswapV2PairBytecode ee g s0 ⟨6780⟩
       (totalSupply :: amount1 :: ⟨3825⟩ :: reserve1 :: liquidity0 :: ⟨3838⟩ ::
         totalSupply :: feeOn :: amount1 :: amount0 :: balance1 :: balance0 ::
-        reserve1 :: reserve0 :: R) mem aw rdata acc k' C' := by
+        reserve1 :: reserve0 :: R) mem aw rdata acc k' C' logs := by
   have rd := evm_run rd3800 with [
     push1 ⟨1⟩, push1 ⟨1⟩, push1 ⟨112⟩, shl, sub, dup10, and,
     push2 ⟨3825⟩, dup7, dup6, push4 ⟨0xffffffff⟩, push2 ⟨6780⟩, and]
@@ -65,10 +65,10 @@ theorem RD.uniswapMintProportionalDiv0Guard
     {mem rdata : ByteArray} {aw : UInt256} {k C : ℕ} {R : List UInt256}
     {product reserve : UInt256}
     (rd : RD fork uniswapV2PairBytecode ee g s0 ⟨3791⟩
-      (product :: reserve :: R) mem aw rdata acc k C)
+      (product :: reserve :: R) mem aw rdata acc k C logs)
     (hov : R.length + 4 ≤ 1024) :
     ∃ k' C', RD fork uniswapV2PairBytecode ee g s0 ⟨3796⟩
-      (⟨3798⟩ :: reserve :: product :: reserve :: R) mem aw rdata acc k' C' := by
+      (⟨3798⟩ :: reserve :: product :: reserve :: R) mem aw rdata acc k' C' logs := by
   exact ⟨_, _, evm_run rd with [jumpdest, dup2, push2 ⟨3798⟩]⟩
 
 set_option maxHeartbeats 1000000 in
@@ -78,10 +78,10 @@ theorem RD.uniswapMintProportionalDiv1Guard
     {mem rdata : ByteArray} {aw : UInt256} {k C : ℕ} {R : List UInt256}
     {product reserve : UInt256}
     (rd : RD fork uniswapV2PairBytecode ee g s0 ⟨3825⟩
-      (product :: reserve :: R) mem aw rdata acc k C)
+      (product :: reserve :: R) mem aw rdata acc k C logs)
     (hov : R.length + 4 ≤ 1024) :
     ∃ k' C', RD fork uniswapV2PairBytecode ee g s0 ⟨3830⟩
-      (⟨3832⟩ :: reserve :: product :: reserve :: R) mem aw rdata acc k' C' := by
+      (⟨3832⟩ :: reserve :: product :: reserve :: R) mem aw rdata acc k' C' logs := by
   exact ⟨_, _, evm_run rd with [jumpdest, dup2, push2 ⟨3832⟩]⟩
 
 end UniswapV2Pair

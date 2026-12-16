@@ -3,7 +3,7 @@ import Examples.UniswapV2Pair.Bytecode
 import Examples.UniswapV2Pair.Selectors
 import Examples.UniswapV2Pair.ErrorDynamicRuntime
 
-variable {fork : Ethereum.Fork}
+variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 namespace UniswapV2Pair
 set_option maxRecDepth 2000000
@@ -19,7 +19,7 @@ theorem RD.uniswapSafeMathMulOverflow_dynamic
     {k C : ℕ} {a b ret aw ptr : UInt256} {R : List UInt256} {mem : ByteArray}
     {rdata : ByteArray} {acc : AccountMap}
     (h : RD fork uniswapV2PairBytecode ee g s0 ⟨6780⟩ (b :: a :: ret :: R)
-      mem aw rdata acc k C)
+      mem aw rdata acc k C logs)
     (hover : UInt256.size ≤ a.toNat * b.toNat)
     (hin : 96 ≤ mem.size) (hlo : 96 ≤ ptr.toNat) (hgap : ptr.toNat - mem.size < USize.size)
     (hfit : ptr.toNat + 131 < UInt256.size) (haw : aw.toNat * 32 < UInt256.size)

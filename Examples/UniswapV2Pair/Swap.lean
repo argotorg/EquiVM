@@ -19,6 +19,7 @@ import Examples.UniswapV2Pair.SwapTailSource
 import Examples.UniswapV2Pair.SwapEventRuntime
 import Examples.UniswapV2Pair.UpdateDynamicCallRuntimeCases
 import Examples.UniswapV2Pair.SwapCallbackInput
+import Reasoning.SteleAccounts
 
 variable {fork : Ethereum.Fork}
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
@@ -143,6 +144,8 @@ theorem uniswapSwapBody
                       rw [swapToMaskedWord, solcAddrMask_idem_left_left]
                       exact (keyValueToWord_address _).symm.trans
                         (keyValueToWord_address_ofNat_mask (swapToWord I))
+                    rw [show (initState σ σ₀ (Sat256.ofUInt256 g) A I).substate.logSeries =
+                      evmL.substate.logSeries by rw [uniswapLockEnteredState_substate]] at rd1870
                     rcases uniswapSwapTransfersAnyDepthCases evmL (uniswapAddressAtSlot evmL ⟨6⟩)
                         (uniswapAddressAtSlot evmL ⟨7⟩) (AccountAddress.ofNat (swapToWord I).toNat)
                         rd1870 hpost heL
@@ -290,8 +293,14 @@ theorem uniswapSwapBody
                                 rw [hframeU] at hinvariantPrefix
                                 obtain ⟨_, _, rd6959⟩ := RD.uniswapSwapUpdateEntry rd2701
                                   (by simp only [List.length_cons, List.length_nil]; omega)
+                                have hpresentB :
+                                    ∃ acc, evmB.accountMap.get? I.codeOwner = some acc :=
+                                  ExecBlock.keepsAccounts hinvariantPrefix rfl (by stele_effects) _
+                                    (account_exists_of_storageLoad_ne_zero (evm := evmS)
+                                      (slot := ⟨12⟩)
+                                      ((hstorage.trans hunlocked).trans_ne (by decide)))
                                 rcases uniswapUpdateCallRuntimeCases_dynamic (retVar := "_updateResult") evmB rd6959
-                                    haB heB hargsU hc0 hc1 hperm hmB
+                                    haB heB hpresentB hargsU hc0 hc1 hperm hmB
                                     (by have := hreadyT.ptrLo; omega) hgapB (by omega) hawB hloB hreadB
                                     (by jump_dest) (by simp only [List.length_cons, List.length_nil]; omega) with
                                   ⟨hupdate, rdRev⟩ | ⟨evmU, σU, packedU, kU, CU, hupdate, haU, heU, rd2712, hsizeU, hreadU⟩
@@ -312,18 +321,33 @@ theorem uniswapSwapBody
                                     (by simp only [List.length_cons, List.length_nil]; omega)
                                   have rdRet := RD.uniswapSwapUnlockAndStop rd2797 hperm
                                     (by simp only [List.length_cons, List.length_nil]; omega)
+                                  obtain ⟨hin0, hin1, hout0, hout1, htoEvent⟩ :=
+                                    swapBeforeUpdateFrame_eventGets evmL I balance0 balance1
+                                      amount0In amount1In
                                   have hbody := uniswapSwapBodyReturns_afterUpdate (fork := fork) (hperm := by simpa only [heU] using hperm) evmS evmB evmU I _
+                                    amount0In amount1In (swapAmount0OutWord I)
+                                    (swapAmount1OutWord I)
+                                    (AccountAddress.ofNat (swapToWord I).toNat)
                                     hinvariantPrefix hupdate
                                     (swapBeforeUpdateFrame_unlocked evmL I balance0 balance1 amount0In amount1In)
+                                    hin0 hin1 hout0 hout1 htoEvent
                                   have haFinal : sstoreAccountMap I.codeOwner σU ⟨12⟩ ⟨1⟩ =
-                                      (uniswapLockExitedState evmU).accountMap := by
+                                      (uniswapLockExitedState (swapEmittedState evmU amount0In
+                                        amount1In (swapAmount0OutWord I) (swapAmount1OutWord I)
+                                        (AccountAddress.ofNat
+                                          (swapToWord I).toNat))).accountMap := by
                                     simpa only [uniswapLockExitedState, uniswapUnlockedState,
-                                      storageStore_accountMap, heU] using
+                                      storageStore_accountMap, swapEmittedState_accountMap,
+                                      swapEmittedState_executionEnv, heU] using
                                       congrArg (fun m => sstoreAccountMap I.codeOwner m ⟨12⟩ ⟨1⟩) haU
                                   exact rdRet.reEquivExecutionGen hcode hdispatch
                                     (uniswapDecode_swap_ok hsz132 hoff hlenWord hlenHuge hpayload) hbody
                                     haFinal
                                     (returnEquiv.fallthrough rfl rfl (by native_decide))
+                                    (hLogs := by
+                                      rw [uniswapLockExitedState_substate,
+                                        swapEmittedState_logSeries, heU, hrecipient,
+                                        u256_land_comm])
           · exact uniswapSwapBodyDecodeFailed_payloadShort hcode hsize hwv hsel hsz132
               hoff hlenWord hlenHuge hpayload hdispatch
       · exact uniswapSwapBodyDecodeFailed_lengthShort hcode hsize hwv hsel hsz132

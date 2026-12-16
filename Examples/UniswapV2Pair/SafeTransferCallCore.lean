@@ -14,7 +14,7 @@ theorem uniswapSafeTransferDynamicCallRuntimeCases_of_zeroSlot
     {caller : Frame} {tokenExpr toExpr valueExpr : Expr} {retVar : Ident}
     (evm : EVM.State) (token recipient : AccountAddress)
     (rd6370 : RD fork uniswapV2PairBytecode I g s0 ⟨6370⟩
-      (value :: toWord :: tokenWord :: ret :: R) mem aw rdata σ k C)
+      (value :: toWord :: tokenWord :: ret :: R) mem aw rdata σ k C evm.substate.logSeries)
     (hAccounts : σ = evm.accountMap) (henv : evm.executionEnv = I)
     (hσ0 : evm.σ₀ = s0.σ₀)
     (hcaller : caller.contract = contract)
@@ -35,16 +35,17 @@ theorem uniswapSafeTransferDynamicCallRuntimeCases_of_zeroSlot
         (.ok (resumeAfterInternalCall caller retVar none) evm') ∧
       σ' = evm'.accountMap ∧ evm'.σ₀ = s0.σ₀ ∧ evm'.executionEnv = I ∧
       out.size < 2 ^ 138 ∧ RD fork uniswapV2PairBytecode I g s0 ret R
-        (safeTransferDynamicFinalMem mem ptr toWord value out) (safeTransferDynamicFinalWords aw ptr out) out σ' k' C') := by
+        (safeTransferDynamicFinalMem mem ptr toWord value out) (safeTransferDynamicFinalWords aw ptr out) out σ' k' C' evm'.substate.logSeries) := by
   have hnumeric : 2 ^ 255 + 1024 + 2 ^ 138 + 355 < UInt256.size := by native_decide
   have hc64 : (⟨64⟩ : UInt256).toNat + 32 ≤ aw.toNat * 32 := by change 64 + 32 ≤ _; omega
   have hmload : memoryWordLoad mem ⟨64⟩ = ptr := by
     exact mloadWordValue_of_readWithPadding (by change 64 < _; omega) h64
   have haw64 : memoryWordActiveWords aw ⟨64⟩ = aw := UInt256_M_same_of_cover _ _ haw hc64
-  obtain ⟨σ', z, out, A_in, callGas, _, _, hΘ, rd6595, hout⟩ :=
+  obtain ⟨σ', z, out, A_in, A', callGas, _, _, hΘ, hlogs, rd6595, hout⟩ :=
     RD.uniswapSafeTransferDynamicEntryToCallMadeBounded rd6370 hmload haw64 (by omega) hgap (by omega) hbase haw (by omega) hdepth hov
-  obtain ⟨evm', hcallRaw, hpost, hs, he⟩ := rawZeroCall_source_of_theta
-    hAccounts henv hσ0 hdepth hperm hΘ
+  obtain ⟨evm', hcallRaw, hpost, hs, he, hlogs'⟩ := rawZeroCall_source_of_theta
+    hAccounts henv hσ0 hdepth hperm hΘ hlogs
+  rw [← hlogs'] at rd6595
   have hcall : callViaEVM fork evm (EVM.address token) 0
       ((transferCalldataMem (UInt256.land solcAddrMask toWord) value).readWithPadding 128 68) (z, evm', out) := by
     simpa only [htoken] using hcallRaw

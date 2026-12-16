@@ -1,6 +1,6 @@
 import Examples.UniswapV2Pair.PairBalanceHeaderRuntime
 
-variable {fork : Ethereum.Fork}
+variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 namespace UniswapV2Pair
 set_option maxRecDepth 2000000
@@ -13,7 +13,7 @@ theorem RD.uniswapSwapBalance0Prepared
       dataLen dataPtr toWord amount1Out amount0Out : UInt256} {R : List UInt256} {k C : Nat}
     (rd2091 : RD fork uniswapV2PairBytecode I g s0 ⟨2091⟩
       (token1 :: token0 :: scratch1 :: scratch0 :: reserve1 :: reserve0 :: dataLen :: dataPtr ::
-        toWord :: amount1Out :: amount0Out :: R) mem aw rdata acc k C)
+        toWord :: amount1Out :: amount0Out :: R) mem aw rdata acc k C logs)
     (hin : 96 ≤ mem.size) (hgap : ptr.toNat - mem.size < USize.size) (hlo : 96 ≤ ptr.toNat)
     (haw : aw.toNat * 32 < UInt256.size) (hawLo : 96 ≤ aw.toNat * 32)
     (hfit : ptr.toNat + 67 < UInt256.size) (hread : mem.readWithPadding 64 32 = ptr.toByteArray)
@@ -24,7 +24,7 @@ theorem RD.uniswapSwapBalance0Prepared
         token1 :: token0 :: scratch1 :: scratch0 :: reserve1 :: reserve0 :: dataLen :: dataPtr ::
         toWord :: amount1Out :: amount0Out :: R)
       (balanceDynamicCalldataMem mem ptr (UInt256.ofNat I.codeOwner.val))
-      (balanceDynamicCalldataWords aw ptr) rdata acc k' C' := by
+      (balanceDynamicCalldataWords aw ptr) rdata acc k' C' logs := by
   have rd2092 := evm_run rd2091 with [jumpdest]
   obtain ⟨_, _, rd2114⟩ := RD.uniswapPairBalanceHeaderStored (site := .swap0) rd2092
     hin hgap hlo haw hawLo hfit hread (by simp only [List.length_cons]; omega)
@@ -44,7 +44,7 @@ theorem RD.uniswapSwapBalance1Prepared
       dataLen dataPtr toWord amount1Out amount0Out : UInt256} {R : List UInt256} {k C : Nat}
     (rd2206 : RD fork uniswapV2PairBytecode I g s0 ⟨2206⟩
       (newBalance0 :: token1 :: token0 :: scratch1 :: scratch0 :: reserve1 :: reserve0 :: dataLen :: dataPtr ::
-        toWord :: amount1Out :: amount0Out :: R) mem aw rdata acc k C)
+        toWord :: amount1Out :: amount0Out :: R) mem aw rdata acc k C logs)
     (hin : 96 ≤ mem.size) (hgap : ptr.toNat - mem.size < USize.size) (hlo : 96 ≤ ptr.toNat)
     (haw : aw.toNat * 32 < UInt256.size) (hawLo : 96 ≤ aw.toNat * 32)
     (hfit : ptr.toNat + 67 < UInt256.size) (hread : mem.readWithPadding 64 32 = ptr.toByteArray)
@@ -55,7 +55,7 @@ theorem RD.uniswapSwapBalance1Prepared
         token1 :: token0 :: scratch1 :: newBalance0 :: reserve1 :: reserve0 :: dataLen :: dataPtr ::
         toWord :: amount1Out :: amount0Out :: R)
       (balanceDynamicCalldataMem mem ptr (UInt256.ofNat I.codeOwner.val))
-      (balanceDynamicCalldataWords aw ptr) rdata acc k' C' := by
+      (balanceDynamicCalldataWords aw ptr) rdata acc k' C' logs := by
   obtain ⟨_, _, rd2228⟩ := RD.uniswapPairBalanceHeaderStored (site := .swap1) rd2206
     hin hgap hlo haw hawLo hfit hread (by simp only [List.length_cons]; omega)
   have rd2248 := evm_run rd2228 with [swap2, swap6, pop, push1 ⟨1⟩, push1 ⟨1⟩, push1 ⟨160⟩, shl, sub, dup4, and,
@@ -74,11 +74,11 @@ theorem RD.uniswapSwapBalancesExit
       dataLen dataPtr toWord amount1Out amount0Out : UInt256} {R : List UInt256} {k C : Nat}
     (rd2324 : RD fork uniswapV2PairBytecode I g s0 ⟨2324⟩
       (balance1 :: token1 :: token0 :: scratch1 :: balance0 :: reserve1 :: reserve0 :: dataLen :: dataPtr ::
-        toWord :: amount1Out :: amount0Out :: R) mem aw rdata acc k C)
+        toWord :: amount1Out :: amount0Out :: R) mem aw rdata acc k C logs)
     (hov : R.length + 13 ≤ 1024) :
     ∃ k' C', RD fork uniswapV2PairBytecode I g s0 ⟨2331⟩
       (⟨0⟩ :: balance1 :: balance0 :: reserve1 :: reserve0 :: dataLen :: dataPtr ::
-        toWord :: amount1Out :: amount0Out :: R) mem aw rdata acc k' C' := by
+        toWord :: amount1Out :: amount0Out :: R) mem aw rdata acc k' C' logs := by
   exact ⟨_, _, evm_run rd2324 with [swap3, pop, push1 ⟨0⟩, swap2, pop, pop]⟩
 
 end UniswapV2Pair

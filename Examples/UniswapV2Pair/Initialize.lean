@@ -646,6 +646,8 @@ theorem uniswapInitializeBodyCoreOk
       hperm hsz68 hsize hfactory hreach)
     |>.reEquivExecutionGen hcode hdispatch hdecode hbody
       hAccountsPost (returnEquiv.fallthrough rfl rfl (by native_decide))
+      (hLogs := by
+        simp only [initializePostState, initializeToken0State, storageStore_substate, evmS])
 
 theorem uniswapInitializeBodyCoreRevert_forbidden
     {σ σ₀ A I} {g : UInt256} {sel : UInt256}

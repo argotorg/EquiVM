@@ -94,25 +94,26 @@ theorem uniswapSkimBodyDecoded
         obtain ⟨_, _, _, rd5272⟩ :=
           uniswapSkimRuntimeFirstBalanceOfStaticcallEntry
             (g := g) (toWord := skimToMaskedWord I) rd5257 htoken0NoCode
-        obtain ⟨σ_made, z_made, o_made, A_in_made, callGas_made,
-            _kMade, _CMade, hΘMade, rd5273, hoSizeMade⟩ :=
+        obtain ⟨σ_made, z_made, o_made, A_in_made, A'_made, callGas_made,
+            _kMade, _CMade, hΘMade, hlogsMade, rd5273, hoSizeMade⟩ :=
           uniswapSkimRuntimeFirstBalanceOfStaticcallMade
             (σ := σ) (σ₀ := σ₀)
             (A := A) (I := I) (g := g) (toWord := skimToMaskedWord I)
             rd5272 hdepth
-        obtain ⟨σ', z, o, A_in, callGas, hΘ, hrev, hrevShort, hrevLong,
+        obtain ⟨σ', z, o, A_in, A', callGas, hΘ, hlogs, hrev, hrevShort, hrevLong,
             hoSize⟩ :=
             uniswapSkimRuntimeFirstBalanceOfStaticcallFailureGuard
               (σ' := σ_made) (z := z_made) (o := o_made)
               (A_in := A_in_made) (callGas := callGas_made)
-              hΘMade rd5273 hoSizeMade
+              hΘMade hlogsMade rd5273 hoSizeMade
               (by simp only [List.length_cons, List.length_nil]; omega)
-        obtain ⟨evm0S, hcallAll, hPostAccounts0, hσ0, henv0⟩ :=
+        obtain ⟨evm0S, hcallAll, hPostAccounts0, hσ0, henv0, hlogs0S⟩ :=
           uniswapSkimFirstBalanceTypedCall_source
             (σ := σ)
              (σ₀ := σ₀) (A := A) (I := I) (g := g)
             (σ' := σ') (z := z) (o := o)
-            (A_in := A_in) (callGas := callGas) hdepth hΘ
+            (A_in := A_in) (callGas := callGas) hdepth hΘ hlogs
+        rw [← hlogs0S] at hrevLong
         let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
         have hunlockedStele :
             Stele.EVM.storageLoad evmS evmS.executionEnv.codeOwner ⟨12⟩ = ⟨1⟩ := by
@@ -190,7 +191,7 @@ theorem uniswapSkimBodyDecoded
                         (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I) ::
                     skimToMaskedWord I :: ⟨570⟩ :: uniswapSelWord I :: [])
                   (balanceOfThisStaticcallMem (UInt256.ofNat I.codeOwner.val) o)
-                  balanceOfThisStaticcallActiveWords o σ' k5314 C5314 := by
+                  balanceOfThisStaticcallActiveWords o σ' k5314 C5314 evm0S.substate.logSeries := by
                 simpa [balance0, reserve0E, reserve112Mask, u256_land_comm] using rd5314
               obtain ⟨k6879, C6879, rd6879⟩ :=
                 RD.uniswapSkimFirstExcessToSub rd5314'
@@ -211,7 +212,7 @@ theorem uniswapSkimBodyDecoded
                         (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I) ::
                     skimToMaskedWord I :: ⟨570⟩ :: uniswapSelWord I :: [])
                   (balanceOfThisStaticcallMem (UInt256.ofNat I.codeOwner.val) o)
-                  balanceOfThisStaticcallActiveWords o σ' k6879 C6879 := by
+                  balanceOfThisStaticcallActiveWords o σ' k6879 C6879 evm0S.substate.logSeries := by
                 simpa [balanceOfThisStaticcallActiveWords] using rd6879
               have hmem :
                   (balanceOfThisStaticcallMem (UInt256.ofNat I.codeOwner.val) o).size =
@@ -256,7 +257,7 @@ theorem uniswapSkimBodyDecoded
                         (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I) ::
                     skimToMaskedWord I :: ⟨570⟩ :: uniswapSelWord I :: [])
                   (balanceOfThisStaticcallMem (UInt256.ofNat I.codeOwner.val) o)
-                  balanceOfThisStaticcallActiveWords o σ' k5314 C5314 := by
+                  balanceOfThisStaticcallActiveWords o σ' k5314 C5314 evm0S.substate.logSeries := by
                 simpa [balance0, reserve0E, reserve112Mask, u256_land_comm] using rd5314
               obtain ⟨k6879, C6879, rd6879⟩ :=
                 RD.uniswapSkimFirstExcessToSub rd5314'
@@ -277,12 +278,12 @@ theorem uniswapSkimBodyDecoded
                         (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I) ::
                     skimToMaskedWord I :: ⟨570⟩ :: uniswapSelWord I :: [])
                   (balanceOfThisStaticcallMem (UInt256.ofNat I.codeOwner.val) o)
-                  balanceOfThisStaticcallActiveWords o σ' k6879 C6879 := by
+                  balanceOfThisStaticcallActiveWords o σ' k6879 C6879 evm0S.substate.logSeries := by
                 simpa [balanceOfThisStaticcallActiveWords] using rd6879
               obtain ⟨k6370, C6370, rd6370⟩ :=
                 RD.uniswapSkimFirstExcessSuccessToSafeTransferEntry rd6879' hle0
-              obtain ⟨σ1, z1, out1, A_in1, callGas1, _gasArg1,
-                  k6595, C6595, hΘsafe0, rd6595, hout1Size⟩ :=
+              obtain ⟨σ1, z1, out1, A_in1, A1E, callGas1, _gasArg1,
+                  k6595, C6595, hΘsafe0, hlogs1, rd6595, hout1Size⟩ :=
                 UniswapV2Pair.RD.uniswapSkimSafeTransferEntryToCallMade
                   rd6370 ho32 hoSize hdepth
               let token0WordE :=
@@ -310,7 +311,7 @@ theorem uniswapSkimBodyDecoded
                   accountMap := σ'
                   σ₀ := σ₀
                   executionEnv := I }
-              obtain ⟨g1Ret, A1E, hΘsafeEq⟩ := hΘsafe0
+              obtain ⟨g1Ret, hΘsafeEq⟩ := hΘsafe0
               have hcallE : callViaEVM fork evm0E
                   (AccountAddress.ofUInt256 (UInt256.land token0CleanE solcAddrMask))
                   0 safeData0
@@ -321,7 +322,7 @@ theorem uniswapSkimBodyDecoded
                     out1) := by
                 refine callViaEVM.callMade (perm := true) (g' := g1Ret)
                   wordOfInt_zero.symm ?_ rfl ?_ ?_
-                · refine ⟨callGas1, A_in1, ?_⟩
+                · refine ⟨callGas1, A_in1, ?_, hlogs1⟩
                   simpa [evm0E, token0CleanE, token0WordE, safeData0, safeValue0, hperm,
                     accountAddress_roundtrip] using hΘsafeEq
                 · show (⟨0⟩ : UInt256) ≤ _
@@ -331,17 +332,19 @@ theorem uniswapSkimBodyDecoded
                   rw [show evm0E.executionEnv.depth = I.depth by simp [evm0E]] at hdepthEq
                   rw [hdepthEq] at hdepthLt
                   exact absurd hdepthLt (by decide)
-              obtain ⟨σ1S, A1S, htransfer0Raw, hPostTransferAccounts0⟩ :=
+              obtain ⟨σ1S, A1S, htransfer0Raw, hPostTransferAccounts0, hlogs1S⟩ :=
                 callViaEVM_sameInputs
                   (evm_evm := evm0E) (evm_stele := evm0S) hcallE
                   (by simpa [evm0E] using hPostAccounts0)
                   (by simp [evm0E, hσ0])
                   (by simp [evm0E, henv0, uniswapLockEnteredState,
                     uniswapUnlockedState, initState, storageStore_executionEnv])
+                  rfl
               let evm1S : EVM.State :=
                 { evm0S with
                   accountMap := σ1S
                   substate := A1S }
+              rw [show A1E.logSeries = evm1S.substate.logSeries from hlogs1S] at rd6595
               have htransfer0Raw' : callViaEVM fork evm0S
                   (AccountAddress.ofUInt256 (UInt256.land token0CleanE solcAddrMask))
                   0 safeData0 (z1, evm1S, out1) := by
@@ -414,7 +417,7 @@ theorem uniswapSkimBodyDecoded
                       token0CleanE :: skimToMaskedWord I :: ⟨570⟩ :: uniswapSelWord I :: [])
                     (skimSafeTransferCallMem2 (UInt256.ofNat I.codeOwner.val) o
                       (skimToMaskedWord I) safeValue0)
-                    (UInt256.ofNat 13) out1 σ1 k6595 C6595 := by
+                    (UInt256.ofNat 13) out1 σ1 k6595 C6595 evm1S.substate.logSeries := by
                   simpa [hz1False, token0CleanE, token0WordE, safeValue0] using rd6595
                 by_cases hout1Empty : out1.size = 0
                 · have rdRev :=
@@ -490,7 +493,7 @@ theorem uniswapSkimBodyDecoded
                       ⟨570⟩ :: uniswapSelWord I :: [])
                     (skimSafeTransferCallMem2 (UInt256.ofNat I.codeOwner.val) o
                       (skimToMaskedWord I) safeValue0)
-                    (UInt256.ofNat 13) out1 σ1 k6595 C6595 := by
+                    (UInt256.ofNat 13) out1 σ1 k6595 C6595 evm1S.substate.logSeries := by
                   simpa [hz1True, token0CleanE, token0WordE, token1CleanE, token1WordE,
                     safeValue0] using rd6595
                 by_cases hout1Empty : out1.size = 0
@@ -555,8 +558,8 @@ theorem uniswapSkimBodyDecoded
                         (σ := σ1) (evm := evmS) (evm0 := evm0S) (evm1 := evm1S)
                         (I := I) (balance0 := balance0) (token1 := token1CleanE)
                         hPostTransferAccounts1 htarget1 htoken1Code
-                    obtain ⟨σ2, z2, out2, A_in2, callGas2, k5273, C5273,
-                        hΘ2, rd5273, hout2Size⟩ :=
+                    obtain ⟨σ2, z2, out2, A_in2, A2', callGas2, k5273, C5273,
+                        hΘ2, hlogs2, rd5273, hout2Size⟩ :=
                       RD.uniswapSkimSecondBalanceOfStaticcallMade
                         (value := safeValue0) (toWord := skimToMaskedWord I)
                         (token0 := token0CleanE) (token1 := token1CleanE)
@@ -564,7 +567,7 @@ theorem uniswapSkimBodyDecoded
                     have henv1 : evm1S.executionEnv = I := by
                       simpa [evm1S, evmS, uniswapLockEnteredState, uniswapUnlockedState,
                         initState, storageStore_executionEnv] using henv0
-                    obtain ⟨evm2S, hcall1Raw, hPost2, hσ2, henv2⟩ :=
+                    obtain ⟨evm2S, hcall1Raw, hPost2, hσ2, henv2, hlogs2S⟩ :=
                       uniswapSkimSecondBalanceTypedCall_source
                         (σ1 := σ1) (σ₀ := σ₀)
                         (I := I) (evm1S := evm1S)
@@ -573,7 +576,8 @@ theorem uniswapSkimBodyDecoded
                         (o := o) (toWord := skimToMaskedWord I) (value := safeValue0)
                         (token1 := token1CleanE)
                         hPostTransferAccounts1
-                        (by simp [evm1S, hσ0]) henv1 hdepth ho32 hoSize hΘ2
+                        (by simp [evm1S, hσ0]) henv1 hdepth ho32 hoSize hΘ2 hlogs2
+                    rw [← hlogs2S] at rd5273
                     have htarget1E :
                         AccountAddress.ofUInt256 (UInt256.land token1CleanE solcAddrMask) =
                           EVM.address
@@ -681,7 +685,7 @@ theorem uniswapSkimBodyDecoded
                             (skimSecondBalanceStaticcallMem
                               (UInt256.ofNat I.codeOwner.val) o (skimToMaskedWord I)
                               safeValue0 out2)
-                            (UInt256.ofNat 13) out2 σ2 k5314 C5314 := by
+                            (UInt256.ofNat 13) out2 σ2 k5314 C5314 evm2S.substate.logSeries := by
                           simpa [balance1, reserve1E, u256_land_comm] using rd5314
                         by_cases hlt1 : balance1.toNat < reserve1E.toNat
                         · obtain ⟨k6879, C6879, rd6879⟩ :=
@@ -697,7 +701,7 @@ theorem uniswapSkimBodyDecoded
                               (skimSecondBalanceStaticcallMem
                                 (UInt256.ofNat I.codeOwner.val) o (skimToMaskedWord I)
                                 safeValue0 out2)
-                              (UInt256.ofNat 13) out2 σ2 k6879 C6879 := by
+                              (UInt256.ofNat 13) out2 σ2 k6879 C6879 evm2S.substate.logSeries := by
                             simpa using rd6879
                           have hmem :
                               (skimSecondBalanceStaticcallMem
@@ -746,7 +750,7 @@ theorem uniswapSkimBodyDecoded
                               (skimSecondBalanceStaticcallMem
                                 (UInt256.ofNat I.codeOwner.val) o (skimToMaskedWord I)
                                 safeValue0 out2)
-                              (UInt256.ofNat 13) out2 σ2 k6879 C6879 := by
+                              (UInt256.ofNat 13) out2 σ2 k6879 C6879 evm2S.substate.logSeries := by
                             simpa using rd6879
                           obtain ⟨k6370, C6370, rd6370⟩ :=
                             RD.uniswapSkimExcessSuccessToSafeTransferEntry rd6879' hle1
@@ -777,10 +781,10 @@ theorem uniswapSkimBodyDecoded
                               (skimSecondBalanceStaticcallMem
                                 (UInt256.ofNat I.codeOwner.val) o (skimToMaskedWord I)
                                 safeValue0 out2)
-                              (UInt256.ofNat 13) out2 σ2 k6370 C6370 := by
+                              (UInt256.ofNat 13) out2 σ2 k6370 C6370 evm2S.substate.logSeries := by
                             simpa [safeValue1] using rd6370
-                          obtain ⟨σ3, z3, out3, A_in3, callGas3, _gasArg3,
-                              k6595b, C6595b, hΘsafe1, rd6595b, hout3Size⟩ :=
+                          obtain ⟨σ3, z3, out3, A_in3, A3E, callGas3, _gasArg3,
+                              k6595b, C6595b, hΘsafe1, hlogs3, rd6595b, hout3Size⟩ :=
                             RD.uniswapSkimSecondSafeTransferEntryToCallMade
                               rd6370' ho32 hoSize ho32_2 hout2Size hdepth
                           let evm2E : EVM.State :=
@@ -788,7 +792,7 @@ theorem uniswapSkimBodyDecoded
                               accountMap := σ2
                               σ₀ := σ₀
                               executionEnv := I }
-                          obtain ⟨g3Ret, A3E, hΘsafeEq1⟩ := hΘsafe1
+                          obtain ⟨g3Ret, hΘsafeEq1⟩ := hΘsafe1
                           have hcallE1 : callViaEVM fork evm2E
                               (AccountAddress.ofUInt256
                                 (UInt256.land token1CleanE solcAddrMask))
@@ -800,7 +804,7 @@ theorem uniswapSkimBodyDecoded
                                 out3) := by
                             refine callViaEVM.callMade (perm := true) (g' := g3Ret)
                               wordOfInt_zero.symm ?_ rfl ?_ ?_
-                            · refine ⟨callGas3, A_in3, ?_⟩
+                            · refine ⟨callGas3, A_in3, ?_, hlogs3⟩
                               simpa [evm2E, safeData1, safeValue1, hperm,
                                 accountAddress_roundtrip] using hΘsafeEq1
                             · show (⟨0⟩ : UInt256) ≤ _
@@ -811,17 +815,19 @@ theorem uniswapSkimBodyDecoded
                                 at hdepthEq
                               rw [hdepthEq] at hdepthLt
                               exact absurd hdepthLt (by decide)
-                          obtain ⟨σ3S, A3S, htransfer1Raw, hPostTransferAccounts2⟩ :=
+                          obtain ⟨σ3S, A3S, htransfer1Raw, hPostTransferAccounts2, hlogs3S⟩ :=
                             callViaEVM_sameInputs
                               (evm_evm := evm2E) (evm_stele := evm2S)
                               hcallE1
                               (by simpa [evm2E] using hPost2)
                               (by simp [evm2E, hσ2])
                               (by simp [evm2E, henv2, henv1])
+                              rfl
                           let evm3S : EVM.State :=
                             { evm2S with
                               accountMap := σ3S
                               substate := A3S }
+                          rw [show A3E.logSeries = evm3S.substate.logSeries from hlogs3S] at rd6595b
                           have htransfer1Raw' : callViaEVM fork evm2S
                               (AccountAddress.ofUInt256
                                 (UInt256.land token1CleanE solcAddrMask))
@@ -857,7 +863,7 @@ theorem uniswapSkimBodyDecoded
                                   ⟨5433⟩
                                   (token1CleanE :: token0CleanE :: skimToMaskedWord I ::
                                     ⟨570⟩ :: uniswapSelWord I :: [])
-                                  mem aw outRet σ3 kR CR →
+                                  mem aw outRet σ3 kR CR evm3S.substate.logSeries →
                                 ExecStmt fork config
                                   { contract := contract,
                                     locals :=
@@ -900,6 +906,7 @@ theorem uniswapSkimBodyDecoded
                             exact rdRet.reEquivExecutionGen hcode hdispatch
                               hdecode hbody hAccountsRet
                               (returnEquiv.fallthrough rfl rfl (by native_decide))
+                              (hLogs := by rw [uniswapLockExitedState_substate])
                           by_cases hz3False : z3 = false
                           · have htransfer1False : callViaEVM fork evm2S
                                 (EVM.address
@@ -928,7 +935,8 @@ theorem uniswapSkimBodyDecoded
                                 (skimSecondSafeTransferCallMem2
                                   (UInt256.ofNat I.codeOwner.val) o (skimToMaskedWord I)
                                   safeValue0 out2 safeValue1)
-                                (UInt256.ofNat 18) out3 σ3 k6595b C6595b := by
+                                (UInt256.ofNat 18) out3 σ3 k6595b C6595b
+                                  evm3S.substate.logSeries := by
                               simpa [hz3False, safeValue1] using rd6595b
                             by_cases hout3Empty : out3.size = 0
                             · have rdRev :=
@@ -969,7 +977,8 @@ theorem uniswapSkimBodyDecoded
                                 (skimSecondSafeTransferCallMem2
                                   (UInt256.ofNat I.codeOwner.val) o (skimToMaskedWord I)
                                   safeValue0 out2 safeValue1)
-                                (UInt256.ofNat 18) out3 σ3 k6595b C6595b := by
+                                (UInt256.ofNat 18) out3 σ3 k6595b C6595b
+                                  evm3S.substate.logSeries := by
                               simpa [hz3True, safeValue1] using rd6595b
                             by_cases hout3Empty : out3.size = 0
                             · have hsafe1 :
@@ -1279,8 +1288,8 @@ theorem uniswapSkimBodyDecoded
                               (σ := σ1) (evm := evmS) (evm0 := evm0S) (evm1 := evm1S)
                               (I := I) (balance0 := balance0) (token1 := token1CleanE)
                               hPostTransferAccounts1 htarget1 htoken1Code
-                          obtain ⟨σ2, z2, out2, A_in2, callGas2, k5273, C5273,
-                              hΘ2, rd5273, hout2Size⟩ :=
+                          obtain ⟨σ2, z2, out2, A_in2, A2', callGas2, k5273, C5273,
+                              hΘ2, hlogs2, rd5273, hout2Size⟩ :=
                             RD.uniswapSkimSecondBalanceOfStaticcallMade_dynamic
                               (value := safeValue0) (toWord := skimToMaskedWord I)
                               (token0 := token0CleanE) (token1 := token1CleanE)
@@ -1290,7 +1299,7 @@ theorem uniswapSkimBodyDecoded
                             simpa [evm1S, evmS, uniswapLockEnteredState,
                               uniswapUnlockedState, initState, storageStore_executionEnv]
                               using henv0
-                          obtain ⟨evm2S, hcall1Raw, hPost2, hσ2, henv2⟩ :=
+                          obtain ⟨evm2S, hcall1Raw, hPost2, hσ2, henv2, hlogs2S⟩ :=
                             uniswapSkimSecondBalanceTypedCall_source_dynamic
                               (σ1 := σ1) (σ₀ := σ₀)
                               (I := I) (evm1S := evm1S)
@@ -1300,7 +1309,8 @@ theorem uniswapSkimBodyDecoded
                               (value := safeValue0) (token1 := token1CleanE)
                               hPostTransferAccounts1
                               (by simp [evm1S, hσ0]) henv1 hdepth ho32 hoSize
-                              hout1Empty hout1Sign hΘ2
+                              hout1Empty hout1Sign hΘ2 hlogs2
+                          rw [← hlogs2S] at rd5273
                           have htarget1E :
                               AccountAddress.ofUInt256
                                   (UInt256.land token1CleanE solcAddrMask) =
@@ -1420,7 +1430,7 @@ theorem uniswapSkimBodyDecoded
                                     (UInt256.ofNat I.codeOwner.val) o (skimToMaskedWord I)
                                     safeValue0 out1 out2)
                                   (skimSecondBalanceDynamicStaticcallWords out1)
-                                  out2 σ2 k5314 C5314 := by
+                                  out2 σ2 k5314 C5314 evm2S.substate.logSeries := by
                                 simpa [balance1, reserve1E, u256_land_comm, hawBalance] using
                                   rd5314
                               by_cases hlt1 : balance1.toNat < reserve1E.toNat
@@ -1462,7 +1472,7 @@ theorem uniswapSkimBodyDecoded
                                       (UInt256.ofNat I.codeOwner.val) o (skimToMaskedWord I)
                                       safeValue0 out1 out2)
                                     (skimSecondBalanceDynamicStaticcallWords out1)
-                                    out2 σ2 k6879 C6879 := by
+                                    out2 σ2 k6879 C6879 evm2S.substate.logSeries := by
                                   simpa using rd6879
                                 obtain ⟨k6370, C6370, rd6370⟩ :=
                                   RD.uniswapSkimExcessSuccessToSafeTransferEntry rd6879' hle1
@@ -1497,10 +1507,10 @@ theorem uniswapSkimBodyDecoded
                                       (UInt256.ofNat I.codeOwner.val) o (skimToMaskedWord I)
                                       safeValue0 out1 out2)
                                     (skimSecondBalanceDynamicStaticcallWords out1)
-                                    out2 σ2 k6370 C6370 := by
+                                    out2 σ2 k6370 C6370 evm2S.substate.logSeries := by
                                   simpa [safeValue1] using rd6370
-                                obtain ⟨σ3, z3, out3, A_in3, callGas3, _gasArg3,
-                                    k6595b, C6595b, hΘsafe1, rd6595b, hout3Size⟩ :=
+                                obtain ⟨σ3, z3, out3, A_in3, A3E, callGas3, _gasArg3,
+                                    k6595b, C6595b, hΘsafe1, hlogs3, rd6595b, hout3Size⟩ :=
                                   RD.uniswapSkimSecondSafeTransferEntryToCallMade_dynamic_offset
                                     rd6370' ho32 hoSize hout1Empty hout1Sign ho32_2
                                     hout2Size hdepth
@@ -1509,7 +1519,7 @@ theorem uniswapSkimBodyDecoded
                                     accountMap := σ2
                                     σ₀ := σ₀
                                     executionEnv := I }
-                                obtain ⟨g3Ret, A3E, hΘsafeEq1⟩ := hΘsafe1
+                                obtain ⟨g3Ret, hΘsafeEq1⟩ := hΘsafe1
                                 have hout3Small : out3.size < 2 ^ 138 := by
                                   exact Theta_returnData_size_lt_2pow138_of_eq
                                     (blob := I.blobVersionedHashes) (σ := σ2) (σ₀ := evm2E.σ₀) (A := A_in3)
@@ -1544,7 +1554,7 @@ theorem uniswapSkimBodyDecoded
                                       out3) := by
                                   refine callViaEVM.callMade (perm := true) (g' := g3Ret)
                                     wordOfInt_zero.symm ?_ rfl ?_ ?_
-                                  · refine ⟨callGas3, A_in3, ?_⟩
+                                  · refine ⟨callGas3, A_in3, ?_, hlogs3⟩
                                     simpa [evm2E, safeData1, safeValue1, hperm,
                                       accountAddress_roundtrip] using hΘsafeEq1
                                   · show (⟨0⟩ : UInt256) ≤ _
@@ -1555,17 +1565,20 @@ theorem uniswapSkimBodyDecoded
                                       at hdepthEq
                                     rw [hdepthEq] at hdepthLt
                                     exact absurd hdepthLt (by decide)
-                                obtain ⟨σ3S, A3S, htransfer1Raw, hPostTransferAccounts2⟩ :=
+                                obtain ⟨σ3S, A3S, htransfer1Raw, hPostTransferAccounts2, hlogs3S⟩ :=
                                     callViaEVM_sameInputs
                                     (evm_evm := evm2E) (evm_stele := evm2S)
                                     hcallE1
                                     (by simpa [evm2E] using hPost2)
                                     (by simp [evm2E, hσ2])
                                     (by simp [evm2E, henv2, henv1])
+                                    rfl
                                 let evm3S : EVM.State :=
                                   { evm2S with
                                     accountMap := σ3S
                                     substate := A3S }
+                                rw [show A3E.logSeries = evm3S.substate.logSeries from hlogs3S]
+                                  at rd6595b
                                 have htransfer1Raw' : callViaEVM fork evm2S
                                     (AccountAddress.ofUInt256
                                       (UInt256.land token1CleanE solcAddrMask))
@@ -1603,7 +1616,7 @@ theorem uniswapSkimBodyDecoded
                                         ⟨5433⟩
                                         (token1CleanE :: token0CleanE :: skimToMaskedWord I ::
                                           ⟨570⟩ :: uniswapSelWord I :: [])
-                                        mem aw outRet σ3 kR CR →
+                                        mem aw outRet σ3 kR CR evm3S.substate.logSeries →
                                       ExecStmt fork config
                                         { contract := contract,
                                           locals :=
@@ -1646,6 +1659,7 @@ theorem uniswapSkimBodyDecoded
                                   exact rdRet.reEquivExecutionGen hcode hdispatch
                                     hdecode hbody hAccountsRet
                                     (returnEquiv.fallthrough rfl rfl (by native_decide))
+                                    (hLogs := by rw [uniswapLockExitedState_substate])
                                 by_cases hz3False : z3 = false
                                 · have htransfer1False : callViaEVM fork evm2S
                                       (EVM.address
@@ -1675,7 +1689,7 @@ theorem uniswapSkimBodyDecoded
                                         (UInt256.ofNat I.codeOwner.val) o (skimToMaskedWord I)
                                         safeValue0 out1 out2 safeValue1)
                                       (skimSecondSafeTransferDynamicWordsCall2 out1) out3
-                                      σ3 k6595b C6595b := by
+                                      σ3 k6595b C6595b evm3S.substate.logSeries := by
                                     simpa [hz3False, safeValue1] using rd6595b
                                   by_cases hout3Empty : out3.size = 0
                                   · have rdRev :=
@@ -1713,7 +1727,7 @@ theorem uniswapSkimBodyDecoded
                                         (UInt256.ofNat I.codeOwner.val) o (skimToMaskedWord I)
                                         safeValue0 out1 out2 safeValue1)
                                       (skimSecondSafeTransferDynamicWordsCall2 out1) out3
-                                      σ3 k6595b C6595b := by
+                                      σ3 k6595b C6595b evm3S.substate.logSeries := by
                                     simpa [hz3True, safeValue1] using rd6595b
                                   by_cases hout3Empty : out3.size = 0
                                   · have hsafe1 :

@@ -20,11 +20,14 @@ theorem uniswapMintTailRuntimeCases
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨3841⟩
       [totalSupply, feeOn, amount1, amount0, balance1, balance0, reserve1, reserve0,
         liquidity, toWord, ⟨861⟩, sel]
-      mem feeToStaticcallActiveWords rdata σFee k C)
+      mem feeToStaticcallActiveWords rdata σFee k C evm.substate.logSeries)
     (hAccounts : Eq σFee evm.accountMap)
     (henv : evm.executionEnv = I)
+    (hpresent : ∃ acc, evm.accountMap.get? I.codeOwner = some acc)
     (hrecipient : recipient = AccountAddress.ofNat toWord.toNat)
     (hto : locals.get? "to" = some (.address recipient))
+    (hamount0 : locals.get? "amount0" = some (uniswapUint256Value amount0))
+    (hamount1 : locals.get? "amount1" = some (uniswapUint256Value amount1))
     (hliq : locals.get? "liquidity" = some (uniswapUint256Value liquidity))
     (hflag : feeOn = if fee then ⟨1⟩ else ⟨0⟩)
     (hfee : locals.get? "feeOn" = some (.bool fee))
@@ -52,17 +55,17 @@ theorem uniswapMintTailRuntimeCases
       σ' = evm'.accountMap ∧
       RDret fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
         (initState σ σ₀ (Sat256.ofUInt256 g) A I)
-        σ' (UInt256.toByteArray liquidity)) := by
+        σ' (UInt256.toByteArray liquidity) evm'.substate.logSeries) := by
   rcases uniswapMintTailMintCases evm recipient rd3841 hAccounts henv hrecipient hto hliq
       hperm hmem hmem64 with hrev | ⟨_, _, hprefix, hMintAccounts, rd3914, hmemM, hmemM64⟩
   · exact Or.inl hrev
   have henvM : (mintFunctionPostState evm recipient liquidity).executionEnv = I := by
-    simp only [mintFunctionPostState, mintFunctionAfterTotalSupplyState,
-      storageStore_executionEnv, henv]
+    rw [mintFunctionPostState_executionEnv, henv]
   obtain ⟨_, _, rd6959⟩ := uniswapMintRuntimeUpdateEntry rd3914
   have hupdate := uniswapUpdateCallRuntimeCases
     (locals := locals.insert "_mintResult" Value.unit)
     (mintFunctionPostState evm recipient liquidity) rd6959 hMintAccounts henvM
+    (mintFunctionPostState_account_exists hpresent)
     (by rw [store_get_ne _ _ (by decide), hbalance0])
     (by rw [store_get_ne _ _ (by decide), hbalance1])
     (by rw [store_get_ne _ _ (by decide), hreserve0])
@@ -77,12 +80,15 @@ theorem uniswapMintTailRuntimeCases
       execBlock_append hprefix (ExecBlock.consRevert (stmts :=
         [.ite (.var "feeOn")
           [.assign .storage kLastRef
-            (u256 (.binary .mul (.storage reserve0Ref) (.storage reserve1Ref)))] []] ++
+            (u256 (.binary .mul (.storage reserve0Ref) (.storage reserve1Ref)))] [],
+         .emit "Mint" [sender, .var "amount0", .var "amount1"]] ++
           lockExit ++ [.return [.var "liquidity"]]) hupdate)
   · obtain ⟨evmRet, σRet, hreturn, hRetAccounts, rdRet⟩ :=
       uniswapMintAfterUpdateRuntimeReturns
         (locals := (locals.insert "_mintResult" Value.unit).insert "_updateResult" Value.unit)
         evmUpd fee rd3926 hUpdAccounts henvUpd hflag
+        (by rw [store_get_ne _ _ (by decide), store_get_ne _ _ (by decide), hamount0])
+        (by rw [store_get_ne _ _ (by decide), store_get_ne _ _ (by decide), hamount1])
         (by rw [store_get_ne _ _ (by decide), store_get_ne _ _ (by decide), hfee])
         (by rw [store_get_ne _ _ (by decide), store_get_ne _ _ (by decide), hliq])
         (by rw [store_get_ne _ _ (by decide), store_get_ne _ _ (by decide), hreserve0Base])

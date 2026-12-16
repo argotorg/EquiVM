@@ -1,7 +1,7 @@
 import Examples.UniswapV2Pair.Dispatch
 import Reasoning.Memory
 
-variable {fork : Ethereum.Fork}
+variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}
 
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 
@@ -610,7 +610,7 @@ theorem RD.uniswapBalanceOfReturnWordDecodeOk {code : ByteArray} {ee : Execution
     {d0 d1 d2 : UInt256} {R : List UInt256}
     (h : RD fork code ee g s0 pc (d0 :: d1 :: d2 :: R)
       (UniswapV2Pair.balanceOfThisStaticcallMem self o)
-      UniswapV2Pair.balanceOfThisStaticcallActiveWords o acc k C)
+      UniswapV2Pair.balanceOfThisStaticcallActiveWords o acc k C logs)
     (hlo : 32 ≤ o.size) (hhi : o.size < UInt256.size)
     (hPop0 : decode code pc = some (.POP, .none))
     (hPop1 : decode code (pc + ⟨1⟩) = some (.POP, .none))
@@ -660,7 +660,7 @@ theorem RD.uniswapBalanceOfReturnWordDecodeOk {code : ByteArray} {ee : Execution
     ∃ k' C', RD fork code ee g s0 (okPc + ⟨1⟩ + ⟨1⟩ + ⟨1⟩)
       (UInt256.ofNat (fromByteArrayBigEndian (o.extract 0 32)) :: R)
       (UniswapV2Pair.balanceOfThisStaticcallMem self o)
-      UniswapV2Pair.balanceOfThisStaticcallActiveWords o acc k' C' := by
+      UniswapV2Pair.balanceOfThisStaticcallActiveWords o acc k' C' logs := by
   exact RD.solcUint256ReturnWordDecodeOk h hlo hhi
     (by native_decide)
     (UniswapV2Pair.balanceOfThisStaticcallMem_mload64_of_size_ge self o hlo hhi)
@@ -676,7 +676,7 @@ theorem RD.uniswapBalanceOfReturnWordDecodeShortReverts {code : ByteArray} {ee :
     {d0 d1 d2 : UInt256} {R : List UInt256}
     (h : RD fork code ee g s0 pc (d0 :: d1 :: d2 :: R)
       (UniswapV2Pair.balanceOfThisStaticcallMem self o)
-      UniswapV2Pair.balanceOfThisStaticcallActiveWords o acc k C)
+      UniswapV2Pair.balanceOfThisStaticcallActiveWords o acc k C logs)
     (hshort : o.size < 32) (hhi : o.size < UInt256.size)
     (hPop0 : decode code pc = some (.POP, .none))
     (hPop1 : decode code (pc + ⟨1⟩) = some (.POP, .none))
@@ -750,7 +750,7 @@ theorem RD.uniswapRebuiltBalanceOfReturnWordDecodeOk {code : ByteArray} {ee : Ex
     {d0 d1 d2 : UInt256} {R : List UInt256}
     (h : RD fork code ee g s0 pc (d0 :: d1 :: d2 :: R)
       (UniswapV2Pair.balanceOfThisRebuiltStaticcallMem self oPrev o)
-      UniswapV2Pair.balanceOfThisStaticcallActiveWords o acc k C)
+      UniswapV2Pair.balanceOfThisStaticcallActiveWords o acc k C logs)
     (hprevlo : 32 ≤ oPrev.size) (hprevhi : oPrev.size < UInt256.size)
     (hlo : 32 ≤ o.size) (hhi : o.size < UInt256.size)
     (hPop0 : decode code pc = some (.POP, .none))
@@ -801,7 +801,7 @@ theorem RD.uniswapRebuiltBalanceOfReturnWordDecodeOk {code : ByteArray} {ee : Ex
     ∃ k' C', RD fork code ee g s0 (okPc + ⟨1⟩ + ⟨1⟩ + ⟨1⟩)
       (UInt256.ofNat (fromByteArrayBigEndian (o.extract 0 32)) :: R)
       (UniswapV2Pair.balanceOfThisRebuiltStaticcallMem self oPrev o)
-      UniswapV2Pair.balanceOfThisStaticcallActiveWords o acc k' C' := by
+      UniswapV2Pair.balanceOfThisStaticcallActiveWords o acc k' C' logs := by
   exact RD.solcUint256ReturnWordDecodeOk h hlo hhi
     (by native_decide)
     (UniswapV2Pair.balanceOfThisRebuiltStaticcallMem_mload64_of_size_ge self oPrev o
@@ -819,7 +819,7 @@ theorem RD.uniswapRebuiltBalanceOfReturnWordDecodeShortReverts
     {d0 d1 d2 : UInt256} {R : List UInt256}
     (h : RD fork code ee g s0 pc (d0 :: d1 :: d2 :: R)
       (UniswapV2Pair.balanceOfThisRebuiltStaticcallMem self oPrev o)
-      UniswapV2Pair.balanceOfThisStaticcallActiveWords o acc k C)
+      UniswapV2Pair.balanceOfThisStaticcallActiveWords o acc k C logs)
     (hprevlo : 32 ≤ oPrev.size) (hprevhi : oPrev.size < UInt256.size)
     (hshort : o.size < 32) (hhi : o.size < UInt256.size)
     (hPop0 : decode code pc = some (.POP, .none))

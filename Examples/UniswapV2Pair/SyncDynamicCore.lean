@@ -2,20 +2,21 @@ import Examples.UniswapV2Pair.Routines
 import Examples.UniswapV2Pair.PairDynamicMemory
 import Reasoning.HeapMemory
 
-variable {fork : Ethereum.Fork}
+variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}
 
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 namespace UniswapV2Pair
 set_option maxRecDepth 2000000
-
-abbrev uniswapSyncTopic : UInt256 :=
-  ⟨0x1c411e9a96e071241c2f21f7726b17ae89e3cab4c78be50e062b03a9fffbbad1⟩
 
 abbrev uniswapSyncReserve0Word (packed : UInt256) : UInt256 :=
   UInt256.land reserve112Mask packed
 
 abbrev uniswapSyncReserve1Word (packed : UInt256) : UInt256 :=
   UInt256.land reserve112Mask (UInt256.div packed reserve112Shift)
+
+/-- The `Sync` log of the reserves held in the packed slot-8 word. -/
+abbrev uniswapSyncPackedLog (emitter : AccountAddress) (packed : UInt256) : LogEntry :=
+  syncEventLog emitter (uniswapSyncReserve0Word packed) (uniswapSyncReserve1Word packed)
 
 def uniswapSyncLogReserve0Mem (packed : UInt256) (mem : ByteArray) : ByteArray :=
   (UInt256.toByteArray (uniswapSyncReserve0Word packed)).write 0 mem 128 32
@@ -37,7 +38,7 @@ theorem RD.uniswapUpdateEmitSyncAndJumpCore {g : Sat256} {s0 : State}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨7339⟩
       (reserve112Shift :: reserve112Mask :: packed :: elapsed :: timestamp :: reserve1 ::
         reserve0 :: balance1 :: balance0 :: ret :: R)
-      mem aw rdata acc k C)
+      mem aw rdata acc k C logs)
     (hmcLoad : Cₘ (M aw ⟨64⟩ ⟨32⟩) - Cₘ aw = mcostLoad)
     (hmload64 :
       (if (⟨64⟩ : UInt256).toNat ≥ mem.size then ⟨0⟩
@@ -63,11 +64,17 @@ theorem RD.uniswapUpdateEmitSyncAndJumpCore {g : Sat256} {s0 : State}
       (MachineState.M awLog.toNat ptr.toNat
         (((⟨64⟩ : UInt256) + UInt256.sub ptr ptr).toNat)) =
         awLog)
+    (hfit : ptr.toNat + 32 < UInt256.size)
     (hperm : ee.perm = true)
     (hret : (D_J UniswapV2Pair.uniswapV2PairBytecode 0).contains ret = true)
     (hov : R.length + 16 ≤ 1024) :
     ∃ k' C', RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ret R
-      (pairDynamicMem mem ptr (uniswapSyncReserve0Word packed) (uniswapSyncReserve1Word packed)) awLog rdata acc k' C' := by
+      (pairDynamicMem mem ptr (uniswapSyncReserve0Word packed) (uniswapSyncReserve1Word packed)) awLog rdata acc k' C'
+      (logs.push (uniswapSyncPackedLog ee.codeOwner packed)) := by
+  rw [uniswapSyncPackedLog, syncEventLog_eq_logEntry ee
+      (pairDynamicMem_words mem ptr (uniswapSyncReserve0Word packed)
+        (uniswapSyncReserve1Word packed) hfit),
+    show (⟨64⟩ : UInt256) = ⟨64⟩ + UInt256.sub ptr ptr by rw [u256_sub_self]; rfl]
   have rd7342 := evm_run h with [
     push1 ⟨64⟩, dup1,
     raw mload mcostLoad ptr awLoad (by decide) hmcLoad hmload64 hawLoad (by evm_ov)]

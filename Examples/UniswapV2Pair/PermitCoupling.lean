@@ -1,7 +1,7 @@
 import Reasoning.ExternalCall
 import Examples.UniswapV2Pair.PermitSource
 
-variable {fork : Ethereum.Fork}
+variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 
 set_option maxRecDepth 2000000
@@ -245,7 +245,7 @@ theorem uniswapPermitAfterNonceSuccessAt {base cur cur' : EVM.State}
       (.ok (show Frame from
         { contract := contract,
           locals := permitAfterApproveStore base I structHash digest recovered })
-        (permitApprovePostState cur' I)) := by
+        (permitApprovedState cur' I)) := by
   have hprefix := uniswapPermitHashEcrecoverRequireSuccessAt (base := base) (cur := cur)
     (cur' := cur') (I := I) (structHash := structHash) (digest := digest)
     (recovered := recovered) (out := out) hstruct hdigest hcall hdec hnz heq
@@ -426,7 +426,7 @@ theorem uniswapPermitX_expired {σ σ₀ A I} {g : Sat256} {sel : UInt256}
       (initState σ σ₀ g A I) ⟨5473⟩
       [permitSWord I, permitRWord I, permitVWord I, permitDeadlineWord I,
         permitValueWord I, permitSpenderMaskedWord I, permitOwnerMaskedWord I, ⟨570⟩, sel]
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C logs) :
     RDrev fork uniswapV2PairBytecode g (initState σ σ₀ g A I) := by
   obtain ⟨_, _, rd5473⟩ := hdecoded
   have hlt :
@@ -457,12 +457,12 @@ theorem uniswapPermitX_deadlineOk {σ σ₀ A I} {g : Sat256} {sel : UInt256}
       (initState σ σ₀ g A I) ⟨5473⟩
       [permitSWord I, permitRWord I, permitVWord I, permitDeadlineWord I,
         permitValueWord I, permitSpenderMaskedWord I, permitOwnerMaskedWord I, ⟨570⟩, sel]
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C logs) :
     ∃ k C, RD fork uniswapV2PairBytecode I g
       (initState σ σ₀ g A I) ⟨5547⟩
       [permitSWord I, permitRWord I, permitVWord I, permitDeadlineWord I,
         permitValueWord I, permitSpenderMaskedWord I, permitOwnerMaskedWord I, ⟨570⟩, sel]
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C logs := by
   obtain ⟨_, _, rd5473⟩ := hdecoded
   have hle : (UInt256.ofNat I.header.timestamp).toNat ≤ (permitDeadlineWord I).toNat := by
     omega
@@ -479,7 +479,7 @@ theorem uniswapPermitX_nonceStoredSplit {σ σ₀ A I} {g : Sat256} {sel : UInt2
       (initState σ σ₀ g A I) ⟨5547⟩
       [permitSWord I, permitRWord I, permitVWord I, permitDeadlineWord I,
         permitValueWord I, permitSpenderMaskedWord I, permitOwnerMaskedWord I, ⟨570⟩, sel]
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C logs) :
     (I.perm = true ∧
     ∃ k C, RD fork uniswapV2PairBytecode I g
       (initState σ σ₀ g A I) ⟨5589⟩
@@ -488,7 +488,7 @@ theorem uniswapPermitX_nonceStoredSplit {σ σ₀ A I} {g : Sat256} {sel : UInt2
         permitVWord I, permitDeadlineWord I, permitValueWord I, permitSpenderMaskedWord I,
         permitOwnerMaskedWord I, ⟨570⟩, sel]
       (permitNonceHashMem I) (UInt256.ofNat 3) ByteArray.empty
-      (permitAfterNonceAccountMap σ I) k C) ∨
+      (permitAfterNonceAccountMap σ I) k C logs) ∨
       (I.perm = false ∧ RDstatic fork uniswapV2PairBytecode g (initState σ σ₀ g A I)) := by
   obtain ⟨_, _, rd5547⟩ := hdeadlineOk
   have hmask :
@@ -536,7 +536,7 @@ theorem uniswapPermitX_nonceStored {σ σ₀ A I} {g : Sat256} {sel : UInt256}
       (initState σ σ₀ g A I) ⟨5547⟩
       [permitSWord I, permitRWord I, permitVWord I, permitDeadlineWord I,
         permitValueWord I, permitSpenderMaskedWord I, permitOwnerMaskedWord I, ⟨570⟩, sel]
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C logs) :
     ∃ k C, RD fork uniswapV2PairBytecode I g
       (initState σ σ₀ g A I) ⟨5589⟩
       [permitNonceWord σ I, ⟨1⟩, ⟨64⟩, ⟨32⟩, ⟨0⟩, permitOwnerMaskedWord I,
@@ -544,7 +544,7 @@ theorem uniswapPermitX_nonceStored {σ σ₀ A I} {g : Sat256} {sel : UInt256}
         permitVWord I, permitDeadlineWord I, permitValueWord I, permitSpenderMaskedWord I,
         permitOwnerMaskedWord I, ⟨570⟩, sel]
       (permitNonceHashMem I) (UInt256.ofNat 3) ByteArray.empty
-      (permitAfterNonceAccountMap σ I) k C :=
+      (permitAfterNonceAccountMap σ I) k C logs :=
   permSplit_true hperm (uniswapPermitX_nonceStoredSplit hdeadlineOk)
 
 theorem uniswapPermitX_nonceStoredStatic {σ σ₀ A I} {g : Sat256} {sel : UInt256}
@@ -553,7 +553,7 @@ theorem uniswapPermitX_nonceStoredStatic {σ σ₀ A I} {g : Sat256} {sel : UInt
       (initState σ σ₀ g A I) ⟨5547⟩
       [permitSWord I, permitRWord I, permitVWord I, permitDeadlineWord I,
         permitValueWord I, permitSpenderMaskedWord I, permitOwnerMaskedWord I, ⟨570⟩, sel]
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C logs) :
     RDstatic fork uniswapV2PairBytecode g (initState σ σ₀ g A I) :=
   permSplit_false hperm (uniswapPermitX_nonceStoredSplit hdeadlineOk)
 
@@ -565,7 +565,7 @@ theorem uniswapPermitX_structHashed {σ σ₀ A I} {g : Sat256} {sel : UInt256}
         permitVWord I, permitDeadlineWord I, permitValueWord I, permitSpenderMaskedWord I,
         permitOwnerMaskedWord I, ⟨570⟩, sel]
       (permitNonceHashMem I) (UInt256.ofNat 3) ByteArray.empty
-      (permitAfterNonceAccountMap σ I) k C) :
+      (permitAfterNonceAccountMap σ I) k C logs) :
     ∃ k C, RD fork uniswapV2PairBytecode I g
       (initState σ σ₀ g A I) ⟨5688⟩
       [permitStructHashWord σ I, ⟨64⟩, ⟨32⟩, ⟨0⟩, ⟨128⟩, ⟨1⟩,
@@ -573,7 +573,7 @@ theorem uniswapPermitX_structHashed {σ σ₀ A I} {g : Sat256} {sel : UInt256}
         permitDeadlineWord I, permitValueWord I, permitSpenderMaskedWord I,
         permitOwnerMaskedWord I, ⟨570⟩, sel]
       (permitStructHashMem σ I) (UInt256.ofNat 11) ByteArray.empty
-      (permitAfterNonceAccountMap σ I) k C := by
+      (permitAfterNonceAccountMap σ I) k C logs := by
   obtain ⟨_, _, rd5589⟩ := hnonceEvm
   have hspenderMask :
       UInt256.land (permitSpenderMaskedWord I) solcAddrMask = permitSpenderMaskedWord I := by
@@ -600,14 +600,14 @@ theorem uniswapPermitX_digestHashed {σ σ₀ A I} {g : Sat256} {sel : UInt256}
         permitDeadlineWord I, permitValueWord I, permitSpenderMaskedWord I,
         permitOwnerMaskedWord I, ⟨570⟩, sel]
       (permitStructHashMem σ I) (UInt256.ofNat 11) ByteArray.empty
-      (permitAfterNonceAccountMap σ I) k C) :
+      (permitAfterNonceAccountMap σ I) k C logs) :
     ∃ k C, RD fork uniswapV2PairBytecode I g
       (initState σ σ₀ g A I) ⟨5746⟩
       [permitDigestWord σ I, ⟨64⟩, ⟨32⟩, ⟨0⟩, ⟨128⟩, ⟨1⟩, ⟨450⟩,
         permitSWord I, permitRWord I, permitVWord I, permitDeadlineWord I,
         permitValueWord I, permitSpenderMaskedWord I, permitOwnerMaskedWord I, ⟨570⟩, sel]
       (permitDigestMem σ I) (UInt256.ofNat 15) ByteArray.empty
-      (permitAfterNonceAccountMap σ I) k C := by
+      (permitAfterNonceAccountMap σ I) k C logs := by
   obtain ⟨_, _, rd5688⟩ := hstructEvm
   have hbaseSize : (permitStructHashMem σ I).size = 352 := by
     simpa [permitStructHashMem] using
@@ -639,11 +639,11 @@ theorem uniswapPermitX_ecrecoverStaticcallMade
         permitSWord I, permitRWord I, permitVWord I, permitDeadlineWord I,
         permitValueWord I, permitSpenderMaskedWord I, permitOwnerMaskedWord I, ⟨570⟩, sel]
       (permitDigestMem σ I) (UInt256.ofNat 15) ByteArray.empty
-      (permitAfterNonceAccountMap σ I) k C)
+      (permitAfterNonceAccountMap σ I) k C logs)
     (hdepth : I.depth.val < 1024) :
     ∃ (σ' : AccountMap)
-      (z : Bool) (o : ByteArray) (A_in : Substate) (callGas : UInt256) (k C : ℕ),
-      (∃ (g'' : UInt256) (A' : Substate),
+      (z : Bool) (o : ByteArray) (A_in A' : Substate) (callGas : UInt256) (k C : ℕ),
+      (∃ g'' : UInt256,
         (σ', g'', A', z, o) = Ethereum.EVM.Θ fork (permitAfterNonceAccountMap σ I) σ₀ A_in
           (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner)) I.sender
           (AccountAddress.ofUInt256 (⟨1⟩ : UInt256))
@@ -652,6 +652,7 @@ theorem uniswapPermitX_ecrecoverStaticcallMade
           callGas (UInt256.ofNat I.gasPrice) ⟨0⟩ ⟨0⟩
           ((permitEcrecoverInputMem σ I).readWithPadding 482 128)
           (I.depth + 1) I.header I.blobVersionedHashes I.blocks false)
+      ∧ A_in.logSeries = logs
       ∧ RD fork uniswapV2PairBytecode I g
           (initState σ σ₀ g A I) ⟨5814⟩
           [(if z then (⟨1⟩ : UInt256) else ⟨0⟩), ⟨610⟩, ⟨1⟩, ⟨0⟩,
@@ -659,7 +660,7 @@ theorem uniswapPermitX_ecrecoverStaticcallMade
             permitDeadlineWord I, permitValueWord I, permitSpenderMaskedWord I,
             permitOwnerMaskedWord I, ⟨570⟩, sel]
           (permitEcrecoverStaticcallMem σ I o)
-          (UInt256.ofNat 20) o σ' k C
+          (UInt256.ofNat 20) o σ' k C A'.logSeries
       ∧ o.size < UInt256.size := by
   obtain ⟨_, _, rd5746⟩ := hdigestEvm
   have hstructMemSize : (permitStructHashMem σ I).size = 352 := by
@@ -671,7 +672,7 @@ theorem uniswapPermitX_ecrecoverStaticcallMade
     simpa [permitDigestMem] using
       permitRuntimeDigestMem_size (permitDomainSeparatorWord σ I) (permitStructHashWord σ I)
         hstructMemSize
-  obtain ⟨σ', z, o, A_in, callGas, k, C, hΘ, rd5814, hoSize⟩ :=
+  obtain ⟨σ', z, o, A_in, A', callGas, k, C, hΘ, hlogs, rd5814, hoSize⟩ :=
     RD.uniswapPermitEcrecoverStaticcallMade
       (digest := permitDigestWord σ I) (s := permitSWord I) (r := permitRWord I)
       (v := permitVWord I) (deadline := permitDeadlineWord I)
@@ -679,7 +680,7 @@ theorem uniswapPermitX_ecrecoverStaticcallMade
       (owner := permitOwnerMaskedWord I) (ret := ⟨570⟩) (R := [sel])
       rd5746 hbaseSize (permitVWord_mask_left I) hdepth
       (by simp only [List.length_singleton]; omega)
-  refine ⟨σ', z, o, A_in, callGas, k, C, ?_, ?_, hoSize⟩
+  refine ⟨σ', z, o, A_in, A', callGas, k, C, ?_, hlogs, ?_, hoSize⟩
   · simpa [initState, permitEcrecoverInputMem] using hΘ
   · simpa [permitEcrecoverInputMem, permitEcrecoverStaticcallMem] using rd5814
 
@@ -691,7 +692,7 @@ theorem uniswapPermitX_ecrecoverStaticcallDepthReverts
         permitSWord I, permitRWord I, permitVWord I, permitDeadlineWord I,
         permitValueWord I, permitSpenderMaskedWord I, permitOwnerMaskedWord I, ⟨570⟩, sel]
       (permitDigestMem σ I) (UInt256.ofNat 15) ByteArray.empty
-      (permitAfterNonceAccountMap σ I) k C)
+      (permitAfterNonceAccountMap σ I) k C logs)
     (hdepth : I.depth = 1024) :
     RDrev fork uniswapV2PairBytecode g (initState σ σ₀ g A I) := by
   obtain ⟨_, _, rd5746⟩ := hdigestEvm
@@ -715,8 +716,8 @@ theorem uniswapPermitX_ecrecoverStaticcallDepthReverts
 theorem uniswapPermitX_ecrecoverStatusAndReturnDecoded
     {σ σ₀ A I} {g : Sat256} {sel : UInt256}
     (hstatic : ∃ (σ' : AccountMap)
-      (z : Bool) (o : ByteArray) (A_in : Substate) (callGas : UInt256) (k C : ℕ),
-      (∃ (g'' : UInt256) (A' : Substate),
+      (z : Bool) (o : ByteArray) (A_in A' : Substate) (callGas : UInt256) (k C : ℕ),
+      (∃ g'' : UInt256,
         (σ', g'', A', z, o) = Ethereum.EVM.Θ fork (permitAfterNonceAccountMap σ I) σ₀ A_in
           (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner)) I.sender
           (AccountAddress.ofUInt256 (⟨1⟩ : UInt256))
@@ -725,6 +726,7 @@ theorem uniswapPermitX_ecrecoverStatusAndReturnDecoded
           callGas (UInt256.ofNat I.gasPrice) ⟨0⟩ ⟨0⟩
           ((permitEcrecoverInputMem σ I).readWithPadding 482 128)
           (I.depth + 1) I.header I.blobVersionedHashes I.blocks false)
+      ∧ A_in.logSeries = logs
       ∧ RD fork uniswapV2PairBytecode I g
           (initState σ σ₀ g A I) ⟨5814⟩
           [(if z then (⟨1⟩ : UInt256) else ⟨0⟩), ⟨610⟩, ⟨1⟩, ⟨0⟩,
@@ -732,11 +734,11 @@ theorem uniswapPermitX_ecrecoverStatusAndReturnDecoded
             permitDeadlineWord I, permitValueWord I, permitSpenderMaskedWord I,
             permitOwnerMaskedWord I, ⟨570⟩, sel]
           (permitEcrecoverStaticcallMem σ I o)
-          (UInt256.ofNat 20) o σ' k C
+          (UInt256.ofNat 20) o σ' k C A'.logSeries
       ∧ o.size < UInt256.size) :
     ∃ (σ' : AccountMap)
-      (z : Bool) (o : ByteArray) (A_in : Substate) (callGas : UInt256),
-      (∃ (g'' : UInt256) (A' : Substate),
+      (z : Bool) (o : ByteArray) (A_in A' : Substate) (callGas : UInt256),
+      (∃ g'' : UInt256,
         (σ', g'', A', z, o) = Ethereum.EVM.Θ fork (permitAfterNonceAccountMap σ I) σ₀ A_in
           (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner)) I.sender
           (AccountAddress.ofUInt256 (⟨1⟩ : UInt256))
@@ -745,6 +747,7 @@ theorem uniswapPermitX_ecrecoverStatusAndReturnDecoded
           callGas (UInt256.ofNat I.gasPrice) ⟨0⟩ ⟨0⟩
           ((permitEcrecoverInputMem σ I).readWithPadding 482 128)
           (I.depth + 1) I.header I.blobVersionedHashes I.blocks false)
+      ∧ A_in.logSeries = logs
       ∧ (z = false →
         RDrev fork uniswapV2PairBytecode g (initState σ σ₀ g A I))
       ∧ (z = true → 32 ≤ o.size →
@@ -755,10 +758,10 @@ theorem uniswapPermitX_ecrecoverStatusAndReturnDecoded
             permitDeadlineWord I :: permitValueWord I :: permitSpenderMaskedWord I ::
             permitOwnerMaskedWord I :: ⟨570⟩ :: [sel])
           (permitEcrecoverStaticcallMem σ I o)
-          (UInt256.ofNat 20) o σ' k' C')
+          (UInt256.ofNat 20) o σ' k' C' A'.logSeries)
       ∧ o.size < UInt256.size := by
-  obtain ⟨σ', z, o, A_in, callGas, k, C, hΘ, rd5814, hoSize⟩ := hstatic
-  refine ⟨σ', z, o, A_in, callGas, hΘ, ?_, ?_, hoSize⟩
+  obtain ⟨σ', z, o, A_in, A', callGas, k, C, hΘ, hlogs, rd5814, hoSize⟩ := hstatic
+  refine ⟨σ', z, o, A_in, A', callGas, hΘ, hlogs, ?_, ?_, hoSize⟩
   · intro hz
     have hstatus : (if z then (⟨1⟩ : UInt256) else ⟨0⟩) = ⟨0⟩ := by
       simp [hz]
@@ -800,8 +803,8 @@ theorem uniswapPermitX_ecrecoverStatusAndReturnDecoded
 theorem uniswapPermitX_ecrecoverStatusAndReturnDecodedAll
     {σ σ₀ A I} {g : Sat256} {sel : UInt256}
     (hstatic : ∃ (σ' : AccountMap)
-      (z : Bool) (o : ByteArray) (A_in : Substate) (callGas : UInt256) (k C : ℕ),
-      (∃ (g'' : UInt256) (A' : Substate),
+      (z : Bool) (o : ByteArray) (A_in A' : Substate) (callGas : UInt256) (k C : ℕ),
+      (∃ g'' : UInt256,
         (σ', g'', A', z, o) = Ethereum.EVM.Θ fork (permitAfterNonceAccountMap σ I) σ₀ A_in
           (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner)) I.sender
           (AccountAddress.ofUInt256 (⟨1⟩ : UInt256))
@@ -810,6 +813,7 @@ theorem uniswapPermitX_ecrecoverStatusAndReturnDecodedAll
           callGas (UInt256.ofNat I.gasPrice) ⟨0⟩ ⟨0⟩
           ((permitEcrecoverInputMem σ I).readWithPadding 482 128)
           (I.depth + 1) I.header I.blobVersionedHashes I.blocks false)
+      ∧ A_in.logSeries = logs
       ∧ RD fork uniswapV2PairBytecode I g
           (initState σ σ₀ g A I) ⟨5814⟩
           [(if z then (⟨1⟩ : UInt256) else ⟨0⟩), ⟨610⟩, ⟨1⟩, ⟨0⟩,
@@ -817,11 +821,11 @@ theorem uniswapPermitX_ecrecoverStatusAndReturnDecodedAll
             permitDeadlineWord I, permitValueWord I, permitSpenderMaskedWord I,
             permitOwnerMaskedWord I, ⟨570⟩, sel]
           (permitEcrecoverStaticcallMem σ I o)
-          (UInt256.ofNat 20) o σ' k C
+          (UInt256.ofNat 20) o σ' k C A'.logSeries
       ∧ o.size < UInt256.size) :
     ∃ (σ' : AccountMap)
-      (z : Bool) (o : ByteArray) (A_in : Substate) (callGas : UInt256),
-      (∃ (g'' : UInt256) (A' : Substate),
+      (z : Bool) (o : ByteArray) (A_in A' : Substate) (callGas : UInt256),
+      (∃ g'' : UInt256,
         (σ', g'', A', z, o) = Ethereum.EVM.Θ fork (permitAfterNonceAccountMap σ I) σ₀ A_in
           (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner)) I.sender
           (AccountAddress.ofUInt256 (⟨1⟩ : UInt256))
@@ -830,6 +834,7 @@ theorem uniswapPermitX_ecrecoverStatusAndReturnDecodedAll
           callGas (UInt256.ofNat I.gasPrice) ⟨0⟩ ⟨0⟩
           ((permitEcrecoverInputMem σ I).readWithPadding 482 128)
           (I.depth + 1) I.header I.blobVersionedHashes I.blocks false)
+      ∧ A_in.logSeries = logs
       ∧ (z = false →
         RDrev fork uniswapV2PairBytecode g (initState σ σ₀ g A I))
       ∧ (z = true → o.size < 32 →
@@ -840,7 +845,7 @@ theorem uniswapPermitX_ecrecoverStatusAndReturnDecodedAll
             permitDeadlineWord I :: permitValueWord I :: permitSpenderMaskedWord I ::
             permitOwnerMaskedWord I :: ⟨570⟩ :: [sel])
           (permitEcrecoverStaticcallMem σ I o)
-          (UInt256.ofNat 20) o σ' k' C')
+          (UInt256.ofNat 20) o σ' k' C' A'.logSeries)
       ∧ (z = true → 32 ≤ o.size →
         ∃ k' C', RD fork uniswapV2PairBytecode I g
           (initState σ σ₀ g A I) ⟨5844⟩
@@ -849,9 +854,9 @@ theorem uniswapPermitX_ecrecoverStatusAndReturnDecodedAll
             permitDeadlineWord I :: permitValueWord I :: permitSpenderMaskedWord I ::
             permitOwnerMaskedWord I :: ⟨570⟩ :: [sel])
           (permitEcrecoverStaticcallMem σ I o)
-          (UInt256.ofNat 20) o σ' k' C')
+          (UInt256.ofNat 20) o σ' k' C' A'.logSeries)
       ∧ o.size < UInt256.size := by
-  obtain ⟨σ', z, o, A_in, callGas, k, C, hΘ, rd5814, hoSize⟩ := hstatic
+  obtain ⟨σ', z, o, A_in, A', callGas, k, C, hΘ, hlogs, rd5814, hoSize⟩ := hstatic
   have hstructMemSize : (permitStructHashMem σ I).size = 352 := by
     simpa [permitStructHashMem] using
       permitRuntimeStructHashMem_size (permitOwnerMaskedWord I) (permitSpenderMaskedWord I)
@@ -867,7 +872,7 @@ theorem uniswapPermitX_ecrecoverStatusAndReturnDecodedAll
         permitRWord I :: permitVWord I :: permitDeadlineWord I :: permitValueWord I ::
         permitSpenderMaskedWord I :: permitOwnerMaskedWord I :: ⟨570⟩ :: [sel])
       (permitEcrecoverStaticcallMem σ I o)
-      (UInt256.ofNat 20) o σ' k' C' := by
+      (UInt256.ofNat 20) o σ' k' C' A'.logSeries := by
     intro hz
     have hstatus : (if z then (⟨1⟩ : UInt256) else ⟨0⟩) ≠ ⟨0⟩ := by
       rw [hz]
@@ -876,7 +881,7 @@ theorem uniswapPermitX_ecrecoverStatusAndReturnDecodedAll
       (by native_decide) (by native_decide) (by native_decide) (by native_decide)
       (by native_decide) (by jump_dest) (by native_decide) (by native_decide)
       (by simp only [List.length_cons, List.length_nil]; omega)
-  refine ⟨σ', z, o, A_in, callGas, hΘ, ?_, ?_, ?_, hoSize⟩
+  refine ⟨σ', z, o, A_in, A', callGas, hΘ, hlogs, ?_, ?_, ?_, hoSize⟩
   · intro hz
     have hstatus : (if z then (⟨1⟩ : UInt256) else ⟨0⟩) = ⟨0⟩ := by
       simp [hz]
@@ -922,7 +927,7 @@ theorem uniswapPermitX_ecrecoverStatusAndReturnDecodedAllAt
         permitDeadlineWord I, permitValueWord I, permitSpenderMaskedWord I,
         permitOwnerMaskedWord I, ⟨570⟩, sel]
       (permitEcrecoverStaticcallMem σ I o)
-      (UInt256.ofNat 20) o σ' k C)
+      (UInt256.ofNat 20) o σ' k C logs)
     (hoSize : o.size < UInt256.size) :
     (z = false →
       RDrev fork uniswapV2PairBytecode g (initState σ σ₀ g A I))
@@ -934,7 +939,7 @@ theorem uniswapPermitX_ecrecoverStatusAndReturnDecodedAllAt
           permitDeadlineWord I :: permitValueWord I :: permitSpenderMaskedWord I ::
           permitOwnerMaskedWord I :: ⟨570⟩ :: [sel])
         (permitEcrecoverStaticcallMem σ I o)
-        (UInt256.ofNat 20) o σ' k' C')
+        (UInt256.ofNat 20) o σ' k' C' logs)
     ∧ (z = true → 32 ≤ o.size →
       ∃ k' C', RD fork uniswapV2PairBytecode I g
         (initState σ σ₀ g A I) ⟨5844⟩
@@ -943,7 +948,7 @@ theorem uniswapPermitX_ecrecoverStatusAndReturnDecodedAllAt
           permitDeadlineWord I :: permitValueWord I :: permitSpenderMaskedWord I ::
           permitOwnerMaskedWord I :: ⟨570⟩ :: [sel])
         (permitEcrecoverStaticcallMem σ I o)
-        (UInt256.ofNat 20) o σ' k' C') := by
+        (UInt256.ofNat 20) o σ' k' C' logs) := by
   have hstructMemSize : (permitStructHashMem σ I).size = 352 := by
     simpa [permitStructHashMem] using
       permitRuntimeStructHashMem_size (permitOwnerMaskedWord I) (permitSpenderMaskedWord I)
@@ -959,7 +964,7 @@ theorem uniswapPermitX_ecrecoverStatusAndReturnDecodedAllAt
         permitRWord I :: permitVWord I :: permitDeadlineWord I :: permitValueWord I ::
         permitSpenderMaskedWord I :: permitOwnerMaskedWord I :: ⟨570⟩ :: [sel])
       (permitEcrecoverStaticcallMem σ I o)
-      (UInt256.ofNat 20) o σ' k' C' := by
+      (UInt256.ofNat 20) o σ' k' C' logs := by
     intro hz
     have hstatus : (if z then (⟨1⟩ : UInt256) else ⟨0⟩) ≠ ⟨0⟩ := by
       rw [hz]
@@ -1006,18 +1011,19 @@ theorem uniswapPermitX_ecrecoverStatusAndReturnDecodedAllAt
 theorem uniswapPermitEcrecoverTypedCall_source
     {σ σ₀ A I} {g : UInt256}
     {σ' : AccountMap}
-    {z : Bool} {o : ByteArray} {A_in : Substate} {callGas : UInt256}
+    {z : Bool} {o : ByteArray} {A_in A' : Substate} {callGas : UInt256}
     (hdepth : I.depth.val < 1024)
     (hsz228 : 228 ≤ I.calldata.size)
-    (hΘ : ∃ (g'' : UInt256) (A'_evm : Substate),
-      (σ', g'', A'_evm, z, o) = Ethereum.EVM.Θ fork (permitAfterNonceAccountMap σ I) σ₀ A_in
+    (hΘ : ∃ g'' : UInt256,
+      (σ', g'', A', z, o) = Ethereum.EVM.Θ fork (permitAfterNonceAccountMap σ I) σ₀ A_in
         (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner)) I.sender
         (AccountAddress.ofUInt256 (⟨1⟩ : UInt256))
         (toExecute fork (permitAfterNonceAccountMap σ I)
           (AccountAddress.ofUInt256 (⟨1⟩ : UInt256)))
         callGas (UInt256.ofNat I.gasPrice) ⟨0⟩ ⟨0⟩
         ((permitEcrecoverInputMem σ I).readWithPadding 482 128)
-        (I.depth + 1) I.header I.blobVersionedHashes I.blocks false) :
+        (I.depth + 1) I.header I.blobVersionedHashes I.blocks false)
+    (hlogs : A_in.logSeries = A.logSeries) :
     ∃ evmCallS : EVM.State,
       typedCallViaEVM fork config
         (permitAfterNonceState
@@ -1027,8 +1033,9 @@ theorem uniswapPermitEcrecoverTypedCall_source
       (z, evmCallS, o) false ∧
       Eq σ' evmCallS.accountMap ∧
       evmCallS.σ₀ = σ₀ ∧
-      evmCallS.executionEnv = I := by
-  obtain ⟨g'', A'_evm, hΘeq⟩ := hΘ
+      evmCallS.executionEnv = I ∧
+      evmCallS.substate.logSeries = A'.logSeries := by
+  obtain ⟨g'', hΘeq⟩ := hΘ
   let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I
   let evmNonceS := permitAfterNonceState evmS I
   let evmE : EVM.State :=
@@ -1049,7 +1056,7 @@ theorem uniswapPermitEcrecoverTypedCall_source
     have hcd := uniswapEcrecoverEncode_eq σ I hsz228
     exact hcd
   have hΘE :
-      (σ', g'', A'_evm, z, o) =
+      (σ', g'', A', z, o) =
         Ethereum.EVM.Θ fork evmE.accountMap evmE.σ₀ A_in
           (AccountAddress.ofUInt256 (UInt256.ofNat evmE.executionEnv.codeOwner))
           evmE.executionEnv.sender (AccountAddress.ofUInt256 (⟨1⟩ : UInt256))
@@ -1080,13 +1087,16 @@ theorem uniswapPermitEcrecoverTypedCall_source
   have hcallE :
       typedCallViaEVM fork config evmE (AccountAddress.ofNat 1) "ecrecover" 0
         [permitDigestValue σ I, permitVValue I, permitRValue I, permitSValue I]
-        (z, {evmE with accountMap := σ', substate := A'_evm}, o) false := by
+        (z, {evmE with accountMap := σ', substate := A'}, o) false := by
     exact callCoincides (targetWord := (⟨1⟩ : UInt256))
       (mem := permitEcrecoverInputMem σ I) (inOff := ⟨482⟩) (inSize := ⟨128⟩)
       hdepthNe rfl hcdE hΘE
+      (by
+        rw [hlogs]
+        simp [evmE, evmNonceS, evmS, permitAfterNonceState, storageStore_substate, initState])
   let evmCallS : EVM.State :=
-    { evmNonceS with accountMap := σ', substate := A'_evm }
-  refine ⟨evmCallS, ?_, ?_, ?_, ?_⟩
+    { evmNonceS with accountMap := σ', substate := A' }
+  refine ⟨evmCallS, ?_, ?_, ?_, ?_, rfl⟩
   · have hcallS := hcallE
     rw [hStateEq] at hcallS
     simpa [evmCallS] using hcallS
@@ -1101,8 +1111,8 @@ theorem uniswapPermitEcrecoverStaticcallTyped_source
     (hdepth : I.depth.val < 1024)
     (hsz228 : 228 ≤ I.calldata.size)
     (hstatic : ∃ (σ' : AccountMap)
-      (z : Bool) (o : ByteArray) (A_in : Substate) (callGas : UInt256) (k C : ℕ),
-      (∃ (g'' : UInt256) (A' : Substate),
+      (z : Bool) (o : ByteArray) (A_in A' : Substate) (callGas : UInt256) (k C : ℕ),
+      (∃ g'' : UInt256,
         (σ', g'', A', z, o) = Ethereum.EVM.Θ fork (permitAfterNonceAccountMap σ I) σ₀ A_in
           (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner)) I.sender
           (AccountAddress.ofUInt256 (⟨1⟩ : UInt256))
@@ -1111,6 +1121,7 @@ theorem uniswapPermitEcrecoverStaticcallTyped_source
           callGas (UInt256.ofNat I.gasPrice) ⟨0⟩ ⟨0⟩
           ((permitEcrecoverInputMem σ I).readWithPadding 482 128)
           (I.depth + 1) I.header I.blobVersionedHashes I.blocks false)
+      ∧ A_in.logSeries = A.logSeries
       ∧ RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
           (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨5814⟩
           [(if z then (⟨1⟩ : UInt256) else ⟨0⟩), ⟨610⟩, ⟨1⟩, ⟨0⟩,
@@ -1118,7 +1129,7 @@ theorem uniswapPermitEcrecoverStaticcallTyped_source
             permitDeadlineWord I, permitValueWord I, permitSpenderMaskedWord I,
             permitOwnerMaskedWord I, ⟨570⟩, sel]
           (permitEcrecoverStaticcallMem σ I o)
-          (UInt256.ofNat 20) o σ' k C
+          (UInt256.ofNat 20) o σ' k C A'.logSeries
   ∧ o.size < UInt256.size) :
     ∃ (σ' : AccountMap)
       (z : Bool) (o : ByteArray) (k C : ℕ) (evmCallS : EVM.State),
@@ -1129,7 +1140,7 @@ theorem uniswapPermitEcrecoverStaticcallTyped_source
           permitDeadlineWord I, permitValueWord I, permitSpenderMaskedWord I,
           permitOwnerMaskedWord I, ⟨570⟩, sel]
         (permitEcrecoverStaticcallMem σ I o)
-        (UInt256.ofNat 20) o σ' k C
+        (UInt256.ofNat 20) o σ' k C evmCallS.substate.logSeries
       ∧ typedCallViaEVM fork config
           (permitAfterNonceState
             (initState σ σ₀ (Sat256.ofUInt256 g) A I) I)
@@ -1140,10 +1151,10 @@ theorem uniswapPermitEcrecoverStaticcallTyped_source
       ∧ evmCallS.σ₀ = σ₀
       ∧ evmCallS.executionEnv = I
       ∧ o.size < UInt256.size := by
-  obtain ⟨σ', z, o, A_in, callGas, k, C, hΘ, rd5814, hoSize⟩ := hstatic
-  obtain ⟨evmCallS, hcall, hPost, hσ0, henv⟩ :=
-    uniswapPermitEcrecoverTypedCall_source (g := g) hdepth hsz228 hΘ
-  exact ⟨σ', z, o, k, C, evmCallS, rd5814, hcall, hPost,
+  obtain ⟨σ', z, o, A_in, A', callGas, k, C, hΘ, hlogs, rd5814, hoSize⟩ := hstatic
+  obtain ⟨evmCallS, hcall, hPost, hσ0, henv, hlogsS⟩ :=
+    uniswapPermitEcrecoverTypedCall_source (g := g) hdepth hsz228 hΘ hlogs
+  exact ⟨σ', z, o, k, C, evmCallS, hlogsS ▸ rd5814, hcall, hPost,
     hσ0, henv, hoSize⟩
 
 theorem uniswapPermitX_ecrecoverSignatureGuardOk
@@ -1155,7 +1166,7 @@ theorem uniswapPermitX_ecrecoverSignatureGuardOk
         permitDeadlineWord I :: permitValueWord I :: permitSpenderMaskedWord I ::
         permitOwnerMaskedWord I :: ⟨570⟩ :: [sel])
       (permitEcrecoverStaticcallMem σ I o)
-      (UInt256.ofNat 20) o σ' k C)
+      (UInt256.ofNat 20) o σ' k C logs)
     (hnz : UInt256.land recovered solcAddrMask ≠ ⟨0⟩)
     (hmatch : UInt256.land recovered solcAddrMask = permitOwnerMaskedWord I) :
     ∃ k C, RD fork uniswapV2PairBytecode I g
@@ -1164,7 +1175,7 @@ theorem uniswapPermitX_ecrecoverSignatureGuardOk
         permitDeadlineWord I :: permitValueWord I :: permitSpenderMaskedWord I ::
         permitOwnerMaskedWord I :: ⟨570⟩ :: [sel])
       (permitEcrecoverStaticcallMem σ I o)
-      (UInt256.ofNat 20) o σ' k C := by
+      (UInt256.ofNat 20) o σ' k C logs := by
   obtain ⟨_, _, rd5844⟩ := hdecoded
   have hownerClean :
       UInt256.land (permitOwnerMaskedWord I) solcAddrMask = permitOwnerMaskedWord I := by
@@ -1196,14 +1207,16 @@ theorem uniswapPermitX_approveAndReturn
         permitDeadlineWord I :: permitValueWord I :: permitSpenderMaskedWord I ::
         permitOwnerMaskedWord I :: ⟨570⟩ :: [sel])
       (permitEcrecoverStaticcallMem σ I o)
-      (UInt256.ofNat 20) o σ' k C)
+      (UInt256.ofNat 20) o σ' k C logs)
     (hperm : I.perm = true)
     (ho32 : 32 ≤ o.size) (hoSize : o.size < UInt256.size) :
     RDret fork uniswapV2PairBytecode g (initState σ σ₀ g A I)
       (sstoreAccountMap I.codeOwner σ'
         (mapSlot (permitSpenderMaskedWord I) (mapSlot (permitOwnerMaskedWord I) ⟨2⟩))
         (permitValueWord I))
-      ByteArray.empty := by
+      ByteArray.empty
+      (logs.push (approvalEventLog I.codeOwner (permitOwnerMaskedWord I)
+        (permitSpenderMaskedWord I) (permitValueWord I))) := by
   obtain ⟨_, _, rd5965⟩ := hok
   have hmem :
       514 ≤ (permitEcrecoverStaticcallMem σ I o).size := by
@@ -1244,14 +1257,16 @@ theorem uniswapPermitX_approveAndReturnShort
         permitDeadlineWord I :: permitValueWord I :: permitSpenderMaskedWord I ::
         permitOwnerMaskedWord I :: ⟨570⟩ :: [sel])
       (permitEcrecoverStaticcallMem σ I o)
-      (UInt256.ofNat 20) o σ' k C)
+      (UInt256.ofNat 20) o σ' k C logs)
     (hperm : I.perm = true)
     (hshort : o.size < 32) (hoSize : o.size < UInt256.size) :
     RDret fork uniswapV2PairBytecode g (initState σ σ₀ g A I)
       (sstoreAccountMap I.codeOwner σ'
         (mapSlot (permitSpenderMaskedWord I) (mapSlot (permitOwnerMaskedWord I) ⟨2⟩))
         (permitValueWord I))
-      ByteArray.empty := by
+      ByteArray.empty
+      (logs.push (approvalEventLog I.codeOwner (permitOwnerMaskedWord I)
+        (permitSpenderMaskedWord I) (permitValueWord I))) := by
   obtain ⟨_, _, rd5965⟩ := hok
   have hmem :
       514 ≤ (permitEcrecoverStaticcallMem σ I o).size := by
@@ -1292,7 +1307,7 @@ theorem uniswapPermitX_ecrecoverSignatureGuardZeroReverts
         permitDeadlineWord I :: permitValueWord I :: permitSpenderMaskedWord I ::
         permitOwnerMaskedWord I :: ⟨570⟩ :: [sel])
       (permitEcrecoverStaticcallMem σ I o)
-      (UInt256.ofNat 20) o σ' k C)
+      (UInt256.ofNat 20) o σ' k C logs)
     (hzero : UInt256.land recovered solcAddrMask = ⟨0⟩)
     (ho32 : 32 ≤ o.size) (hoSize : o.size < UInt256.size) :
     RDrev fork uniswapV2PairBytecode g (initState σ σ₀ g A I) := by
@@ -1314,7 +1329,7 @@ theorem uniswapPermitX_ecrecoverSignatureGuardZeroRevertsShort
         permitDeadlineWord I :: permitValueWord I :: permitSpenderMaskedWord I ::
         permitOwnerMaskedWord I :: ⟨570⟩ :: [sel])
       (permitEcrecoverStaticcallMem σ I o)
-      (UInt256.ofNat 20) o σ' k C)
+      (UInt256.ofNat 20) o σ' k C logs)
     (hzero : UInt256.land recovered solcAddrMask = ⟨0⟩)
     (hshort : o.size < 32) (hoSize : o.size < UInt256.size) :
     RDrev fork uniswapV2PairBytecode g (initState σ σ₀ g A I) := by
@@ -1336,7 +1351,7 @@ theorem uniswapPermitX_ecrecoverSignatureGuardMismatchReverts
         permitDeadlineWord I :: permitValueWord I :: permitSpenderMaskedWord I ::
         permitOwnerMaskedWord I :: ⟨570⟩ :: [sel])
       (permitEcrecoverStaticcallMem σ I o)
-      (UInt256.ofNat 20) o σ' k C)
+      (UInt256.ofNat 20) o σ' k C logs)
     (hnz : UInt256.land recovered solcAddrMask ≠ ⟨0⟩)
     (hmismatch : UInt256.land recovered solcAddrMask ≠ permitOwnerMaskedWord I)
     (ho32 : 32 ≤ o.size) (hoSize : o.size < UInt256.size) :
@@ -1371,7 +1386,7 @@ theorem uniswapPermitX_ecrecoverSignatureGuardMismatchRevertsShort
         permitDeadlineWord I :: permitValueWord I :: permitSpenderMaskedWord I ::
         permitOwnerMaskedWord I :: ⟨570⟩ :: [sel])
       (permitEcrecoverStaticcallMem σ I o)
-      (UInt256.ofNat 20) o σ' k C)
+      (UInt256.ofNat 20) o σ' k C logs)
     (hnz : UInt256.land recovered solcAddrMask ≠ ⟨0⟩)
     (hmismatch : UInt256.land recovered solcAddrMask ≠ permitOwnerMaskedWord I)
     (hshort : o.size < 32) (hoSize : o.size < UInt256.size) :

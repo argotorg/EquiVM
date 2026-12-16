@@ -102,7 +102,7 @@ theorem uniswapMintFeeOnKLastZeroCompleteFromFactoryCases
       (feeToStaticcallMem
         (balanceOfThisRebuiltStaticcallMem (UInt256.ofNat I.codeOwner.val) o o1)
         outFee)
-      feeToStaticcallActiveWords outFee σFee k C)
+      feeToStaticcallActiveWords outFee σFee k C evmFeeS.substate.logSeries)
     (ho32 : 32 ≤ o.size) (hoSize : o.size < UInt256.size)
     (ho132 : 32 ≤ o1.size) (ho1Size : o1.size < UInt256.size)
     (houtFeeSize : outFee.size < UInt256.size)
@@ -217,13 +217,17 @@ theorem uniswapMintFeeOnKLastZeroCompleteFromFactoryCases
     rw [htoWord]
     have h := solcAddressValue_masked (mintToWord I)
     simpa only [mintToMaskedWord, u256_land_comm] using Value.address.inj h
+  have hpresent : ∃ acc, evmFeeS.accountMap.get? I.codeOwner = some acc :=
+    typedCallViaEVM_account_exists hfeeCall (typedCallViaEVM_account_exists hcall1
+      (typedCallViaEVM_account_exists hcall0
+        (uniswapLockEnteredState_account_exists hunlockedStele)))
   exact uniswapMintAfterMintFeeCases nextFrame.locals
     (AccountAddress.ofNat (mintToWord I).toNat) true
     hcode hdispatch hsz36 hwv hunlockedStele hguard0 hguard1 hcall0 hdec0 hcall1 hdec1
     hle0Source hle1Source hfee (by
       simpa [memFee, hruntimeReserve0, hruntimeReserve1] using rd3701)
     hbase hamount0Get hamount1Get hreserve0Get hreserve1Get htotalEq htotalSlot
-    hclean0 hclean1 hmem hmem64 hAccounts henv hrecipient
+    hclean0 hclean1 hmem hmem64 hAccounts henv hpresent hrecipient
     (mintAfterMintFeeCallStore_to evmL I balance0 balance1 true) rfl
     (mintAfterMintFeeCallStore_feeOn evmL I balance0 balance1 true)
     (mintAfterMintFeeCallStore_balance0 evmL I balance0 balance1 true)
@@ -330,7 +334,7 @@ theorem uniswapMintFeeOffKLastZeroCompleteFromFactoryCases
       (feeToStaticcallMem
         (balanceOfThisRebuiltStaticcallMem (UInt256.ofNat I.codeOwner.val) o o1)
         outFee)
-      feeToStaticcallActiveWords outFee σFee k C)
+      feeToStaticcallActiveWords outFee σFee k C evmFeeS.substate.logSeries)
     (ho32 : 32 ≤ o.size) (hoSize : o.size < UInt256.size)
     (ho132 : 32 ≤ o1.size) (ho1Size : o1.size < UInt256.size)
     (houtFeeSize : outFee.size < UInt256.size)
@@ -445,13 +449,17 @@ theorem uniswapMintFeeOffKLastZeroCompleteFromFactoryCases
     rw [htoWord]
     have h := solcAddressValue_masked (mintToWord I)
     simpa only [mintToMaskedWord, u256_land_comm] using Value.address.inj h
+  have hpresent : ∃ acc, evmFeeS.accountMap.get? I.codeOwner = some acc :=
+    typedCallViaEVM_account_exists hfeeCall (typedCallViaEVM_account_exists hcall1
+      (typedCallViaEVM_account_exists hcall0
+        (uniswapLockEnteredState_account_exists hunlockedStele)))
   exact uniswapMintAfterMintFeeCases nextFrame.locals
     (AccountAddress.ofNat (mintToWord I).toNat) false
     hcode hdispatch hsz36 hwv hunlockedStele hguard0 hguard1 hcall0 hdec0 hcall1 hdec1
     hle0Source hle1Source hfee (by
       simpa [memFee, hruntimeReserve0, hruntimeReserve1] using rd3701)
     hbase hamount0Get hamount1Get hreserve0Get hreserve1Get htotalEq htotalSlot
-    hclean0 hclean1 hmem hmem64 hAccounts henv hrecipient
+    hclean0 hclean1 hmem hmem64 hAccounts henv hpresent hrecipient
     (mintAfterMintFeeCallStore_to evmL I balance0 balance1 false) rfl
     (mintAfterMintFeeCallStore_feeOn evmL I balance0 balance1 false)
     (mintAfterMintFeeCallStore_balance0 evmL I balance0 balance1 false)
@@ -561,7 +569,7 @@ theorem uniswapMintFeeOffKLastNonzeroCompleteFromFactoryCases
       (feeToStaticcallMem
         (balanceOfThisRebuiltStaticcallMem (UInt256.ofNat I.codeOwner.val) o o1)
         outFee)
-      feeToStaticcallActiveWords outFee σFee k C)
+      feeToStaticcallActiveWords outFee σFee k C evmFeeS.substate.logSeries)
     (ho32 : 32 ≤ o.size) (hoSize : o.size < UInt256.size)
     (ho132 : 32 ≤ o1.size) (ho1Size : o1.size < UInt256.size)
     (houtFeeSize : outFee.size < UInt256.size)
@@ -688,6 +696,11 @@ theorem uniswapMintFeeOffKLastNonzeroCompleteFromFactoryCases
     rw [htoWord]
     have h := solcAddressValue_masked (mintToWord I)
     simpa only [mintToMaskedWord, u256_land_comm] using Value.address.inj h
+  have hpresent : ∃ acc, evmFeeS.accountMap.get? I.codeOwner = some acc :=
+    typedCallViaEVM_account_exists hfeeCall (typedCallViaEVM_account_exists hcall1
+      (typedCallViaEVM_account_exists hcall0
+        (uniswapLockEnteredState_account_exists hunlockedStele)))
+  rw [← mintFeeKLastClearedState_logSeries evmFeeS] at rd3701
   exact uniswapMintAfterMintFeeCases
     (σFee := σCleared) (evmFeeS := evmAfterFee) nextFrame.locals
     (AccountAddress.ofNat (mintToWord I).toNat) false
@@ -695,7 +708,8 @@ theorem uniswapMintFeeOffKLastNonzeroCompleteFromFactoryCases
     hle0Source hle1Source hfee (by
       simpa [memFee, hcleared, hruntimeReserve0, hruntimeReserve1] using rd3701)
     hbase hamount0Get hamount1Get hreserve0Get hreserve1Get htotalEq htotalSlot
-    hclean0 hclean1 hmem hmem64 hPostCleared henvCleared hrecipient
+    hclean0 hclean1 hmem hmem64 hPostCleared henvCleared
+    (storageStore_account_exists _ _ _ hpresent) hrecipient
     (mintAfterMintFeeCallStore_to evmL I balance0 balance1 false) rfl
     (mintAfterMintFeeCallStore_feeOn evmL I balance0 balance1 false)
     (mintAfterMintFeeCallStore_balance0 evmL I balance0 balance1 false)

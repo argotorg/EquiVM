@@ -1,7 +1,7 @@
 import Examples.UniswapV2Pair.SwapCallbackHeadRuntime
 import Examples.UniswapV2Pair.CalldataCopyStep
 
-variable {fork : Ethereum.Fork}
+variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 namespace UniswapV2Pair
 set_option maxRecDepth 2000000
@@ -27,12 +27,12 @@ theorem uniswapSwapCallbackPayloadCopied
     (rd2001 : RD fork uniswapV2PairBytecode I g s0 ⟨2001⟩
       ((ptr + ⟨132⟩) :: dataLen :: dataPtr :: (ptr + ⟨132⟩) :: (ptr + ⟨100⟩) :: (ptr + ⟨4⟩) ::
         dataLen :: dataPtr :: amount1Out :: amount0Out :: senderWord :: selector :: target :: R)
-      mem aw rdata σ k C)
+      mem aw rdata σ k C logs)
     (hov : R.length + 18 ≤ 1024) :
     ∃ k' C', RD fork uniswapV2PairBytecode I g s0 ⟨2041⟩
       (((ptr + ⟨164⟩) + swapCallbackPaddedLen dataLen) :: selector :: target :: R)
       (swapCallbackPaddedMem I.calldata mem ptr dataPtr dataLen)
-      (swapCallbackPaddedWords aw ptr dataLen) rdata σ k' C' := by
+      (swapCallbackPaddedWords aw ptr dataLen) rdata σ k' C' logs := by
   have rd2009 := evm_run rd2001 with [push1 ⟨32⟩, add, swap3, pop, dup1, dup3, dup5]
   rw [u256_add_comm ⟨32⟩ (ptr + ⟨132⟩), u256_add_assoc ptr ⟨132⟩ ⟨32⟩,
     show (⟨132⟩ : UInt256) + ⟨32⟩ = ⟨164⟩ from by decide] at rd2009

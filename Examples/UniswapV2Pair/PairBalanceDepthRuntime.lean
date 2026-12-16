@@ -1,6 +1,6 @@
 import Examples.UniswapV2Pair.PairBalanceCallRuntime
 
-variable {fork : Ethereum.Fork}
+variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 namespace UniswapV2Pair
 set_option maxRecDepth 2000000
@@ -12,7 +12,7 @@ theorem RD.uniswapPairBalanceDepthReverts
     {mem rdata : ByteArray} {aw ptr target endPtr selector : UInt256} {R : List UInt256} {k C : Nat}
     (rd : RD fork uniswapV2PairBytecode I g s0 site.pc
       (target :: target :: ptr :: ⟨36⟩ :: ptr :: ⟨32⟩ :: endPtr :: selector :: target :: R)
-      mem aw rdata σ k C)
+      mem aw rdata σ k C logs)
     (hcode : extCodeSizeWord σ target ≠ ⟨0⟩) (hdepth : I.depth = 1024)
     (hov : R.length + 12 ≤ 1024) : RDrev fork uniswapV2PairBytecode g s0 := by
   obtain ⟨_, _, _, rdCall⟩ := RD.solcExtcodesizeGuardOkGas (okPc := site.pc + ⟨12⟩) rd hcode

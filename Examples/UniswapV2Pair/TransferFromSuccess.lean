@@ -56,7 +56,8 @@ theorem uniswapTransferFromBodyCoreOk_maxAllowance
   have hbody :
       ExecTransitionBody fork config contract evmS (transferFromStore I) transferFromTransition.body
         (.returned { contract := contract, locals := transferFromStoreToBalanceMax evmS I }
-          (transferFromPostStateMax evmS I) (some [(.bool true)])) := by
+          (appendLog (transferFromPostStateMax evmS I) (transferFromLog evmS I))
+          (some [(.bool true)])) := by
     exact uniswapTransferFromBodyReturns_maxAllowance (hperm := by assumption) evmS I
       (by simp only [evmS, initState]; exact hwv) hmaxS hbalanceS hfitS
   have hfromKeyWord : keyValueToWord (transferFromFromKey I) = transferFromFromWord I := by
@@ -87,6 +88,10 @@ theorem uniswapTransferFromBodyCoreOk_maxAllowance
     |>.reEquivExecutionGen hcode hdispatch hdecode hbody
       (by simpa [evmE, evmS] using hAccountsPost)
       (returnEquiv_of_encode boolTrueReturnEncoding)
+      (hLogs := by
+        rw [appendLog_logSeries, transferFromPostStateMax_substate, transferFromLog,
+          solcAddrMask_clean_left hcanonFrom, solcAddrMask_clean_left hcanonTo]
+        rfl)
 
 /-- Canonical max-allowance `transferFrom(address,address,uint256)` refinement slice, packaged
 from selector dispatch through the body core. -/

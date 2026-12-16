@@ -1,15 +1,12 @@
 import Examples.UniswapV2Pair.SyncDynamicCore
 import Examples.UniswapV2Pair.Dup16Routines
 
-variable {fork : Ethereum.Fork}
+variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 
 
 namespace UniswapV2Pair
 set_option maxRecDepth 2000000
-
-abbrev uniswapBurnTopic : UInt256 :=
-  ⟨99871480218394181533792129255988232578950765970976763863841734512143989171350⟩
 
 set_option maxHeartbeats 1000000 in
 theorem RD.uniswapBurnEmitEvent {g : Sat256} {s0 : State} {I : ExecutionEnv}
@@ -18,7 +15,7 @@ theorem RD.uniswapBurnEmitEvent {g : Sat256} {s0 : State} {I : ExecutionEnv}
     {σ : AccountMap}
     (rd : RD fork uniswapV2PairBytecode I g s0 ⟨4933⟩
       (supply :: fee :: liquidity :: balance1 :: balance0 :: token1 :: token0 :: reserve1 :: reserve0 ::
-        amount1 :: amount0 :: toWord :: ret :: R) mem aw rdata σ k C)
+        amount1 :: amount0 :: toWord :: ret :: R) mem aw rdata σ k C logs)
     (hin : 96 ≤ mem.size) (hlo : 96 ≤ ptr.toNat) (hgap : ptr.toNat - mem.size < USize.size)
     (hfit : ptr.toNat + 95 < UInt256.size) (haw : aw.toNat * 32 < UInt256.size)
     (hcover : ptr.toNat + 64 ≤ aw.toNat * 32) (hread : mem.readWithPadding 64 32 = ptr.toByteArray)
@@ -26,7 +23,10 @@ theorem RD.uniswapBurnEmitEvent {g : Sat256} {s0 : State} {I : ExecutionEnv}
     ∃ k' C', RD fork uniswapV2PairBytecode I g s0 ⟨5006⟩
       (supply :: fee :: liquidity :: balance1 :: balance0 :: token1 :: token0 :: reserve1 :: reserve0 ::
         amount1 :: amount0 :: toWord :: ret :: R)
-      (pairDynamicMem mem ptr amount0 amount1) aw rdata σ k' C' := by
+      (pairDynamicMem mem ptr amount0 amount1) aw rdata σ k' C'
+      (logs.push (burnEventLog I.codeOwner (UInt256.ofNat I.source.val) amount0 amount1
+        (UInt256.land toWord solcAddrMask))) := by
+  rw [burnEventLog_eq_logEntry I _ _ (pairDynamicMem_words mem ptr amount0 amount1 (by omega))]
   have h64 : (⟨64⟩ : UInt256).toNat + 32 ≤ aw.toNat * 32 := by change 64 + 32 ≤ _; omega
   have hw64 := UInt256_M_same_of_cover aw ⟨64⟩ haw h64
   change memoryWordActiveWords aw ⟨64⟩ = aw at hw64
@@ -69,11 +69,11 @@ theorem RD.uniswapBurnUnlockAndJump {g : Sat256} {s0 : State} {I : ExecutionEnv}
     {σ : AccountMap}
     (rd : RD fork uniswapV2PairBytecode I g s0 ⟨5006⟩
       (supply :: fee :: liquidity :: balance1 :: balance0 :: token1 :: token0 :: reserve1 :: reserve0 ::
-        amount1 :: amount0 :: toWord :: ret :: R) mem aw rdata σ k C)
+        amount1 :: amount0 :: toWord :: ret :: R) mem aw rdata σ k C logs)
     (hperm : I.perm = true) (hret : (D_J uniswapV2PairBytecode 0).contains ret = true)
     (hov : R.length + 13 ≤ 1024) :
     ∃ k' C', RD fork uniswapV2PairBytecode I g s0 ret (amount1 :: amount0 :: R) mem aw rdata
-      (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨1⟩) k' C' := by
+      (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨1⟩) k' C' logs := by
   have rd5021 := evm_run rd with [pop, pop, pop, pop, pop, pop, pop, pop, pop,
     push1 ⟨1⟩, push1 ⟨12⟩, dup2, swap1]
   obtain ⟨_, _, rd5022⟩ := rd5021.sstore hperm (by native_decide) (by evm_ov)

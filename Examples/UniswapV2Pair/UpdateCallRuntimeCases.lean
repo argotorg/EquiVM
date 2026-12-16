@@ -40,9 +40,10 @@ theorem uniswapUpdateCallRuntimeCases
     {locals : Store} (evm : EVM.State)
     (rd6959 : RD fork uniswapV2PairBytecode I g s0 ⟨6959⟩
       (reserve1 :: reserve0 :: balance1 :: balance0 :: ret :: R)
-      mem feeToStaticcallActiveWords rdata σ k C)
+      mem feeToStaticcallActiveWords rdata σ k C evm.substate.logSeries)
     (hAccounts : Eq σ evm.accountMap)
     (henv : evm.executionEnv = I)
+    (hpresent : ∃ acc, evm.accountMap.get? I.codeOwner = some acc)
     (hbalance0 : locals.get? "balance0" = some (uniswapUint256Value balance0))
     (hbalance1 : locals.get? "balance1" = some (uniswapUint256Value balance1))
     (hreserve0 : locals.get? "_reserve0" = some (.int (Int.ofNat reserve0.toNat)))
@@ -67,10 +68,10 @@ theorem uniswapUpdateCallRuntimeCases
           "_updateResult" none) evm') ∧
       Eq σ' evm'.accountMap ∧ evm'.executionEnv = I ∧
       RD fork uniswapV2PairBytecode I g s0 ret R (uniswapSyncLogMem packed mem)
-        feeToStaticcallActiveWords rdata σ' k' C' ∧
+        feeToStaticcallActiveWords rdata σ' k' C' evm'.substate.logSeries ∧
       (uniswapSyncLogMem packed mem).size = 192 ∧
       (uniswapSyncLogMem packed mem).readWithPadding 64 32 = UInt256.toByteArray ⟨128⟩) := by
-  rcases uniswapUpdateCallRuntimeCases_dynamic evm rd6959 hAccounts henv
+  rcases uniswapUpdateCallRuntimeCases_dynamic evm rd6959 hAccounts henv hpresent
       (evalExprs_mint_updateCallArgsWith_of_get evm balance0 balance1 reserve0 reserve1
         hbalance0 hbalance1 hreserve0 hreserve1)
       hclean0 hclean1 hperm (by rw [hmem]; decide) (by decide)

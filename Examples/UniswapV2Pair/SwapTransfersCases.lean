@@ -14,7 +14,7 @@ theorem uniswapSwapTransfersCases
     {caller : Frame} (evm : EVM.State) (token0Addr token1Addr recipient : AccountAddress)
     (rd1870 : RD fork uniswapV2PairBytecode I g s0 ⟨1870⟩
       (token1 :: token0 :: scratch1 :: scratch0 :: reserve1 :: reserve0 :: dataLen :: dataPtr ::
-        toWord :: amount1Out :: amount0Out :: R) mem aw rdata σ k C)
+        toWord :: amount1Out :: amount0Out :: R) mem aw rdata σ k C evm.substate.logSeries)
     (hAccounts : σ = evm.accountMap) (henv : evm.executionEnv = I)
     (hσ0 : evm.σ₀ = s0.σ₀)
     (hcaller : caller.contract = contract)
@@ -40,7 +40,8 @@ theorem uniswapSwapTransfersCases
       SafeTransferMemoryReady mem' aw' ptr' ∧ ptr'.toNat ≤ freePtr.toNat + 2 * (2 ^ 138 + 227) ∧
       RD fork uniswapV2PairBytecode I g s0 ⟨1904⟩
         (token1 :: token0 :: scratch1 :: scratch0 :: reserve1 :: reserve0 :: dataLen :: dataPtr ::
-          toWord :: amount1Out :: amount0Out :: R) mem' aw' data' σ' k' C') := by
+          toWord :: amount1Out :: amount0Out :: R) mem' aw' data' σ' k' C'
+            evm'.substate.logSeries) := by
   have _ := hdepth
   exact uniswapSwapTransfersAnyDepthCases evm token0Addr token1Addr recipient rd1870
     hAccounts henv hσ0 hcaller ht0 ht1 hto ha0 ha1 htoken0 htoken1

@@ -2,7 +2,7 @@ import Examples.UniswapV2Pair.ExternalWrappers
 import Examples.UniswapV2Pair.BurnRoutines
 import Examples.UniswapV2Pair.MutatorDispatch
 
-variable {fork : Ethereum.Fork}
+variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}
 
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 
@@ -65,10 +65,10 @@ theorem uniswapBurnX_decoded_masked {σ σ₀ A I} {g : Sat256} {sel : UInt256}
     (hsz36 : 36 ≤ I.calldata.size) (hsize : I.calldata.size < UInt256.size)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I g
       (initState σ σ₀ g A I) ⟨1163⟩ [sel]
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C logs) :
     ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I) ⟨4093⟩
       [burnToMaskedWord I, ⟨1201⟩, sel]
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C := by
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C logs := by
   obtain ⟨_, _, rd1185⟩ := RD.uniswapOneAddressExternalLenOk
     (entry := ⟨1163⟩) (ret := ⟨1201⟩) (routine := ⟨4093⟩) hreach
     uniswap_one_address_external_entry_wf (by jump_dest) hsz36 hsize
@@ -84,7 +84,7 @@ theorem uniswapBurnX_shortarg {σ σ₀ A I} {g : Sat256} {sel : UInt256}
     (hshort : I.calldata.size < 36)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I g
       (initState σ σ₀ g A I) ⟨1163⟩ [sel]
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C logs) :
     RDrev fork uniswapV2PairBytecode g (initState σ σ₀ g A I) := by
   exact RD.uniswapOneAddressExternalShort
     (entry := ⟨1163⟩) (ret := ⟨1201⟩) (routine := ⟨4093⟩)
@@ -99,7 +99,7 @@ theorem uniswapBurnX_locked {σ σ₀ A I} {g : Sat256} {sel : UInt256}
     (hdecoded : ∃ k C, RD fork uniswapV2PairBytecode I g
       (initState σ σ₀ g A I) ⟨4093⟩
       [burnToMaskedWord I, ⟨1201⟩, sel]
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C logs) :
     RDrev fork uniswapV2PairBytecode g (initState σ σ₀ g A I) := by
   obtain ⟨_, _, rd4093⟩ := hdecoded
   have rd4097 := evm_run rd4093 with [jumpdest, push1 ⟨0⟩, dup1]
@@ -119,11 +119,11 @@ theorem uniswapBurnX_lockEntered {σ σ₀ A I} {g : Sat256} {sel : UInt256}
     (hdecoded : ∃ k C, RD fork uniswapV2PairBytecode I g
       (initState σ σ₀ g A I) ⟨4093⟩
       [burnToMaskedWord I, ⟨1201⟩, sel]
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C logs) :
     ∃ k C, RD fork uniswapV2PairBytecode I g (initState σ σ₀ g A I) ⟨4179⟩
       [⟨0⟩, ⟨0⟩, ⟨0⟩, burnToMaskedWord I, ⟨1201⟩, sel]
       solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty
-      (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) k C := by
+      (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) k C logs := by
   obtain ⟨_, _, rd4093⟩ := hdecoded
   have rd4097 := evm_run rd4093 with [jumpdest, push1 ⟨0⟩, dup1]
   obtain ⟨_, _, rd4179⟩ := RD.uniswapLockEnterBodyOk
@@ -142,7 +142,7 @@ theorem uniswapBurnX_lockEnteredStatic {σ σ₀ A I} {g : Sat256} {sel : UInt25
     (hdecoded : ∃ k C, RD fork uniswapV2PairBytecode I g
       (initState σ σ₀ g A I) ⟨4093⟩
       [burnToMaskedWord I, ⟨1201⟩, sel]
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C logs) :
     RDstatic fork uniswapV2PairBytecode g (initState σ σ₀ g A I) := by
   obtain ⟨_, _, rd4093⟩ := hdecoded
   have rd4097 := evm_run rd4093 with [jumpdest, push1 ⟨0⟩, dup1]
@@ -180,7 +180,7 @@ theorem uniswapBurnBodyCoreDecodeFailed_short
     (hdispatch : dispatchMsg contract I.calldata = some burnTransition)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨1163⟩ [sel]
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C) :
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C logs) :
     runtimeRefinementFor fork config contract σ σ₀ g A I := by
   have hdec := uniswapDecode_burn_none_short (I := I) hsz4 hshort
   exact (uniswapBurnX_shortarg (g := Sat256.ofUInt256 g) hsz4 hsize hshort hreach)
@@ -196,7 +196,7 @@ theorem uniswapBurnBodyCoreRevert_locked
     (hdispatch : dispatchMsg contract I.calldata = some burnTransition)
     (hreach : ∃ k C, RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨1163⟩ [sel]
-      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C)
+      solcFreePtrMem (UInt256.ofNat 3) ByteArray.empty σ k C logs)
      :
     runtimeRefinementFor fork config contract σ σ₀ g A I := by
   let evmS := initState σ σ₀ (Sat256.ofUInt256 g) A I

@@ -1268,6 +1268,55 @@ theorem syncTimeElapsedInt_eq_updateElapsedWord_toNat (evm : EVM.State) :
       (syncBlockTimestampLastWord evm) ha hb
   simpa [syncBlockTimestampLastWord, uniswapUpdateElapsedWord, u256_land_comm] using hsub
 
+/-! ### The `Sync` event -/
+
+/-- The log of `Sync(reserve0, reserve1)`, with both reserves read from storage. -/
+abbrev syncLog (evm : EVM.State) : LogEntry :=
+  syncEventLog evm.executionEnv.codeOwner (uniswapReserve0Word evm) (uniswapReserve1Word evm)
+
+/-- The state after `emit Sync(reserve0, reserve1)`. -/
+def syncEmittedState (evm : EVM.State) : EVM.State :=
+  appendLog evm (syncLog evm)
+
+@[simp] theorem syncEmittedState_accountMap (evm : EVM.State) :
+    (syncEmittedState evm).accountMap = evm.accountMap := rfl
+
+@[simp] theorem syncEmittedState_executionEnv (evm : EVM.State) :
+    (syncEmittedState evm).executionEnv = evm.executionEnv := rfl
+
+@[simp] theorem syncEmittedState_σ₀ (evm : EVM.State) :
+    (syncEmittedState evm).σ₀ = evm.σ₀ := rfl
+
+theorem syncEmittedState_logSeries (evm : EVM.State) :
+    (syncEmittedState evm).substate.logSeries = evm.substate.logSeries.push (syncLog evm) := rfl
+
+theorem execStmt_emitSync {evm : EVM.State} {locals : Store}
+    (hreserve0 : locals.get? "reserve0" = none) (hreserve1 : locals.get? "reserve1" = none)
+    (hperm : evm.executionEnv.perm = true) :
+    ExecStmt fork config { contract := contract, locals := locals } evm
+      (.emit "Sync" [.storage reserve0Ref, .storage reserve1Ref])
+      (.ok { contract := contract, locals := locals } (syncEmittedState evm)) :=
+  ExecStmt.emit hperm
+    (by
+      simp only [evalExprs?, evalExpr_uniswap_reserve0 evm locals hreserve0,
+        evalExpr_uniswap_reserve1 evm locals hreserve1, EvalResult.bind, bind, pure])
+    (emitLog?_sync _ _ _ (uniswapUint112Masked_lt _) (uniswapUint112Masked_lt _))
+
+/-- Once the packed word is stored in slot 8, the `Sync` log holds the two reserves of that
+    word. -/
+theorem syncLog_eq_packed {evm : EVM.State} {I : ExecutionEnv} {σ : AccountMap} {packed : UInt256}
+    (henv : evm.executionEnv = I)
+    (hpresent : ∃ acc, σ.get? I.codeOwner = some acc)
+    (hAccounts : sstoreAccountMap I.codeOwner σ ⟨8⟩ packed = evm.accountMap) :
+    syncLog evm = uniswapSyncPackedLog I.codeOwner packed := by
+  obtain ⟨acc, hacc⟩ := hpresent
+  have hload : Stele.EVM.storageLoad evm I.codeOwner ⟨8⟩ = packed := by
+    have h := sstoreAccountMap_storage_getD_self_zero_present σ I.codeOwner ⟨8⟩ packed hacc
+    rw [hAccounts] at h
+    simpa only [Stele.EVM.storageLoad, State.lookupAccount, Account.lookupStorage] using h
+  rw [syncLog, henv, uniswapReserve0Word, uniswapReserve1Word, henv, hload, uniswapSyncPackedLog,
+    u256_land_comm packed, u256_land_comm (UInt256.div packed reserve112Shift)]
+
 abbrev syncUpdatePackedReserveState
     (evm : EVM.State) (balance0 balance1 : UInt256) : EVM.State :=
   let evm0 :=
@@ -1278,10 +1327,12 @@ abbrev syncUpdatePackedReserveState
     Stele.EVM.storageStore evm0 evm0.executionEnv.codeOwner ⟨8⟩
       (setUint112Offset14Word
         (Stele.EVM.storageLoad evm0 evm0.executionEnv.codeOwner ⟨8⟩) balance1)
-  Stele.EVM.storageStore evm1 evm1.executionEnv.codeOwner ⟨8⟩
-    (setUint32Offset28Word
-      (Stele.EVM.storageLoad evm1 evm1.executionEnv.codeOwner ⟨8⟩)
-      (uniswapUpdateTimestampWord evm.executionEnv))
+  let evm2 :=
+    Stele.EVM.storageStore evm1 evm1.executionEnv.codeOwner ⟨8⟩
+      (setUint32Offset28Word
+        (Stele.EVM.storageLoad evm1 evm1.executionEnv.codeOwner ⟨8⟩)
+        (uniswapUpdateTimestampWord evm.executionEnv))
+  syncEmittedState evm2
 
 theorem uniswapUpdateFunctionReturns_conditionFalse
     (evm : EVM.State) (balance0 balance1 : UInt256)
@@ -1313,7 +1364,7 @@ theorem uniswapUpdateFunctionReturns_conditionFalse
   have henv0 := storageLocStore_executionEnv_eq hstore0
   have henv1 := (storageLocStore_executionEnv_eq hstore1).trans henv0
   have henv2 := (storageLocStore_executionEnv_eq hstoreTs).trans henv1
-  refine ⟨evm2, henv2, ExecFuncBody.execBlockOK ?_⟩
+  refine ⟨syncEmittedState evm2, henv2, ExecFuncBody.execBlockOK ?_⟩
   change ExecBlock fork config (syncUpdateCallFrame evm balance0 balance1) evm
     [ .require (.binary .and
         (.binary .le (.var "balance0") (.intLit maxUint112))
@@ -1342,9 +1393,10 @@ theorem uniswapUpdateFunctionReturns_conditionFalse
         [],
       .assign .storage reserve0Ref (u112 (.var "balance0")),
       .assign .storage reserve1Ref (u112 (.var "balance1")),
-      .assign .storage blockTimestampLastRef (.var "blockTimestamp") ]
+      .assign .storage blockTimestampLastRef (.var "blockTimestamp"),
+      .emit "Sync" [.storage reserve0Ref, .storage reserve1Ref] ]
     (.ok { contract := contract, locals := syncUpdateTimeElapsedStore evm balance0 balance1 }
-      evm2)
+      (syncEmittedState evm2))
   refine ExecBlock.consNormal
     (ExecStmt.requireTrue
       (evalExpr_sync_update_bounds_true evm balance0 balance1 hbound0 hbound1)) ?_
@@ -1370,7 +1422,7 @@ theorem uniswapUpdateFunctionReturns_conditionFalse
         (syncUpdateTimeElapsedStore evm balance0 balance1) balance1
         (syncUpdateTimeElapsedStore_reserve1_none evm balance0 balance1)
         hstore1)) ?_
-  exact ExecBlock.consNormal
+  refine ExecBlock.consNormal
     (ExecStmt.assign
       (hperm := Or.inr (by simpa only [henv1] using hperm))
       (evalExpr_sync_update_blockTimestamp_var evm1 evm balance0 balance1)
@@ -1378,7 +1430,11 @@ theorem uniswapUpdateFunctionReturns_conditionFalse
         (syncUpdateTimeElapsedStore evm balance0 balance1) (syncBlockTimestampValue evm)
         (syncUpdateTimeElapsedStore_blockTimestampLast_none evm balance0 balance1)
         (by simp)
-        hstoreTs))
+        hstoreTs)) ?_
+  exact ExecBlock.consNormal
+    (execStmt_emitSync (syncUpdateTimeElapsedStore_reserve0_none evm balance0 balance1)
+      (syncUpdateTimeElapsedStore_reserve1_none evm balance0 balance1)
+      (by simpa only [henv2] using hperm))
     ExecBlock.nil
 
 theorem uniswapUpdateFunctionReturns_elapsedZero
@@ -1429,7 +1485,7 @@ theorem uniswapUpdateFunctionReturns_conditionTrue
   have henvR0 := (storageLocStore_executionEnv_eq hstoreR0).trans henvP1
   have henvR1 := (storageLocStore_executionEnv_eq hstoreR1).trans henvR0
   have henvTs := (storageLocStore_executionEnv_eq hstoreTs).trans henvR1
-  refine ⟨evmTs, henvTs, ExecFuncBody.execBlockOK ?_⟩
+  refine ⟨syncEmittedState evmTs, henvTs, ExecFuncBody.execBlockOK ?_⟩
   change ExecBlock fork config (syncUpdateCallFrame evm balance0 balance1) evm
     [ .require (.binary .and
         (.binary .le (.var "balance0") (.intLit maxUint112))
@@ -1458,9 +1514,10 @@ theorem uniswapUpdateFunctionReturns_conditionTrue
         [],
       .assign .storage reserve0Ref (u112 (.var "balance0")),
       .assign .storage reserve1Ref (u112 (.var "balance1")),
-      .assign .storage blockTimestampLastRef (.var "blockTimestamp") ]
+      .assign .storage blockTimestampLastRef (.var "blockTimestamp"),
+      .emit "Sync" [.storage reserve0Ref, .storage reserve1Ref] ]
     (.ok { contract := contract, locals := syncUpdateTimeElapsedStore evm balance0 balance1 }
-      evmTs)
+      (syncEmittedState evmTs))
   refine ExecBlock.consNormal
     (ExecStmt.requireTrue
       (evalExpr_sync_update_bounds_true evm balance0 balance1 hbound0 hbound1)) ?_
@@ -1522,7 +1579,7 @@ theorem uniswapUpdateFunctionReturns_conditionTrue
         (syncUpdateTimeElapsedStore evm balance0 balance1) balance1
         (syncUpdateTimeElapsedStore_reserve1_none evm balance0 balance1)
         hstoreR1)) ?_
-  exact ExecBlock.consNormal
+  refine ExecBlock.consNormal
     (ExecStmt.assign
       (hperm := Or.inr (by simpa only [henvR1] using hperm))
       (evalExpr_sync_update_blockTimestamp_var evmR1 evm balance0 balance1)
@@ -1530,7 +1587,11 @@ theorem uniswapUpdateFunctionReturns_conditionTrue
         (syncUpdateTimeElapsedStore evm balance0 balance1) (syncBlockTimestampValue evm)
         (syncUpdateTimeElapsedStore_blockTimestampLast_none evm balance0 balance1)
         (by simp)
-        hstoreTs))
+        hstoreTs)) ?_
+  exact ExecBlock.consNormal
+    (execStmt_emitSync (syncUpdateTimeElapsedStore_reserve0_none evm balance0 balance1)
+      (syncUpdateTimeElapsedStore_reserve1_none evm balance0 balance1)
+      (by simpa only [henvTs] using hperm))
     ExecBlock.nil
 
 theorem uniswapSyncUpdateCallReturns_elapsedZero

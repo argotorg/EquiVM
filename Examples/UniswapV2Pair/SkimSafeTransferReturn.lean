@@ -1,6 +1,6 @@
 import Examples.UniswapV2Pair.SkimSafeTransferRuntime
 
-variable {fork : Ethereum.Fork}
+variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}
 
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 
@@ -24,7 +24,7 @@ theorem RD.uniswapSafeTransferReturnNonemptyHugeReverts {g : Sat256} {s0 : State
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨6595⟩
       (status :: returnPc :: UInt256.land token solcAddrMask :: ⟨96⟩ :: ⟨0⟩ ::
         value :: toWord :: token :: ret :: R)
-      callMem gasMarker out σ k C)
+      callMem gasMarker out σ k C logs)
     (houtNe : out.size ≠ 0) (houtSize : out.size < UInt256.size)
     (hcallMem64 :
       (if (⟨64⟩ : UInt256).toNat ≥ callMem.size
@@ -96,7 +96,7 @@ theorem RD.uniswapSafeTransferReturnFailureMessageFrom6697Reverts {g : Sat256} {
     {R : List UInt256} {mem0 out : ByteArray}
     {σ : AccountMap} {aw0 : UInt256}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨6697⟩
-      (base :: status :: value :: toWord :: token :: ret :: R) mem0 aw0 out σ k C)
+      (base :: status :: value :: toWord :: token :: ret :: R) mem0 aw0 out σ k C logs)
     (hR : R.length + 16 ≤ 1024) :
     RDrev fork UniswapV2Pair.uniswapV2PairBytecode g s0 := by
   let fp0 : UInt256 :=
@@ -190,7 +190,7 @@ theorem RD.uniswapSafeTransferReturnNonemptyFailureReverts {g : Sat256} {s0 : St
     {R : List UInt256} {mem0 out : ByteArray}
     {σ : AccountMap} {aw0 : UInt256}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨6652⟩
-      (base :: ⟨0⟩ :: value :: toWord :: token :: ret :: R) mem0 aw0 out σ k C)
+      (base :: ⟨0⟩ :: value :: toWord :: token :: ret :: R) mem0 aw0 out σ k C logs)
     (hR : R.length + 16 ≤ 1024) :
     RDrev fork UniswapV2Pair.uniswapV2PairBytecode g s0 := by
   have rd6692 := evm_run h with [
@@ -206,7 +206,7 @@ theorem RD.uniswapSafeTransferReturnNonemptyTrueStatusToLengthLoaded {g : Sat256
     {R : List UInt256} {mem0 out : ByteArray}
     {σ : AccountMap} {aw0 : UInt256}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨6652⟩
-      (base :: ⟨1⟩ :: value :: toWord :: token :: ret :: R) mem0 aw0 out σ k C)
+      (base :: ⟨1⟩ :: value :: toWord :: token :: ret :: R) mem0 aw0 out σ k C logs)
     (houtNe : out.size ≠ 0) (houtSize : out.size < 2 ^ 255)
     (hloadBase :
       (if base.toNat ≥ mem0.size then ⟨0⟩
@@ -218,7 +218,7 @@ theorem RD.uniswapSafeTransferReturnNonemptyTrueStatusToLengthLoaded {g : Sat256
     ∃ k' C', RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨6676⟩
       (UInt256.ofNat out.size :: retPtr :: base :: ⟨1⟩ ::
         value :: toWord :: token :: ret :: R)
-      mem0 aw0 out σ k' C' := by
+      mem0 aw0 out σ k' C' logs := by
   have hsizeNe : UInt256.ofNat out.size ≠ ⟨0⟩ := by
     intro hzero
     have hnat : (UInt256.ofNat out.size).toNat = 0 := by rw [hzero]; rfl
@@ -248,7 +248,7 @@ theorem RD.uniswapSafeTransferReturnNonemptyShortReverts {g : Sat256} {s0 : Stat
     {ee : ExecutionEnv} {k C : ℕ} {next : UInt256} {T : List UInt256} {mem0 out : ByteArray}
     {σ : AccountMap} {aw0 : UInt256}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨6676⟩
-      (UInt256.ofNat out.size :: next :: T) mem0 aw0 out σ k C)
+      (UInt256.ofNat out.size :: next :: T) mem0 aw0 out σ k C logs)
     (hs : out.size < 32) (ho : out.size < 2 ^ 255) (hT : T.length + 4 ≤ 1024) :
     RDrev fork UniswapV2Pair.uniswapV2PairBytecode g s0 := by
   have rd6684₀ := evm_run h with [push1 ⟨32⟩, dup2, lt, iszero, push2 ⟨6689⟩]
@@ -271,7 +271,7 @@ theorem RD.uniswapSafeTransferReturnNonemptyFalseReverts {g : Sat256} {s0 : Stat
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨6676⟩
       (UInt256.ofNat out.size :: retPtr :: base :: ⟨1⟩ :: value :: toWord :: token ::
         ret :: R)
-      mem0 aw0 out σ k C)
+      mem0 aw0 out σ k C logs)
     (hout32 : 32 ≤ out.size) (houtSize : out.size < 2 ^ 255)
     (hword : UInt256.ofNat (fromByteArrayBigEndian (out.extract 0 32)) = ⟨0⟩)
     (hloadRet :
@@ -311,7 +311,7 @@ theorem RD.uniswapSafeTransferReturnNonemptyTrueToRet {g : Sat256} {s0 : State}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨6676⟩
       (UInt256.ofNat out.size :: retPtr :: base :: ⟨1⟩ :: value :: toWord :: token ::
         ret :: R)
-      mem0 aw0 out σ k C)
+      mem0 aw0 out σ k C logs)
     (hout32 : 32 ≤ out.size) (houtSize : out.size < 2 ^ 255)
     (hword : UInt256.ofNat (fromByteArrayBigEndian (out.extract 0 32)) ≠ ⟨0⟩)
     (hloadRet :
@@ -321,7 +321,8 @@ theorem RD.uniswapSafeTransferReturnNonemptyTrueToRet {g : Sat256} {s0 : State}
     (hawRet : UInt256.ofNat (MachineState.M aw0.toNat retPtr.toNat 32) = aw0)
     (hret : (D_J UniswapV2Pair.uniswapV2PairBytecode 0).contains ret = true)
     (hR : R.length + 16 ≤ 1024) :
-    ∃ k' C', RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ret R mem0 aw0 out σ k' C' := by
+    ∃ k' C', RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ret R mem0 aw0 out
+      σ k' C' logs := by
   have rd6684₀ := evm_run h with [push1 ⟨32⟩, dup2, lt, iszero, push2 ⟨6689⟩]
   have hlt : UInt256.lt (UInt256.ofNat out.size) (⟨32⟩ : UInt256) = ⟨0⟩ := by
     apply Reasoning.Theory.ult_zero
@@ -350,7 +351,7 @@ theorem RD.uniswapSafeTransferReturnNonemptyReturnToCheck {g : Sat256} {s0 : Sta
     {σ : AccountMap} {aw0 : UInt256}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨6595⟩
       (status :: callRetOffset :: maskedToken :: ⟨96⟩ :: ⟨0⟩ ::
-        value :: toWord :: token :: ret :: R) mem0 aw0 out σ k C)
+        value :: toWord :: token :: ret :: R) mem0 aw0 out σ k C logs)
     (houtNe : out.size ≠ 0) (houtSize : out.size < 2 ^ 255)
     (hloadPtr :
       (if (⟨64⟩ : UInt256).toNat ≥ mem0.size
@@ -377,7 +378,7 @@ theorem RD.uniswapSafeTransferReturnNonemptyReturnToCheck {g : Sat256} {s0 : Sta
     (hR : R.length + 16 ≤ 1024) :
     ∃ k' C', RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨6652⟩
       (dataPtr :: status :: value :: toWord :: token :: ret :: R)
-      memFinal finalAw out σ k' C' := by
+      memFinal finalAw out σ k' C' logs := by
   let rdsz : UInt256 := UInt256.ofNat out.size
   have hrdsz_toNat : rdsz.toNat = out.size := by
     dsimp [rdsz]
@@ -459,14 +460,14 @@ theorem RD.uniswapSkimSafeTransferNonemptyReturnToCheck {g : Sat256} {s0 : State
       (status :: ⟨360⟩ :: UInt256.land token solcAddrMask :: ⟨96⟩ :: ⟨0⟩ ::
         value :: toWord :: token :: ret :: token1 :: token :: toWord :: ⟨570⟩ ::
         sel :: [])
-      (skimSafeTransferCallMem2 self o toWord value) (UInt256.ofNat 13) out σ k C)
+      (skimSafeTransferCallMem2 self o toWord value) (UInt256.ofNat 13) out σ k C logs)
     (houtNe : out.size ≠ 0) (houtSize : out.size < 2 ^ 255)
     (ho32 : 32 ≤ o.size) (hoSize : o.size < UInt256.size) :
     ∃ k' C', RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨6652⟩
       (⟨292⟩ :: status :: value :: toWord :: token :: ret :: token1 :: token :: toWord ::
         ⟨570⟩ :: sel :: [])
       (skimSafeTransferReturnDataMem self o toWord value out)
-      (skimSafeTransferReturnDataActiveWords out) out σ k' C' := by
+      (skimSafeTransferReturnDataActiveWords out) out σ k' C' logs := by
   exact RD.uniswapSafeTransferReturnNonemptyReturnToCheck
     (R := token1 :: token :: toWord :: ⟨570⟩ :: sel :: [])
     h houtNe houtSize
@@ -492,7 +493,7 @@ theorem RD.uniswapSafeTransferEmptyFailureReverts {g : Sat256} {s0 : State}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨6595⟩
       (⟨0⟩ :: callRetOffset :: maskedToken :: ⟨96⟩ :: ⟨0⟩ ::
         value :: toWord :: token :: ret :: R)
-      mem aw out σ k C)
+      mem aw out σ k C logs)
     (hout : out.size = 0) (hR : R.length + 16 ≤ 1024) :
     RDrev fork UniswapV2Pair.uniswapV2PairBytecode g s0 := by
   have rd6607 := evm_run h with [
@@ -512,7 +513,7 @@ theorem RD.uniswapSafeTransferEmptyReturnToRet {g : Sat256} {s0 : State}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨6595⟩
       (⟨1⟩ :: callRetOffset :: maskedToken :: ⟨96⟩ :: ⟨0⟩ ::
         value :: toWord :: token :: ret :: R)
-      mem aw out σ k C)
+      mem aw out σ k C logs)
     (hout : out.size = 0)
     (hload96 :
       (if (⟨96⟩ : UInt256).toNat ≥ mem.size then
@@ -523,7 +524,7 @@ theorem RD.uniswapSafeTransferEmptyReturnToRet {g : Sat256} {s0 : State}
     (haw96 : UInt256.ofNat (MachineState.M aw.toNat (⟨96⟩ : UInt256).toNat 32) = aw)
     (hret : (D_J UniswapV2Pair.uniswapV2PairBytecode 0).contains ret = true)
     (hR : R.length + 16 ≤ 1024) :
-    ∃ k' C', RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ret R mem aw out σ k' C' := by
+    ∃ k' C', RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ret R mem aw out σ k' C' logs := by
   have rd6607 := evm_run h with [
     swap2, pop, pop, returndatasize, dup1, push1 ⟨0⟩, dup2, eq, push2 ⟨6641⟩]
   have rd6607' := rd6607

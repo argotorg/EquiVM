@@ -1,6 +1,6 @@
 import Examples.UniswapV2Pair.SkimSecondSafeTransferDynamicOffsetMemory
 
-variable {fork : Ethereum.Fork}
+variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}
 
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 
@@ -631,15 +631,15 @@ theorem RD.uniswapSkimSecondSafeTransferEntryToCallMade_dynamic_offset
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨6370⟩
       (value :: toWord :: token :: ret :: token :: token0 :: toWord :: ⟨570⟩ :: sel :: [])
       (skimSecondBalanceDynamicStaticcallMem self o toWord prevValue out1 out2)
-      (skimSecondBalanceDynamicStaticcallWords out1) out2 σ k C)
+      (skimSecondBalanceDynamicStaticcallWords out1) out2 σ k C logs)
     (ho32 : 32 ≤ o.size) (hoSize : o.size < UInt256.size)
     (hout1Ne : out1.size ≠ 0) (hout1Size : out1.size < 2 ^ 255)
     (hout2_32 : 32 ≤ out2.size) (hout2Size : out2.size < UInt256.size)
     (hdepth : ee.depth.val < 1024) :
-    ∃ (σ' : AccountMap) (z : Bool) (out : ByteArray) (A_in : Substate)
+    ∃ (σ' : AccountMap) (z : Bool) (out : ByteArray) (A_in A' : Substate)
       (callGas gasArg : UInt256)
       (k' C' : ℕ),
-      (∃ (g'' : UInt256) (A' : Substate),
+      (∃ g'' : UInt256,
         (σ', g'', A', z, out) =
           Ethereum.EVM.Θ fork σ s0.σ₀ A_in
             (AccountAddress.ofUInt256 (UInt256.ofNat ee.codeOwner)) ee.sender
@@ -649,13 +649,14 @@ theorem RD.uniswapSkimSecondSafeTransferEntryToCallMade_dynamic_offset
             ((skimSecondSafeTransferDynamicCallMem2 self o toWord prevValue out1 out2 value)
               |>.readWithPadding (skimSecondSafeTransferDynamicCallPtr out1).toNat 68)
             (ee.depth + 1) ee.header ee.blobVersionedHashes ee.blocks ee.perm)
+      ∧ A_in.logSeries = logs
       ∧ RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨6595⟩
           ((if z then ⟨1⟩ else ⟨0⟩) :: skimSecondSafeTransferDynamicRetEnd out1 ::
             UInt256.land token solcAddrMask :: ⟨96⟩ :: ⟨0⟩ ::
             value :: toWord :: token :: ret :: token :: token0 :: toWord :: ⟨570⟩ ::
             sel :: [])
           (skimSecondSafeTransferDynamicCallMem2 self o toWord prevValue out1 out2 value)
-          (skimSecondSafeTransferDynamicWordsCall2 out1) out σ' k' C'
+          (skimSecondSafeTransferDynamicWordsCall2 out1) out σ' k' C' A'.logSeries
       ∧ out.size < UInt256.size := by
   have rd6375 := evm_run h with [
     jumpdest, push1 ⟨64⟩, dup1,
@@ -1109,9 +1110,9 @@ theorem RD.uniswapSkimSecondSafeTransferEntryToCallMade_dynamic_offset
   rw [skimSecondSafeTransferDynamicCallPtr_add68 out1,
     skimSecondSafeTransferDynamicRetEnd_sub_callPtr out1 hout1Size]
     at rd6594
-  obtain ⟨σ', z, out, A_in, callGas, k', C', hΘ, rd6595, houtSize'⟩ :=
+  obtain ⟨σ', z, out, A_in, A', callGas, k', C', hΘ, hlogs, rd6595, houtSize'⟩ :=
     rd6594.call (by native_decide) hdepth (by evm_ov)
-  refine ⟨σ', z, out, A_in, callGas, gasArg, k', C', ?_, ?_, houtSize'⟩
+  refine ⟨σ', z, out, A_in, A', callGas, gasArg, k', C', ?_, hlogs, ?_, houtSize'⟩
   · simpa using hΘ
   · have hlen :
         (min (⟨0⟩ : UInt256) (UInt256.ofNat out.size)).toNat = 0 := by

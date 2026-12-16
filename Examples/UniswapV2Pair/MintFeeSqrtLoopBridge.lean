@@ -1,7 +1,7 @@
 import Reasoning.WordArithmetic
 import Examples.UniswapV2Pair.MintFeeAfterRootsRuntime
 
-variable {fork : Ethereum.Fork}
+variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}
 
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 
@@ -231,7 +231,7 @@ theorem execStmt_sqrtLoopTerminates_runtime
       RD fork uniswapV2PairBytecode ee g s0 ⟨8067⟩
         (UInt256.ofNat x.toNat :: UInt256.ofNat z.toNat :: UInt256.ofNat y.toNat ::
           ret :: R)
-        mem aw rdata acc k C →
+        mem aw rdata acc k C logs →
       ∃ locals' result k' C',
         ExecStmt fork config ({ contract := contract, locals := locals } : Frame) evm
           (.while sqrtLoopCond sqrtLoopBody)
@@ -239,7 +239,7 @@ theorem execStmt_sqrtLoopTerminates_runtime
         locals'.get? "z" = some (.int result) ∧
         0 ≤ result ∧ result.toNat ≤ fuel ∧
         RD fork uniswapV2PairBytecode ee g s0 ret (UInt256.ofNat result.toNat :: R)
-          mem aw rdata acc k' C' := by
+          mem aw rdata acc k' C' logs := by
   intro hstepInv
   intro fuel
   induction fuel using Nat.strong_induction_on with
@@ -278,7 +278,7 @@ theorem execStmt_sqrtLoopTerminates_runtime
             RD fork uniswapV2PairBytecode ee g s0 ⟨8067⟩
               (UInt256.ofNat (sqrtLoopNextX y x).toNat :: UInt256.ofNat x.toNat ::
                 UInt256.ofNat y.toNat :: ret :: R)
-              mem aw rdata acc kStep CStep := by
+              mem aw rdata acc kStep CStep logs := by
           simpa [hstepWord] using rdStepRaw
         have hnextSize :
             (sqrtLoopNextX y x).toNat < UInt256.size :=
@@ -316,7 +316,7 @@ theorem uniswapSqrtFunctionBodyRuntime_gt3
     {rdata : ByteArray} {acc : AccountMap}
     (evm : EVM.State)
     (rd8046 : RD fork uniswapV2PairBytecode ee g s0 ⟨8046⟩ (y :: ret :: R)
-      mem aw rdata acc k C)
+      mem aw rdata acc k C logs)
     (hlarge : 3 < y.toNat)
     (hret : (D_J uniswapV2PairBytecode 0).contains ret = true)
     (hov : R.length + 10 ≤ 1024) :
@@ -327,7 +327,7 @@ theorem uniswapSqrtFunctionBodyRuntime_gt3
       0 ≤ result ∧ result.toNat < UInt256.size ∧
       result.toNat ≤ y.toNat ∧
       RD fork uniswapV2PairBytecode ee g s0 ret (UInt256.ofNat result.toNat :: R)
-        mem aw rdata acc k' C' := by
+        mem aw rdata acc k' C' logs := by
   obtain ⟨kLoop, CLoop, rdLoopRaw⟩ :=
     uniswapSqrtRuntimeLargePrefix rd8046 hlarge (by omega)
   have rdLoop :
@@ -335,7 +335,7 @@ theorem uniswapSqrtFunctionBodyRuntime_gt3
         (UInt256.ofNat (sqrtFunctionInitialX y).toNat ::
           UInt256.ofNat (sqrtFunctionYInt y).toNat ::
           UInt256.ofNat (sqrtFunctionYInt y).toNat :: ret :: R)
-        mem aw rdata acc kLoop CLoop := by
+        mem aw rdata acc kLoop CLoop logs := by
     simpa [sqrtFunctionInitialX_word_eq, sqrtFunctionYInt, u256_ofNat_toNat] using rdLoopRaw
   have hyPos : 0 < sqrtFunctionYInt y := by
     unfold sqrtFunctionYInt
@@ -417,7 +417,7 @@ theorem uniswapSqrtFunctionCallRuntimeSuccessIntBounded
     (hcontract : caller.contract = contract)
     (hargs : evalExprs? config caller evm args = .ok [sqrtFunctionYValue y])
     (rd8046 : RD fork uniswapV2PairBytecode ee g s0 ⟨8046⟩ (y :: ret :: R)
-      mem aw rdata acc k C)
+      mem aw rdata acc k C logs)
     (hret : (D_J uniswapV2PairBytecode 0).contains ret = true)
     (hov : R.length + 10 ≤ 1024)
     (himm : caller.immutables = ∅ := by first | rfl | assumption) :
@@ -426,7 +426,7 @@ theorem uniswapSqrtFunctionCallRuntimeSuccessIntBounded
         (.ok (resumeAfterInternalCall caller retVar (some [.int result])) evm) ∧
       0 ≤ result ∧ result.toNat < UInt256.size ∧
       RD fork uniswapV2PairBytecode ee g s0 ret (UInt256.ofNat result.toNat :: R)
-        mem aw rdata acc k' C' := by
+        mem aw rdata acc k' C' logs := by
   by_cases hsmall : y.toNat ≤ 3
   · obtain ⟨k', C', rdRetRaw⟩ := uniswapSqrtRuntimeSmallReturns rd8046 hsmall hret
       (by omega)
@@ -438,7 +438,7 @@ theorem uniswapSqrtFunctionCallRuntimeSuccessIntBounded
           uniswapSqrtFunctionCallSuccess_le3 hcontract hsmall hargs
       have rdRet :
           RD fork uniswapV2PairBytecode ee g s0 ret (UInt256.ofNat 0 :: R)
-            mem aw rdata acc k' C' := by
+            mem aw rdata acc k' C' logs := by
         simpa [hyZero] using rdRetRaw
       refine ⟨0, k', C', hstmt, by omega, ?_, rdRet⟩
       norm_num [UInt256.size]
@@ -452,7 +452,7 @@ theorem uniswapSqrtFunctionCallRuntimeSuccessIntBounded
           uniswapSqrtFunctionCallSuccess_le3 hcontract hsmall hargs
       have rdRet :
           RD fork uniswapV2PairBytecode ee g s0 ret (UInt256.ofNat 1 :: R)
-            mem aw rdata acc k' C' := by
+            mem aw rdata acc k' C' logs := by
         simpa [hyZero] using rdRetRaw
       refine ⟨1, k', C', hstmt, by omega, ?_, rdRet⟩
       norm_num [UInt256.size]
@@ -485,7 +485,7 @@ theorem uniswapSqrtFunctionCallRuntimeSuccessIntBoundedInput
     (hcontract : caller.contract = contract)
     (hargs : evalExprs? config caller evm args = .ok [sqrtFunctionYValue y])
     (rd8046 : RD fork uniswapV2PairBytecode ee g s0 ⟨8046⟩ (y :: ret :: R)
-      mem aw rdata acc k C)
+      mem aw rdata acc k C logs)
     (hret : (D_J uniswapV2PairBytecode 0).contains ret = true)
     (hov : R.length + 10 ≤ 1024)
     (himm : caller.immutables = ∅ := by first | rfl | assumption) :
@@ -494,7 +494,7 @@ theorem uniswapSqrtFunctionCallRuntimeSuccessIntBoundedInput
         (.ok (resumeAfterInternalCall caller retVar (some [.int result])) evm) ∧
       0 ≤ result ∧ result.toNat < UInt256.size ∧ result.toNat ≤ y.toNat ∧
       RD fork uniswapV2PairBytecode ee g s0 ret (UInt256.ofNat result.toNat :: R)
-        mem aw rdata acc k' C' := by
+        mem aw rdata acc k' C' logs := by
   by_cases hsmall : y.toNat ≤ 3
   · obtain ⟨k', C', rdRetRaw⟩ := uniswapSqrtRuntimeSmallReturns rd8046 hsmall hret
       (by omega)
@@ -506,7 +506,7 @@ theorem uniswapSqrtFunctionCallRuntimeSuccessIntBoundedInput
           uniswapSqrtFunctionCallSuccess_le3 hcontract hsmall hargs
       have rdRet :
           RD fork uniswapV2PairBytecode ee g s0 ret (UInt256.ofNat 0 :: R)
-            mem aw rdata acc k' C' := by
+            mem aw rdata acc k' C' logs := by
         simpa [hyZero] using rdRetRaw
       refine ⟨0, k', C', hstmt, by omega, ?_, ?_, rdRet⟩
       · norm_num [UInt256.size]
@@ -522,7 +522,7 @@ theorem uniswapSqrtFunctionCallRuntimeSuccessIntBoundedInput
           uniswapSqrtFunctionCallSuccess_le3 hcontract hsmall hargs
       have rdRet :
           RD fork uniswapV2PairBytecode ee g s0 ret (UInt256.ofNat 1 :: R)
-            mem aw rdata acc k' C' := by
+            mem aw rdata acc k' C' logs := by
         simpa [hyZero] using rdRetRaw
       refine ⟨1, k', C', hstmt, by omega, ?_, ?_, rdRet⟩
       · norm_num [UInt256.size]
@@ -558,7 +558,7 @@ theorem mintFeeSqrtPrefixRuntimeBoundedInputOfTail
       s0 ⟨8046⟩
       (UInt256.mul reserve0 reserve1 :: ⟨7886⟩ :: ⟨0⟩ :: kLast :: feeToWord :: ⟨1⟩ :: reserve1 ::
         reserve0 :: ret :: R)
-      mem aw rdata σFee k C)
+      mem aw rdata σFee k C logs)
     (hfit : mintFeeReserveProductNat reserve0 reserve1 < UInt256.size)
     (hov : R.length + 32 ≤ 1024) :
     ∃ rootK rootKLast k' C',
@@ -575,7 +575,7 @@ theorem mintFeeSqrtPrefixRuntimeBoundedInputOfTail
         s0 ⟨7899⟩
         (UInt256.ofNat rootKLast.toNat :: ⟨0⟩ :: UInt256.ofNat rootK.toNat :: kLast :: feeToWord ::
         ⟨1⟩ :: reserve1 :: reserve0 :: ret :: R)
-        mem aw rdata σFee k' C' := by
+        mem aw rdata σFee k' C' logs := by
   have hprodWord :
       mintFeeReserveProductWord reserve0 reserve1 = UInt256.mul reserve0 reserve1 :=
     mintFeeReserveProductWord_eq_mul reserve0 reserve1 hfit
@@ -584,7 +584,7 @@ theorem mintFeeSqrtPrefixRuntimeBoundedInputOfTail
         s0 ⟨8046⟩
         (mintFeeReserveProductWord reserve0 reserve1 :: ⟨7886⟩ :: ⟨0⟩ :: kLast :: feeToWord :: ⟨1⟩ ::
         reserve1 :: reserve0 :: ret :: R)
-        mem aw rdata σFee k C := by
+        mem aw rdata σFee k C logs := by
     simpa [hprodWord] using rd8046
   obtain ⟨rootK, k1, C1, hrootK, hrootKNonneg, hrootKSize, hrootKInput,
       rd7886⟩ :=
@@ -612,7 +612,7 @@ theorem mintFeeSqrtPrefixRuntimeBoundedInputOfTail
         s0 ⟨8046⟩
         (kLast :: ⟨7899⟩ :: ⟨0⟩ :: UInt256.ofNat rootK.toNat :: kLast :: feeToWord :: ⟨1⟩ ::
         reserve1 :: reserve0 :: ret :: R)
-        mem aw rdata σFee kEntry CEntry := by
+        mem aw rdata σFee kEntry CEntry logs := by
     exact ⟨_, _, evm_run rd7886 with [
       jumpdest, swap1, pop, push1 ⟨0⟩, push2 ⟨7899⟩, dup4, push2 ⟨8046⟩,
       jump (by jump_dest)]⟩
@@ -652,7 +652,7 @@ theorem mintFeeSqrtPrefixRuntimeBounded
       [UInt256.mul reserve0 reserve1, ⟨7886⟩, ⟨0⟩, kLast, feeToWord, ⟨1⟩,
         reserve1, reserve0, ⟨3701⟩, ⟨0⟩, amount1, amount0, balance1, balance0,
         reserve1, reserve0, ⟨0⟩, toWord, ⟨861⟩, sel]
-      mem aw rdata σFee k C)
+      mem aw rdata σFee k C logs)
     (hfit : mintFeeReserveProductNat reserve0 reserve1 < UInt256.size) :
     ∃ rootK rootKLast k' C',
       ExecBlock fork config (mintFeeAfterKLastFrame reserve0 reserve1 feeTo true kLast) evm
@@ -668,7 +668,7 @@ theorem mintFeeSqrtPrefixRuntimeBounded
         [UInt256.ofNat rootKLast.toNat, ⟨0⟩, UInt256.ofNat rootK.toNat, kLast,
           feeToWord, ⟨1⟩, reserve1, reserve0, ⟨3701⟩, ⟨0⟩, amount1, amount0,
           balance1, balance0, reserve1, reserve0, ⟨0⟩, toWord, ⟨861⟩, sel]
-        mem aw rdata σFee k' C' := by
+        mem aw rdata σFee k' C' logs := by
   obtain ⟨rootK, rootKLast, k', C', hsource, hrootK, hrootKSize, _, hrootKLast,
     hrootKLastSize, rd7899⟩ := mintFeeSqrtPrefixRuntimeBoundedInputOfTail evm feeTo rd8046 hfit
       (by simp only [List.length_cons, List.length_nil]; omega)
@@ -688,7 +688,7 @@ theorem mintFeeSqrtPrefixRuntimeBoundedInput
       [UInt256.mul reserve0 reserve1, ⟨7886⟩, ⟨0⟩, kLast, feeToWord, ⟨1⟩,
         reserve1, reserve0, ⟨3701⟩, ⟨0⟩, amount1, amount0, balance1, balance0,
         reserve1, reserve0, ⟨0⟩, toWord, ⟨861⟩, sel]
-      mem aw rdata σFee k C)
+      mem aw rdata σFee k C logs)
     (hfit : mintFeeReserveProductNat reserve0 reserve1 < UInt256.size) :
     ∃ rootK rootKLast k' C',
       ExecBlock fork config (mintFeeAfterKLastFrame reserve0 reserve1 feeTo true kLast) evm
@@ -705,7 +705,7 @@ theorem mintFeeSqrtPrefixRuntimeBoundedInput
         [UInt256.ofNat rootKLast.toNat, ⟨0⟩, UInt256.ofNat rootK.toNat, kLast,
           feeToWord, ⟨1⟩, reserve1, reserve0, ⟨3701⟩, ⟨0⟩, amount1, amount0,
           balance1, balance0, reserve1, reserve0, ⟨0⟩, toWord, ⟨861⟩, sel]
-        mem aw rdata σFee k' C' := by
+        mem aw rdata σFee k' C' logs := by
   exact mintFeeSqrtPrefixRuntimeBoundedInputOfTail evm feeTo rd8046 hfit
     (by simp only [List.length_cons, List.length_nil]; omega)
 
@@ -722,7 +722,7 @@ theorem mintFeeSqrtPrefixRuntimeProductZero
       [UInt256.mul reserve0 reserve1, ⟨7886⟩, ⟨0⟩, kLast, feeToWord, ⟨1⟩,
         reserve1, reserve0, ⟨3701⟩, ⟨0⟩, amount1, amount0, balance1, balance0,
         reserve1, reserve0, ⟨0⟩, toWord, ⟨861⟩, sel]
-      mem aw rdata σFee k C)
+      mem aw rdata σFee k C logs)
     (hfit : mintFeeReserveProductNat reserve0 reserve1 < UInt256.size)
     (hprodZero : UInt256.mul reserve0 reserve1 = ⟨0⟩) :
     ∃ rootKLast k' C',
@@ -738,7 +738,7 @@ theorem mintFeeSqrtPrefixRuntimeProductZero
         [UInt256.ofNat rootKLast.toNat, ⟨0⟩, ⟨0⟩, kLast, feeToWord, ⟨1⟩,
           reserve1, reserve0, ⟨3701⟩, ⟨0⟩, amount1, amount0, balance1, balance0,
           reserve1, reserve0, ⟨0⟩, toWord, ⟨861⟩, sel]
-        mem aw rdata σFee k' C' := by
+        mem aw rdata σFee k' C' logs := by
   have hprodWord :
       mintFeeReserveProductWord reserve0 reserve1 = UInt256.mul reserve0 reserve1 :=
     mintFeeReserveProductWord_eq_mul reserve0 reserve1 hfit
@@ -753,7 +753,7 @@ theorem mintFeeSqrtPrefixRuntimeProductZero
         [mintFeeReserveProductWord reserve0 reserve1, ⟨7886⟩, ⟨0⟩, kLast,
           feeToWord, ⟨1⟩, reserve1, reserve0, ⟨3701⟩, ⟨0⟩, amount1, amount0,
           balance1, balance0, reserve1, reserve0, ⟨0⟩, toWord, ⟨861⟩, sel]
-        mem aw rdata σFee k C := by
+        mem aw rdata σFee k C logs := by
     simpa [hprodWord] using rd8046
   have hrootK :
       ExecStmt fork config (mintFeeAfterKLastFrame reserve0 reserve1 feeTo true kLast) evm
@@ -776,7 +776,7 @@ theorem mintFeeSqrtPrefixRuntimeProductZero
       [⟨0⟩, ⟨0⟩, kLast, feeToWord, ⟨1⟩, reserve1, reserve0, ⟨3701⟩, ⟨0⟩,
         amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩, toWord,
         ⟨861⟩, sel]
-      mem aw rdata σFee k7886 C7886 := by
+      mem aw rdata σFee k7886 C7886 logs := by
     simpa [hyZero] using rd7886Raw
   obtain ⟨kEntry, CEntry, rdSecondEntry⟩ :
       ∃ kEntry CEntry,
@@ -785,7 +785,7 @@ theorem mintFeeSqrtPrefixRuntimeProductZero
         [kLast, ⟨7899⟩, ⟨0⟩, ⟨0⟩, kLast, feeToWord, ⟨1⟩, reserve1,
           reserve0, ⟨3701⟩, ⟨0⟩, amount1, amount0, balance1, balance0,
           reserve1, reserve0, ⟨0⟩, toWord, ⟨861⟩, sel]
-        mem aw rdata σFee kEntry CEntry := by
+        mem aw rdata σFee kEntry CEntry logs := by
     exact ⟨_, _, evm_run rd7886 with [
       jumpdest, swap1, pop, push1 ⟨0⟩, push2 ⟨7899⟩, dup4, push2 ⟨8046⟩,
       jump (by jump_dest)]⟩

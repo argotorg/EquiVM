@@ -111,8 +111,10 @@ theorem uniswapMintProportionalFeeOffReturn_kLastZero
       mintTransition.body
       (.returned afterUpdate
         (uniswapLockExitedState
-          (syncUpdatePackedReserveState (mintFunctionPostState evmFee recipient liquidity)
-            balance0 balance1))
+          (mintEmittedState
+            (syncUpdatePackedReserveState (mintFunctionPostState evmFee recipient liquidity)
+              balance0 balance1)
+            amount0 amount1))
         (some [uniswapUint256Value liquidity])) := by
   intro evmL recipient amount0 amount1 totalSupply reserve0 reserve1 nextFrame
     afterTotalSupplyLocals liquidity0 liquidity1 afterBranch afterMint afterUpdate
@@ -262,9 +264,11 @@ theorem uniswapMintProportionalFeeOffCumulativeReturn_kLastZero
       mintTransition.body
       (.returned afterUpdate
         (uniswapLockExitedState
-          (syncUpdateCumulativePackedReserveStateWith
-            (mintFunctionPostState evmFee recipient liquidity) balance0 balance1
-            reserve0 reserve1))
+          (mintEmittedState
+            (syncUpdateCumulativePackedReserveStateWith
+              (mintFunctionPostState evmFee recipient liquidity) balance0 balance1
+              reserve0 reserve1)
+            amount0 amount1))
         (some [uniswapUint256Value liquidity])) := by
   intro evmL recipient amount0 amount1 totalSupply reserve0 reserve1 nextFrame
     afterTotalSupplyLocals liquidity0 liquidity1 afterBranch afterMint afterUpdate
@@ -426,9 +430,11 @@ theorem uniswapMintProportionalFeeOnReturn_kLastZero
       mintTransition.body
       (.returned afterUpdate
         (uniswapLockExitedState
-          (mintKLastUpdatedState
-            (syncUpdatePackedReserveState (mintFunctionPostState evmFee recipient liquidity)
-              balance0 balance1)))
+          (mintEmittedState
+            (mintKLastUpdatedState
+              (syncUpdatePackedReserveState (mintFunctionPostState evmFee recipient liquidity)
+                balance0 balance1))
+            amount0 amount1))
         (some [uniswapUint256Value liquidity])) := by
   intro evmL recipient amount0 amount1 totalSupply reserve0 reserve1 nextFrame
     afterTotalSupplyLocals liquidity0 liquidity1 afterBranch afterMint afterUpdate
@@ -598,10 +604,12 @@ theorem uniswapMintProportionalFeeOnCumulativeReturn_kLastZero
       mintTransition.body
       (.returned afterUpdate
         (uniswapLockExitedState
-          (mintKLastUpdatedState
-            (syncUpdateCumulativePackedReserveStateWith
-              (mintFunctionPostState evmFee recipient liquidity) balance0 balance1
-              reserve0 reserve1)))
+          (mintEmittedState
+            (mintKLastUpdatedState
+              (syncUpdateCumulativePackedReserveStateWith
+                (mintFunctionPostState evmFee recipient liquidity) balance0 balance1
+                reserve0 reserve1))
+            amount0 amount1))
         (some [uniswapUint256Value liquidity])) := by
   intro evmL recipient amount0 amount1 totalSupply reserve0 reserve1 nextFrame
     afterTotalSupplyLocals liquidity0 liquidity1 afterBranch afterMint afterUpdate
@@ -757,8 +765,10 @@ theorem uniswapMintProportionalFeeOffReturn_kLastNonzero
       mintTransition.body
       (.returned afterUpdate
         (uniswapLockExitedState
-          (syncUpdatePackedReserveState
-            (mintFunctionPostState evmAfter recipient liquidity) balance0 balance1))
+          (mintEmittedState
+            (syncUpdatePackedReserveState
+              (mintFunctionPostState evmAfter recipient liquidity) balance0 balance1)
+            amount0 amount1))
         (some [uniswapUint256Value liquidity])) := by
   intro evmL evmAfter recipient amount0 amount1 totalSupply reserve0 reserve1 nextFrame
     afterTotalSupplyLocals liquidity0 liquidity1 afterBranch afterMint afterUpdate
@@ -915,9 +925,11 @@ theorem uniswapMintProportionalFeeOffCumulativeReturn_kLastNonzero
       mintTransition.body
       (.returned afterUpdate
         (uniswapLockExitedState
-          (syncUpdateCumulativePackedReserveStateWith
-            (mintFunctionPostState evmAfter recipient liquidity) balance0 balance1
-            reserve0 reserve1))
+          (mintEmittedState
+            (syncUpdateCumulativePackedReserveStateWith
+              (mintFunctionPostState evmAfter recipient liquidity) balance0 balance1
+              reserve0 reserve1)
+            amount0 amount1))
         (some [uniswapUint256Value liquidity])) := by
   intro evmL evmAfter recipient amount0 amount1 totalSupply reserve0 reserve1 nextFrame
     afterTotalSupplyLocals liquidity0 liquidity1 afterBranch afterMint afterUpdate
@@ -1097,9 +1109,11 @@ theorem uniswapMintProportionalFeeOnReturn_kLastNonzeroNoMint
       mintTransition.body
       (.returned afterUpdate
         (uniswapLockExitedState
-          (mintKLastUpdatedState
-            (syncUpdatePackedReserveState (mintFunctionPostState evmFee recipient liquidity)
-              balance0 balance1)))
+          (mintEmittedState
+            (mintKLastUpdatedState
+              (syncUpdatePackedReserveState (mintFunctionPostState evmFee recipient liquidity)
+                balance0 balance1))
+            amount0 amount1))
         (some [uniswapUint256Value liquidity])) := by
   intro evmL recipient amount0 amount1 totalSupply reserve0 reserve1 nextFrame
     afterTotalSupplyLocals liquidity0 liquidity1 afterBranch afterMint afterUpdate
@@ -1286,9 +1300,11 @@ theorem uniswapMintProportionalFeeOnReturn_kLastNonzeroPositiveNoLiquidity
       mintTransition.body
       (.returned afterUpdate
         (uniswapLockExitedState
-          (mintKLastUpdatedState
-            (syncUpdatePackedReserveState (mintFunctionPostState evmFee recipient liquidity)
-              balance0 balance1)))
+          (mintEmittedState
+            (mintKLastUpdatedState
+              (syncUpdatePackedReserveState (mintFunctionPostState evmFee recipient liquidity)
+                balance0 balance1))
+            amount0 amount1))
         (some [uniswapUint256Value liquidity])) := by
   intro evmL recipient amount0 amount1 totalSupply reserve0 reserve1 nextFrame
     afterTotalSupplyLocals liquidity0 liquidity1 afterBranch afterMint afterUpdate
@@ -1504,9 +1520,11 @@ theorem uniswapMintProportionalFeeOnReturn_kLastNonzeroPositiveWithLiquidity
       mintTransition.body
       (.returned afterUpdate
         (uniswapLockExitedState
-          (mintKLastUpdatedState
-            (syncUpdatePackedReserveState (mintFunctionPostState evmAfterFee recipient liquidity)
-              balance0 balance1)))
+          (mintEmittedState
+            (mintKLastUpdatedState
+              (syncUpdatePackedReserveState (mintFunctionPostState evmAfterFee recipient liquidity)
+                balance0 balance1))
+            amount0 amount1))
         (some [uniswapUint256Value liquidity])) := by
   intro feeLiquidity evmAfterFee evmL recipient amount0 amount1 totalSupply reserve0 reserve1
     nextFrame afterTotalSupplyLocals liquidity0 liquidity1 afterBranch afterMint afterUpdate

@@ -16,7 +16,7 @@ theorem uniswapPairBalanceCallRuntimeCases
     (rd : RD fork uniswapV2PairBytecode I g s0 (site.pc)
       (target :: target :: ptr :: ⟨36⟩ :: ptr :: ⟨32⟩ :: (ptr + ⟨36⟩) :: balanceOfSelectorWord :: target :: R)
       (balanceDynamicCalldataMem base ptr (UInt256.ofNat I.codeOwner.val))
-      (balanceDynamicCalldataWords aw ptr) rdata σ k C)
+      (balanceDynamicCalldataWords aw ptr) rdata σ k C evm.substate.logSeries)
     (ha : σ = evm.accountMap) (he : evm.executionEnv = I)
     (hs : evm.σ₀ = s0.σ₀)
     (hreceiver : evalExpr? config { contract := contract, locals := locals } evm (.var var) = .ok (.address token))
@@ -35,7 +35,7 @@ theorem uniswapPairBalanceCallRuntimeCases
       RD fork uniswapV2PairBytecode I g s0 (site.pc + ⟨57⟩)
         (UInt256.ofNat (fromByteArrayBigEndian (out.extract 0 32)) :: R)
         (balanceDynamicReturnMem base ptr (UInt256.ofNat I.codeOwner.val) out)
-        (balanceDynamicCalldataWords aw ptr) out σ' k' C' := by
+        (balanceDynamicCalldataWords aw ptr) out σ' k' C' evm'.substate.logSeries := by
   have hguard := evalExpr_uniswap_codeGuard ha htoken hreceiver
   have hargs := evalExprs_uniswap_this_single evm locals
   by_cases hcode : extCodeSizeWord σ target = ⟨0⟩
@@ -45,11 +45,12 @@ theorem uniswapPairBalanceCallRuntimeCases
   · have hpositive : 0 < (extCodeSizeWord σ target).toNat :=
       Nat.pos_of_ne_zero (fun hz => hcode (uint256_toNat_eq_zero hz))
     simp only [hpositive, decide_true] at hguard
-    obtain ⟨σ', z, out, A_in, callGas, k', C', hTheta, rdResult, hout⟩ :=
+    obtain ⟨σ', z, out, A_in, A', callGas, k', C', hTheta, hlogs, rdResult, hout⟩ :=
       RD.uniswapPairBalanceCallMade rd hcode hdepth hgap haw hfit hov
-    obtain ⟨evm', hcallRaw, ha', he', hs'⟩ :=
+    obtain ⟨evm', hcallRaw, ha', he', hs', hlogs'⟩ :=
       uniswapBalanceTypedCallFromState_source (evm1S := evm) (inOff := ⟨128⟩)
-        ha hs he hdepth (balanceOfThisCalldataMem_encode I.codeOwner) hTheta
+        ha hs he hdepth (balanceOfThisCalldataMem_encode I.codeOwner) hTheta hlogs
+    rw [← hlogs'] at rdResult
     have hcall : typedCallViaEVM fork config evm (EVM.address token) "balanceOf" 0
         [.address evm.executionEnv.codeOwner] (z, evm', out) false := by
       rw [address_of_val, htoken]

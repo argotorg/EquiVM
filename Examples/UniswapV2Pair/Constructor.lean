@@ -38,6 +38,9 @@ theorem uniswapConstructorBodyCore
         evmS, initState]
     exact RDret.constructorRefinementEmptyParams rdRet hcode rfl hbody
       (constructorStoredAccountMap_eq heL haL)
+      (hLogs := by
+        rw [constructorFactoryState, storageStore_substate, constructorDomainState,
+          storageStore_substate, uniswapLockExitedState_substate])
 
 theorem uniswapV2PairConstructorCorrect :
     typedConstructorRefinement config uniswapV2PairInitcode contract (fun _ => uniswapV2PairBytecode) := by

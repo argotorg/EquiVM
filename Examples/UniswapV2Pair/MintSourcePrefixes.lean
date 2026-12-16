@@ -1158,8 +1158,10 @@ theorem uniswapMintAfterMintFeeProportionalFeeOffReturn_of_call
       mintTransition.body
       (.returned afterUpdate
         (uniswapLockExitedState
-          (syncUpdatePackedReserveState (mintFunctionPostState evmAfter recipient liquidity)
-            balance0 balance1))
+          (mintEmittedState
+            (syncUpdatePackedReserveState (mintFunctionPostState evmAfter recipient liquidity)
+              balance0 balance1)
+            amount0 amount1))
         (some [uniswapUint256Value liquidity])) := by
   intro totalSupply reserve0 reserve1 afterTotalSupplyLocals liquidity0 liquidity1 afterBranch
     afterMint afterUpdate
@@ -1237,8 +1239,10 @@ theorem uniswapMintAfterMintFeeProportionalFeeOffReturn_of_call
         ([mintLiquidityBranchStmt] ++ mintAfterLiquidityTailStmts)
         (.returned afterUpdate
           (uniswapLockExitedState
-            (syncUpdatePackedReserveState (mintFunctionPostState evmAfter recipient liquidity)
-              balance0 balance1))
+            (mintEmittedState
+              (syncUpdatePackedReserveState (mintFunctionPostState evmAfter recipient liquidity)
+                balance0 balance1)
+              amount0 amount1))
           (some [uniswapUint256Value liquidity])) := by
     simpa only [afterTotalSupplyLocals, totalSupply, reserve0, reserve1, liquidity0, liquidity1,
       afterBranch, afterMint, afterUpdate, mintAfterLiquidityTailStmts, List.append_assoc] using
@@ -1352,9 +1356,11 @@ theorem uniswapMintAfterMintFeeProportionalFeeOffCumulativeReturn_of_call
       mintTransition.body
       (.returned afterUpdate
         (uniswapLockExitedState
-          (syncUpdateCumulativePackedReserveStateWith
-            (mintFunctionPostState evmAfter recipient liquidity) balance0 balance1
-            reserve0 reserve1))
+          (mintEmittedState
+            (syncUpdateCumulativePackedReserveStateWith
+              (mintFunctionPostState evmAfter recipient liquidity) balance0 balance1
+              reserve0 reserve1)
+            amount0 amount1))
         (some [uniswapUint256Value liquidity])) := by
   intro totalSupply reserve0 reserve1 afterTotalSupplyLocals liquidity0 liquidity1 afterBranch
     afterMint afterUpdate
@@ -1432,9 +1438,11 @@ theorem uniswapMintAfterMintFeeProportionalFeeOffCumulativeReturn_of_call
         ([mintLiquidityBranchStmt] ++ mintAfterLiquidityTailStmts)
         (.returned afterUpdate
           (uniswapLockExitedState
-            (syncUpdateCumulativePackedReserveStateWith
-              (mintFunctionPostState evmAfter recipient liquidity) balance0 balance1
-              reserve0 reserve1))
+            (mintEmittedState
+              (syncUpdateCumulativePackedReserveStateWith
+                (mintFunctionPostState evmAfter recipient liquidity) balance0 balance1
+                reserve0 reserve1)
+              amount0 amount1))
           (some [uniswapUint256Value liquidity])) := by
     simpa only [afterTotalSupplyLocals, totalSupply, reserve0, reserve1, liquidity0, liquidity1,
       afterBranch, afterMint, afterUpdate, mintAfterLiquidityTailStmts, List.append_assoc] using
@@ -1562,9 +1570,11 @@ theorem uniswapMintAfterMintFeeProportionalFeeOnReturn_of_call
       mintTransition.body
       (.returned afterUpdate
         (uniswapLockExitedState
-          (mintKLastUpdatedState
-            (syncUpdatePackedReserveState (mintFunctionPostState evmAfter recipient liquidity)
-              balance0 balance1)))
+          (mintEmittedState
+            (mintKLastUpdatedState
+              (syncUpdatePackedReserveState (mintFunctionPostState evmAfter recipient liquidity)
+                balance0 balance1))
+            amount0 amount1))
         (some [uniswapUint256Value liquidity])) := by
   intro totalSupply reserve0 reserve1 afterTotalSupplyLocals liquidity0 liquidity1 afterBranch
     afterMint afterUpdate
@@ -1647,9 +1657,11 @@ theorem uniswapMintAfterMintFeeProportionalFeeOnReturn_of_call
         ([mintLiquidityBranchStmt] ++ mintAfterLiquidityTailStmts)
         (.returned afterUpdate
           (uniswapLockExitedState
-            (mintKLastUpdatedState
-              (syncUpdatePackedReserveState (mintFunctionPostState evmAfter recipient liquidity)
-                balance0 balance1)))
+            (mintEmittedState
+              (mintKLastUpdatedState
+                (syncUpdatePackedReserveState (mintFunctionPostState evmAfter recipient liquidity)
+                  balance0 balance1))
+              amount0 amount1))
           (some [uniswapUint256Value liquidity])) := by
     simpa only [afterTotalSupplyLocals, totalSupply, reserve0, reserve1, liquidity0, liquidity1,
       afterBranch, afterMint, afterUpdate, mintAfterLiquidityTailStmts, List.append_assoc] using
@@ -1778,10 +1790,12 @@ theorem uniswapMintAfterMintFeeProportionalFeeOnCumulativeReturn_of_call
       mintTransition.body
       (.returned afterUpdate
         (uniswapLockExitedState
-          (mintKLastUpdatedState
-            (syncUpdateCumulativePackedReserveStateWith
-              (mintFunctionPostState evmAfter recipient liquidity) balance0 balance1
-              reserve0 reserve1)))
+          (mintEmittedState
+            (mintKLastUpdatedState
+              (syncUpdateCumulativePackedReserveStateWith
+                (mintFunctionPostState evmAfter recipient liquidity) balance0 balance1
+                reserve0 reserve1))
+            amount0 amount1))
         (some [uniswapUint256Value liquidity])) := by
   intro totalSupply reserve0 reserve1 afterTotalSupplyLocals liquidity0 liquidity1 afterBranch
     afterMint afterUpdate
@@ -1864,10 +1878,12 @@ theorem uniswapMintAfterMintFeeProportionalFeeOnCumulativeReturn_of_call
         ([mintLiquidityBranchStmt] ++ mintAfterLiquidityTailStmts)
         (.returned afterUpdate
           (uniswapLockExitedState
-            (mintKLastUpdatedState
-              (syncUpdateCumulativePackedReserveStateWith
-                (mintFunctionPostState evmAfter recipient liquidity) balance0 balance1
-                reserve0 reserve1)))
+            (mintEmittedState
+              (mintKLastUpdatedState
+                (syncUpdateCumulativePackedReserveStateWith
+                  (mintFunctionPostState evmAfter recipient liquidity) balance0 balance1
+                  reserve0 reserve1))
+              amount0 amount1))
           (some [uniswapUint256Value liquidity])) := by
     simpa [afterTotalSupplyLocals, totalSupply, reserve0, reserve1, liquidity0, liquidity1,
       afterBranch, afterMint, afterUpdate, mintAfterLiquidityTailStmts, List.append_assoc] using

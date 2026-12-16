@@ -2,7 +2,7 @@ import Examples.UniswapV2Pair.SafeTransferRuntime
 import Examples.UniswapV2Pair.SafeTransfer
 import Examples.UniswapV2Pair.RawCallSource
 
-variable {fork : Ethereum.Fork}
+variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}
 
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 namespace UniswapV2Pair
@@ -26,7 +26,7 @@ theorem uniswapSafeTransferReturnCases
     (rd6595 : RD fork uniswapV2PairBytecode I g s0 ⟨6595⟩
       ((if z then ⟨1⟩ else ⟨0⟩) :: ⟨360⟩ :: UInt256.land tokenWord solcAddrMask :: ⟨96⟩ :: ⟨0⟩ ::
         value :: toWord :: tokenWord :: ret :: R)
-      (safeTransferRuntimeCallMem2 base toWord value) (UInt256.ofNat 13) out σ k C)
+      (safeTransferRuntimeCallMem2 base toWord value) (UInt256.ofNat 13) out σ k C logs)
     (hcaller : caller.contract = contract)
     (hargs : evalExprs? config caller evm [tokenExpr, toExpr, valueExpr] =
       .ok (safeTransferArgs token recipient value))
@@ -44,7 +44,7 @@ theorem uniswapSafeTransferReturnCases
         (.ok (resumeAfterInternalCall caller retVar none) evm') ∧
       out.size < 2 ^ 255 ∧ ∃ k' C', RD fork uniswapV2PairBytecode I g s0 ret R
         (safeTransferRuntimeFinalMem base toWord value out) (safeTransferRuntimeFinalActiveWords out)
-        out σ k' C') := by
+        out σ k' C' logs) := by
   cases z with
   | false =>
     refine Or.inl ⟨safeTransferInternalCallReverts_callFailure caller evm evm' token recipient value

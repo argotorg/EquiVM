@@ -1,6 +1,6 @@
 import Examples.UniswapV2Pair.SkimSafeTransferReturn
 
-variable {fork : Ethereum.Fork}
+variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}
 
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 
@@ -78,7 +78,7 @@ theorem RD.uniswapSkimSafeTransferNonemptyHugeReverts {g : Sat256} {s0 : State}
       (status :: ⟨360⟩ :: UInt256.land token solcAddrMask :: ⟨96⟩ :: ⟨0⟩ ::
         value :: toWord :: token :: ret :: token1 :: token :: toWord :: ⟨570⟩ ::
         sel :: [])
-      (skimSafeTransferCallMem2 self o toWord value) (UInt256.ofNat 13) out σ k C)
+      (skimSafeTransferCallMem2 self o toWord value) (UInt256.ofNat 13) out σ k C logs)
     (houtNe : out.size ≠ 0) (hhi : 2 ^ 255 ≤ out.size)
     (houtSize : out.size < UInt256.size)
     (ho32 : 32 ≤ o.size) (hoSize : o.size < UInt256.size) :
@@ -104,7 +104,7 @@ theorem RD.uniswapSkimSafeTransferNonemptyFailureReverts {g : Sat256} {s0 : Stat
       (⟨0⟩ :: ⟨360⟩ :: UInt256.land token solcAddrMask :: ⟨96⟩ :: ⟨0⟩ ::
         value :: toWord :: token :: ret :: token1 :: token :: toWord :: ⟨570⟩ ::
         sel :: [])
-      (skimSafeTransferCallMem2 self o toWord value) (UInt256.ofNat 13) out σ k C)
+      (skimSafeTransferCallMem2 self o toWord value) (UInt256.ofNat 13) out σ k C logs)
     (houtNe : out.size ≠ 0) (houtSize : out.size < 2 ^ 255)
     (ho32 : 32 ≤ o.size) (hoSize : o.size < UInt256.size) :
     RDrev fork UniswapV2Pair.uniswapV2PairBytecode g s0 := by
@@ -125,7 +125,7 @@ theorem RD.uniswapSkimSafeTransferFailureMessageFrom6697Reverts {g : Sat256} {s0
       (⟨292⟩ :: status :: value :: toWord :: token :: ret :: token1 :: token :: toWord ::
         ⟨570⟩ :: sel :: [])
       (skimSafeTransferReturnDataMem self o toWord value out)
-      (skimSafeTransferReturnDataActiveWords out) out σ k C)
+      (skimSafeTransferReturnDataActiveWords out) out σ k C logs)
     (houtNe : out.size ≠ 0) (houtSize : out.size < 2 ^ 255)
     (ho32 : 32 ≤ o.size) (hoSize : o.size < UInt256.size) :
     RDrev fork UniswapV2Pair.uniswapV2PairBytecode g s0 := by
@@ -141,7 +141,7 @@ theorem RD.uniswapSkimSafeTransferNonemptyTrueStatusToLengthLoaded {g : Sat256}
       (⟨1⟩ :: ⟨360⟩ :: UInt256.land token solcAddrMask :: ⟨96⟩ :: ⟨0⟩ ::
         value :: toWord :: token :: ret :: token1 :: token :: toWord :: ⟨570⟩ ::
         sel :: [])
-      (skimSafeTransferCallMem2 self o toWord value) (UInt256.ofNat 13) out σ k C)
+      (skimSafeTransferCallMem2 self o toWord value) (UInt256.ofNat 13) out σ k C logs)
     (houtNe : out.size ≠ 0) (houtSize : out.size < 2 ^ 255)
     (ho32 : 32 ≤ o.size) (hoSize : o.size < UInt256.size) :
     ∃ k' C', RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨6676⟩
@@ -149,7 +149,7 @@ theorem RD.uniswapSkimSafeTransferNonemptyTrueStatusToLengthLoaded {g : Sat256}
         value :: toWord :: token :: ret :: token1 :: token :: toWord :: ⟨570⟩ ::
         sel :: [])
       (skimSafeTransferReturnDataMem self o toWord value out)
-      (skimSafeTransferReturnDataActiveWords out) out σ k' C' := by
+      (skimSafeTransferReturnDataActiveWords out) out σ k' C' logs := by
   obtain ⟨_, _, rd6652⟩ :=
     RD.uniswapSkimSafeTransferNonemptyReturnToCheck
       (self := self) (value := value) (toWord := toWord) (token := token)
@@ -171,7 +171,7 @@ theorem RD.uniswapSkimSafeTransferNonemptyShortReverts {g : Sat256} {s0 : State}
       (⟨1⟩ :: ⟨360⟩ :: UInt256.land token solcAddrMask :: ⟨96⟩ :: ⟨0⟩ ::
         value :: toWord :: token :: ret :: token1 :: token :: toWord :: ⟨570⟩ ::
         sel :: [])
-      (skimSafeTransferCallMem2 self o toWord value) (UInt256.ofNat 13) out σ k C)
+      (skimSafeTransferCallMem2 self o toWord value) (UInt256.ofNat 13) out σ k C logs)
     (houtNe : out.size ≠ 0) (hshort : out.size < 32) (houtSize : out.size < 2 ^ 255)
     (ho32 : 32 ≤ o.size) (hoSize : o.size < UInt256.size) :
     RDrev fork UniswapV2Pair.uniswapV2PairBytecode g s0 := by
@@ -189,7 +189,7 @@ theorem RD.uniswapSkimSafeTransferNonemptyFalseReverts {g : Sat256} {s0 : State}
       (⟨1⟩ :: ⟨360⟩ :: UInt256.land token solcAddrMask :: ⟨96⟩ :: ⟨0⟩ ::
         value :: toWord :: token :: ret :: token1 :: token :: toWord :: ⟨570⟩ ::
         sel :: [])
-      (skimSafeTransferCallMem2 self o toWord value) (UInt256.ofNat 13) out σ k C)
+      (skimSafeTransferCallMem2 self o toWord value) (UInt256.ofNat 13) out σ k C logs)
     (houtNe : out.size ≠ 0) (hout32 : 32 ≤ out.size) (houtSize : out.size < 2 ^ 255)
     (hword :
       UInt256.ofNat (fromByteArrayBigEndian (out.extract 0 32)) = ⟨0⟩)
@@ -214,7 +214,7 @@ theorem RD.uniswapSkimSafeTransferNonemptyTrueToRet {g : Sat256} {s0 : State}
       (⟨1⟩ :: ⟨360⟩ :: UInt256.land token solcAddrMask :: ⟨96⟩ :: ⟨0⟩ ::
         value :: toWord :: token :: ret :: token1 :: token :: toWord :: ⟨570⟩ ::
         sel :: [])
-      (skimSafeTransferCallMem2 self o toWord value) (UInt256.ofNat 13) out σ k C)
+      (skimSafeTransferCallMem2 self o toWord value) (UInt256.ofNat 13) out σ k C logs)
     (houtNe : out.size ≠ 0) (hout32 : 32 ≤ out.size) (houtSize : out.size < 2 ^ 255)
     (hword :
       UInt256.ofNat (fromByteArrayBigEndian (out.extract 0 32)) ≠ ⟨0⟩)
@@ -223,7 +223,7 @@ theorem RD.uniswapSkimSafeTransferNonemptyTrueToRet {g : Sat256} {s0 : State}
     ∃ k' C', RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ret
       (token1 :: token :: toWord :: ⟨570⟩ :: sel :: [])
       (skimSafeTransferReturnDataMem self o toWord value out)
-      (skimSafeTransferReturnDataActiveWords out) out σ k' C' := by
+      (skimSafeTransferReturnDataActiveWords out) out σ k' C' logs := by
   obtain ⟨_, _, rd6676⟩ :=
     RD.uniswapSkimSafeTransferNonemptyTrueStatusToLengthLoaded
       h houtNe houtSize ho32 hoSize

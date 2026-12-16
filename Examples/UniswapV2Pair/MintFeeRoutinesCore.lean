@@ -310,6 +310,10 @@ abbrev mintFeeAfterKLastFrame
 def mintFeeKLastClearedState (evm : EVM.State) : EVM.State :=
   Stele.EVM.storageStore evm evm.executionEnv.codeOwner ⟨11⟩ ⟨0⟩
 
+theorem mintFeeKLastClearedState_logSeries (evm : EVM.State) :
+    (mintFeeKLastClearedState evm).substate.logSeries = evm.substate.logSeries := by
+  rw [mintFeeKLastClearedState, storageStore_substate]
+
 abbrev mintFeeKLastWord (evm : EVM.State) : UInt256 :=
   Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨11⟩
 

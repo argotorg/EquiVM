@@ -34,7 +34,7 @@ theorem uniswapBurnAmountsGuardAndBurnCasesWithMemory
     (rd4533 : RD fork uniswapV2PairBytecode I g s0 ⟨4533⟩
       (totalSupply :: feeOn :: liquidity :: balance1 :: balance0 :: token1 :: token0 ::
         reserve1 :: reserve0 :: amount1 :: amount0 :: R)
-      mem feeToStaticcallActiveWords rdata σ k C)
+      mem feeToStaticcallActiveWords rdata σ k C evm.substate.logSeries)
     (hAccounts : σ = evm.accountMap) (henv : evm.executionEnv = I)
     (hliq : locals.get? "liquidity" = some (uniswapUint256Value liquidity))
     (ha0 : locals.get? "amount0" = some (uniswapUint256Value amount0))
@@ -55,7 +55,8 @@ theorem uniswapBurnAmountsGuardAndBurnCasesWithMemory
         (totalSupply :: feeOn :: liquidity :: balance1 :: balance0 :: token1 :: token0 ::
           reserve1 :: reserve0 :: amount1 :: amount0 :: R)
         mem' feeToStaticcallActiveWords rdata
-        (burnRuntimePostMap σ I (UInt256.ofNat I.codeOwner.val) liquidity) k' C' ∧
+        (burnRuntimePostMap σ I (UInt256.ofNat I.codeOwner.val) liquidity) k' C'
+        (burnFunctionPostState evm I.codeOwner liquidity).substate.logSeries ∧
       mem'.size = 164 ∧ mem'.readWithPadding 64 32 = UInt256.toByteArray ⟨128⟩ ∧
       mem'.readWithPadding 96 32 = mem.readWithPadding 96 32) := by
   have hreq := evalExpr_burn_amountsRequire evm ha0 ha1
@@ -96,7 +97,7 @@ theorem uniswapBurnAmountsGuardAndBurnCases
     (rd4533 : RD fork uniswapV2PairBytecode I g s0 ⟨4533⟩
       (totalSupply :: feeOn :: liquidity :: balance1 :: balance0 :: token1 :: token0 ::
         reserve1 :: reserve0 :: amount1 :: amount0 :: R)
-      mem feeToStaticcallActiveWords rdata σ k C)
+      mem feeToStaticcallActiveWords rdata σ k C evm.substate.logSeries)
     (hAccounts : σ = evm.accountMap) (henv : evm.executionEnv = I)
     (hliq : locals.get? "liquidity" = some (uniswapUint256Value liquidity))
     (ha0 : locals.get? "amount0" = some (uniswapUint256Value amount0))
@@ -117,7 +118,8 @@ theorem uniswapBurnAmountsGuardAndBurnCases
         (totalSupply :: feeOn :: liquidity :: balance1 :: balance0 :: token1 :: token0 ::
           reserve1 :: reserve0 :: amount1 :: amount0 :: R)
         mem' feeToStaticcallActiveWords rdata
-        (burnRuntimePostMap σ I (UInt256.ofNat I.codeOwner.val) liquidity) k' C' ∧
+        (burnRuntimePostMap σ I (UInt256.ofNat I.codeOwner.val) liquidity) k' C'
+        (burnFunctionPostState evm I.codeOwner liquidity).substate.logSeries ∧
       mem'.size = 164 ∧ mem'.readWithPadding 64 32 = UInt256.toByteArray ⟨128⟩) := by
   rcases uniswapBurnAmountsGuardAndBurnCasesWithMemory evm rd4533 hAccounts henv hliq ha0 ha1
       hperm hmem hread64 hov with

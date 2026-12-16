@@ -2,7 +2,7 @@ import Examples.UniswapV2Pair.ExternalWrappers
 import Examples.UniswapV2Pair.Dispatch
 import Reasoning.SteleBody
 
-variable {fork : Ethereum.Fork}
+variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}
 
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 
@@ -136,20 +136,44 @@ theorem uniswapDecode_approve_ok_noncanon {I : ExecutionEnv}
     using decodeCalldata_legacyAddress_uint256_ok
       (cd := I.calldata) (x := "spender") (y := "value") hsz68
 
-/-- The Stele `approve(address,uint256)` body writes `allowance[msg.sender][spender]` and returns
-    `true`. -/
+theorem evalExprs_approve_event (evm : EVM.State) (I : ExecutionEnv) :
+    evalExprs? config { contract := contract, locals := approveStore I } evm
+        [sender, .var "spender", .var "value"] =
+      .ok [.address evm.executionEnv.source, approveSpenderValue I, approveValueValue I] := by
+  simp only [evalExprs?, sender, envValue, evalExpr?, EvalResult.ofOption, approveStore_spender,
+    approveStore_value, EvalResult.bind, bind, pure]
+
+/-- The log of `Approval(msg.sender, spender, value)`. -/
+abbrev approveLog (evm : EVM.State) (I : ExecutionEnv) : LogEntry :=
+  approvalEventLog evm.executionEnv.codeOwner (UInt256.ofNat evm.executionEnv.source.val)
+    (approveSpenderMaskedWord I) (approveValueWord I)
+
+theorem emitLog?_approve (evm : EVM.State) (I : ExecutionEnv) :
+    emitLog? contract evm.executionEnv.codeOwner "Approval"
+        [.address evm.executionEnv.source, approveSpenderValue I, approveValueValue I] =
+      some (approveLog evm I) := by
+  rw [emitLog?_approval, accountAddressOfNat_word_eq_mask]
+
+/-- The Stele `approve(address,uint256)` body writes `allowance[msg.sender][spender]`, emits
+    `Approval` and returns `true`. -/
 theorem uniswapApproveBodyReturns (evm : EVM.State) (I : ExecutionEnv)
     (h : evm.executionEnv.weiValue = ⟨0⟩)
     (hperm : evm.executionEnv.perm = true) :
     ExecTransitionBody fork config contract evm (approveStore I) approveTransition.body
-      (.returned { contract := contract, locals := approveStore I } (approvePostState evm I)
-        (some [(.bool true)])) := by
+      (.returned { contract := contract, locals := approveStore I }
+        (appendLog (approvePostState evm I) (approveLog evm I)) (some [(.bool true)])) := by
   refine ExecFuncBody.execBlockRet ?_
   refine ExecBlock.consNormal (ExecStmt.requireTrue (evalCallvalueEq_true h)) ?_
   refine ExecBlock.consNormal (ExecStmt.assign
     (hperm := Or.inr hperm)
     (evalExpr_approve_value evm I)
     (approveAssign evm I)) ?_
+  refine ExecBlock.consNormal
+    (ExecStmt.emit (by simpa [approvePostState, storageStore_executionEnv] using hperm)
+      (evalExprs_approve_event _ I)
+      (by
+        rw [approvePostState, storageStore_executionEnv]
+        exact emitLog?_approve evm I)) ?_
   exact ExecBlock.consReturn (ExecStmt.return (by simp [evalExprs?, evalExpr?, EvalResult.bind, bind, pure]))
 
 /-- In a static call, the Stele `approve(address,uint256)` body halts at the allowance
@@ -225,10 +249,11 @@ theorem RD.uniswapApproveExternalFinish {g : Sat256} {s0 : State} {ee : Executio
     {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap}
     (h : RD fork uniswapV2PairBytecode ee g s0 ⟨2907⟩
-        (⟨0⟩ :: value :: spender :: ret :: R) mem aw rdata acc k C)
+        (⟨0⟩ :: value :: spender :: ret :: R) mem aw rdata acc k C logs)
     (hret : (D_J uniswapV2PairBytecode 0).contains ret = true)
     (hov : R.length + 5 ≤ 1024) :
-    ∃ k' C', RD fork uniswapV2PairBytecode ee g s0 ret (⟨1⟩ :: R) mem aw rdata acc k' C' := by
+    ∃ k' C', RD fork uniswapV2PairBytecode ee g s0 ret (⟨1⟩ :: R) mem aw rdata acc k' C'
+      logs := by
   have rd2916 := evm_run h with [
     jumpdest, pop, push1 ⟨1⟩, jumpdest, swap3, swap2, pop, pop]
   exact ⟨_, _, rd2916.jump (by decide) hret (by evm_ov)⟩
@@ -323,7 +348,8 @@ theorem uniswapApproveX_emit {σ σ₀ A I} {g : Sat256} {sel : UInt256}
       (sstoreAccountMap I.codeOwner σ
         (mapSlot (approveSpenderMaskedWord I) (mapSlot (uniswapSourceWord I) ⟨2⟩))
         (approveValueWord I))
-      k C := by
+      k C ((initState σ σ₀ g A I).substate.logSeries.push
+        (approveLog (initState σ σ₀ g A I) I)) := by
   obtain ⟨_, _, rd7457⟩ := uniswapApproveX_store (g := g)
     hperm hsz68 hsize hreach
   obtain ⟨_, _, rd2907⟩ := RD.uniswapApproveInternalEmitAndJump
@@ -345,7 +371,9 @@ theorem uniswapApproveX_success {σ σ₀ A I} {g : Sat256} {sel : UInt256}
       (sstoreAccountMap I.codeOwner σ
         (mapSlot (approveSpenderMaskedWord I) (mapSlot (uniswapSourceWord I) ⟨2⟩))
         (approveValueWord I))
-      (UInt256.toByteArray (⟨1⟩ : UInt256)) := by
+      (UInt256.toByteArray (⟨1⟩ : UInt256))
+      ((initState σ σ₀ g A I).substate.logSeries.push
+        (approveLog (initState σ σ₀ g A I) I)) := by
   obtain ⟨_, _, rd2907⟩ := uniswapApproveX_emit (g := g)
     hperm hsz68 hsize hreach
   obtain ⟨_, _, rd797⟩ := RD.uniswapApproveExternalFinish
@@ -402,7 +430,7 @@ theorem uniswapApproveBodyCoreOk
   have hbody :
       ExecTransitionBody fork config contract evmS (approveStore I) approveTransition.body
         (.returned { contract := contract, locals := approveStore I }
-          (approvePostState evmS I) (some [(.bool true)])) := by
+          (appendLog (approvePostState evmS I) (approveLog evmS I)) (some [(.bool true)])) := by
     exact uniswapApproveBodyReturns (hperm := by assumption) evmS I (by simp only [evmS, initState]; exact hwv)
   have hslotS :
       approveStorageSlot evmS I =
@@ -422,7 +450,8 @@ theorem uniswapApproveBodyCoreOk
   exact (uniswapApproveX_success (g := Sat256.ofUInt256 g)
       hperm hsz68 hsize hreach)
     |>.reEquivExecutionGen hcode hdispatch hdecode hbody
-      (by rw [hstate]; rfl) (returnEquiv_of_encode boolTrueReturnEncoding)
+      (by rw [appendLog_accountMap, hstate]; rfl) (returnEquiv_of_encode boolTrueReturnEncoding)
+      (hLogs := by rw [appendLog_logSeries, hstate]; rfl)
 
 /-- Short-calldata decode-failure refinement slice for `approve(address,uint256)`.
 

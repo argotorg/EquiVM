@@ -19,7 +19,7 @@ theorem uniswapMintFeeActualRootRuntimeCases
       [UInt256.ofNat rootKLast.toNat, ⟨0⟩, UInt256.ofNat rootK.toNat, kLast, feeToWord,
         ⟨1⟩, reserve1, reserve0, ⟨3701⟩, ⟨0⟩, amount1, amount0, balance1,
         balance0, reserve1, reserve0, ⟨0⟩, toWord, ⟨861⟩, sel]
-      mem feeToStaticcallActiveWords rdata σFee k C)
+      mem feeToStaticcallActiveWords rdata σFee k C evmFeeS.substate.logSeries)
     (hAccounts : Eq σFee evmFeeS.accountMap)
     (henv : evmFeeS.executionEnv = I)
     (hσ0 : evmFeeS.σ₀ = σ₀)
@@ -42,7 +42,8 @@ theorem uniswapMintFeeActualRootRuntimeCases
       RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
         (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨3701⟩
         [⟨1⟩, ⟨0⟩, amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩,
-          toWord, ⟨861⟩, sel] mem' feeToStaticcallActiveWords rdata σ' k' C' ∧
+          toWord, ⟨861⟩, sel] mem' feeToStaticcallActiveWords rdata σ' k' C'
+            evm'.substate.logSeries ∧
       mem'.size = 164 ∧ mem'.readWithPadding 64 32 = UInt256.toByteArray ⟨128⟩ ∧
       evm'.σ₀ = (initState σ σ₀ (Sat256.ofUInt256 g) A I).σ₀) := by
   rcases uniswapMintFeeActualRootRuntimeCasesOfTail evmFeeS rd7899 hAccounts henv

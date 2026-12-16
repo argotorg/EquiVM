@@ -1,7 +1,7 @@
 import Examples.UniswapV2Pair.BalanceDynamicReturnMemory
 import Examples.UniswapV2Pair.DynamicReturnDecodeRoutines
 
-variable {fork : Ethereum.Fork}
+variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 namespace UniswapV2Pair
 set_option maxRecDepth 2000000
@@ -24,29 +24,31 @@ theorem RD.uniswapPairBalanceCallMade
     {base rdata : ByteArray} {aw ptr target : UInt256} {R : List UInt256} {k C : Nat}
     (rd4697 : RD fork uniswapV2PairBytecode I g s0 (site.pc)
       (target :: target :: ptr :: ⟨36⟩ :: ptr :: ⟨32⟩ :: (ptr + ⟨36⟩) :: balanceOfSelectorWord :: target :: R)
-      (balanceDynamicCalldataMem base ptr (UInt256.ofNat I.codeOwner.val)) (balanceDynamicCalldataWords aw ptr) rdata σ k C)
+      (balanceDynamicCalldataMem base ptr (UInt256.ofNat I.codeOwner.val)) (balanceDynamicCalldataWords aw ptr) rdata σ k C logs)
     (hcode : extCodeSizeWord σ target ≠ ⟨0⟩) (hdepth : I.depth.val < 1024)
     (hgap : ptr.toNat - base.size < USize.size) (haw : aw.toNat * 32 < UInt256.size)
     (hfit : ptr.toNat + 67 < UInt256.size) (hov : R.length + 12 ≤ 1024) :
     ∃ (σ' : AccountMap) (z : Bool) (out : ByteArray)
-      (A_in : Substate) (callGas : UInt256) (k' C' : Nat),
-      (∃ (g'' : UInt256) (A' : Substate),
+      (A_in A' : Substate) (callGas : UInt256) (k' C' : Nat),
+      (∃ g'' : UInt256,
         (σ', g'', A', z, out) = Ethereum.EVM.Θ
           fork σ s0.σ₀ A_in
           (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val)) I.sender
           (AccountAddress.ofUInt256 target) (toExecute fork σ (AccountAddress.ofUInt256 target))
           callGas (UInt256.ofNat I.gasPrice) ⟨0⟩ ⟨0⟩
           ((balanceOfThisCalldataMem (UInt256.ofNat I.codeOwner.val)).readWithPadding 128 36)
-          (I.depth + 1) I.header I.blobVersionedHashes I.blocks false) ∧
+          (I.depth + 1) I.header I.blobVersionedHashes I.blocks false)
+      ∧ A_in.logSeries = logs ∧
       RD fork uniswapV2PairBytecode I g s0 (site.pc + ⟨16⟩)
         ((if z then ⟨1⟩ else ⟨0⟩) :: (ptr + ⟨36⟩) :: balanceOfSelectorWord :: target :: R)
         (balanceDynamicReturnMem base ptr (UInt256.ofNat I.codeOwner.val) out)
-        (balanceDynamicCalldataWords aw ptr) out σ' k' C' ∧ out.size < UInt256.size := by
+        (balanceDynamicCalldataWords aw ptr) out σ' k' C'
+          A'.logSeries ∧ out.size < UInt256.size := by
   obtain ⟨_, _, _, rd4712⟩ := RD.solcExtcodesizeGuardOkGas (okPc := (site.pc + ⟨12⟩)) rd4697 hcode
     (by cases site <;> native_decide) (by cases site <;> native_decide) (by cases site <;> native_decide) (by cases site <;> native_decide)
     (by cases site <;> native_decide) (by cases site <;> native_decide) (by cases site <;> jump_dest) (by cases site <;> native_decide)
     (by cases site <;> native_decide) (by cases site <;> native_decide) (by simp only [List.length_cons]; omega)
-  obtain ⟨σ', z, out, A_in, callGas, k', C', hTheta, rd4713, hout⟩ :=
+  obtain ⟨σ', z, out, A_in, A', callGas, k', C', hTheta, hlogs, rd4713, hout⟩ :=
     RD.solcStaticcall rd4712 (by cases site <;> native_decide) hdepth (by simp only [List.length_cons]; omega)
   obtain ⟨_, hb, hc⟩ := balanceDynamicWords_bounds aw ptr haw hfit
   have hm36 := MachineState_M_eq_of_cover (balanceDynamicCalldataWords aw ptr).toNat ptr.toNat 36 hc
@@ -57,7 +59,7 @@ theorem RD.uniswapPairBalanceCallMade
   have hdata := balanceDynamicCalldataMem_calldata ptr (UInt256.ofNat I.codeOwner.val) hgap (by omega)
   change (balanceDynamicCalldataMem base ptr (UInt256.ofNat I.codeOwner.val)).readWithPadding ptr.toNat (⟨36⟩ : UInt256).toNat = _ at hdata
   rw [hdata] at hTheta
-  exact ⟨σ', z, out, A_in, callGas, k', C', hTheta, by cases site <;> exact rd4713, hout⟩
+  exact ⟨σ', z, out, A_in, A', callGas, k', C', hTheta, hlogs, by cases site <;> exact rd4713, hout⟩
 
 set_option maxHeartbeats 1000000 in
 theorem RD.uniswapPairBalanceCallResultCases
@@ -67,7 +69,7 @@ theorem RD.uniswapPairBalanceCallResultCases
     (rd4713 : RD fork uniswapV2PairBytecode I g s0 (site.pc + ⟨16⟩)
       ((if z then ⟨1⟩ else ⟨0⟩) :: (ptr + ⟨36⟩) :: balanceOfSelectorWord :: target :: R)
       (balanceDynamicReturnMem base ptr (UInt256.ofNat I.codeOwner.val) out)
-      (balanceDynamicCalldataWords aw ptr) out acc k C)
+      (balanceDynamicCalldataWords aw ptr) out acc k C logs)
     (hin : 96 ≤ base.size) (hgap : ptr.toNat - base.size < USize.size) (hlo : 96 ≤ ptr.toNat)
     (haw : aw.toNat * 32 < UInt256.size) (hfit : ptr.toNat + 67 < UInt256.size)
     (hread : base.readWithPadding 64 32 = ptr.toByteArray) (hout : out.size < UInt256.size)
@@ -76,7 +78,7 @@ theorem RD.uniswapPairBalanceCallResultCases
       (z = true ∧ 32 ≤ out.size ∧ ∃ k' C', RD fork uniswapV2PairBytecode I g s0 (site.pc + ⟨57⟩)
         (UInt256.ofNat (fromByteArrayBigEndian (out.extract 0 32)) :: R)
         (balanceDynamicReturnMem base ptr (UInt256.ofNat I.codeOwner.val) out)
-        (balanceDynamicCalldataWords aw ptr) out acc k' C') := by
+        (balanceDynamicCalldataWords aw ptr) out acc k' C' logs) := by
   cases z with
   | false =>
     refine Or.inl ⟨Or.inl rfl, ?_⟩
@@ -115,7 +117,7 @@ theorem RD.uniswapPairBalanceNoCodeReverts
     {σ : AccountMap}
     {mem rdata : ByteArray} {aw target : UInt256} {R : List UInt256} {k C : Nat}
     (rd : RD fork uniswapV2PairBytecode I g s0 (site.pc)
-      (target :: target :: R) mem aw rdata σ k C)
+      (target :: target :: R) mem aw rdata σ k C logs)
     (hcode : extCodeSizeWord σ target = ⟨0⟩) (hov : R.length + 4 ≤ 1024) : RDrev fork uniswapV2PairBytecode g s0 := by
   exact RD.solcExtcodesizeGuardMissing (okPc := site.pc + ⟨12⟩) rd hcode
     (by cases site <;> native_decide) (by cases site <;> native_decide)

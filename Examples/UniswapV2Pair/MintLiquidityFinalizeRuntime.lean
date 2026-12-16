@@ -1,7 +1,7 @@
 import Examples.UniswapV2Pair.MintRuntimeAfterFee
 import Examples.UniswapV2Pair.SyncCumulative
 
-variable {fork : Ethereum.Fork}
+variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}
 
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 
@@ -93,7 +93,7 @@ theorem uniswapMintRuntimeAfterInternalMintUpdateElapsedZeroFeeOffReturns
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨3914⟩
       [totalSupply, feeOn, amount1, amount0, balance1, balance0, reserve1, reserve0,
         liquidity, toWord, ⟨861⟩, sel]
-      mem feeToStaticcallActiveWords rdata σMint k C)
+      mem feeToStaticcallActiveWords rdata σMint k C logs)
     (hfit0 : balance0.toNat ≤ reserve112Mask.toNat)
     (hfit1 : balance1.toNat ≤ reserve112Mask.toNat)
     (helapsed0 :
@@ -110,7 +110,10 @@ theorem uniswapMintRuntimeAfterInternalMintUpdateElapsedZeroFeeOffReturns
     RDret fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
       (initState σ σ₀ (Sat256.ofUInt256 g) A I)
       (sstoreAccountMap I.codeOwner σPacked ⟨12⟩ (⟨1⟩ : UInt256))
-      (UInt256.toByteArray liquidity) := by
+      (UInt256.toByteArray liquidity)
+      (logs
+        |>.push (uniswapSyncPackedLog I.codeOwner packed)
+        |>.push (mintEventLog I.codeOwner (UInt256.ofNat I.source.val) amount0 amount1)) := by
   let packed := uniswapUpdatePackedReserveWord (solcSlotWordAt ⟨8⟩ σMint I)
     (uniswapUpdateTimestampWord I) balance1 balance0
   let σPacked := sstoreAccountMap I.codeOwner σMint ⟨8⟩ packed
@@ -171,7 +174,7 @@ theorem uniswapMintRuntimeAfterInternalMintUpdateElapsedZeroFeeOnReturns
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨3914⟩
       [totalSupply, feeOn, amount1, amount0, balance1, balance0, reserve1, reserve0,
         liquidity, toWord, ⟨861⟩, sel]
-      mem feeToStaticcallActiveWords rdata σMint k C)
+      mem feeToStaticcallActiveWords rdata σMint k C logs)
     (hfit0 : balance0.toNat ≤ reserve112Mask.toNat)
     (hfit1 : balance1.toNat ≤ reserve112Mask.toNat)
     (helapsed0 :
@@ -199,7 +202,10 @@ theorem uniswapMintRuntimeAfterInternalMintUpdateElapsedZeroFeeOnReturns
           (UInt256.mul (UInt256.land (solcSlotWordAt ⟨8⟩ σPacked I) reserve112Mask)
             (UInt256.land (UInt256.div (solcSlotWordAt ⟨8⟩ σPacked I) reserve112Shift)
               reserve112Mask))) ⟨12⟩ (⟨1⟩ : UInt256))
-      (UInt256.toByteArray liquidity) := by
+      (UInt256.toByteArray liquidity)
+      (logs
+        |>.push (uniswapSyncPackedLog I.codeOwner packed)
+        |>.push (mintEventLog I.codeOwner (UInt256.ofNat I.source.val) amount0 amount1)) := by
   let packed := uniswapUpdatePackedReserveWord (solcSlotWordAt ⟨8⟩ σMint I)
     (uniswapUpdateTimestampWord I) balance1 balance0
   let σPacked := sstoreAccountMap I.codeOwner σMint ⟨8⟩ packed
@@ -261,7 +267,7 @@ theorem uniswapMintRuntimeAfterInternalMintUpdateCumulativeFeeOffReturns
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨3914⟩
       [totalSupply, feeOn, amount1, amount0, balance1, balance0, reserve1, reserve0,
         liquidity, toWord, ⟨861⟩, sel]
-      mem feeToStaticcallActiveWords rdata σMint k C)
+      mem feeToStaticcallActiveWords rdata σMint k C logs)
     (hfit0 : balance0.toNat ≤ reserve112Mask.toNat)
     (hfit1 : balance1.toNat ≤ reserve112Mask.toNat)
     (helapsedNe :
@@ -277,7 +283,11 @@ theorem uniswapMintRuntimeAfterInternalMintUpdateCumulativeFeeOffReturns
     RDret fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
       (initState σ σ₀ (Sat256.ofUInt256 g) A I)
       (uniswapUpdateCumulativeReturnMapWith σMint I balance0 balance1 reserve0 reserve1)
-      (UInt256.toByteArray liquidity) := by
+      (UInt256.toByteArray liquidity)
+      (logs
+        |>.push (uniswapSyncPackedLog I.codeOwner
+          (uniswapUpdateCumulativePackedWordWith σMint I balance0 balance1 reserve0 reserve1))
+        |>.push (mintEventLog I.codeOwner (UInt256.ofNat I.source.val) amount0 amount1)) := by
   obtain ⟨_, _, rd6959⟩ := uniswapMintRuntimeUpdateEntry rd3914
   obtain ⟨_, _, rd7060⟩ := RD.uniswapUpdateOverflowGuardOk rd6959 hfit0 hfit1
     (by simp only [List.length_cons, List.length_nil]; omega)
@@ -370,7 +380,7 @@ theorem uniswapMintRuntimeAfterInternalMintUpdateCumulativeFeeOnReturns
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨3914⟩
       [totalSupply, feeOn, amount1, amount0, balance1, balance0, reserve1, reserve0,
         liquidity, toWord, ⟨861⟩, sel]
-      mem feeToStaticcallActiveWords rdata σMint k C)
+      mem feeToStaticcallActiveWords rdata σMint k C logs)
     (hfit0 : balance0.toNat ≤ reserve112Mask.toNat)
     (hfit1 : balance1.toNat ≤ reserve112Mask.toNat)
     (helapsedNe :
@@ -412,7 +422,11 @@ theorem uniswapMintRuntimeAfterInternalMintUpdateCumulativeFeeOnReturns
                     σMint I balance0 balance1 reserve0 reserve1) I)
                 reserve112Shift)
               reserve112Mask))) ⟨12⟩ (⟨1⟩ : UInt256))
-      (UInt256.toByteArray liquidity) := by
+      (UInt256.toByteArray liquidity)
+      (logs
+        |>.push (uniswapSyncPackedLog I.codeOwner
+          (uniswapUpdateCumulativePackedWordWith σMint I balance0 balance1 reserve0 reserve1))
+        |>.push (mintEventLog I.codeOwner (UInt256.ofNat I.source.val) amount0 amount1)) := by
   obtain ⟨_, _, rd6959⟩ := uniswapMintRuntimeUpdateEntry rd3914
   obtain ⟨_, _, rd7060⟩ := RD.uniswapUpdateOverflowGuardOk rd6959 hfit0 hfit1
     (by simp only [List.length_cons, List.length_nil]; omega)
@@ -510,7 +524,7 @@ theorem uniswapMintRuntimeLiquidityMintUpdateElapsedZeroFeeOffReturns
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨3841⟩
       [totalSupply, feeOn, amount1, amount0, balance1, balance0, reserve1, reserve0,
         liquidity, toWord, ⟨861⟩, sel]
-      mem feeToStaticcallActiveWords rdata σFee k C)
+      mem feeToStaticcallActiveWords rdata σFee k C logs)
     (hliqNonzero : liquidity ≠ ⟨0⟩)
     (hperm : I.perm = true)
     (htotalFit : (solcSlotWordAt ⟨0⟩ σFee I).toNat + liquidity.toNat < UInt256.size)
@@ -553,7 +567,11 @@ theorem uniswapMintRuntimeLiquidityMintUpdateElapsedZeroFeeOffReturns
     RDret fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
       (initState σ σ₀ (Sat256.ofUInt256 g) A I)
       (sstoreAccountMap I.codeOwner σPacked ⟨12⟩ (⟨1⟩ : UInt256))
-      (UInt256.toByteArray liquidity) := by
+      (UInt256.toByteArray liquidity)
+      (logs
+        |>.push (transferEventLog I.codeOwner ⟨0⟩ (UInt256.land toWord solcAddrMask) liquidity)
+        |>.push (uniswapSyncPackedLog I.codeOwner packed)
+        |>.push (mintEventLog I.codeOwner (UInt256.ofNat I.source.val) amount0 amount1)) := by
   let mintMem := uniswapInternalMintLogMem liquidity
     (uniswapInternalMintBalanceHashMem toWord
       (uniswapInternalMintBalanceHashMem toWord mem))
@@ -600,7 +618,7 @@ theorem uniswapMintRuntimeLiquidityMintUpdateElapsedZeroFeeOnReturns
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨3841⟩
       [totalSupply, feeOn, amount1, amount0, balance1, balance0, reserve1, reserve0,
         liquidity, toWord, ⟨861⟩, sel]
-      mem feeToStaticcallActiveWords rdata σFee k C)
+      mem feeToStaticcallActiveWords rdata σFee k C logs)
     (hliqNonzero : liquidity ≠ ⟨0⟩)
     (hperm : I.perm = true)
     (htotalFit : (solcSlotWordAt ⟨0⟩ σFee I).toNat + liquidity.toNat < UInt256.size)
@@ -664,7 +682,11 @@ theorem uniswapMintRuntimeLiquidityMintUpdateElapsedZeroFeeOnReturns
           (UInt256.mul (UInt256.land (solcSlotWordAt ⟨8⟩ σPacked I) reserve112Mask)
             (UInt256.land (UInt256.div (solcSlotWordAt ⟨8⟩ σPacked I) reserve112Shift)
               reserve112Mask))) ⟨12⟩ (⟨1⟩ : UInt256))
-      (UInt256.toByteArray liquidity) := by
+      (UInt256.toByteArray liquidity)
+      (logs
+        |>.push (transferEventLog I.codeOwner ⟨0⟩ (UInt256.land toWord solcAddrMask) liquidity)
+        |>.push (uniswapSyncPackedLog I.codeOwner packed)
+        |>.push (mintEventLog I.codeOwner (UInt256.ofNat I.source.val) amount0 amount1)) := by
   let mintMem := uniswapInternalMintLogMem liquidity
     (uniswapInternalMintBalanceHashMem toWord
       (uniswapInternalMintBalanceHashMem toWord mem))
@@ -710,7 +732,7 @@ theorem uniswapMintRuntimeInitialLiquidityAfterRootUpdateElapsedZeroFeeOffReturn
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨2531⟩
       [root, ⟨1000⟩, ⟨3742⟩, ⟨0⟩, feeOn, amount1, amount0, balance1, balance0,
         reserve1, reserve0, ⟨0⟩, toWord, ⟨861⟩, sel]
-      mem feeToStaticcallActiveWords rdata σFee k C)
+      mem feeToStaticcallActiveWords rdata σFee k C logs)
     (hliquidity : liquidity = UInt256.sub root ⟨1000⟩)
     (hrootGeMin : (⟨1000⟩ : UInt256).toNat ≤ root.toNat)
     (hliqNonzero : liquidity ≠ ⟨0⟩)
@@ -817,7 +839,12 @@ theorem uniswapMintRuntimeInitialLiquidityAfterRootUpdateElapsedZeroFeeOffReturn
     RDret fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
       (initState σ σ₀ (Sat256.ofUInt256 g) A I)
       (sstoreAccountMap I.codeOwner σPacked ⟨12⟩ (⟨1⟩ : UInt256))
-      (UInt256.toByteArray liquidity) := by
+      (UInt256.toByteArray liquidity)
+      (logs
+        |>.push (transferEventLog I.codeOwner ⟨0⟩ (UInt256.land ⟨0⟩ solcAddrMask) ⟨1000⟩)
+        |>.push (transferEventLog I.codeOwner ⟨0⟩ (UInt256.land toWord solcAddrMask) liquidity)
+        |>.push (uniswapSyncPackedLog I.codeOwner packed)
+        |>.push (mintEventLog I.codeOwner (UInt256.ofNat I.source.val) amount0 amount1)) := by
   let minimumMem :=
     uniswapInternalMintLogMem (⟨1000⟩ : UInt256)
       (uniswapInternalMintBalanceHashMem ⟨0⟩
@@ -860,7 +887,7 @@ theorem uniswapMintRuntimeInitialLiquidityAfterRootUpdateElapsedZeroFeeOnReturns
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨2531⟩
       [root, ⟨1000⟩, ⟨3742⟩, ⟨0⟩, feeOn, amount1, amount0, balance1, balance0,
         reserve1, reserve0, ⟨0⟩, toWord, ⟨861⟩, sel]
-      mem feeToStaticcallActiveWords rdata σFee k C)
+      mem feeToStaticcallActiveWords rdata σFee k C logs)
     (hliquidity : liquidity = UInt256.sub root ⟨1000⟩)
     (hrootGeMin : (⟨1000⟩ : UInt256).toNat ≤ root.toNat)
     (hliqNonzero : liquidity ≠ ⟨0⟩)
@@ -1002,7 +1029,12 @@ theorem uniswapMintRuntimeInitialLiquidityAfterRootUpdateElapsedZeroFeeOnReturns
           (UInt256.mul (UInt256.land (solcSlotWordAt ⟨8⟩ σPacked I) reserve112Mask)
             (UInt256.land (UInt256.div (solcSlotWordAt ⟨8⟩ σPacked I) reserve112Shift)
               reserve112Mask))) ⟨12⟩ (⟨1⟩ : UInt256))
-      (UInt256.toByteArray liquidity) := by
+      (UInt256.toByteArray liquidity)
+      (logs
+        |>.push (transferEventLog I.codeOwner ⟨0⟩ (UInt256.land ⟨0⟩ solcAddrMask) ⟨1000⟩)
+        |>.push (transferEventLog I.codeOwner ⟨0⟩ (UInt256.land toWord solcAddrMask) liquidity)
+        |>.push (uniswapSyncPackedLog I.codeOwner packed)
+        |>.push (mintEventLog I.codeOwner (UInt256.ofNat I.source.val) amount0 amount1)) := by
   let minimumMem :=
     uniswapInternalMintLogMem (⟨1000⟩ : UInt256)
       (uniswapInternalMintBalanceHashMem ⟨0⟩
@@ -1045,7 +1077,7 @@ theorem uniswapMintRuntimeInitialLiquidityLoopStep
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨8067⟩
       [x, z, y, ⟨2531⟩, ⟨1000⟩, ⟨3742⟩, ⟨0⟩, feeOn, amount1, amount0, balance1,
         balance0, reserve1, reserve0, ⟨0⟩, toWord, ⟨861⟩, sel]
-      mem aw rdata σFee k C)
+      mem aw rdata σFee k C logs)
     (hlt : x.toNat < z.toNat)
     (hx : x ≠ ⟨0⟩) :
     ∃ k' C', RD fork uniswapV2PairBytecode I (Sat256.ofUInt256 g)
@@ -1053,7 +1085,7 @@ theorem uniswapMintRuntimeInitialLiquidityLoopStep
       [UInt256.div (UInt256.div y x + x) ⟨2⟩, x, y, ⟨2531⟩, ⟨1000⟩, ⟨3742⟩,
         ⟨0⟩, feeOn, amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩,
         toWord, ⟨861⟩, sel]
-      mem aw rdata σFee k' C' := by
+      mem aw rdata σFee k' C' logs := by
   exact uniswapSqrtRuntimeLoopStep rd8067 hlt hx
     (by simp only [List.length_cons, List.length_nil]; omega)
 
@@ -1069,7 +1101,7 @@ theorem uniswapMintRuntimeInitialLiquidityLoopExitUpdateElapsedZeroFeeOffReturns
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨8067⟩
       [x, root, y, ⟨2531⟩, ⟨1000⟩, ⟨3742⟩, ⟨0⟩, feeOn, amount1, amount0,
         balance1, balance0, reserve1, reserve0, ⟨0⟩, toWord, ⟨861⟩, sel]
-      mem feeToStaticcallActiveWords rdata σFee k C)
+      mem feeToStaticcallActiveWords rdata σFee k C logs)
     (hnlt : ¬ x.toNat < root.toNat)
     (hliquidity : liquidity = UInt256.sub root ⟨1000⟩)
     (hrootGeMin : (⟨1000⟩ : UInt256).toNat ≤ root.toNat)
@@ -1177,7 +1209,12 @@ theorem uniswapMintRuntimeInitialLiquidityLoopExitUpdateElapsedZeroFeeOffReturns
     RDret fork uniswapV2PairBytecode (Sat256.ofUInt256 g)
       (initState σ σ₀ (Sat256.ofUInt256 g) A I)
       (sstoreAccountMap I.codeOwner σPacked ⟨12⟩ (⟨1⟩ : UInt256))
-      (UInt256.toByteArray liquidity) := by
+      (UInt256.toByteArray liquidity)
+      (logs
+        |>.push (transferEventLog I.codeOwner ⟨0⟩ (UInt256.land ⟨0⟩ solcAddrMask) ⟨1000⟩)
+        |>.push (transferEventLog I.codeOwner ⟨0⟩ (UInt256.land toWord solcAddrMask) liquidity)
+        |>.push (uniswapSyncPackedLog I.codeOwner packed)
+        |>.push (mintEventLog I.codeOwner (UInt256.ofNat I.source.val) amount0 amount1)) := by
   obtain ⟨_, _, rd2531⟩ :=
     uniswapSqrtRuntimeLoopExit rd8067 hnlt (by jump_dest)
       (by simp only [List.length_cons, List.length_nil]; omega)
@@ -1197,7 +1234,7 @@ theorem uniswapMintRuntimeInitialLiquidityLoopExitUpdateElapsedZeroFeeOnReturns
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨8067⟩
       [x, root, y, ⟨2531⟩, ⟨1000⟩, ⟨3742⟩, ⟨0⟩, feeOn, amount1, amount0,
         balance1, balance0, reserve1, reserve0, ⟨0⟩, toWord, ⟨861⟩, sel]
-      mem feeToStaticcallActiveWords rdata σFee k C)
+      mem feeToStaticcallActiveWords rdata σFee k C logs)
     (hnlt : ¬ x.toNat < root.toNat)
     (hliquidity : liquidity = UInt256.sub root ⟨1000⟩)
     (hrootGeMin : (⟨1000⟩ : UInt256).toNat ≤ root.toNat)
@@ -1340,7 +1377,12 @@ theorem uniswapMintRuntimeInitialLiquidityLoopExitUpdateElapsedZeroFeeOnReturns
           (UInt256.mul (UInt256.land (solcSlotWordAt ⟨8⟩ σPacked I) reserve112Mask)
             (UInt256.land (UInt256.div (solcSlotWordAt ⟨8⟩ σPacked I) reserve112Shift)
               reserve112Mask))) ⟨12⟩ (⟨1⟩ : UInt256))
-      (UInt256.toByteArray liquidity) := by
+      (UInt256.toByteArray liquidity)
+      (logs
+        |>.push (transferEventLog I.codeOwner ⟨0⟩ (UInt256.land ⟨0⟩ solcAddrMask) ⟨1000⟩)
+        |>.push (transferEventLog I.codeOwner ⟨0⟩ (UInt256.land toWord solcAddrMask) liquidity)
+        |>.push (uniswapSyncPackedLog I.codeOwner packed)
+        |>.push (mintEventLog I.codeOwner (UInt256.ofNat I.source.val) amount0 amount1)) := by
   obtain ⟨_, _, rd2531⟩ :=
     uniswapSqrtRuntimeLoopExit rd8067 hnlt (by jump_dest)
       (by simp only [List.length_cons, List.length_nil]; omega)

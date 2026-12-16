@@ -19,7 +19,7 @@ theorem uniswapMintInitialBranchRuntimeCases
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨3701⟩
       [feeOn, ⟨0⟩, amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩,
         toWord, ⟨861⟩, sel]
-      mem feeToStaticcallActiveWords rdata σFee k C)
+      mem feeToStaticcallActiveWords rdata σFee k C evm.substate.logSeries)
     (hAccounts : Eq σFee evm.accountMap)
     (henv : evm.executionEnv = I)
     (htotalZero : solcSlotWordAt ⟨0⟩ σFee I = ⟨0⟩)
@@ -46,7 +46,8 @@ theorem uniswapMintInitialBranchRuntimeCases
         [⟨0⟩, feeOn, amount1, amount0, balance1, balance0, reserve1, reserve0,
           liquidity, toWord, ⟨861⟩, sel]
         (mintRuntimeMintMem ⟨0⟩ ⟨1000⟩ mem) feeToStaticcallActiveWords rdata
-        (mintRuntimeMintMap σFee I ⟨0⟩ ⟨1000⟩ mem) k' C' ∧
+        (mintRuntimeMintMap σFee I ⟨0⟩ ⟨1000⟩ mem) k' C'
+        (mintFunctionPostState evm (AccountAddress.ofNat 0) ⟨1000⟩).substate.logSeries ∧
       (mintRuntimeMintMem ⟨0⟩ ⟨1000⟩ mem).size = 164 ∧
       (mintRuntimeMintMem ⟨0⟩ ⟨1000⟩ mem).readWithPadding 64 32 =
         UInt256.toByteArray ⟨128⟩) := by
@@ -81,9 +82,15 @@ theorem uniswapMintInitialBranchRuntimeCases
         rw [hbalanceEq] at hbalanceFit
         obtain ⟨_, _, rd3841⟩ := uniswapMintRuntimeInitialLiquidityAfterRootEntry rd2531
           hliquidity hgeWord hperm htotalFit hbalanceFit hmem hmem64
+        have hlogs :
+            (mintFunctionPostState evm (AccountAddress.ofNat 0) ⟨1000⟩).substate.logSeries =
+              evm.substate.logSeries.push
+                (transferEventLog I.codeOwner ⟨0⟩ (UInt256.land ⟨0⟩ solcAddrMask) ⟨1000⟩) :=
+          mintFunctionPostState_logSeries_of_word henv rfl
+        rw [← hlogs] at rd3841
         refine Or.inr ⟨root, liquidity, _, _,
-          uniswapMintInitialLiquidityBranchStmtPrefix (hperm := by simpa only [henv] using hperm) evm root liquidity htotal hsqrt hge
-            hfitSub rfl hfitSupply hfitBalance,
+          uniswapMintInitialLiquidityBranchStmtPrefix (hperm := by simpa only [henv] using hperm)
+            evm root liquidity htotal hsqrt hge hfitSub rfl hfitSupply hfitBalance,
           mintFunctionPostState_accountMap_eq_of_runtimeMintRecipient
             hAccounts henv rfl (by rw [hmem]; omega) hfitSupply hfitBalance,
           rd3841, ?_, ?_⟩

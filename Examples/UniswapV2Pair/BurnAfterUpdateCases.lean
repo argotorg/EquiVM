@@ -13,15 +13,17 @@ theorem uniswapBurnAfterUpdateRuntimeReturns {g : Sat256} {s0 : State} {I : Exec
     {supply feeWord liquidity balance1 balance0 token1 token0 reserve1 reserve0 amount1 amount0 toWord : UInt256}
     {aw ptr : UInt256} {R : List UInt256} {mem rdata : ByteArray} {k C : Nat}
     {σ : AccountMap} {locals : Store}
-    (evm : EVM.State) (fee : Bool)
+    (evm : EVM.State) (fee : Bool) (recipient : AccountAddress)
     (rd : RD fork uniswapV2PairBytecode I g s0 ⟨4885⟩
       (supply :: feeWord :: liquidity :: balance1 :: balance0 :: token1 :: token0 :: reserve1 :: reserve0 ::
-        amount1 :: amount0 :: toWord :: ⟨1201⟩ :: R) mem aw rdata σ k C)
+        amount1 :: amount0 :: toWord :: ⟨1201⟩ :: R) mem aw rdata σ k C evm.substate.logSeries)
     (hAccounts : σ = evm.accountMap) (henv : evm.executionEnv = I)
     (hflag : feeWord = if fee then ⟨1⟩ else ⟨0⟩)
     (hfee : locals.get? "feeOn" = some (.bool fee))
     (ha0 : locals.get? "amount0" = some (uniswapUint256Value amount0))
     (ha1 : locals.get? "amount1" = some (uniswapUint256Value amount1))
+    (hto : locals.get? "to" = some (.address recipient))
+    (hrecipient : UInt256.ofNat recipient.val = UInt256.land toWord solcAddrMask)
     (hr0 : locals.get? "reserve0" = none) (hr1 : locals.get? "reserve1" = none)
     (hk : locals.get? "kLast" = none) (hu : locals.get? "unlocked" = none)
     (hin : 96 ≤ mem.size) (hlo : 96 ≤ ptr.toNat) (hgap : ptr.toNat - mem.size < USize.size)
@@ -33,12 +35,14 @@ theorem uniswapBurnAfterUpdateRuntimeReturns {g : Sat256} {s0 : State} {I : Exec
         (.returned { contract := contract, locals := locals } evm'
           (some [uniswapUint256Value amount0, uniswapUint256Value amount1])) ∧
       σ' = evm'.accountMap ∧
-      RDret fork uniswapV2PairBytecode g s0 σ' (amount0.toByteArray ++ amount1.toByteArray) := by
+      RDret fork uniswapV2PairBytecode g s0 σ' (amount0.toByteArray ++ amount1.toByteArray)
+        evm'.substate.logSeries := by
   have hKLast : ∃ σK kK CK,
       σK = (uniswapKLastIfFeeState evm fee).accountMap ∧
       RD fork uniswapV2PairBytecode I g s0 ⟨4933⟩
         (supply :: feeWord :: liquidity :: balance1 :: balance0 :: token1 :: token0 :: reserve1 :: reserve0 ::
-          amount1 :: amount0 :: toWord :: ⟨1201⟩ :: R) mem aw rdata σK kK CK := by
+          amount1 :: amount0 :: toWord :: ⟨1201⟩ :: R) mem aw rdata σK kK CK
+        (uniswapKLastIfFeeState evm fee).substate.logSeries := by
     cases fee with
     | false =>
       obtain ⟨_, _, rd4933⟩ := RD.uniswapBurnAfterUpdateFeeOff rd hflag (by simp only [List.length_cons]; omega)
@@ -54,7 +58,9 @@ theorem uniswapBurnAfterUpdateRuntimeReturns {g : Sat256} {s0 : State} {I : Exec
         simp only [uniswapReserve0Word, uniswapReserve1Word, hslot8]
       obtain ⟨_, _, rd4933⟩ := RD.uniswapBurnAfterUpdateFeeOn rd (by rw [hflag]; decide)
         (mintFeeReserveProductNat_masked_lt _) hperm (by simp only [List.length_cons]; omega)
-      refine ⟨_, _, _, ?_, rd4933⟩
+      refine ⟨_, _, _, ?_, by
+        simpa only [uniswapKLastIfFeeState, ↓reduceIte, mintKLastUpdatedState,
+          storageStore_substate] using rd4933⟩
       simp [uniswapKLastIfFeeState, mintKLastUpdatedState,
         storageStore_accountMap, henv, hkValue, hAccounts]
   obtain ⟨σK, _, _, hAccountsK, rd4933⟩ := hKLast
@@ -70,9 +76,15 @@ theorem uniswapBurnAfterUpdateRuntimeReturns {g : Sat256} {s0 : State} {I : Exec
     omega
   have hreadLog := (pairDynamicMem_read_below ptr amount0 amount1 64 hin hlo hgap (by omega)).trans hread
   have rdRet := RD.uniswapBurnReturnPair rd1201 (by rw [hsLog]; omega) hlo hgLog hfit haw hcover hreadLog (by omega)
-  refine ⟨uniswapLockExitedState (uniswapKLastIfFeeState evm fee), _,
-    uniswapBurnAfterUpdateSourceReturns (hperm := by simpa only [henv] using hperm) evm fee amount0 amount1 hfee ha0 ha1 hr0 hr1 hk hu, ?_, rdRet⟩
-  · simpa only [uniswapLockExitedState, uniswapUnlockedState, storageStore_accountMap, heK] using
+  refine ⟨uniswapLockExitedState
+      (burnEmittedState (uniswapKLastIfFeeState evm fee) amount0 amount1 recipient),
+    sstoreAccountMap I.codeOwner σK ⟨12⟩ ⟨1⟩,
+    uniswapBurnAfterUpdateSourceReturns (hperm := by simpa only [henv] using hperm) evm fee
+      amount0 amount1 recipient hfee ha0 ha1 hto hr0 hr1 hk hu, ?_, ?_⟩
+  · simpa only [uniswapLockExitedState, uniswapUnlockedState, storageStore_accountMap,
+      burnEmittedState_accountMap, burnEmittedState_executionEnv, heK] using
       congrArg (fun m => sstoreAccountMap I.codeOwner m ⟨12⟩ ⟨1⟩) hAccountsK
+  · rw [uniswapLockExitedState_substate, burnEmittedState_logSeries, heK, hrecipient]
+    exact rdRet
 
 end UniswapV2Pair

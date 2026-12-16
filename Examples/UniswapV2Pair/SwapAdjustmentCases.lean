@@ -1,6 +1,6 @@
 import Examples.UniswapV2Pair.SwapAdjustmentSource
 
-variable {fork : Ethereum.Fork}
+variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 namespace UniswapV2Pair
 set_option maxRecDepth 2000000
@@ -12,7 +12,7 @@ theorem uniswapSwapAdjustmentsCases
     {mem rdata : ByteArray} {aw ptr amount1In amount0In balance1 balance0 : UInt256}
     {R : List UInt256} {k C : Nat} {caller : Frame} (evm : EVM.State)
     (rd2491 : RD fork uniswapV2PairBytecode I g s0 ⟨2491⟩
-      (amount1In :: amount0In :: balance1 :: balance0 :: R) mem aw rdata σ k C)
+      (amount1In :: amount0In :: balance1 :: balance0 :: R) mem aw rdata σ k C logs)
     (hb0 : caller.locals.get? "balance0" = some (uniswapUint256Value balance0))
     (hb1 : caller.locals.get? "balance1" = some (uniswapUint256Value balance1))
     (hi0 : caller.locals.get? "amount0In" = some (uniswapUint256Value amount0In))
@@ -29,7 +29,7 @@ theorem uniswapSwapAdjustmentsCases
       balance0.toNat * 1000 < UInt256.size ∧ balance1.toNat * 1000 < UInt256.size ∧ ∃ k' C',
       RD fork uniswapV2PairBytecode I g s0 ⟨2570⟩
         (swapAdjustedWord balance1 amount1In :: swapAdjustedWord balance0 amount0In ::
-          amount1In :: amount0In :: balance1 :: balance0 :: R) mem aw rdata σ k' C') := by
+          amount1In :: amount0In :: balance1 :: balance0 :: R) mem aw rdata σ k' C' logs) := by
   have rd2492 := evm_run rd2491 with [jumpdest]
   rcases uniswapSwapAdjustmentRuntimeCases (second := false) rd2492 hle0
       hin hlo hgap hfitPtr haw hawLo hread (by omega) with

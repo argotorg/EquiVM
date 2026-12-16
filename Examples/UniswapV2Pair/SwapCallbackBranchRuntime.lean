@@ -1,6 +1,6 @@
 import Examples.UniswapV2Pair.SwapRecipientRuntime
 
-variable {fork : Ethereum.Fork}
+variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 namespace UniswapV2Pair
 set_option maxRecDepth 2000000
@@ -11,13 +11,13 @@ theorem uniswapSwapRuntimeCallbackBranchCases
     {σ : AccountMap}
     {mem rdata : ByteArray} {aw token1 token0 scratch1 scratch0 reserve1 reserve0 dataLen dataPtr toWord amount1Out amount0Out : UInt256}
     {R : List UInt256} {k C : Nat}
-    (rd : RD fork uniswapV2PairBytecode I g s0 ⟨1904⟩ (token1 :: token0 :: scratch1 :: scratch0 :: reserve1 :: reserve0 :: dataLen :: dataPtr :: toWord :: amount1Out :: amount0Out :: R) mem aw rdata σ k C)
+    (rd : RD fork uniswapV2PairBytecode I g s0 ⟨1904⟩ (token1 :: token0 :: scratch1 :: scratch0 :: reserve1 :: reserve0 :: dataLen :: dataPtr :: toWord :: amount1Out :: amount0Out :: R) mem aw rdata σ k C logs)
     (hov : R.length + 18 ≤ 1024) :
     (dataLen = ⟨0⟩ ∧ ∃ k' C', RD fork uniswapV2PairBytecode I g s0 ⟨2091⟩
-      (token1 :: token0 :: scratch1 :: scratch0 :: reserve1 :: reserve0 :: dataLen :: dataPtr :: toWord :: amount1Out :: amount0Out :: R) mem aw rdata σ k' C') ∨
+      (token1 :: token0 :: scratch1 :: scratch0 :: reserve1 :: reserve0 :: dataLen :: dataPtr :: toWord :: amount1Out :: amount0Out :: R) mem aw rdata σ k' C' logs) ∨
     (dataLen ≠ ⟨0⟩ ∧ ∃ k' C', RD fork uniswapV2PairBytecode I g s0 ⟨1911⟩
       (token1 :: token0 :: scratch1 :: scratch0 :: reserve1 :: reserve0 :: dataLen :: dataPtr :: toWord :: amount1Out :: amount0Out :: R)
-      mem aw rdata σ k' C') := by
+      mem aw rdata σ k' C' logs) := by
   have rdGuard := evm_run rd with [jumpdest, dup7, iszero, push2 ⟨2091⟩]
   by_cases hz : dataLen = ⟨0⟩
   · rw [hz] at rdGuard

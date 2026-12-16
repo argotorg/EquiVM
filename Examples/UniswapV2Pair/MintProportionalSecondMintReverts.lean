@@ -1,7 +1,7 @@
 import Examples.UniswapV2Pair.MintInitialSecondMintReverts
 import Examples.UniswapV2Pair.MintProportionalFinish
 
-variable {fork : Ethereum.Fork}
+variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}
 
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 
@@ -116,7 +116,7 @@ theorem uniswapMintProportionalUpdateFirstBoundFromAfterFeeCase
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨3701⟩
       [feeOn, ⟨0⟩, amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩,
         toWord, ⟨861⟩, sel]
-      mem feeToStaticcallActiveWords rdata σFee k C)
+      mem feeToStaticcallActiveWords rdata σFee k C logs)
     (hclean0 : UInt256.land reserve0 reserve112Mask = reserve0)
     (hclean1 : UInt256.land reserve1 reserve112Mask = reserve1)
     (htotalFit : (solcSlotWordAt ⟨0⟩ σFee I).toNat + liquidity.toNat < UInt256.size)
@@ -229,7 +229,8 @@ theorem uniswapMintProportionalUpdateFirstBoundFromAfterFeeCase
           [ .ite (.var "feeOn")
               [ .assign .storage kLastRef
                   (u256 (.binary .mul (.storage reserve0Ref) (.storage reserve1Ref))) ]
-              [] ] ++
+              [],
+            .emit "Mint" [sender, .var "amount0", .var "amount1"] ] ++
           lockExit ++
           [ .return [(.var "liquidity")] ])
         hshort (by intro f e h; cases h)
@@ -353,7 +354,7 @@ theorem uniswapMintProportionalUpdateSecondBoundFromAfterFeeCase
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨3701⟩
       [feeOn, ⟨0⟩, amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩,
         toWord, ⟨861⟩, sel]
-      mem feeToStaticcallActiveWords rdata σFee k C)
+      mem feeToStaticcallActiveWords rdata σFee k C logs)
     (hclean0 : UInt256.land reserve0 reserve112Mask = reserve0)
     (hclean1 : UInt256.land reserve1 reserve112Mask = reserve1)
     (htotalFit : (solcSlotWordAt ⟨0⟩ σFee I).toNat + liquidity.toNat < UInt256.size)
@@ -472,7 +473,8 @@ theorem uniswapMintProportionalUpdateSecondBoundFromAfterFeeCase
           [ .ite (.var "feeOn")
               [ .assign .storage kLastRef
                   (u256 (.binary .mul (.storage reserve0Ref) (.storage reserve1Ref))) ]
-              [] ] ++
+              [],
+            .emit "Mint" [sender, .var "amount0", .var "amount1"] ] ++
           lockExit ++
           [ .return [(.var "liquidity")] ])
         hshort (by intro f e h; cases h)
@@ -592,7 +594,7 @@ theorem uniswapMintProportionalSecondMintTotalSupplyOverflowFromAfterFeeCase
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨3762⟩
       [totalSupply, feeOn, amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩,
         toWord, ⟨861⟩, sel]
-      mem feeToStaticcallActiveWords rdata σFee k C)
+      mem feeToStaticcallActiveWords rdata σFee k C logs)
     (hclean0 : UInt256.land reserve0 reserve112Mask = reserve0)
     (hclean1 : UInt256.land reserve1 reserve112Mask = reserve1)
     (hruntimeOverflow :
@@ -834,7 +836,7 @@ theorem uniswapMintProportionalSecondMintBalanceOverflowFromAfterFeeCase
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨3762⟩
       [totalSupply, feeOn, amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩,
         toWord, ⟨861⟩, sel]
-      mem feeToStaticcallActiveWords rdata σFee k C)
+      mem feeToStaticcallActiveWords rdata σFee k C logs)
     (hclean0 : UInt256.land reserve0 reserve112Mask = reserve0)
     (hclean1 : UInt256.land reserve1 reserve112Mask = reserve1)
     (hruntimeSupplyFit :

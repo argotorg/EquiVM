@@ -1,6 +1,6 @@
 import Examples.UniswapV2Pair.PermitHashMemory
 
-variable {fork : Ethereum.Fork}
+variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 
 set_option maxRecDepth 2000000
@@ -16,7 +16,7 @@ theorem RD.uniswapPermitStructHash {g : Sat256} {s0 : State} {ee : ExecutionEnv}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨5589⟩
       (nonce :: ⟨1⟩ :: ⟨64⟩ :: ⟨32⟩ :: ⟨0⟩ :: owner :: solcAddrMask ::
         domain :: s :: r :: v :: deadline :: value :: spender :: owner :: ret :: R)
-      baseMem (UInt256.ofNat 3) rdata σ k C)
+      baseMem (UInt256.ofNat 3) rdata σ k C logs)
     (hbaseSize : baseMem.size = 96)
     (hbaseRead64 :
       baseMem.readWithPadding 64 32 = UInt256.toByteArray (⟨128⟩ : UInt256))
@@ -27,7 +27,7 @@ theorem RD.uniswapPermitStructHash {g : Sat256} {s0 : State} {ee : ExecutionEnv}
         ⟨64⟩ :: ⟨32⟩ :: ⟨0⟩ :: ⟨128⟩ :: ⟨1⟩ ::
         domain :: s :: r :: v :: deadline :: value :: spender :: owner :: ret :: R)
       (permitRuntimeStructHashMem baseMem owner spender value nonce deadline)
-      (UInt256.ofNat 11) rdata σ k' C' := by
+      (UInt256.ofNat 11) rdata σ k' C' logs := by
   have hbaseMload64 :
       (if (⟨64⟩ : UInt256).toNat ≥ baseMem.size then ⟨0⟩
        else UInt256.ofNat
@@ -113,7 +113,7 @@ theorem RD.uniswapPermitDigestHash {g : Sat256} {s0 : State} {ee : ExecutionEnv}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨5688⟩
       (structHash :: ⟨64⟩ :: ⟨32⟩ :: ⟨0⟩ :: ⟨128⟩ :: ⟨1⟩ ::
         domain :: s :: r :: v :: deadline :: value :: spender :: owner :: ret :: R)
-      baseMem (UInt256.ofNat 11) rdata σ k C)
+      baseMem (UInt256.ofNat 11) rdata σ k C logs)
     (hbaseSize : baseMem.size = 352)
     (hbaseRead64 :
       baseMem.readWithPadding 64 32 = UInt256.toByteArray (⟨352⟩ : UInt256))
@@ -123,7 +123,7 @@ theorem RD.uniswapPermitDigestHash {g : Sat256} {s0 : State} {ee : ExecutionEnv}
         ⟨64⟩ :: ⟨32⟩ :: ⟨0⟩ :: ⟨128⟩ :: ⟨1⟩ :: ⟨450⟩ ::
         s :: r :: v :: deadline :: value :: spender :: owner :: ret :: R)
       (permitRuntimeDigestMem baseMem domain structHash)
-      (UInt256.ofNat 15) rdata σ k' C' := by
+      (UInt256.ofNat 15) rdata σ k' C' logs := by
   have rd5699 := evm_run h with [
     push2 ⟨6401⟩, push1 ⟨240⟩, shl, push2 ⟨256⟩, dup7, add,
     raw mstore 6 (permitRuntimeDigestDataMem0 baseMem)
@@ -175,14 +175,14 @@ theorem RD.uniswapPermitEcrecoverStaticcallMade {g : Sat256} {s0 : State}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨5746⟩
       (digest :: ⟨64⟩ :: ⟨32⟩ :: ⟨0⟩ :: ⟨128⟩ :: ⟨1⟩ :: ⟨450⟩ ::
         s :: r :: v :: deadline :: value :: spender :: owner :: ret :: R)
-      baseMem (UInt256.ofNat 15) rdata σ k C)
+      baseMem (UInt256.ofNat 15) rdata σ k C logs)
     (hbaseSize : baseMem.size = 450)
     (hvMask : UInt256.land (⟨255⟩ : UInt256) v = v)
     (hdepth : ee.depth.val < 1024)
     (hov : R.length + 24 ≤ 1024) :
     ∃ (σ' : AccountMap)
-      (z : Bool) (o : ByteArray) (A_in : Substate) (callGas : UInt256) (k' C' : ℕ),
-      (∃ (g'' : UInt256) (A' : Substate),
+      (z : Bool) (o : ByteArray) (A_in A' : Substate) (callGas : UInt256) (k' C' : ℕ),
+      (∃ g'' : UInt256,
         (σ', g'', A', z, o) = Ethereum.EVM.Θ fork σ s0.σ₀ A_in
           (AccountAddress.ofUInt256 (UInt256.ofNat ee.codeOwner)) ee.sender
           (AccountAddress.ofUInt256 (⟨1⟩ : UInt256))
@@ -190,12 +190,13 @@ theorem RD.uniswapPermitEcrecoverStaticcallMade {g : Sat256} {s0 : State}
           callGas (UInt256.ofNat ee.gasPrice) ⟨0⟩ ⟨0⟩
           ((permitRuntimeEcrecoverInputMem baseMem digest v r s).readWithPadding 482 128)
           (ee.depth + 1) ee.header ee.blobVersionedHashes ee.blocks false)
+      ∧ A_in.logSeries = logs
       ∧ RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨5814⟩
           ((if z then ⟨1⟩ else ⟨0⟩) :: ⟨610⟩ :: ⟨1⟩ :: ⟨0⟩ ::
             digest :: s :: r :: v :: deadline :: value :: spender :: owner :: ret :: R)
           (o.write 0 (permitRuntimeEcrecoverInputMem baseMem digest v r s) 450
             (min (⟨32⟩ : UInt256) (UInt256.ofNat o.size)).toNat)
-          (UInt256.ofNat 20) o σ' k' C'
+          (UInt256.ofNat 20) o σ' k' C' A'.logSeries
       ∧ o.size < UInt256.size := by
   have rd5749 := evm_run h with [
     swap6, dup4, swap1,
@@ -247,7 +248,7 @@ theorem RD.uniswapPermitEcrecoverStaticcallMade {g : Sat256} {s0 : State}
     native_decide
   have rd5813 := rd5813₀
   rw [hInSize, hOutOffset, hTail] at rd5813
-  obtain ⟨σ', z, o, A_in, callGas, k', C', htheta, rd5814, houtSize⟩ :=
+  obtain ⟨σ', z, o, A_in, A', callGas, k', C', htheta, hlogs, rd5814, houtSize⟩ :=
     RD.solcStaticcall rd5813 (by native_decide) hdepth
       (by simp only [List.length_cons]; omega)
   have haw : UInt256.ofNat
@@ -257,7 +258,7 @@ theorem RD.uniswapPermitEcrecoverStaticcallMade {g : Sat256} {s0 : State}
           (⟨450⟩ : UInt256).toNat (⟨32⟩ : UInt256).toNat) =
       UInt256.ofNat 20 := by
     native_decide
-  refine ⟨σ', z, o, A_in, callGas, k', C', ?_, ?_, houtSize⟩
+  refine ⟨σ', z, o, A_in, A', callGas, k', C', ?_, hlogs, ?_, houtSize⟩
   · simpa using htheta
   · rw [haw] at rd5814
     simpa using rd5814
@@ -270,7 +271,7 @@ theorem RD.uniswapPermitEcrecoverStaticcallDepthReverts {g : Sat256} {s0 : State
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨5746⟩
       (digest :: ⟨64⟩ :: ⟨32⟩ :: ⟨0⟩ :: ⟨128⟩ :: ⟨1⟩ :: ⟨450⟩ ::
         s :: r :: v :: deadline :: value :: spender :: owner :: ret :: R)
-      baseMem (UInt256.ofNat 15) rdata σ k C)
+      baseMem (UInt256.ofNat 15) rdata σ k C logs)
     (hbaseSize : baseMem.size = 450)
     (hvMask : UInt256.land (⟨255⟩ : UInt256) v = v)
     (hdepth : ee.depth = 1024)
@@ -342,7 +343,7 @@ theorem RD.uniswapPermitEcrecoverStaticcallDepthReverts {g : Sat256} {s0 : State
       (⟨0⟩ :: ⟨610⟩ :: ⟨1⟩ :: ⟨0⟩ :: digest :: s :: r :: v :: deadline ::
         value :: spender :: owner :: ret :: R)
       (permitRuntimeEcrecoverStaticcallMem baseMem digest v r s ByteArray.empty)
-      (UInt256.ofNat 20) ByteArray.empty σ k' C' := by
+      (UInt256.ofNat 20) ByteArray.empty σ k' C' logs := by
     simpa [permitRuntimeEcrecoverStaticcallMem] using rd5814
   exact RD.solcCallSuccessGuardMissing (okPc := ⟨5830⟩) rd5814' rfl
     (by native_decide) (by native_decide) (by native_decide) (by native_decide)
@@ -360,7 +361,7 @@ theorem RD.uniswapPermitEcrecoverReturnWordDecoded {g : Sat256} {s0 : State}
       (⟨610⟩ :: ⟨1⟩ :: ⟨0⟩ :: digest :: s :: r :: v :: deadline :: value ::
         spender :: owner :: ret :: R)
       (permitRuntimeEcrecoverStaticcallMem baseMem digest v r s o)
-      (UInt256.ofNat 20) o acc k C)
+      (UInt256.ofNat 20) o acc k C logs)
     (hbaseSize : baseMem.size = 450)
     (ho32 : 32 ≤ o.size) (hoSize : o.size < UInt256.size)
     (hov : R.length + 13 ≤ 1024) :
@@ -368,7 +369,7 @@ theorem RD.uniswapPermitEcrecoverReturnWordDecoded {g : Sat256} {s0 : State}
       (UInt256.ofNat (fromByteArrayBigEndian (o.extract 0 32)) :: digest :: s :: r :: v ::
         deadline :: value :: spender :: owner :: ret :: R)
       (permitRuntimeEcrecoverStaticcallMem baseMem digest v r s o)
-      (UInt256.ofNat 20) o acc k' C' := by
+      (UInt256.ofNat 20) o acc k' C' logs := by
   have rd5839₀ := evm_run h with [
     pop, push1 ⟨64⟩,
     raw mload 0 ⟨482⟩ (UInt256.ofNat 20) (by native_decide)
@@ -399,7 +400,7 @@ theorem RD.uniswapPermitEcrecoverReturnWordDecodedShort {g : Sat256} {s0 : State
       (⟨610⟩ :: ⟨1⟩ :: ⟨0⟩ :: digest :: s :: r :: v :: deadline :: value ::
         spender :: owner :: ret :: R)
       (permitRuntimeEcrecoverStaticcallMem baseMem digest v r s o)
-      (UInt256.ofNat 20) o acc k C)
+      (UInt256.ofNat 20) o acc k C logs)
     (hbaseSize : baseMem.size = 450)
     (hshort : o.size < 32) (hoSize : o.size < UInt256.size)
     (hov : R.length + 13 ≤ 1024) :
@@ -407,7 +408,7 @@ theorem RD.uniswapPermitEcrecoverReturnWordDecodedShort {g : Sat256} {s0 : State
       (UInt256.ofNat (fromByteArrayBigEndian (o.readWithPadding 0 32)) ::
         digest :: s :: r :: v :: deadline :: value :: spender :: owner :: ret :: R)
       (permitRuntimeEcrecoverStaticcallMem baseMem digest v r s o)
-      (UInt256.ofNat 20) o acc k' C' := by
+      (UInt256.ofNat 20) o acc k' C' logs := by
   have rd5839₀ := evm_run h with [
     pop, push1 ⟨64⟩,
     raw mload 0 ⟨482⟩ (UInt256.ofNat 20) (by native_decide)
@@ -436,13 +437,13 @@ theorem RD.uniswapPermitEcrecoverSignatureGuardOk {g : Sat256} {s0 : State}
     {acc : AccountMap}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨5844⟩
       (recovered :: digest :: s :: r :: v :: deadline :: value :: spender :: owner :: ret :: R)
-      mem (UInt256.ofNat 20) rdata acc k C)
+      mem (UInt256.ofNat 20) rdata acc k C logs)
     (hnz : UInt256.land recovered solcAddrMask ≠ ⟨0⟩)
     (hmatch : UInt256.land recovered solcAddrMask = UInt256.land owner solcAddrMask)
     (hov : R.length + 19 ≤ 1024) :
     ∃ k' C', RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨5965⟩
       (recovered :: digest :: s :: r :: v :: deadline :: value :: spender :: owner :: ret :: R)
-      mem (UInt256.ofNat 20) rdata acc k' C' := by
+      mem (UInt256.ofNat 20) rdata acc k' C' logs := by
   have rd5861₀ := evm_run h with [
     push1 ⟨1⟩, push1 ⟨1⟩, push1 ⟨160⟩, shl, sub, dup2, and, iszero, dup1,
     iszero, swap1, push2 ⟨5884⟩]
@@ -483,12 +484,12 @@ theorem RD.uniswapPermitApproveSetup {g : Sat256} {s0 : State} {ee : ExecutionEn
     {σ : AccountMap}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨5965⟩
       (recovered :: digest :: s :: r :: v :: deadline :: value :: spender :: owner :: ret :: R)
-      mem (UInt256.ofNat 20) rdata σ k C)
+      mem (UInt256.ofNat 20) rdata σ k C logs)
     (hov : R.length + 19 ≤ 1024) :
     ∃ k' C', RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨7412⟩
       (value :: spender :: owner :: ⟨5976⟩ :: recovered :: digest :: s :: r :: v ::
         deadline :: value :: spender :: owner :: ret :: R)
-      mem (UInt256.ofNat 20) rdata σ k' C' := by
+      mem (UInt256.ofNat 20) rdata σ k' C' logs := by
   have rd7412 := evm_run h with [
     jumpdest, push2 ⟨5976⟩, dup10, dup10, dup10, push2 ⟨7412⟩,
     jump (by jump_dest)]
@@ -500,7 +501,7 @@ theorem RD.uniswapPermitApproveInnerHash20 {g : Sat256} {s0 : State} {ee : Execu
     {R : List UInt256} {mem rdata : ByteArray}
     {σ : AccountMap}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨7412⟩
-      (value :: spender :: owner :: ret :: R) mem (UInt256.ofNat 20) rdata σ k C)
+      (value :: spender :: owner :: ret :: R) mem (UInt256.ofNat 20) rdata σ k C logs)
     (hmem : 96 ≤ mem.size)
     (hcanonOwner : owner.toNat < EVM.addressModulus)
     (hov : R.length + 13 ≤ 1024) :
@@ -508,7 +509,7 @@ theorem RD.uniswapPermitApproveInnerHash20 {g : Sat256} {s0 : State} {ee : Execu
       (mapSlot owner ⟨2⟩ :: ⟨64⟩ :: ⟨32⟩ :: ⟨0⟩ :: owner :: solcAddrMask ::
         value :: spender :: owner :: ret :: R)
       (twoWordHashMem owner ⟨2⟩ mem)
-      (UInt256.ofNat 20) rdata σ k' C' := by
+      (UInt256.ofNat 20) rdata σ k' C' logs := by
   have hwf : solcNestedMappingStoreInnerHashWf UniswapV2Pair.uniswapV2PairBytecode
       (⟨7412⟩ : UInt256) (⟨2⟩ : UInt256) := by
     unfold solcNestedMappingStoreInnerHashWf
@@ -569,7 +570,7 @@ theorem RD.uniswapPermitApproveStore20 {g : Sat256} {s0 : State} {ee : Execution
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨7441⟩
       (mapSlot owner ⟨2⟩ :: ⟨64⟩ :: ⟨32⟩ :: ⟨0⟩ :: owner :: solcAddrMask ::
         value :: spender :: owner :: ret :: R)
-      mem (UInt256.ofNat 20) rdata σ k C)
+      mem (UInt256.ofNat 20) rdata σ k C logs)
     (hmem : 96 ≤ mem.size)
     (hperm : ee.perm = true)
     (hcanonSpender : spender.toNat < EVM.addressModulus)
@@ -579,7 +580,7 @@ theorem RD.uniswapPermitApproveStore20 {g : Sat256} {s0 : State} {ee : Execution
       (twoWordHashMem spender (mapSlot owner ⟨2⟩) mem)
       (UInt256.ofNat 20) rdata
       (sstoreAccountMap ee.codeOwner σ (mapSlot spender (mapSlot owner ⟨2⟩)) value)
-      k' C' := by
+      k' C' logs := by
   have hwf : solcNestedMappingStoreOuterSstoreWf UniswapV2Pair.uniswapV2PairBytecode
       (⟨7441⟩ : UInt256) := by
     unfold solcNestedMappingStoreOuterSstoreWf
@@ -630,7 +631,7 @@ theorem RD.uniswapPermitApproveEmitAndJump20 {g : Sat256} {s0 : State} {ee : Exe
     {acc : AccountMap}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨7457⟩
       (⟨32⟩ :: ⟨64⟩ :: owner :: spender :: value :: spender :: owner :: ret :: R)
-      mem (UInt256.ofNat 20) rdata acc k C)
+      mem (UInt256.ofNat 20) rdata acc k C logs)
     (hmem : 514 ≤ mem.size)
     (hfree : mem.readWithPadding 64 32 = UInt256.toByteArray (⟨482⟩ : UInt256))
     (hperm : ee.perm = true)
@@ -638,7 +639,10 @@ theorem RD.uniswapPermitApproveEmitAndJump20 {g : Sat256} {s0 : State} {ee : Exe
     (hov : R.length + 11 ≤ 1024) :
     ∃ k' C', RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ret R
       ((UInt256.toByteArray value).write 0 mem 482 32)
-      (UInt256.ofNat 20) rdata acc k' C' := by
+      (UInt256.ofNat 20) rdata acc k' C'
+      (logs.push (approvalEventLog ee.codeOwner owner spender value)) := by
+  rw [approvalEventLog_eq_logEntry ee owner spender (a := ⟨482⟩)
+    ⟨writeWord_sparse_read_back mem 482 value, trivial⟩]
   have hwf : solcPlainLog3AndJumpWf UniswapV2Pair.uniswapV2PairBytecode
       (⟨7457⟩ : UInt256) uniswapApprovalTopic := by
     unfold solcPlainLog3AndJumpWf
@@ -719,7 +723,7 @@ theorem RD.uniswapPermitApproveAndReturn20 {g : Sat256} {s0 : State} {ee : Execu
     {σ : AccountMap}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨5965⟩
       (recovered :: digest :: s :: r :: v :: deadline :: value :: spender :: owner :: ⟨570⟩ :: R)
-      mem (UInt256.ofNat 20) rdata σ k C)
+      mem (UInt256.ofNat 20) rdata σ k C logs)
     (hmem : 514 ≤ mem.size)
     (hfree : mem.readWithPadding 64 32 = UInt256.toByteArray (⟨482⟩ : UInt256))
     (hperm : ee.perm = true)
@@ -728,7 +732,7 @@ theorem RD.uniswapPermitApproveAndReturn20 {g : Sat256} {s0 : State} {ee : Execu
     (hov : R.length + 23 ≤ 1024) :
     RDret fork UniswapV2Pair.uniswapV2PairBytecode g s0
       (sstoreAccountMap ee.codeOwner σ (mapSlot spender (mapSlot owner ⟨2⟩)) value)
-      ByteArray.empty := by
+      ByteArray.empty (logs.push (approvalEventLog ee.codeOwner owner spender value)) := by
   obtain ⟨_, _, rd7412⟩ := RD.uniswapPermitApproveSetup
     (recovered := recovered) (digest := digest) (s := s) (r := r) (v := v)
     (deadline := deadline) (value := value) (spender := spender) (owner := owner)
@@ -781,7 +785,7 @@ theorem RD.uniswapPermitInvalidSignatureReverts {g : Sat256} {s0 : State}
     {acc : AccountMap}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨5889⟩ stk
       (permitRuntimeEcrecoverStaticcallMem baseMem digest v r s o)
-      (UInt256.ofNat 20) rdata acc k C)
+      (UInt256.ofNat 20) rdata acc k C logs)
     (hbaseSize : baseMem.size = 450)
     (ho32 : 32 ≤ o.size) (hoSize : o.size < UInt256.size)
     (hov : stk.length + 9 ≤ 1024) :
@@ -883,7 +887,7 @@ theorem RD.uniswapPermitInvalidSignatureRevertsShort {g : Sat256} {s0 : State}
     {acc : AccountMap}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨5889⟩ stk
       (permitRuntimeEcrecoverStaticcallMem baseMem digest v r s o)
-      (UInt256.ofNat 20) rdata acc k C)
+      (UInt256.ofNat 20) rdata acc k C logs)
     (hbaseSize : baseMem.size = 450)
     (hshort : o.size < 32) (hoSize : o.size < UInt256.size)
     (hov : stk.length + 9 ≤ 1024) :
@@ -988,7 +992,7 @@ theorem RD.uniswapPermitEcrecoverSignatureGuardZeroReverts {g : Sat256} {s0 : St
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨5844⟩
       (recovered :: digest :: s :: r :: v :: deadline :: value :: spender :: owner :: ret :: R)
       (permitRuntimeEcrecoverStaticcallMem baseMem digest v r s o)
-      (UInt256.ofNat 20) rdata acc k C)
+      (UInt256.ofNat 20) rdata acc k C logs)
     (hzero : UInt256.land recovered solcAddrMask = ⟨0⟩)
     (hbaseSize : baseMem.size = 450)
     (ho32 : 32 ≤ o.size) (hoSize : o.size < UInt256.size)
@@ -1026,7 +1030,7 @@ theorem RD.uniswapPermitEcrecoverSignatureGuardMismatchReverts {g : Sat256} {s0 
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨5844⟩
       (recovered :: digest :: s :: r :: v :: deadline :: value :: spender :: owner :: ret :: R)
       (permitRuntimeEcrecoverStaticcallMem baseMem digest v r s o)
-      (UInt256.ofNat 20) rdata acc k C)
+      (UInt256.ofNat 20) rdata acc k C logs)
     (hnz : UInt256.land recovered solcAddrMask ≠ ⟨0⟩)
     (hmismatch : UInt256.land recovered solcAddrMask ≠ UInt256.land owner solcAddrMask)
     (hbaseSize : baseMem.size = 450)
@@ -1079,7 +1083,7 @@ theorem RD.uniswapPermitEcrecoverSignatureGuardZeroRevertsShort {g : Sat256} {s0
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨5844⟩
       (recovered :: digest :: s :: r :: v :: deadline :: value :: spender :: owner :: ret :: R)
       (permitRuntimeEcrecoverStaticcallMem baseMem digest v r s o)
-      (UInt256.ofNat 20) rdata acc k C)
+      (UInt256.ofNat 20) rdata acc k C logs)
     (hzero : UInt256.land recovered solcAddrMask = ⟨0⟩)
     (hbaseSize : baseMem.size = 450)
     (hshort : o.size < 32) (hoSize : o.size < UInt256.size)
@@ -1117,7 +1121,7 @@ theorem RD.uniswapPermitEcrecoverSignatureGuardMismatchRevertsShort {g : Sat256}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨5844⟩
       (recovered :: digest :: s :: r :: v :: deadline :: value :: spender :: owner :: ret :: R)
       (permitRuntimeEcrecoverStaticcallMem baseMem digest v r s o)
-      (UInt256.ofNat 20) rdata acc k C)
+      (UInt256.ofNat 20) rdata acc k C logs)
     (hnz : UInt256.land recovered solcAddrMask ≠ ⟨0⟩)
     (hmismatch : UInt256.land recovered solcAddrMask ≠ UInt256.land owner solcAddrMask)
     (hbaseSize : baseMem.size = 450)

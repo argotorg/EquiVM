@@ -15,7 +15,8 @@ theorem uniswapMintFeeFunctionBodyRuntimeCasesWithMemory
     {reserve0 reserve1 ret : UInt256} {R : List UInt256}
     (evm : EVM.State)
     (rd7696 : RD fork uniswapV2PairBytecode I g s0 ⟨7696⟩
-      (reserve1 :: reserve0 :: ret :: R) mem feeToStaticcallActiveWords rdata σ k C)
+      (reserve1 :: reserve0 :: ret :: R) mem feeToStaticcallActiveWords rdata σ k C
+        evm.substate.logSeries)
     (hAccounts : σ = evm.accountMap) (henv : evm.executionEnv = I)
     (hσ0 : evm.σ₀ = s0.σ₀) (hdepth : I.depth.val < 1024)
     (hclean0 : UInt256.land reserve0 reserve112Mask = reserve0)
@@ -31,7 +32,7 @@ theorem uniswapMintFeeFunctionBodyRuntimeCasesWithMemory
         (.returned frame' evm' (some [.bool feeOn])) ∧
       σ' = evm'.accountMap ∧ evm'.executionEnv = I ∧ evm'.σ₀ = s0.σ₀ ∧
       RD fork uniswapV2PairBytecode I g s0 ret ((if feeOn then ⟨1⟩ else ⟨0⟩) :: R)
-        mem' feeToStaticcallActiveWords rdata' σ' k' C' ∧
+        mem' feeToStaticcallActiveWords rdata' σ' k' C' evm'.substate.logSeries ∧
       mem'.size = 164 ∧ mem'.readWithPadding 64 32 = UInt256.toByteArray ⟨128⟩ ∧
       mem'.readWithPadding 96 32 = mem.readWithPadding 96 32) := by
   have h160 : 160 ≤ mem.size := by omega
@@ -42,10 +43,11 @@ theorem uniswapMintFeeFunctionBodyRuntimeCasesWithMemory
       uniswapMintFeeRuntimeFactoryMissingCodeRevertsOfTail rd7765 hnoCode hov⟩
   · have hguard := mintFeeFactoryGuardTrue_of_code (reserve0 := reserve0)
       (reserve1 := reserve1) hAccounts henv hnoCode
-    obtain ⟨σFee, zFee, outFee, A_in, callGas, _, _, hΘ, rd7781, houtSize⟩ :=
+    obtain ⟨σFee, zFee, outFee, A_in, AFee', callGas, _, _, hΘ, hlogs, rd7781, houtSize⟩ :=
       uniswapMintFeeRuntimeFactoryStaticcallMadeOfTail rd7765 hdepth hnoCode hov
-    obtain ⟨evmFee, hcallAll, hpost, hsFee, heFee⟩ :=
-      uniswapMintFeeToTypedCall_source_of_mem hAccounts hσ0 henv hdepth h160 hΘ
+    obtain ⟨evmFee, hcallAll, hpost, hsFee, heFee, hlogsFee⟩ :=
+      uniswapMintFeeToTypedCall_source_of_mem hAccounts hσ0 henv hdepth h160 hΘ hlogs
+    rw [← hlogsFee] at rd7781
     obtain ⟨hrev, hshortRev, hcont⟩ := uniswapMintFeeRuntimeFactoryResultBranchesFromCallOfTail
       rd7781 h160 hread64 houtSize hov
     cases hz : zFee with
@@ -92,7 +94,8 @@ theorem uniswapMintFeeCallRuntimeCasesWithMemory
     (hargs : evalExprs? config caller evm args =
       .ok [mintFeeReserve0Value reserve0, mintFeeReserve1Value reserve1])
     (rd7696 : RD fork uniswapV2PairBytecode I g s0 ⟨7696⟩
-      (reserve1 :: reserve0 :: ret :: R) mem feeToStaticcallActiveWords rdata σ k C)
+      (reserve1 :: reserve0 :: ret :: R) mem feeToStaticcallActiveWords rdata σ k C
+        evm.substate.logSeries)
     (hAccounts : σ = evm.accountMap) (henv : evm.executionEnv = I)
     (hσ0 : evm.σ₀ = s0.σ₀) (hdepth : I.depth.val < 1024)
     (hclean0 : UInt256.land reserve0 reserve112Mask = reserve0)
@@ -108,7 +111,7 @@ theorem uniswapMintFeeCallRuntimeCasesWithMemory
         (.ok (resumeAfterInternalCall caller retVar (some [.bool feeOn])) evm') ∧
       σ' = evm'.accountMap ∧ evm'.executionEnv = I ∧ evm'.σ₀ = s0.σ₀ ∧
       RD fork uniswapV2PairBytecode I g s0 ret ((if feeOn then ⟨1⟩ else ⟨0⟩) :: R)
-        mem' feeToStaticcallActiveWords rdata' σ' k' C' ∧
+        mem' feeToStaticcallActiveWords rdata' σ' k' C' evm'.substate.logSeries ∧
       mem'.size = 164 ∧ mem'.readWithPadding 64 32 = UInt256.toByteArray ⟨128⟩ ∧
       mem'.readWithPadding 96 32 = mem.readWithPadding 96 32) := by
   rcases uniswapMintFeeFunctionBodyRuntimeCasesWithMemory evm rd7696 hAccounts henv hσ0
@@ -138,7 +141,8 @@ theorem uniswapMintFeeFunctionBodyRuntimeCases
     {reserve0 reserve1 ret : UInt256} {R : List UInt256}
     (evm : EVM.State)
     (rd7696 : RD fork uniswapV2PairBytecode I g s0 ⟨7696⟩
-      (reserve1 :: reserve0 :: ret :: R) mem feeToStaticcallActiveWords rdata σ k C)
+      (reserve1 :: reserve0 :: ret :: R) mem feeToStaticcallActiveWords rdata σ k C
+        evm.substate.logSeries)
     (hAccounts : σ = evm.accountMap) (henv : evm.executionEnv = I)
     (hσ0 : evm.σ₀ = s0.σ₀) (hdepth : I.depth.val < 1024)
     (hclean0 : UInt256.land reserve0 reserve112Mask = reserve0)
@@ -154,7 +158,7 @@ theorem uniswapMintFeeFunctionBodyRuntimeCases
         (.returned frame' evm' (some [.bool feeOn])) ∧
       σ' = evm'.accountMap ∧ evm'.executionEnv = I ∧ evm'.σ₀ = s0.σ₀ ∧
       RD fork uniswapV2PairBytecode I g s0 ret ((if feeOn then ⟨1⟩ else ⟨0⟩) :: R)
-        mem' feeToStaticcallActiveWords rdata' σ' k' C' ∧
+        mem' feeToStaticcallActiveWords rdata' σ' k' C' evm'.substate.logSeries ∧
       mem'.size = 164 ∧ mem'.readWithPadding 64 32 = UInt256.toByteArray ⟨128⟩) := by
   rcases uniswapMintFeeFunctionBodyRuntimeCasesWithMemory evm rd7696 hAccounts henv hσ0
       hdepth hclean0 hclean1 hperm hmem hread64 hret hov with
@@ -176,7 +180,8 @@ theorem uniswapMintFeeCallRuntimeCases
     (hargs : evalExprs? config caller evm args =
       .ok [mintFeeReserve0Value reserve0, mintFeeReserve1Value reserve1])
     (rd7696 : RD fork uniswapV2PairBytecode I g s0 ⟨7696⟩
-      (reserve1 :: reserve0 :: ret :: R) mem feeToStaticcallActiveWords rdata σ k C)
+      (reserve1 :: reserve0 :: ret :: R) mem feeToStaticcallActiveWords rdata σ k C
+        evm.substate.logSeries)
     (hAccounts : σ = evm.accountMap) (henv : evm.executionEnv = I)
     (hσ0 : evm.σ₀ = s0.σ₀) (hdepth : I.depth.val < 1024)
     (hclean0 : UInt256.land reserve0 reserve112Mask = reserve0)
@@ -192,7 +197,7 @@ theorem uniswapMintFeeCallRuntimeCases
         (.ok (resumeAfterInternalCall caller retVar (some [.bool feeOn])) evm') ∧
       σ' = evm'.accountMap ∧ evm'.executionEnv = I ∧ evm'.σ₀ = s0.σ₀ ∧
       RD fork uniswapV2PairBytecode I g s0 ret ((if feeOn then ⟨1⟩ else ⟨0⟩) :: R)
-        mem' feeToStaticcallActiveWords rdata' σ' k' C' ∧
+        mem' feeToStaticcallActiveWords rdata' σ' k' C' evm'.substate.logSeries ∧
       mem'.size = 164 ∧ mem'.readWithPadding 64 32 = UInt256.toByteArray ⟨128⟩) := by
   rcases uniswapMintFeeCallRuntimeCasesWithMemory evm hcontract hargs rd7696 hAccounts henv hσ0
       hdepth hclean0 hclean1 hperm hmem hread64 hret hov with

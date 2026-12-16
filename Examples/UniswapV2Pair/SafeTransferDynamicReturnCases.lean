@@ -1,6 +1,6 @@
 import Examples.UniswapV2Pair.SafeTransferReturnCore
 
-variable {fork : Ethereum.Fork}
+variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 namespace UniswapV2Pair
 set_option maxRecDepth 2000000
@@ -15,7 +15,7 @@ theorem uniswapSafeTransferDynamicReturnCases
     (rd6595 : RD fork uniswapV2PairBytecode I g s0 ⟨6595⟩
       ((if z then ⟨1⟩ else ⟨0⟩) :: (ptr + ⟨232⟩) :: UInt256.land tokenWord solcAddrMask :: ⟨96⟩ :: ⟨0⟩ ::
         value :: toWord :: tokenWord :: ret :: R)
-      (safeTransferDynamicCallMem2 base ptr toWord value) (safeTransferDynamicCallWords2 aw ptr) out σ k C)
+      (safeTransferDynamicCallMem2 base ptr toWord value) (safeTransferDynamicCallWords2 aw ptr) out σ k C logs)
     (hcaller : caller.contract = contract)
     (hargs : evalExprs? config caller evm [tokenExpr, toExpr, valueExpr] = .ok (safeTransferArgs token recipient value))
     (hdata : transferCalldata? recipient value = some data)
@@ -29,7 +29,7 @@ theorem uniswapSafeTransferDynamicReturnCases
       .reverted ∧ RDrev fork uniswapV2PairBytecode g s0) ∨
     (ExecStmt fork config caller evm (.internalCall "_safeTransfer" [tokenExpr, toExpr, valueExpr] retVar)
       (.ok (resumeAfterInternalCall caller retVar none) evm') ∧ ∃ k' C', RD fork uniswapV2PairBytecode I g s0 ret R
-        (safeTransferDynamicFinalMem base ptr toWord value out) (safeTransferDynamicFinalWords aw ptr out) out σ k' C') := by
+        (safeTransferDynamicFinalMem base ptr toWord value out) (safeTransferDynamicFinalWords aw ptr out) out σ k' C' logs) := by
   exact uniswapSafeTransferDynamicReturnCases_of_zeroSlot evm evm' token recipient rd6595
     hcaller hargs hdata hcall (by omega) hgap hptrLo haw hfit
     ((safeTransferDynamicCallMem2_read96 ptr toWord value hin hgap hptrLo (by omega)).trans hzero)

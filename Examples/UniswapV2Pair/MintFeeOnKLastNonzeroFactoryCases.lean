@@ -2,7 +2,7 @@ import Examples.UniswapV2Pair.MintProportionalFinish
 import Examples.UniswapV2Pair.MintFeeSqrtLoopBridge
 import Examples.UniswapV2Pair.MintRuntimeFitBridge
 
-variable {fork : Ethereum.Fork}
+variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}
 
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 
@@ -29,7 +29,7 @@ theorem uniswapMintFeeOnKLastNonzeroFactoryRoots
         reserve1Word (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I,
         reserve0Word (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I,
         ⟨0⟩, toWord, ⟨861⟩, sel]
-      memFee feeToStaticcallActiveWords outFee σFee k C)
+      memFee feeToStaticcallActiveWords outFee σFee k C logs)
     (ho32 : 32 ≤ o.size) (hoSize : o.size < UInt256.size)
     (ho132 : 32 ≤ o1.size) (ho1Size : o1.size < UInt256.size)
     (houtFeeSize : outFee.size < UInt256.size)
@@ -68,7 +68,7 @@ theorem uniswapMintFeeOnKLastNonzeroFactoryRoots
           mintFeeKLastSlotWord σFee I, feeToWord, ⟨1⟩, reserve1, reserve0, ⟨3701⟩,
           ⟨0⟩, amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩,
           toWord, ⟨861⟩, sel]
-        memFee feeToStaticcallActiveWords outFee σFee k' C' := by
+        memFee feeToStaticcallActiveWords outFee σFee k' C' logs := by
   obtain ⟨_, _, hcont⟩ :=
     uniswapMintFeeRuntimeFactoryResultBranchesFromCall
       (by simpa [hmemFee] using rd7781) ho32 hoSize ho132 ho1Size houtFeeSize
@@ -78,7 +78,7 @@ theorem uniswapMintFeeOnKLastNonzeroFactoryRoots
       [mintFeeKLastSlotWord σFee I, feeToWord, ⟨0⟩, ⟨0⟩, reserve1, reserve0,
         ⟨3701⟩, ⟨0⟩, amount1, amount0, balance1, balance0, reserve1, reserve0,
         ⟨0⟩, toWord, ⟨861⟩, sel]
-      memFee feeToStaticcallActiveWords outFee σFee k7825 C7825 := by
+      memFee feeToStaticcallActiveWords outFee σFee k7825 C7825 logs := by
     simpa [hfeeToWord, hmemFee, hruntimeReserve0, hruntimeReserve1] using rd7825Raw
   obtain ⟨k8046, C8046, rd8046⟩ :=
     uniswapMintFeeRuntimeFeeOnKLastNonzeroRootKEntryFromDecode rd7825
@@ -107,7 +107,7 @@ theorem uniswapMintFeeOnKLastNonzeroFactoryRootsInput
         reserve1Word (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I,
         reserve0Word (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I,
         ⟨0⟩, toWord, ⟨861⟩, sel]
-      memFee feeToStaticcallActiveWords outFee σFee k C)
+      memFee feeToStaticcallActiveWords outFee σFee k C logs)
     (ho32 : 32 ≤ o.size) (hoSize : o.size < UInt256.size)
     (ho132 : 32 ≤ o1.size) (ho1Size : o1.size < UInt256.size)
     (houtFeeSize : outFee.size < UInt256.size)
@@ -147,7 +147,7 @@ theorem uniswapMintFeeOnKLastNonzeroFactoryRootsInput
           mintFeeKLastSlotWord σFee I, feeToWord, ⟨1⟩, reserve1, reserve0, ⟨3701⟩,
           ⟨0⟩, amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩,
           toWord, ⟨861⟩, sel]
-        memFee feeToStaticcallActiveWords outFee σFee k' C' := by
+        memFee feeToStaticcallActiveWords outFee σFee k' C' logs := by
   obtain ⟨_, _, hcont⟩ :=
     uniswapMintFeeRuntimeFactoryResultBranchesFromCall
       (by simpa [hmemFee] using rd7781) ho32 hoSize ho132 ho1Size houtFeeSize
@@ -157,7 +157,7 @@ theorem uniswapMintFeeOnKLastNonzeroFactoryRootsInput
       [mintFeeKLastSlotWord σFee I, feeToWord, ⟨0⟩, ⟨0⟩, reserve1, reserve0,
         ⟨3701⟩, ⟨0⟩, amount1, amount0, balance1, balance0, reserve1, reserve0,
         ⟨0⟩, toWord, ⟨861⟩, sel]
-      memFee feeToStaticcallActiveWords outFee σFee k7825 C7825 := by
+      memFee feeToStaticcallActiveWords outFee σFee k7825 C7825 logs := by
     simpa [hfeeToWord, hmemFee, hruntimeReserve0, hruntimeReserve1] using rd7825Raw
   obtain ⟨k8046, C8046, rd8046⟩ :=
     uniswapMintFeeRuntimeFeeOnKLastNonzeroRootKEntryFromDecode rd7825
@@ -186,7 +186,7 @@ theorem uniswapMintFeeOnKLastNonzeroFactoryProductZeroRoots
         reserve1Word (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I,
         reserve0Word (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I,
         ⟨0⟩, toWord, ⟨861⟩, sel]
-      memFee feeToStaticcallActiveWords outFee σFee k C)
+      memFee feeToStaticcallActiveWords outFee σFee k C logs)
     (ho32 : 32 ≤ o.size) (hoSize : o.size < UInt256.size)
     (ho132 : 32 ≤ o1.size) (ho1Size : o1.size < UInt256.size)
     (houtFeeSize : outFee.size < UInt256.size)
@@ -224,7 +224,7 @@ theorem uniswapMintFeeOnKLastNonzeroFactoryProductZeroRoots
         [UInt256.ofNat rootKLast.toNat, ⟨0⟩, ⟨0⟩, mintFeeKLastSlotWord σFee I,
           feeToWord, ⟨1⟩, reserve1, reserve0, ⟨3701⟩, ⟨0⟩, amount1, amount0,
           balance1, balance0, reserve1, reserve0, ⟨0⟩, toWord, ⟨861⟩, sel]
-        memFee feeToStaticcallActiveWords outFee σFee k' C' := by
+        memFee feeToStaticcallActiveWords outFee σFee k' C' logs := by
   obtain ⟨_, _, hcont⟩ :=
     uniswapMintFeeRuntimeFactoryResultBranchesFromCall
       (by simpa [hmemFee] using rd7781) ho32 hoSize ho132 ho1Size houtFeeSize
@@ -234,7 +234,7 @@ theorem uniswapMintFeeOnKLastNonzeroFactoryProductZeroRoots
       [mintFeeKLastSlotWord σFee I, feeToWord, ⟨0⟩, ⟨0⟩, reserve1, reserve0,
         ⟨3701⟩, ⟨0⟩, amount1, amount0, balance1, balance0, reserve1, reserve0,
         ⟨0⟩, toWord, ⟨861⟩, sel]
-      memFee feeToStaticcallActiveWords outFee σFee k7825 C7825 := by
+      memFee feeToStaticcallActiveWords outFee σFee k7825 C7825 logs := by
     simpa [hfeeToWord, hmemFee, hruntimeReserve0, hruntimeReserve1] using rd7825Raw
   obtain ⟨k8046, C8046, rd8046⟩ :=
     uniswapMintFeeRuntimeFeeOnKLastNonzeroRootKEntryFromDecode rd7825
@@ -369,7 +369,7 @@ theorem uniswapMintFeeOnKLastNonzeroNoMintFromFactoryCase
         reserve0Word (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I,
         ⟨0⟩, toWord, ⟨861⟩, sel]
       memFee
-      feeToStaticcallActiveWords outFee σFee k C)
+      feeToStaticcallActiveWords outFee σFee k C evmFeeS.substate.logSeries)
     (ho32 : 32 ≤ o.size) (hoSize : o.size < UInt256.size)
     (ho132 : 32 ≤ o1.size) (ho1Size : o1.size < UInt256.size)
     (houtFeeSize : outFee.size < UInt256.size)
@@ -487,7 +487,7 @@ theorem uniswapMintFeeOnKLastNonzeroNoMintFromFactoryCase
             mintFeeKLastSlotWord σFee I, feeToWord, ⟨1⟩, reserve1, reserve0,
             ⟨3701⟩, ⟨0⟩, amount1, amount0, balance1, balance0, reserve1, reserve0,
             ⟨0⟩, toWord, ⟨861⟩, sel]
-          memFee feeToStaticcallActiveWords outFee σFee k7899 C7899 ∧
+          memFee feeToStaticcallActiveWords outFee σFee k7899 C7899 evmFeeS.substate.logSeries ∧
         ¬ rootK > rootKLast := by
     rcases hrootCase with hrootAll | hprodZero
     · obtain ⟨rootK, rootKLast, k7899, C7899, hprefixRuntime, hrootKNonneg,
@@ -540,7 +540,7 @@ theorem uniswapMintFeeOnKLastNonzeroNoMintFromFactoryCase
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨3701⟩
       [⟨1⟩, ⟨0⟩, amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩,
         mintToMaskedWord I, ⟨861⟩, sel]
-      memFee feeToStaticcallActiveWords outFee σFee k3701 C3701 := by
+      memFee feeToStaticcallActiveWords outFee σFee k3701 C3701 evmFeeS.substate.logSeries := by
     simpa [htoWord] using rd3701Raw
   have hmem : memFee.size = 164 := by
     rw [hmemFee]
@@ -686,7 +686,7 @@ theorem uniswapMintFeeOnKLastNonzeroPositiveNoLiquidityFromFactoryCase
         reserve0Word (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I,
         ⟨0⟩, toWord, ⟨861⟩, sel]
       memFee
-      feeToStaticcallActiveWords outFee σFee k C)
+      feeToStaticcallActiveWords outFee σFee k C evmFeeS.substate.logSeries)
     (ho32 : 32 ≤ o.size) (hoSize : o.size < UInt256.size)
     (ho132 : 32 ≤ o1.size) (ho1Size : o1.size < UInt256.size)
     (houtFeeSize : outFee.size < UInt256.size)
@@ -827,7 +827,7 @@ theorem uniswapMintFeeOnKLastNonzeroPositiveNoLiquidityFromFactoryCase
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨3701⟩
       [⟨1⟩, ⟨0⟩, amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩,
         mintToMaskedWord I, ⟨861⟩, sel]
-      memFee feeToStaticcallActiveWords outFee σFee k3701 C3701 := by
+      memFee feeToStaticcallActiveWords outFee σFee k3701 C3701 evmFeeS.substate.logSeries := by
     simpa [htoWord] using rd3701Raw
   have hmem : memFee.size = 164 := by
     rw [hmemFee]
@@ -871,7 +871,7 @@ theorem uniswapMintFeeOnKLastNonzeroPositiveWithLiquidityRuntimeFromFactory
         reserve1Word (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I,
         reserve0Word (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I,
         ⟨0⟩, toWord, ⟨861⟩, sel]
-      memFee feeToStaticcallActiveWords outFee σFee k C)
+      memFee feeToStaticcallActiveWords outFee σFee k C evmFeeS.substate.logSeries)
     (ho32 : 32 ≤ o.size) (hoSize : o.size < UInt256.size)
     (ho132 : 32 ≤ o1.size) (ho1Size : o1.size < UInt256.size)
     (houtFeeSize : outFee.size < UInt256.size)
@@ -951,7 +951,9 @@ theorem uniswapMintFeeOnKLastNonzeroPositiveWithLiquidityRuntimeFromFactory
             (sstoreAccountMap I.codeOwner σFee ⟨0⟩
               (solcSlotWordAt ⟨0⟩ σFee I + mintFeeLiquidityWord evmFeeS rootK rootKLast))
             (uniswapInternalMintBalanceHashSlot feeToWord memFee) +
-              mintFeeLiquidityWord evmFeeS rootK rootKLast)) k' C' := by
+              mintFeeLiquidityWord evmFeeS rootK rootKLast)) k' C'
+        (mintFunctionPostState evmFeeS feeTo
+          (mintFeeLiquidityWord evmFeeS rootK rootKLast)).substate.logSeries := by
   have hclean0 : UInt256.land reserve0 reserve112Mask = reserve0 := by
     rw [← hruntimeReserve0]
     exact reserve112Mask_clean_of_lt _ (reserve112Word_lt _)
@@ -1017,6 +1019,7 @@ theorem uniswapMintFeeOnKLastNonzeroPositiveWithLiquidityRuntimeFromFactory
       evmFeeS htotalEq hroot hrootKNonneg hrootKSize hrootKLastNonneg hnumFit
       hrootFiveFit hdenFit hdenom hfeeLiq hfeeLiqFit hperm hfeeTotalFitRuntime
       hfeeBalanceFitRuntime hmload64 hlogMload64
+  rw [← mintFunctionPostState_logSeries_of_word henvFeeI hfeeToRuntime] at rd3701
   exact ⟨rootK, rootKLast, k3701, C3701, hprefixRuntime, hrootKNonneg, hrootKSize,
     hrootKLastNonneg, hrootKLastSize, hroot, hnumFit, hrootFiveFit, hdenFit, hdenom,
     hfeeLiq, hfeeLiqFit, hfeeFitSupply, hfeeFitBalance, by simpa [feeLiquidity] using rd3701⟩
@@ -1362,7 +1365,7 @@ theorem uniswapMintFeeOnKLastNonzeroPositiveWithLiquidityFromFactoryCase
         reserve0Word (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I,
         ⟨0⟩, toWord, ⟨861⟩, sel]
       memFee
-      feeToStaticcallActiveWords outFee σFee k C)
+      feeToStaticcallActiveWords outFee σFee k C evmFeeS.substate.logSeries)
     (ho32 : 32 ≤ o.size) (hoSize : o.size < UInt256.size)
     (ho132 : 32 ≤ o1.size) (ho1Size : o1.size < UInt256.size)
     (houtFeeSize : outFee.size < UInt256.size)
@@ -1483,8 +1486,9 @@ theorem uniswapMintFeeOnKLastNonzeroPositiveWithLiquidityFromFactoryCase
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨3701⟩
       [⟨1⟩, ⟨0⟩, amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩,
         mintToMaskedWord I, ⟨861⟩, sel]
-      memAfterFee feeToStaticcallActiveWords outFee σAfterFee k3701 C3701 := by
-    simpa [feeLiquidity, memAfterFee, σAfterFee, htoWord] using rd3701Raw
+      memAfterFee feeToStaticcallActiveWords outFee σAfterFee k3701 C3701
+      evmAfterFee.substate.logSeries := by
+    simpa [feeLiquidity, memAfterFee, σAfterFee, evmAfterFee, htoWord] using rd3701Raw
   have hmem : memFee.size = 164 := by
     rw [hmemFee]
     exact feeToStaticcallMem_size_of_size_ge (UInt256.ofNat I.codeOwner.val) o o1 outFee
@@ -1643,7 +1647,7 @@ theorem uniswapMintFeeOnKLastNonzeroSuccessFromFactoryCases
         reserve0Word (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I,
         ⟨0⟩, toWord, ⟨861⟩, sel]
       memFee
-      feeToStaticcallActiveWords outFee σFee k C)
+      feeToStaticcallActiveWords outFee σFee k C evmFeeS.substate.logSeries)
     (ho32 : 32 ≤ o.size) (hoSize : o.size < UInt256.size)
     (ho132 : 32 ≤ o1.size) (ho1Size : o1.size < UInt256.size)
     (houtFeeSize : outFee.size < UInt256.size)
@@ -1821,7 +1825,7 @@ theorem uniswapMintFeeOnKLastNonzeroSmallNoMintFromFactoryCase
         reserve0Word (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I,
         ⟨0⟩, toWord, ⟨861⟩, sel]
       memFee
-      feeToStaticcallActiveWords outFee σFee k C)
+      feeToStaticcallActiveWords outFee σFee k C evmFeeS.substate.logSeries)
     (ho32 : 32 ≤ o.size) (hoSize : o.size < UInt256.size)
     (ho132 : 32 ≤ o1.size) (ho1Size : o1.size < UInt256.size)
     (houtFeeSize : outFee.size < UInt256.size)
@@ -1939,7 +1943,7 @@ theorem uniswapMintFeeOnKLastNonzeroSmallNoMintFromFactoryCase
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨3701⟩
       [⟨1⟩, ⟨0⟩, amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩,
         mintToMaskedWord I, ⟨861⟩, sel]
-      memFee feeToStaticcallActiveWords outFee σFee k3701 C3701 := by
+      memFee feeToStaticcallActiveWords outFee σFee k3701 C3701 evmFeeS.substate.logSeries := by
     simpa [hruntimeReserve0, hruntimeReserve1, htoWord, hmemFee] using rd3701Raw
   have hmem : memFee.size = 164 := by
     rw [hmemFee]

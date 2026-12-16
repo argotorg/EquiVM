@@ -86,7 +86,7 @@ theorem uniswapMintInitialAfterMintFeeCases
       (initState σ σ₀ (Sat256.ofUInt256 g) A I) ⟨3701⟩
       [feeOnFlag, ⟨0⟩, amount1, amount0, balance1, balance0, reserve1, reserve0, ⟨0⟩,
         toWord, ⟨861⟩, sel]
-      mem feeToStaticcallActiveWords rdata σFee k C)
+      mem feeToStaticcallActiveWords rdata σFee k C evmFeeS.substate.logSeries)
     (htotalBase : nextLocals.get? "totalSupply" = none)
     (hamount0 : nextLocals.get? "amount0" = some (uniswapUint256Value amount0))
     (hamount1 : nextLocals.get? "amount1" = some (uniswapUint256Value amount1))
@@ -101,6 +101,7 @@ theorem uniswapMintInitialAfterMintFeeCases
     (hmem64 : mem.readWithPadding 64 32 = UInt256.toByteArray ⟨128⟩)
     (hAccounts : Eq σFee evmFeeS.accountMap)
     (henv : evmFeeS.executionEnv = I)
+    (hpresent : ∃ acc, evmFeeS.accountMap.get? I.codeOwner = some acc)
     (hrecipient : recipient = AccountAddress.ofNat toWord.toNat)
     (hto : nextLocals.get? "to" = some (.address recipient))
     (hflag : feeOnFlag = if fee then ⟨1⟩ else ⟨0⟩)
@@ -119,7 +120,7 @@ theorem uniswapMintInitialAfterMintFeeCases
     evmS evm0S evm1S evmFeeS I nextLocals hwv hunlockedStele hguard0 hguard1
     hcall0 hdec0 hcall1 hdec1 hle0Source hle1Source hfee htotalBase
   have hruntime := uniswapMintInitialRuntimeCases (locals := locals) evmFeeS recipient fee
-    rd3701 hAccounts henv hrecipient
+    rd3701 hAccounts henv hpresent hrecipient
     (by rw [store_get_ne _ _ (by decide), hto]) (htotalSlot.trans htotalZero)
     (store_get_self _ _ _)
     (by rw [store_get_ne _ _ (by decide), hamount0])

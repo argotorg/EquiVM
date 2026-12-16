@@ -61,11 +61,50 @@ abbrev mintFunctionToBalanceNewValue
     (evm : EVM.State) (recipient : AccountAddress) (value : UInt256) : Value :=
   uniswapUint256Value (mintFunctionToBalanceNewWord evm recipient value)
 
-def mintFunctionPostState (evm : EVM.State) (recipient : AccountAddress) (value : UInt256) :
-    EVM.State :=
+abbrev mintFunctionAfterToBalanceState (evm : EVM.State) (recipient : AccountAddress)
+    (value : UInt256) : EVM.State :=
   Stele.EVM.storageStore (mintFunctionAfterTotalSupplyState evm value)
     evm.executionEnv.codeOwner (mintFunctionToSlot recipient)
     (mintFunctionToBalanceNewWord evm recipient value)
+
+/-- The log of `Transfer(address(0), to, value)`. -/
+abbrev mintFunctionLog (evm : EVM.State) (recipient : AccountAddress) (value : UInt256) :
+    LogEntry :=
+  transferEventLog evm.executionEnv.codeOwner ⟨0⟩ (UInt256.ofNat recipient.val) value
+
+def mintFunctionPostState (evm : EVM.State) (recipient : AccountAddress) (value : UInt256) :
+    EVM.State :=
+  appendLog (mintFunctionAfterToBalanceState evm recipient value)
+    (mintFunctionLog evm recipient value)
+
+theorem mintFunctionPostState_executionEnv
+    (evm : EVM.State) (recipient : AccountAddress) (value : UInt256) :
+    (mintFunctionPostState evm recipient value).executionEnv = evm.executionEnv := by
+  rw [mintFunctionPostState, appendLog_executionEnv, storageStore_executionEnv,
+    mintFunctionAfterTotalSupplyState, storageStore_executionEnv]
+
+theorem mintFunctionPostState_account_exists {evm : EVM.State} {recipient : AccountAddress}
+    {value : UInt256} {a : AccountAddress} (ha : ∃ acc, evm.accountMap.get? a = some acc) :
+    ∃ acc, (mintFunctionPostState evm recipient value).accountMap.get? a = some acc := by
+  rw [mintFunctionPostState, appendLog_accountMap]
+  exact storageStore_account_exists _ _ _ (storageStore_account_exists _ _ _ ha)
+
+theorem mintFunctionPostState_logSeries
+    (evm : EVM.State) (recipient : AccountAddress) (value : UInt256) :
+    (mintFunctionPostState evm recipient value).substate.logSeries =
+      evm.substate.logSeries.push (mintFunctionLog evm recipient value) := by
+  rw [mintFunctionPostState, appendLog_logSeries, storageStore_substate,
+    mintFunctionAfterTotalSupplyState, storageStore_substate]
+
+theorem mintFunctionPostState_logSeries_of_word {evm : EVM.State} {I : ExecutionEnv}
+    {recipient : AccountAddress} {recipientWord value : UInt256}
+    (henv : evm.executionEnv = I)
+    (hrecipient : recipient = AccountAddress.ofNat recipientWord.toNat) :
+    (mintFunctionPostState evm recipient value).substate.logSeries =
+      evm.substate.logSeries.push
+        (transferEventLog I.codeOwner ⟨0⟩ (UInt256.land recipientWord solcAddrMask) value) := by
+  rw [mintFunctionPostState_logSeries, mintFunctionLog, henv, hrecipient,
+    accountAddressOfNat_word_eq_mask, u256_land_comm]
 
 def mintFunctionToEvaledRef (recipient : AccountAddress) : EvaledStorageRef :=
   { base := "balanceOf", steps := [.mindex (mintFunctionToKey recipient)] }
@@ -267,7 +306,7 @@ theorem mintFunctionAssignToBalance
       (mintFunctionAfterTotalSupplyState evm value) .storage (balanceOfRef (.var "to"))
       (mintFunctionToBalanceNewValue evm recipient value) =
         .ok ({ contract := contract, locals := mintFunctionCallStore recipient value },
-          mintFunctionPostState evm recipient value) := by
+          mintFunctionAfterToBalanceState evm recipient value) := by
   simp only [balanceOfRef]
   apply assignStorageRef_storage_scalar (hbackend := rfl) (hleaf := Or.inl ⟨_, rfl⟩) (ty := uint256St)
       (loc := wordLoc (mintFunctionToSlot recipient))
@@ -278,8 +317,25 @@ theorem mintFunctionAssignToBalance
         uint256St, storageTypeStep?])
       (hloc := by rfl)
   erw [storageLocStore_uint256]
-  simp [mintFunctionPostState, mintFunctionToSlot, mintFunctionToBalanceNewWord,
+  simp [mintFunctionAfterToBalanceState, mintFunctionToSlot, mintFunctionToBalanceNewWord,
     mintFunctionAfterTotalSupply_codeOwner]
+
+theorem evalExprs_mintFunction_event
+    (evm : EVM.State) (recipient : AccountAddress) (value : UInt256) :
+    evalExprs? config { contract := contract, locals := mintFunctionCallStore recipient value } evm
+        [zeroAddr, .var "to", .var "value"] =
+      .ok [.address (AccountAddress.ofNat 0), mintFunctionToValue recipient,
+        mintFunctionValueValue value] := by
+  simp only [evalExprs?, evalExpr_zeroAddr, evalExpr_mintFunction_to,
+    evalExpr_mintFunction_value, EvalResult.bind, bind, pure]
+
+theorem emitLog?_mintFunction
+    (evm : EVM.State) (recipient : AccountAddress) (value : UInt256) :
+    emitLog? contract evm.executionEnv.codeOwner "Transfer"
+        [.address (AccountAddress.ofNat 0), mintFunctionToValue recipient,
+          mintFunctionValueValue value] =
+      some (mintFunctionLog evm recipient value) :=
+  emitLog?_transfer _ _ _ _
 
 theorem uniswapLookupMintFunction :
     lookupCallable? contract "_mint" = some mintFunction.toCallable := by
@@ -307,7 +363,8 @@ theorem uniswapMintFunctionBody
     [ .assign .storage totalSupplyRef
         (u256 (.binary .add (.storage totalSupplyRef) (.var "value"))),
       .assign .storage (balanceOfRef (.var "to"))
-        (u256 (.binary .add (.storage (balanceOfRef (.var "to"))) (.var "value"))) ]
+        (u256 (.binary .add (.storage (balanceOfRef (.var "to"))) (.var "value"))),
+      .emit "Transfer" [zeroAddr, .var "to", .var "value"] ]
     (.ok { contract := contract, locals := mintFunctionCallStore recipient value }
       (mintFunctionPostState evm recipient value))
   refine ExecBlock.consNormal
@@ -315,11 +372,18 @@ theorem uniswapMintFunctionBody
       (hperm := Or.inr hperm)
       (evalExpr_mintFunction_totalSupply_add evm recipient value hfitSupply)
       (mintFunctionAssignTotalSupply evm recipient value)) ?_
-  exact ExecBlock.consNormal
+  refine ExecBlock.consNormal
     (ExecStmt.assign
       (hperm := Or.inr (by simpa [mintFunctionAfterTotalSupplyState] using hperm))
       (evalExpr_mintFunction_to_balance_add evm recipient value hfitBalance)
-      (mintFunctionAssignToBalance evm recipient value))
+      (mintFunctionAssignToBalance evm recipient value)) ?_
+  have henv : (mintFunctionAfterToBalanceState evm recipient value).executionEnv =
+      evm.executionEnv := by
+    rw [storageStore_executionEnv, mintFunctionAfterTotalSupplyState, storageStore_executionEnv]
+  exact ExecBlock.consNormal
+    (ExecStmt.emit (by rw [henv]; exact hperm)
+      (evalExprs_mintFunction_event _ recipient value)
+      (by rw [henv]; exact emitLog?_mintFunction evm recipient value))
     ExecBlock.nil
 
 theorem uniswapMintFunctionCallSuccess {caller : Frame} {evm : EVM.State}

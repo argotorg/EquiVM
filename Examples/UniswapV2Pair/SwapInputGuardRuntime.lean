@@ -1,6 +1,6 @@
 import Examples.UniswapV2Pair.SwapInputRuntime
 
-variable {fork : Ethereum.Fork}
+variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 namespace UniswapV2Pair
 set_option maxRecDepth 2000000
@@ -11,15 +11,15 @@ theorem uniswapSwapInputGuardRuntimeCases
     {σ : AccountMap}
     {mem rdata : ByteArray} {aw amount1In amount0In : UInt256} {R : List UInt256} {k C : Nat}
     (rd2418 : RD fork uniswapV2PairBytecode I g s0 ⟨2418⟩
-      (amount1In :: amount0In :: R) mem aw rdata σ k C)
+      (amount1In :: amount0In :: R) mem aw rdata σ k C logs)
     (hov : R.length + 12 ≤ 1024) :
     (¬ (0 < amount0In.toNat ∨ 0 < amount1In.toNat)) ∧ RDrev fork uniswapV2PairBytecode g s0 ∨
     (0 < amount0In.toNat ∨ 0 < amount1In.toNat) ∧ ∃ k' C',
       RD fork uniswapV2PairBytecode I g s0 ⟨2491⟩
-        (amount1In :: amount0In :: R) mem aw rdata σ k' C' := by
+        (amount1In :: amount0In :: R) mem aw rdata σ k' C' logs := by
   have hto2432 : ∃ k' C', RD fork uniswapV2PairBytecode I g s0 ⟨2432⟩
       ((if 0 < amount0In.toNat ∨ 0 < amount1In.toNat then ⟨1⟩ else ⟨0⟩) ::
-        amount1In :: amount0In :: R) mem aw rdata σ k' C' := by
+        amount1In :: amount0In :: R) mem aw rdata σ k' C' logs := by
     have rd2426 := evm_run rd2418 with [push1 ⟨0⟩, dup3, gt, dup1, push2 ⟨2432⟩]
     by_cases hp0 : 0 < amount0In.toNat
     · rw [ugt_one (by exact hp0)] at rd2426

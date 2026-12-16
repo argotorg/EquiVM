@@ -35,7 +35,7 @@ theorem uniswapMintTailMintCases
       s0 ⟨3841⟩
       [totalSupply, feeOn, amount1, amount0, balance1, balance0, reserve1, reserve0,
         liquidity, toWord, ⟨861⟩, sel]
-      mem feeToStaticcallActiveWords rdata σFee k C)
+      mem feeToStaticcallActiveWords rdata σFee k C evm.substate.logSeries)
     (hAccounts : σFee = evm.accountMap)
     (henv : evm.executionEnv = I)
     (hrecipient : recipient = AccountAddress.ofNat toWord.toNat)
@@ -61,7 +61,8 @@ theorem uniswapMintTailMintCases
         [totalSupply, feeOn, amount1, amount0, balance1, balance0, reserve1, reserve0,
           liquidity, toWord, ⟨861⟩, sel]
         (mintRuntimeMintMem toWord liquidity mem) feeToStaticcallActiveWords rdata
-        (mintRuntimeMintMap σFee I toWord liquidity mem) k' C' ∧
+        (mintRuntimeMintMap σFee I toWord liquidity mem) k' C'
+        (mintFunctionPostState evm recipient liquidity).substate.logSeries ∧
       (mintRuntimeMintMem toWord liquidity mem).size = 164 ∧
       (mintRuntimeMintMem toWord liquidity mem).readWithPadding 64 32 =
         UInt256.toByteArray ⟨128⟩) := by
@@ -86,9 +87,10 @@ theorem uniswapMintTailMintCases
         (uniswapInternalMintSuccessMem_mload64_of_ge160 toWord liquidity
           (by rw [hmem]; omega) hmem64)
         (by jump_dest) (by simp only [List.length_cons, List.length_nil]; omega)
+      rw [← mintFunctionPostState_logSeries_of_word henv hrecipient] at rd3914
       exact Or.inr ⟨_, _,
-        uniswapMintLiquidityMintPrefix (hperm := by simpa only [henv] using hperm) evm recipient liquidity hto hliq hz
-          hfitSupply hfitBalance,
+        uniswapMintLiquidityMintPrefix (hperm := by simpa only [henv] using hperm) evm recipient
+          liquidity hto hliq hz hfitSupply hfitBalance,
         mintFunctionPostState_accountMap_eq_of_runtimeMintRecipient
           hAccounts henv hrecipient (by rw [hmem]; omega) hfitSupply hfitBalance,
         rd3914,

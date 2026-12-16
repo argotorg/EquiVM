@@ -98,7 +98,9 @@ theorem mintAssignKLastProduct
         (mintFeeReserveProductWord (uniswapReserve0Word evm) (uniswapReserve1Word evm))
 
 theorem uniswapMintAfterUpdateFeeOffReturn
-    {locals : Store} (evm : EVM.State) (liquidity : UInt256)
+    {locals : Store} (evm : EVM.State) (amount0 amount1 liquidity : UInt256)
+    (hamount0 : locals.get? "amount0" = some (uniswapUint256Value amount0))
+    (hamount1 : locals.get? "amount1" = some (uniswapUint256Value amount1))
     (hfeeOn : locals.get? "feeOn" = some (.bool false))
     (hliq : locals.get? "liquidity" = some (uniswapUint256Value liquidity))
     (hunlockedBase : locals.get? "unlocked" = none)
@@ -107,10 +109,12 @@ theorem uniswapMintAfterUpdateFeeOffReturn
       ([ .ite (.var "feeOn")
           [ .assign .storage kLastRef
               (u256 (.binary .mul (.storage reserve0Ref) (.storage reserve1Ref))) ]
-          [] ] ++
+          [],
+         .emit "Mint" [sender, .var "amount0", .var "amount1"] ] ++
         lockExit ++
         [ .return [.var "liquidity"] ])
-      (.returned { contract := contract, locals := locals } (uniswapLockExitedState evm)
+      (.returned { contract := contract, locals := locals }
+        (uniswapLockExitedState (mintEmittedState evm amount0 amount1))
         (some [uniswapUint256Value liquidity])) := by
   have hfee :
       evalExpr? config { contract := contract, locals := locals } evm (.var "feeOn") =
@@ -129,25 +133,32 @@ theorem uniswapMintAfterUpdateFeeOffReturn
         [ .ite (.var "feeOn")
             [ .assign .storage kLastRef
                 (u256 (.binary .mul (.storage reserve0Ref) (.storage reserve1Ref))) ]
-            [] ]
-        (.ok { contract := contract, locals := locals } evm) :=
-    ExecBlock.consNormal hiteStmt ExecBlock.nil
-  have hlock := uniswapLockExitSuffix (fork := fork) (hperm := by assumption) evm locals hunlockedBase
+            [],
+          .emit "Mint" [sender, .var "amount0", .var "amount1"] ]
+        (.ok { contract := contract, locals := locals } (mintEmittedState evm amount0 amount1)) :=
+    ExecBlock.consNormal hiteStmt
+      (ExecBlock.consNormal (execStmt_emitMint hamount0 hamount1 hperm) ExecBlock.nil)
+  have hlock := uniswapLockExitSuffix (fork := fork) (hperm := hperm)
+    (mintEmittedState evm amount0 amount1) locals hunlockedBase
   have hret :
-      ExecBlock fork config { contract := contract, locals := locals } (uniswapLockExitedState evm)
+      ExecBlock fork config { contract := contract, locals := locals }
+        (uniswapLockExitedState (mintEmittedState evm amount0 amount1))
         [ .return [.var "liquidity"] ]
-        (.returned { contract := contract, locals := locals } (uniswapLockExitedState evm)
+        (.returned { contract := contract, locals := locals }
+          (uniswapLockExitedState (mintEmittedState evm amount0 amount1))
           (some [uniswapUint256Value liquidity])) :=
     ExecBlock.consReturn
       (ExecStmt.return
         (evalExprs?_singleton (evalExpr_mint_liquidity_of_get
           (stele := { contract := contract, locals := locals })
-          (uniswapLockExitedState evm) liquidity hliq)))
+          (uniswapLockExitedState (mintEmittedState evm amount0 amount1)) liquidity hliq)))
   have htail := execBlock_append hlock hret
   simpa [List.append_assoc] using execBlock_append hite htail
 
 theorem uniswapMintAfterUpdateFeeOnReturn
-    {locals : Store} (evm : EVM.State) (liquidity : UInt256)
+    {locals : Store} (evm : EVM.State) (amount0 amount1 liquidity : UInt256)
+    (hamount0 : locals.get? "amount0" = some (uniswapUint256Value amount0))
+    (hamount1 : locals.get? "amount1" = some (uniswapUint256Value amount1))
     (hfeeOn : locals.get? "feeOn" = some (.bool true))
     (hliq : locals.get? "liquidity" = some (uniswapUint256Value liquidity))
     (hreserve0Base : locals.get? "reserve0" = none)
@@ -162,11 +173,12 @@ theorem uniswapMintAfterUpdateFeeOnReturn
       ([ .ite (.var "feeOn")
           [ .assign .storage kLastRef
               (u256 (.binary .mul (.storage reserve0Ref) (.storage reserve1Ref))) ]
-          [] ] ++
+          [],
+         .emit "Mint" [sender, .var "amount0", .var "amount1"] ] ++
         lockExit ++
         [ .return [.var "liquidity"] ])
       (.returned { contract := contract, locals := locals }
-        (uniswapLockExitedState (mintKLastUpdatedState evm))
+        (uniswapLockExitedState (mintEmittedState (mintKLastUpdatedState evm) amount0 amount1))
         (some [uniswapUint256Value liquidity])) := by
   have hfee :
       evalExpr? config { contract := contract, locals := locals } evm (.var "feeOn") =
@@ -195,35 +207,44 @@ theorem uniswapMintAfterUpdateFeeOnReturn
           [])
         (.ok { contract := contract, locals := locals } (mintKLastUpdatedState evm)) :=
     ExecStmt.iteTrue hfee htrueBranch
+  have hpermKLast : (mintKLastUpdatedState evm).executionEnv.perm = true := by
+    rw [mintKLastUpdatedState, storageStore_executionEnv]
+    exact hperm
   have hite :
       ExecBlock fork config { contract := contract, locals := locals } evm
         [ .ite (.var "feeOn")
             [ .assign .storage kLastRef
                 (u256 (.binary .mul (.storage reserve0Ref) (.storage reserve1Ref))) ]
-            [] ]
-        (.ok { contract := contract, locals := locals } (mintKLastUpdatedState evm)) :=
-    ExecBlock.consNormal hiteStmt ExecBlock.nil
-  have hlock := uniswapLockExitSuffix (fork := fork) (hperm := by simpa [mintKLastUpdatedState] using hperm)
-    (mintKLastUpdatedState evm) locals hunlockedBase
+            [],
+          .emit "Mint" [sender, .var "amount0", .var "amount1"] ]
+        (.ok { contract := contract, locals := locals }
+          (mintEmittedState (mintKLastUpdatedState evm) amount0 amount1)) :=
+    ExecBlock.consNormal hiteStmt
+      (ExecBlock.consNormal (execStmt_emitMint hamount0 hamount1 hpermKLast) ExecBlock.nil)
+  have hlock := uniswapLockExitSuffix (fork := fork) (hperm := hpermKLast)
+    (mintEmittedState (mintKLastUpdatedState evm) amount0 amount1) locals hunlockedBase
   have hret :
       ExecBlock fork config { contract := contract, locals := locals }
-        (uniswapLockExitedState (mintKLastUpdatedState evm))
+        (uniswapLockExitedState (mintEmittedState (mintKLastUpdatedState evm) amount0 amount1))
         [ .return [.var "liquidity"] ]
         (.returned { contract := contract, locals := locals }
-          (uniswapLockExitedState (mintKLastUpdatedState evm))
+          (uniswapLockExitedState (mintEmittedState (mintKLastUpdatedState evm) amount0 amount1))
           (some [uniswapUint256Value liquidity])) :=
     ExecBlock.consReturn
       (ExecStmt.return
         (evalExprs?_singleton (evalExpr_mint_liquidity_of_get
           (stele := { contract := contract, locals := locals })
-          (uniswapLockExitedState (mintKLastUpdatedState evm)) liquidity hliq)))
+          (uniswapLockExitedState (mintEmittedState (mintKLastUpdatedState evm) amount0 amount1))
+          liquidity hliq)))
   have htail := execBlock_append hlock hret
   simpa [List.append_assoc] using execBlock_append hite htail
 
 theorem uniswapMintLiquidityMintUpdateElapsedZeroFeeOffReturn
     {locals : Store} (evm : EVM.State) (recipient : AccountAddress)
-    (balance0 balance1 reserve0 reserve1 liquidity : UInt256)
+    (amount0 amount1 balance0 balance1 reserve0 reserve1 liquidity : UInt256)
     (hto : locals.get? "to" = some (.address recipient))
+    (hamount0 : locals.get? "amount0" = some (uniswapUint256Value amount0))
+    (hamount1 : locals.get? "amount1" = some (uniswapUint256Value amount1))
     (hliq : locals.get? "liquidity" = some (uniswapUint256Value liquidity))
     (hbalance0 : locals.get? "balance0" = some (uniswapUint256Value balance0))
     (hbalance1 : locals.get? "balance1" = some (uniswapUint256Value balance1))
@@ -252,17 +273,20 @@ theorem uniswapMintLiquidityMintUpdateElapsedZeroFeeOffReturn
         [ .ite (.var "feeOn")
             [ .assign .storage kLastRef
                 (u256 (.binary .mul (.storage reserve0Ref) (.storage reserve1Ref))) ]
-            [] ] ++
+            [],
+          .emit "Mint" [sender, .var "amount0", .var "amount1"] ] ++
         lockExit ++
         [ .return [.var "liquidity"] ])
       (.returned afterUpdate
         (uniswapLockExitedState
-          (syncUpdatePackedReserveState (mintFunctionPostState evm recipient liquidity)
-            balance0 balance1))
+          (mintEmittedState
+            (syncUpdatePackedReserveState (mintFunctionPostState evm recipient liquidity)
+              balance0 balance1)
+            amount0 amount1))
         (some [uniswapUint256Value liquidity])) := by
   intro afterMint afterUpdate
   have hprefix :=
-    uniswapMintLiquidityMintUpdateElapsedZeroPrefix (fork := fork) (hperm := by assumption) (locals := locals) evm recipient
+    uniswapMintLiquidityMintUpdateElapsedZeroPrefix (fork := fork) (hperm := hperm) (locals := locals) evm recipient
       balance0 balance1 reserve0 reserve1 liquidity hto hliq hbalance0 hbalance1
       hreserve0 hreserve1 hreserve0Base hreserve1Base hliqNonzero hfitSupply hfitBalance
       hbound0 hbound1 helapsed
@@ -271,6 +295,16 @@ theorem uniswapMintLiquidityMintUpdateElapsedZeroFeeOffReturn
     change ((locals.insert "_mintResult" Value.unit).insert "_updateResult" Value.unit).get?
       "feeOn" = some (.bool false)
     rw [store_get_ne _ _ (by decide), store_get_ne _ _ (by decide), hfeeOn]
+  have hamount0After :
+      afterUpdate.locals.get? "amount0" = some (uniswapUint256Value amount0) := by
+    change ((locals.insert "_mintResult" Value.unit).insert "_updateResult" Value.unit).get?
+      "amount0" = some (uniswapUint256Value amount0)
+    rw [store_get_ne _ _ (by decide), store_get_ne _ _ (by decide), hamount0]
+  have hamount1After :
+      afterUpdate.locals.get? "amount1" = some (uniswapUint256Value amount1) := by
+    change ((locals.insert "_mintResult" Value.unit).insert "_updateResult" Value.unit).get?
+      "amount1" = some (uniswapUint256Value amount1)
+    rw [store_get_ne _ _ (by decide), store_get_ne _ _ (by decide), hamount1]
   have hliqAfter :
       afterUpdate.locals.get? "liquidity" = some (uniswapUint256Value liquidity) := by
     change ((locals.insert "_mintResult" Value.unit).insert "_updateResult" Value.unit).get?
@@ -288,25 +322,34 @@ theorem uniswapMintLiquidityMintUpdateElapsedZeroFeeOffReturn
         ([ .ite (.var "feeOn")
             [ .assign .storage kLastRef
                 (u256 (.binary .mul (.storage reserve0Ref) (.storage reserve1Ref))) ]
-            [] ] ++
+            [],
+           .emit "Mint" [sender, .var "amount0", .var "amount1"] ] ++
           lockExit ++
           [ .return [.var "liquidity"] ])
         (.returned afterUpdate
           (uniswapLockExitedState
-            (syncUpdatePackedReserveState (mintFunctionPostState evm recipient liquidity)
-              balance0 balance1))
+            (mintEmittedState
+              (syncUpdatePackedReserveState (mintFunctionPostState evm recipient liquidity)
+                balance0 balance1)
+              amount0 amount1))
           (some [uniswapUint256Value liquidity])) := by
     simpa [afterUpdate] using
-      uniswapMintAfterUpdateFeeOffReturn (hperm := by simpa [syncUpdatePackedReserveState, syncUpdateCumulativePackedReserveStateWith, mintFunctionPostState, mintFunctionAfterTotalSupplyState] using hperm) (locals := afterUpdate.locals)
+      uniswapMintAfterUpdateFeeOffReturn
+        (hperm := by
+          simpa [syncUpdatePackedReserveState, syncUpdateCumulativePackedReserveStateWith,
+            mintFunctionPostState_executionEnv] using hperm)
+        (locals := afterUpdate.locals)
         (syncUpdatePackedReserveState (mintFunctionPostState evm recipient liquidity)
           balance0 balance1)
-        liquidity hfeeAfter hliqAfter hunlockedAfter
+        amount0 amount1 liquidity hamount0After hamount1After hfeeAfter hliqAfter hunlockedAfter
   simpa [List.append_assoc, afterMint, afterUpdate] using execBlock_append hprefix htail
 
 theorem uniswapMintLiquidityMintUpdateElapsedZeroFeeOnReturn
     {locals : Store} (evm : EVM.State) (recipient : AccountAddress)
-    (balance0 balance1 reserve0 reserve1 liquidity : UInt256)
+    (amount0 amount1 balance0 balance1 reserve0 reserve1 liquidity : UInt256)
     (hto : locals.get? "to" = some (.address recipient))
+    (hamount0 : locals.get? "amount0" = some (uniswapUint256Value amount0))
+    (hamount1 : locals.get? "amount1" = some (uniswapUint256Value amount1))
     (hliq : locals.get? "liquidity" = some (uniswapUint256Value liquidity))
     (hbalance0 : locals.get? "balance0" = some (uniswapUint256Value balance0))
     (hbalance1 : locals.get? "balance1" = some (uniswapUint256Value balance1))
@@ -344,18 +387,21 @@ theorem uniswapMintLiquidityMintUpdateElapsedZeroFeeOnReturn
         [ .ite (.var "feeOn")
             [ .assign .storage kLastRef
                 (u256 (.binary .mul (.storage reserve0Ref) (.storage reserve1Ref))) ]
-            [] ] ++
+            [],
+          .emit "Mint" [sender, .var "amount0", .var "amount1"] ] ++
         lockExit ++
         [ .return [.var "liquidity"] ])
       (.returned afterUpdate
         (uniswapLockExitedState
-          (mintKLastUpdatedState
-            (syncUpdatePackedReserveState (mintFunctionPostState evm recipient liquidity)
-              balance0 balance1)))
+          (mintEmittedState
+            (mintKLastUpdatedState
+              (syncUpdatePackedReserveState (mintFunctionPostState evm recipient liquidity)
+                balance0 balance1))
+            amount0 amount1))
         (some [uniswapUint256Value liquidity])) := by
   intro afterMint afterUpdate
   have hprefix :=
-    uniswapMintLiquidityMintUpdateElapsedZeroPrefix (fork := fork) (hperm := by assumption) (locals := locals) evm recipient
+    uniswapMintLiquidityMintUpdateElapsedZeroPrefix (fork := fork) (hperm := hperm) (locals := locals) evm recipient
       balance0 balance1 reserve0 reserve1 liquidity hto hliq hbalance0 hbalance1
       hreserve0 hreserve1 hreserve0Base hreserve1Base hliqNonzero hfitSupply hfitBalance
       hbound0 hbound1 helapsed
@@ -364,6 +410,16 @@ theorem uniswapMintLiquidityMintUpdateElapsedZeroFeeOnReturn
     change ((locals.insert "_mintResult" Value.unit).insert "_updateResult" Value.unit).get?
       "feeOn" = some (.bool true)
     rw [store_get_ne _ _ (by decide), store_get_ne _ _ (by decide), hfeeOn]
+  have hamount0After :
+      afterUpdate.locals.get? "amount0" = some (uniswapUint256Value amount0) := by
+    change ((locals.insert "_mintResult" Value.unit).insert "_updateResult" Value.unit).get?
+      "amount0" = some (uniswapUint256Value amount0)
+    rw [store_get_ne _ _ (by decide), store_get_ne _ _ (by decide), hamount0]
+  have hamount1After :
+      afterUpdate.locals.get? "amount1" = some (uniswapUint256Value amount1) := by
+    change ((locals.insert "_mintResult" Value.unit).insert "_updateResult" Value.unit).get?
+      "amount1" = some (uniswapUint256Value amount1)
+    rw [store_get_ne _ _ (by decide), store_get_ne _ _ (by decide), hamount1]
   have hliqAfter :
       afterUpdate.locals.get? "liquidity" = some (uniswapUint256Value liquidity) := by
     change ((locals.insert "_mintResult" Value.unit).insert "_updateResult" Value.unit).get?
@@ -396,27 +452,37 @@ theorem uniswapMintLiquidityMintUpdateElapsedZeroFeeOnReturn
         ([ .ite (.var "feeOn")
             [ .assign .storage kLastRef
                 (u256 (.binary .mul (.storage reserve0Ref) (.storage reserve1Ref))) ]
-            [] ] ++
+            [],
+           .emit "Mint" [sender, .var "amount0", .var "amount1"] ] ++
           lockExit ++
           [ .return [.var "liquidity"] ])
         (.returned afterUpdate
           (uniswapLockExitedState
-            (mintKLastUpdatedState
-              (syncUpdatePackedReserveState (mintFunctionPostState evm recipient liquidity)
-                balance0 balance1)))
+            (mintEmittedState
+              (mintKLastUpdatedState
+                (syncUpdatePackedReserveState (mintFunctionPostState evm recipient liquidity)
+                  balance0 balance1))
+              amount0 amount1))
           (some [uniswapUint256Value liquidity])) := by
     simpa [afterUpdate] using
-      uniswapMintAfterUpdateFeeOnReturn (hperm := by simpa [syncUpdatePackedReserveState, syncUpdateCumulativePackedReserveStateWith, mintFunctionPostState, mintFunctionAfterTotalSupplyState] using hperm) (locals := afterUpdate.locals)
+      uniswapMintAfterUpdateFeeOnReturn
+        (hperm := by
+          simpa [syncUpdatePackedReserveState, syncUpdateCumulativePackedReserveStateWith,
+            mintFunctionPostState_executionEnv] using hperm)
+        (locals := afterUpdate.locals)
         (syncUpdatePackedReserveState (mintFunctionPostState evm recipient liquidity)
           balance0 balance1)
-        liquidity hfeeAfter hliqAfter hreserve0BaseAfter hreserve1BaseAfter hkLastBaseAfter
+        amount0 amount1 liquidity hamount0After hamount1After hfeeAfter hliqAfter
+        hreserve0BaseAfter hreserve1BaseAfter hkLastBaseAfter
         hunlockedAfter hfitKLast
   simpa [List.append_assoc, afterMint, afterUpdate] using execBlock_append hprefix htail
 
 theorem uniswapMintLiquidityMintUpdateCumulativeFeeOffReturn
     {locals : Store} (evm : EVM.State) (recipient : AccountAddress)
-    (balance0 balance1 reserve0 reserve1 liquidity : UInt256)
+    (amount0 amount1 balance0 balance1 reserve0 reserve1 liquidity : UInt256)
     (hto : locals.get? "to" = some (.address recipient))
+    (hamount0 : locals.get? "amount0" = some (uniswapUint256Value amount0))
+    (hamount1 : locals.get? "amount1" = some (uniswapUint256Value amount1))
     (hliq : locals.get? "liquidity" = some (uniswapUint256Value liquidity))
     (hbalance0 : locals.get? "balance0" = some (uniswapUint256Value balance0))
     (hbalance1 : locals.get? "balance1" = some (uniswapUint256Value balance1))
@@ -447,18 +513,21 @@ theorem uniswapMintLiquidityMintUpdateCumulativeFeeOffReturn
         [ .ite (.var "feeOn")
             [ .assign .storage kLastRef
                 (u256 (.binary .mul (.storage reserve0Ref) (.storage reserve1Ref))) ]
-            [] ] ++
+            [],
+          .emit "Mint" [sender, .var "amount0", .var "amount1"] ] ++
         lockExit ++
         [ .return [.var "liquidity"] ])
       (.returned afterUpdate
         (uniswapLockExitedState
-          (syncUpdateCumulativePackedReserveStateWith
-            (mintFunctionPostState evm recipient liquidity) balance0 balance1 reserve0
-            reserve1))
+          (mintEmittedState
+            (syncUpdateCumulativePackedReserveStateWith
+              (mintFunctionPostState evm recipient liquidity) balance0 balance1 reserve0
+              reserve1)
+            amount0 amount1))
         (some [uniswapUint256Value liquidity])) := by
   intro afterMint afterUpdate
   have hprefix :=
-    uniswapMintLiquidityMintUpdateCumulativePrefix (fork := fork) (hperm := by assumption) (locals := locals) evm recipient
+    uniswapMintLiquidityMintUpdateCumulativePrefix (fork := fork) (hperm := hperm) (locals := locals) evm recipient
       balance0 balance1 reserve0 reserve1 liquidity hto hliq hbalance0 hbalance1
       hreserve0 hreserve1 hreserve0Base hreserve1Base hliqNonzero hfitSupply hfitBalance
       hbound0 hbound1 helapsed hreserve0Ne hreserve1Ne
@@ -467,6 +536,16 @@ theorem uniswapMintLiquidityMintUpdateCumulativeFeeOffReturn
     change ((locals.insert "_mintResult" Value.unit).insert "_updateResult" Value.unit).get?
       "feeOn" = some (.bool false)
     rw [store_get_ne _ _ (by decide), store_get_ne _ _ (by decide), hfeeOn]
+  have hamount0After :
+      afterUpdate.locals.get? "amount0" = some (uniswapUint256Value amount0) := by
+    change ((locals.insert "_mintResult" Value.unit).insert "_updateResult" Value.unit).get?
+      "amount0" = some (uniswapUint256Value amount0)
+    rw [store_get_ne _ _ (by decide), store_get_ne _ _ (by decide), hamount0]
+  have hamount1After :
+      afterUpdate.locals.get? "amount1" = some (uniswapUint256Value amount1) := by
+    change ((locals.insert "_mintResult" Value.unit).insert "_updateResult" Value.unit).get?
+      "amount1" = some (uniswapUint256Value amount1)
+    rw [store_get_ne _ _ (by decide), store_get_ne _ _ (by decide), hamount1]
   have hliqAfter :
       afterUpdate.locals.get? "liquidity" = some (uniswapUint256Value liquidity) := by
     change ((locals.insert "_mintResult" Value.unit).insert "_updateResult" Value.unit).get?
@@ -484,26 +563,35 @@ theorem uniswapMintLiquidityMintUpdateCumulativeFeeOffReturn
         ([ .ite (.var "feeOn")
             [ .assign .storage kLastRef
                 (u256 (.binary .mul (.storage reserve0Ref) (.storage reserve1Ref))) ]
-            [] ] ++
+            [],
+           .emit "Mint" [sender, .var "amount0", .var "amount1"] ] ++
           lockExit ++
           [ .return [.var "liquidity"] ])
         (.returned afterUpdate
           (uniswapLockExitedState
-            (syncUpdateCumulativePackedReserveStateWith
-              (mintFunctionPostState evm recipient liquidity) balance0 balance1 reserve0
-              reserve1))
+            (mintEmittedState
+              (syncUpdateCumulativePackedReserveStateWith
+                (mintFunctionPostState evm recipient liquidity) balance0 balance1 reserve0
+                reserve1)
+              amount0 amount1))
           (some [uniswapUint256Value liquidity])) := by
     simpa [afterUpdate] using
-      uniswapMintAfterUpdateFeeOffReturn (hperm := by simpa [syncUpdatePackedReserveState, syncUpdateCumulativePackedReserveStateWith, mintFunctionPostState, mintFunctionAfterTotalSupplyState] using hperm) (locals := afterUpdate.locals)
+      uniswapMintAfterUpdateFeeOffReturn
+        (hperm := by
+          simpa [syncUpdatePackedReserveState, syncUpdateCumulativePackedReserveStateWith,
+            mintFunctionPostState_executionEnv] using hperm)
+        (locals := afterUpdate.locals)
         (syncUpdateCumulativePackedReserveStateWith
           (mintFunctionPostState evm recipient liquidity) balance0 balance1 reserve0 reserve1)
-        liquidity hfeeAfter hliqAfter hunlockedAfter
+        amount0 amount1 liquidity hamount0After hamount1After hfeeAfter hliqAfter hunlockedAfter
   simpa [List.append_assoc, afterMint, afterUpdate] using execBlock_append hprefix htail
 
 theorem uniswapMintLiquidityMintUpdateCumulativeFeeOnReturn
     {locals : Store} (evm : EVM.State) (recipient : AccountAddress)
-    (balance0 balance1 reserve0 reserve1 liquidity : UInt256)
+    (amount0 amount1 balance0 balance1 reserve0 reserve1 liquidity : UInt256)
     (hto : locals.get? "to" = some (.address recipient))
+    (hamount0 : locals.get? "amount0" = some (uniswapUint256Value amount0))
+    (hamount1 : locals.get? "amount1" = some (uniswapUint256Value amount1))
     (hliq : locals.get? "liquidity" = some (uniswapUint256Value liquidity))
     (hbalance0 : locals.get? "balance0" = some (uniswapUint256Value balance0))
     (hbalance1 : locals.get? "balance1" = some (uniswapUint256Value balance1))
@@ -546,19 +634,22 @@ theorem uniswapMintLiquidityMintUpdateCumulativeFeeOnReturn
         [ .ite (.var "feeOn")
             [ .assign .storage kLastRef
                 (u256 (.binary .mul (.storage reserve0Ref) (.storage reserve1Ref))) ]
-            [] ] ++
+            [],
+          .emit "Mint" [sender, .var "amount0", .var "amount1"] ] ++
         lockExit ++
         [ .return [.var "liquidity"] ])
       (.returned afterUpdate
         (uniswapLockExitedState
-            (mintKLastUpdatedState
-            (syncUpdateCumulativePackedReserveStateWith
-              (mintFunctionPostState evm recipient liquidity) balance0 balance1 reserve0
-              reserve1)))
+            (mintEmittedState
+              (mintKLastUpdatedState
+              (syncUpdateCumulativePackedReserveStateWith
+                (mintFunctionPostState evm recipient liquidity) balance0 balance1 reserve0
+                reserve1))
+              amount0 amount1))
         (some [uniswapUint256Value liquidity])) := by
   intro afterMint afterUpdate
   have hprefix :=
-    uniswapMintLiquidityMintUpdateCumulativePrefix (fork := fork) (hperm := by assumption) (locals := locals) evm recipient
+    uniswapMintLiquidityMintUpdateCumulativePrefix (fork := fork) (hperm := hperm) (locals := locals) evm recipient
       balance0 balance1 reserve0 reserve1 liquidity hto hliq hbalance0 hbalance1
       hreserve0 hreserve1 hreserve0Base hreserve1Base hliqNonzero hfitSupply hfitBalance
       hbound0 hbound1 helapsed hreserve0Ne hreserve1Ne
@@ -567,6 +658,16 @@ theorem uniswapMintLiquidityMintUpdateCumulativeFeeOnReturn
     change ((locals.insert "_mintResult" Value.unit).insert "_updateResult" Value.unit).get?
       "feeOn" = some (.bool true)
     rw [store_get_ne _ _ (by decide), store_get_ne _ _ (by decide), hfeeOn]
+  have hamount0After :
+      afterUpdate.locals.get? "amount0" = some (uniswapUint256Value amount0) := by
+    change ((locals.insert "_mintResult" Value.unit).insert "_updateResult" Value.unit).get?
+      "amount0" = some (uniswapUint256Value amount0)
+    rw [store_get_ne _ _ (by decide), store_get_ne _ _ (by decide), hamount0]
+  have hamount1After :
+      afterUpdate.locals.get? "amount1" = some (uniswapUint256Value amount1) := by
+    change ((locals.insert "_mintResult" Value.unit).insert "_updateResult" Value.unit).get?
+      "amount1" = some (uniswapUint256Value amount1)
+    rw [store_get_ne _ _ (by decide), store_get_ne _ _ (by decide), hamount1]
   have hliqAfter :
       afterUpdate.locals.get? "liquidity" = some (uniswapUint256Value liquidity) := by
     change ((locals.insert "_mintResult" Value.unit).insert "_updateResult" Value.unit).get?
@@ -599,21 +700,29 @@ theorem uniswapMintLiquidityMintUpdateCumulativeFeeOnReturn
         ([ .ite (.var "feeOn")
             [ .assign .storage kLastRef
                 (u256 (.binary .mul (.storage reserve0Ref) (.storage reserve1Ref))) ]
-            [] ] ++
+            [],
+           .emit "Mint" [sender, .var "amount0", .var "amount1"] ] ++
           lockExit ++
           [ .return [.var "liquidity"] ])
         (.returned afterUpdate
           (uniswapLockExitedState
-            (mintKLastUpdatedState
-              (syncUpdateCumulativePackedReserveStateWith
-                (mintFunctionPostState evm recipient liquidity) balance0 balance1 reserve0
-                reserve1)))
+            (mintEmittedState
+              (mintKLastUpdatedState
+                (syncUpdateCumulativePackedReserveStateWith
+                  (mintFunctionPostState evm recipient liquidity) balance0 balance1 reserve0
+                  reserve1))
+              amount0 amount1))
           (some [uniswapUint256Value liquidity])) := by
     simpa [afterUpdate] using
-      uniswapMintAfterUpdateFeeOnReturn (hperm := by simpa [syncUpdatePackedReserveState, syncUpdateCumulativePackedReserveStateWith, mintFunctionPostState, mintFunctionAfterTotalSupplyState] using hperm) (locals := afterUpdate.locals)
+      uniswapMintAfterUpdateFeeOnReturn
+        (hperm := by
+          simpa [syncUpdatePackedReserveState, syncUpdateCumulativePackedReserveStateWith,
+            mintFunctionPostState_executionEnv] using hperm)
+        (locals := afterUpdate.locals)
         (syncUpdateCumulativePackedReserveStateWith
           (mintFunctionPostState evm recipient liquidity) balance0 balance1 reserve0 reserve1)
-        liquidity hfeeAfter hliqAfter hreserve0BaseAfter hreserve1BaseAfter hkLastBaseAfter
+        amount0 amount1 liquidity hamount0After hamount1After hfeeAfter hliqAfter
+        hreserve0BaseAfter hreserve1BaseAfter hkLastBaseAfter
         hunlockedAfter hfitKLast
   simpa [List.append_assoc, afterMint, afterUpdate] using execBlock_append hprefix htail
 
@@ -671,13 +780,16 @@ theorem uniswapMintProportionalLiquidityUpdateElapsedZeroFeeOffReturn
         [ .ite (.var "feeOn")
             [ .assign .storage kLastRef
                 (u256 (.binary .mul (.storage reserve0Ref) (.storage reserve1Ref))) ]
-            [] ] ++
+            [],
+          .emit "Mint" [sender, .var "amount0", .var "amount1"] ] ++
         lockExit ++
         [ .return [.var "liquidity"] ])
       (.returned afterUpdate
         (uniswapLockExitedState
-          (syncUpdatePackedReserveState (mintFunctionPostState evm recipient liquidity)
-            balance0 balance1))
+          (mintEmittedState
+            (syncUpdatePackedReserveState (mintFunctionPostState evm recipient liquidity)
+              balance0 balance1)
+            amount0 amount1))
         (some [uniswapUint256Value liquidity])) := by
   intro liquidity0 liquidity1 afterBranch afterMint afterUpdate
   have hbranchStmt :=
@@ -699,6 +811,24 @@ theorem uniswapMintProportionalLiquidityUpdateElapsedZeroFeeOffReturn
             some (.address recipient)
     rw [store_get_ne _ _ (by decide), store_get_ne _ _ (by decide),
       store_get_ne _ _ (by decide), hto]
+  have hamount0After :
+      afterBranch.locals.get? "amount0" = some (uniswapUint256Value amount0) := by
+    change (((locals.insert "liquidity0"
+      (mintProportionalLiquidityValue amount0 totalSupply reserve0)).insert "liquidity1"
+        (mintProportionalLiquidityValue amount1 totalSupply reserve1)).insert "liquidity"
+          (minFunctionResultValue liquidity0 liquidity1)).get? "amount0" =
+            some (uniswapUint256Value amount0)
+    rw [store_get_ne _ _ (by decide), store_get_ne _ _ (by decide),
+      store_get_ne _ _ (by decide), hamount0]
+  have hamount1After :
+      afterBranch.locals.get? "amount1" = some (uniswapUint256Value amount1) := by
+    change (((locals.insert "liquidity0"
+      (mintProportionalLiquidityValue amount0 totalSupply reserve0)).insert "liquidity1"
+        (mintProportionalLiquidityValue amount1 totalSupply reserve1)).insert "liquidity"
+          (minFunctionResultValue liquidity0 liquidity1)).get? "amount1" =
+            some (uniswapUint256Value amount1)
+    rw [store_get_ne _ _ (by decide), store_get_ne _ _ (by decide),
+      store_get_ne _ _ (by decide), hamount1]
   have hliqAfter :
       afterBranch.locals.get? "liquidity" = some (uniswapUint256Value liquidity) := by
     change (((locals.insert "liquidity0"
@@ -786,18 +916,22 @@ theorem uniswapMintProportionalLiquidityUpdateElapsedZeroFeeOffReturn
           [ .ite (.var "feeOn")
               [ .assign .storage kLastRef
                   (u256 (.binary .mul (.storage reserve0Ref) (.storage reserve1Ref))) ]
-              [] ] ++
+              [],
+            .emit "Mint" [sender, .var "amount0", .var "amount1"] ] ++
           lockExit ++
           [ .return [.var "liquidity"] ])
         (.returned afterUpdate
           (uniswapLockExitedState
-            (syncUpdatePackedReserveState (mintFunctionPostState evm recipient liquidity)
-              balance0 balance1))
+            (mintEmittedState
+              (syncUpdatePackedReserveState (mintFunctionPostState evm recipient liquidity)
+                balance0 balance1)
+              amount0 amount1))
           (some [uniswapUint256Value liquidity])) := by
     simpa [afterBranch, afterMint, afterUpdate] using
-      uniswapMintLiquidityMintUpdateElapsedZeroFeeOffReturn (hperm := by assumption)
-        (locals := afterBranch.locals) evm recipient balance0 balance1 reserve0 reserve1
-        liquidity htoAfter hliqAfter hbalance0After hbalance1After hfeeOnAfter
+      uniswapMintLiquidityMintUpdateElapsedZeroFeeOffReturn (hperm := hperm)
+        (locals := afterBranch.locals) evm recipient amount0 amount1 balance0 balance1
+        reserve0 reserve1 liquidity htoAfter hamount0After hamount1After hliqAfter
+        hbalance0After hbalance1After hfeeOnAfter
         hreserve0After hreserve1After hreserve0BaseAfter hreserve1BaseAfter
         hunlockedBaseAfter hliqNonzero hfitSupply hfitBalance hbound0 hbound1 helapsed
   simpa [List.append_assoc] using execBlock_append hbranch htail
@@ -860,14 +994,17 @@ theorem uniswapMintProportionalLiquidityUpdateCumulativeFeeOffReturn
         [ .ite (.var "feeOn")
             [ .assign .storage kLastRef
                 (u256 (.binary .mul (.storage reserve0Ref) (.storage reserve1Ref))) ]
-            [] ] ++
+            [],
+          .emit "Mint" [sender, .var "amount0", .var "amount1"] ] ++
         lockExit ++
         [ .return [.var "liquidity"] ])
         (.returned afterUpdate
           (uniswapLockExitedState
-          (syncUpdateCumulativePackedReserveStateWith
-            (mintFunctionPostState evm recipient liquidity) balance0 balance1 reserve0
-            reserve1))
+          (mintEmittedState
+            (syncUpdateCumulativePackedReserveStateWith
+              (mintFunctionPostState evm recipient liquidity) balance0 balance1 reserve0
+              reserve1)
+            amount0 amount1))
         (some [uniswapUint256Value liquidity])) := by
   intro liquidity0 liquidity1 afterBranch afterMint afterUpdate
   have hbranchStmt :=
@@ -889,6 +1026,24 @@ theorem uniswapMintProportionalLiquidityUpdateCumulativeFeeOffReturn
             some (.address recipient)
     rw [store_get_ne _ _ (by decide), store_get_ne _ _ (by decide),
       store_get_ne _ _ (by decide), hto]
+  have hamount0After :
+      afterBranch.locals.get? "amount0" = some (uniswapUint256Value amount0) := by
+    change (((locals.insert "liquidity0"
+      (mintProportionalLiquidityValue amount0 totalSupply reserve0)).insert "liquidity1"
+        (mintProportionalLiquidityValue amount1 totalSupply reserve1)).insert "liquidity"
+          (minFunctionResultValue liquidity0 liquidity1)).get? "amount0" =
+            some (uniswapUint256Value amount0)
+    rw [store_get_ne _ _ (by decide), store_get_ne _ _ (by decide),
+      store_get_ne _ _ (by decide), hamount0]
+  have hamount1After :
+      afterBranch.locals.get? "amount1" = some (uniswapUint256Value amount1) := by
+    change (((locals.insert "liquidity0"
+      (mintProportionalLiquidityValue amount0 totalSupply reserve0)).insert "liquidity1"
+        (mintProportionalLiquidityValue amount1 totalSupply reserve1)).insert "liquidity"
+          (minFunctionResultValue liquidity0 liquidity1)).get? "amount1" =
+            some (uniswapUint256Value amount1)
+    rw [store_get_ne _ _ (by decide), store_get_ne _ _ (by decide),
+      store_get_ne _ _ (by decide), hamount1]
   have hliqAfter :
       afterBranch.locals.get? "liquidity" = some (uniswapUint256Value liquidity) := by
     change (((locals.insert "liquidity0"
@@ -976,19 +1131,23 @@ theorem uniswapMintProportionalLiquidityUpdateCumulativeFeeOffReturn
           [ .ite (.var "feeOn")
               [ .assign .storage kLastRef
                   (u256 (.binary .mul (.storage reserve0Ref) (.storage reserve1Ref))) ]
-              [] ] ++
+              [],
+            .emit "Mint" [sender, .var "amount0", .var "amount1"] ] ++
           lockExit ++
           [ .return [.var "liquidity"] ])
         (.returned afterUpdate
           (uniswapLockExitedState
-            (syncUpdateCumulativePackedReserveStateWith
-              (mintFunctionPostState evm recipient liquidity) balance0 balance1 reserve0
-              reserve1))
+            (mintEmittedState
+              (syncUpdateCumulativePackedReserveStateWith
+                (mintFunctionPostState evm recipient liquidity) balance0 balance1 reserve0
+                reserve1)
+              amount0 amount1))
           (some [uniswapUint256Value liquidity])) := by
     simpa [afterBranch, afterMint, afterUpdate] using
-      uniswapMintLiquidityMintUpdateCumulativeFeeOffReturn (hperm := by assumption)
-        (locals := afterBranch.locals) evm recipient balance0 balance1 reserve0 reserve1
-        liquidity htoAfter hliqAfter hbalance0After hbalance1After hfeeOnAfter
+      uniswapMintLiquidityMintUpdateCumulativeFeeOffReturn (hperm := hperm)
+        (locals := afterBranch.locals) evm recipient amount0 amount1 balance0 balance1
+        reserve0 reserve1 liquidity htoAfter hamount0After hamount1After hliqAfter
+        hbalance0After hbalance1After hfeeOnAfter
         hreserve0After hreserve1After hreserve0BaseAfter hreserve1BaseAfter
         hunlockedBaseAfter hliqNonzero hfitSupply hfitBalance hbound0 hbound1 helapsed
         hreserve0Post hreserve1Post
@@ -1057,14 +1216,17 @@ theorem uniswapMintProportionalLiquidityUpdateElapsedZeroFeeOnReturn
         [ .ite (.var "feeOn")
             [ .assign .storage kLastRef
                 (u256 (.binary .mul (.storage reserve0Ref) (.storage reserve1Ref))) ]
-            [] ] ++
+            [],
+          .emit "Mint" [sender, .var "amount0", .var "amount1"] ] ++
         lockExit ++
         [ .return [.var "liquidity"] ])
       (.returned afterUpdate
         (uniswapLockExitedState
-          (mintKLastUpdatedState
-            (syncUpdatePackedReserveState (mintFunctionPostState evm recipient liquidity)
-              balance0 balance1)))
+          (mintEmittedState
+            (mintKLastUpdatedState
+              (syncUpdatePackedReserveState (mintFunctionPostState evm recipient liquidity)
+                balance0 balance1))
+            amount0 amount1))
         (some [uniswapUint256Value liquidity])) := by
   intro liquidity0 liquidity1 afterBranch afterMint afterUpdate
   have hbranchStmt :=
@@ -1086,6 +1248,24 @@ theorem uniswapMintProportionalLiquidityUpdateElapsedZeroFeeOnReturn
             some (.address recipient)
     rw [store_get_ne _ _ (by decide), store_get_ne _ _ (by decide),
       store_get_ne _ _ (by decide), hto]
+  have hamount0After :
+      afterBranch.locals.get? "amount0" = some (uniswapUint256Value amount0) := by
+    change (((locals.insert "liquidity0"
+      (mintProportionalLiquidityValue amount0 totalSupply reserve0)).insert "liquidity1"
+        (mintProportionalLiquidityValue amount1 totalSupply reserve1)).insert "liquidity"
+          (minFunctionResultValue liquidity0 liquidity1)).get? "amount0" =
+            some (uniswapUint256Value amount0)
+    rw [store_get_ne _ _ (by decide), store_get_ne _ _ (by decide),
+      store_get_ne _ _ (by decide), hamount0]
+  have hamount1After :
+      afterBranch.locals.get? "amount1" = some (uniswapUint256Value amount1) := by
+    change (((locals.insert "liquidity0"
+      (mintProportionalLiquidityValue amount0 totalSupply reserve0)).insert "liquidity1"
+        (mintProportionalLiquidityValue amount1 totalSupply reserve1)).insert "liquidity"
+          (minFunctionResultValue liquidity0 liquidity1)).get? "amount1" =
+            some (uniswapUint256Value amount1)
+    rw [store_get_ne _ _ (by decide), store_get_ne _ _ (by decide),
+      store_get_ne _ _ (by decide), hamount1]
   have hliqAfter :
       afterBranch.locals.get? "liquidity" = some (uniswapUint256Value liquidity) := by
     change (((locals.insert "liquidity0"
@@ -1181,19 +1361,23 @@ theorem uniswapMintProportionalLiquidityUpdateElapsedZeroFeeOnReturn
           [ .ite (.var "feeOn")
               [ .assign .storage kLastRef
                   (u256 (.binary .mul (.storage reserve0Ref) (.storage reserve1Ref))) ]
-              [] ] ++
+              [],
+            .emit "Mint" [sender, .var "amount0", .var "amount1"] ] ++
           lockExit ++
           [ .return [.var "liquidity"] ])
         (.returned afterUpdate
           (uniswapLockExitedState
-            (mintKLastUpdatedState
-              (syncUpdatePackedReserveState (mintFunctionPostState evm recipient liquidity)
-                balance0 balance1)))
+            (mintEmittedState
+              (mintKLastUpdatedState
+                (syncUpdatePackedReserveState (mintFunctionPostState evm recipient liquidity)
+                  balance0 balance1))
+              amount0 amount1))
           (some [uniswapUint256Value liquidity])) := by
     simpa [afterBranch, afterMint, afterUpdate] using
-      uniswapMintLiquidityMintUpdateElapsedZeroFeeOnReturn (hperm := by assumption)
-        (locals := afterBranch.locals) evm recipient balance0 balance1 reserve0 reserve1
-        liquidity htoAfter hliqAfter hbalance0After hbalance1After hfeeOnAfter
+      uniswapMintLiquidityMintUpdateElapsedZeroFeeOnReturn (hperm := hperm)
+        (locals := afterBranch.locals) evm recipient amount0 amount1 balance0 balance1
+        reserve0 reserve1 liquidity htoAfter hamount0After hamount1After hliqAfter
+        hbalance0After hbalance1After hfeeOnAfter
         hreserve0After hreserve1After hreserve0BaseAfter hreserve1BaseAfter
         hkLastBaseAfter hunlockedBaseAfter hliqNonzero hfitSupply hfitBalance hbound0
         hbound1 helapsed hfitKLast
@@ -1269,15 +1453,18 @@ theorem uniswapMintProportionalLiquidityUpdateCumulativeFeeOnReturn
         [ .ite (.var "feeOn")
             [ .assign .storage kLastRef
                 (u256 (.binary .mul (.storage reserve0Ref) (.storage reserve1Ref))) ]
-            [] ] ++
+            [],
+          .emit "Mint" [sender, .var "amount0", .var "amount1"] ] ++
         lockExit ++
         [ .return [.var "liquidity"] ])
       (.returned afterUpdate
         (uniswapLockExitedState
-          (mintKLastUpdatedState
-            (syncUpdateCumulativePackedReserveStateWith
-              (mintFunctionPostState evm recipient liquidity) balance0 balance1 reserve0
-              reserve1)))
+          (mintEmittedState
+            (mintKLastUpdatedState
+              (syncUpdateCumulativePackedReserveStateWith
+                (mintFunctionPostState evm recipient liquidity) balance0 balance1 reserve0
+                reserve1))
+            amount0 amount1))
         (some [uniswapUint256Value liquidity])) := by
   intro liquidity0 liquidity1 afterBranch afterMint afterUpdate
   have hbranchStmt :=
@@ -1299,6 +1486,24 @@ theorem uniswapMintProportionalLiquidityUpdateCumulativeFeeOnReturn
             some (.address recipient)
     rw [store_get_ne _ _ (by decide), store_get_ne _ _ (by decide),
       store_get_ne _ _ (by decide), hto]
+  have hamount0After :
+      afterBranch.locals.get? "amount0" = some (uniswapUint256Value amount0) := by
+    change (((locals.insert "liquidity0"
+      (mintProportionalLiquidityValue amount0 totalSupply reserve0)).insert "liquidity1"
+        (mintProportionalLiquidityValue amount1 totalSupply reserve1)).insert "liquidity"
+          (minFunctionResultValue liquidity0 liquidity1)).get? "amount0" =
+            some (uniswapUint256Value amount0)
+    rw [store_get_ne _ _ (by decide), store_get_ne _ _ (by decide),
+      store_get_ne _ _ (by decide), hamount0]
+  have hamount1After :
+      afterBranch.locals.get? "amount1" = some (uniswapUint256Value amount1) := by
+    change (((locals.insert "liquidity0"
+      (mintProportionalLiquidityValue amount0 totalSupply reserve0)).insert "liquidity1"
+        (mintProportionalLiquidityValue amount1 totalSupply reserve1)).insert "liquidity"
+          (minFunctionResultValue liquidity0 liquidity1)).get? "amount1" =
+            some (uniswapUint256Value amount1)
+    rw [store_get_ne _ _ (by decide), store_get_ne _ _ (by decide),
+      store_get_ne _ _ (by decide), hamount1]
   have hliqAfter :
       afterBranch.locals.get? "liquidity" = some (uniswapUint256Value liquidity) := by
     change (((locals.insert "liquidity0"
@@ -1394,20 +1599,24 @@ theorem uniswapMintProportionalLiquidityUpdateCumulativeFeeOnReturn
           [ .ite (.var "feeOn")
               [ .assign .storage kLastRef
                   (u256 (.binary .mul (.storage reserve0Ref) (.storage reserve1Ref))) ]
-              [] ] ++
+              [],
+            .emit "Mint" [sender, .var "amount0", .var "amount1"] ] ++
           lockExit ++
           [ .return [.var "liquidity"] ])
         (.returned afterUpdate
           (uniswapLockExitedState
-            (mintKLastUpdatedState
-              (syncUpdateCumulativePackedReserveStateWith
-                (mintFunctionPostState evm recipient liquidity) balance0 balance1 reserve0
-                reserve1)))
+            (mintEmittedState
+              (mintKLastUpdatedState
+                (syncUpdateCumulativePackedReserveStateWith
+                  (mintFunctionPostState evm recipient liquidity) balance0 balance1 reserve0
+                  reserve1))
+              amount0 amount1))
           (some [uniswapUint256Value liquidity])) := by
     simpa [afterBranch, afterMint, afterUpdate] using
-      uniswapMintLiquidityMintUpdateCumulativeFeeOnReturn (hperm := by assumption)
-        (locals := afterBranch.locals) evm recipient balance0 balance1 reserve0 reserve1
-        liquidity htoAfter hliqAfter hbalance0After hbalance1After hfeeOnAfter
+      uniswapMintLiquidityMintUpdateCumulativeFeeOnReturn (hperm := hperm)
+        (locals := afterBranch.locals) evm recipient amount0 amount1 balance0 balance1
+        reserve0 reserve1 liquidity htoAfter hamount0After hamount1After hliqAfter
+        hbalance0After hbalance1After hfeeOnAfter
         hreserve0After hreserve1After hreserve0BaseAfter hreserve1BaseAfter
         hkLastBaseAfter hunlockedBaseAfter hliqNonzero hfitSupply hfitBalance hbound0
         hbound1 helapsed hreserve0Post hreserve1Post hfitKLast

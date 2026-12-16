@@ -505,7 +505,9 @@ theorem uniswapTransferFromX_allowanceMaxAfterTransferEvent_masked {σ σ₀ A I
         (sstoreAccountMap I.codeOwner σ (mapSlot (transferFromFromMaskedWord I) ⟨1⟩)
           (transferFromBalanceDebitWordMax (initState σ σ₀ g A I) I))
         (mapSlot (transferFromToMaskedWord I) ⟨1⟩)
-        (transferFromNewToWordMax (initState σ σ₀ g A I) I)) k C := by
+        (transferFromNewToWordMax (initState σ σ₀ g A I) I)) k C
+      ((initState σ σ₀ g A I).substate.logSeries.push
+        (transferFromLog (initState σ σ₀ g A I) I)) := by
   obtain ⟨_, _, rd7638⟩ := uniswapTransferFromX_allowanceMaxAfterCreditStore_masked
     hsz100 hsize hperm hmax hbalance hfit hreach
   obtain ⟨_, _, rd3082⟩ := RD.uniswapTransferInternalEmitAndJumpMem
@@ -536,7 +538,9 @@ theorem uniswapX_transferFrom_maxAllowance_masked {σ σ₀ A I} {g : Sat256}
           (transferFromBalanceDebitWordMax (initState σ σ₀ g A I) I))
         (mapSlot (transferFromToMaskedWord I) ⟨1⟩)
         (transferFromNewToWordMax (initState σ σ₀ g A I) I))
-      (UInt256.toByteArray (⟨1⟩ : UInt256)) := by
+      (UInt256.toByteArray (⟨1⟩ : UInt256))
+      ((initState σ σ₀ g A I).substate.logSeries.push
+        (transferFromLog (initState σ σ₀ g A I) I)) := by
   obtain ⟨_, _, rd3082⟩ := uniswapTransferFromX_allowanceMaxAfterTransferEvent_masked
     hsz100 hsize hperm hmax hbalance hfit hreach
   obtain ⟨_, _, rd797⟩ := RD.uniswapTransferFromContinuationReturnTrue
@@ -888,7 +892,8 @@ theorem uniswapTransferFromBodyCoreOk_maxAllowance_masked
   have hbody :
       ExecTransitionBody fork config contract evmS (transferFromStore I) transferFromTransition.body
         (.returned { contract := contract, locals := transferFromStoreToBalanceMax evmS I }
-          (transferFromPostStateMax evmS I) (some [(.bool true)])) := by
+          (appendLog (transferFromPostStateMax evmS I) (transferFromLog evmS I))
+          (some [(.bool true)])) := by
     exact uniswapTransferFromBodyReturns_maxAllowance (hperm := by assumption) evmS I
       (by simp only [evmS, initState]; exact hwv) hmaxS hbalanceS hfitS
   have hPostMap :
@@ -906,6 +911,7 @@ theorem uniswapTransferFromBodyCoreOk_maxAllowance_masked
       hsz100 hsize hperm hmax hbalance hfit hreach)
     |>.reEquivExecutionGen hcode hdispatch hdecode hbody
       hPostMap (returnEquiv_of_encode boolTrueReturnEncoding)
+      (hLogs := by rw [appendLog_logSeries, transferFromPostStateMax_substate])
 
 /-- Selector-packaged max-allowance success refinement slice for calldata whose address words are
     accepted by the legacy/masked solc wrapper. -/

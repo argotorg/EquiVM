@@ -19,7 +19,7 @@ theorem uniswapSwapCallbackCases
     {caller : Frame} (evm : EVM.State) (recipient : AccountAddress)
     (rd1904 : RD fork uniswapV2PairBytecode I g s0 ⟨1904⟩
       (token1 :: token0 :: scratch1 :: scratch0 :: reserve1 :: reserve0 :: dataLen :: dataPtr ::
-        toWord :: amount1Out :: amount0Out :: R) mem aw rdata σ k C)
+        toWord :: amount1Out :: amount0Out :: R) mem aw rdata σ k C evm.substate.logSeries)
     (hAccounts : σ = evm.accountMap) (henv : evm.executionEnv = I)
     (hσ0 : evm.σ₀ = s0.σ₀)
     (hto : caller.locals.get? "to" = some (.address recipient))
@@ -39,7 +39,8 @@ theorem uniswapSwapCallbackCases
       aw'.toNat * 32 < UInt256.size ∧ 96 ≤ aw'.toNat * 32 ∧ mem'.readWithPadding 64 32 = ptr.toByteArray ∧
       RD fork uniswapV2PairBytecode I g s0 ⟨2091⟩
         (token1 :: token0 :: scratch1 :: scratch0 :: reserve1 :: reserve0 :: dataLen :: dataPtr ::
-          toWord :: amount1Out :: amount0Out :: R) mem' aw' out σ' k' C') := by
+          toWord :: amount1Out :: amount0Out :: R) mem' aw' out σ' k' C'
+            evm'.substate.logSeries) := by
   have hsize : (I.calldata.extract dataPtr.toNat (dataPtr.toNat + dataLen.toNat)).size = dataLen.toNat := by
     rw [ByteArray.size_extract]; omega
   have hcond := evalExpr_swap_callbackCondition evm _ hbytes
@@ -75,10 +76,11 @@ theorem uniswapSwapCallbackCases
         have hcover : ptr.toNat + (swapCallbackCallLen ptr dataLen).toNat ≤
             (swapCallbackWords aw ptr dataLen).toNat * 32 := by
           rw [swapCallbackCallLen_toNat ptr dataLen (by omega)]; omega
-        obtain ⟨σ', z, out, A_in, callGas, _, _, hΘ, rd2070, hout⟩ :=
+        obtain ⟨σ', z, out, A_in, A', callGas, _, _, hΘ, hlogs, rd2070, hout⟩ :=
           uniswapSwapCallbackCallMade rd2054 hcode hdepth hcover (by simp only [List.length_cons]; omega)
-        obtain ⟨evm', hraw, hpost, hs, he⟩ := rawZeroCall_source_of_theta
-          hAccounts henv hσ0 hdepth hperm hΘ
+        obtain ⟨evm', hraw, hpost, hs, he, hlogs'⟩ := rawZeroCall_source_of_theta
+          hAccounts henv hσ0 hdepth hperm hΘ hlogs
+        rw [← hlogs'] at rd2070
         have hcall : typedCallViaEVM fork config evm (EVM.address recipient) "uniswapV2Call" 0
             (swapCallbackArgs I.source amount0Out amount1Out (I.calldata.extract dataPtr.toNat (dataPtr.toNat + dataLen.toNat)))
             (z, evm', out) true := by

@@ -25,7 +25,8 @@ theorem uniswapMintAfterLiquidityZeroReverts
             [ .ite (.var "feeOn")
                 [ .assign .storage kLastRef
                     (u256 (.binary .mul (.storage reserve0Ref) (.storage reserve1Ref))) ]
-                [] ] ++
+                [],
+              .emit "Mint" [sender, .var "amount0", .var "amount1"] ] ++
             lockExit ++
             [ .return [.var "liquidity"] ]))
         .reverted)

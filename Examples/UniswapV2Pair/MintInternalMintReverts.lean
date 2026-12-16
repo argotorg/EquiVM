@@ -1,7 +1,7 @@
 import Reasoning.SolcRoutines
 import Examples.UniswapV2Pair.MintInternalMintRuntime
 
-variable {fork : Ethereum.Fork}
+variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}
 
 
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
@@ -23,7 +23,7 @@ theorem solcErrorStringRevertTail_size164 {code : ByteArray} {g : Sat256}
     {pc len rawWord shift word : UInt256} {op : Operation.POp} {width : ℕ}
     {stk : List UInt256} {mem rdata : ByteArray}
     {acc : AccountMap}
-    (h : RD fork code ee g s0 pc stk mem (UInt256.ofNat 3) rdata acc k C)
+    (h : RD fork code ee g s0 pc stk mem (UInt256.ofNat 3) rdata acc k C logs)
     (hwf : solcErrorStringRevertTailWf code pc len rawWord shift op width)
     (hpush : op ≠ .PUSH0)
     (hword : UInt256.shiftLeft rawWord shift = word)
@@ -96,7 +96,7 @@ theorem solcCheckedAddStringRevert_size164 {code : ByteArray} {g : Sat256}
     {pc okPc len rawWord shift word : UInt256} {op : Operation.POp} {width : ℕ}
     {a b ret : UInt256} {R : List UInt256} {mem rdata : ByteArray}
     {acc : AccountMap}
-    (h : RD fork code ee g s0 pc (b :: a :: ret :: R) mem (UInt256.ofNat 3) rdata acc k C)
+    (h : RD fork code ee g s0 pc (b :: a :: ret :: R) mem (UInt256.ofNat 3) rdata acc k C logs)
     (hadd : solcCheckedAddSuccessWf code pc okPc)
     (htail : solcErrorStringRevertTailWf code (solcCheckedArithmeticRevertPc pc)
       len rawWord shift op width)
@@ -191,13 +191,7 @@ theorem uniswapMintFunctionBodyReverts_totalSupplyOverflow
     ExecFuncBody fork config { contract := contract, locals := mintFunctionCallStore recipient value }
       evm mintFunction.body .reverted := by
   refine ExecFuncBody.execBlockRevert ?_
-  change ExecBlock fork config { contract := contract, locals := mintFunctionCallStore recipient value }
-    evm
-    [ .assign .storage totalSupplyRef
-        (u256 (.binary .add (.storage totalSupplyRef) (.var "value"))),
-      .assign .storage (balanceOfRef (.var "to"))
-        (u256 (.binary .add (.storage (balanceOfRef (.var "to"))) (.var "value"))) ]
-    .reverted
+  change ExecBlock fork config _ _ (_ :: _ :: _) .reverted
   exact ExecBlock.consRevert
     (ExecStmt.assignExprRevert
       (evalExpr_mintFunction_totalSupply_add_revert evm recipient value hover))
@@ -210,13 +204,7 @@ theorem uniswapMintFunctionBodyReverts_balanceOverflow
     ExecFuncBody fork config { contract := contract, locals := mintFunctionCallStore recipient value }
       evm mintFunction.body .reverted := by
   refine ExecFuncBody.execBlockRevert ?_
-  change ExecBlock fork config { contract := contract, locals := mintFunctionCallStore recipient value }
-    evm
-    [ .assign .storage totalSupplyRef
-        (u256 (.binary .add (.storage totalSupplyRef) (.var "value"))),
-      .assign .storage (balanceOfRef (.var "to"))
-        (u256 (.binary .add (.storage (balanceOfRef (.var "to"))) (.var "value"))) ]
-    .reverted
+  change ExecBlock fork config _ _ (_ :: _ :: _) .reverted
   refine ExecBlock.consNormal
     (ExecStmt.assign
       (hperm := Or.inr hperm)
@@ -274,7 +262,7 @@ theorem RD.solcErrorStringRevertTail_feeToStaticcall_size164
     {pc len rawWord shift word : UInt256} {op : Operation.POp} {width : ℕ}
     {stk : List UInt256} {mem rdata : ByteArray}
     {acc : AccountMap}
-    (h : RD fork code ee g s0 pc stk mem feeToStaticcallActiveWords rdata acc k C)
+    (h : RD fork code ee g s0 pc stk mem feeToStaticcallActiveWords rdata acc k C logs)
     (hwf : solcErrorStringRevertTailWf code pc len rawWord shift op width)
     (hpush : op ≠ .PUSH0)
     (hword : UInt256.shiftLeft rawWord shift = word)
@@ -352,7 +340,8 @@ theorem RD.solcCheckedAddStringRevert_feeToStaticcall_size164
     {pc okPc len rawWord shift word : UInt256} {op : Operation.POp} {width : ℕ}
     {a b ret : UInt256} {R : List UInt256} {mem rdata : ByteArray}
     {acc : AccountMap}
-    (h : RD fork code ee g s0 pc (b :: a :: ret :: R) mem feeToStaticcallActiveWords rdata acc k C)
+    (h : RD fork code ee g s0 pc (b :: a :: ret :: R)
+      mem feeToStaticcallActiveWords rdata acc k C logs)
     (hadd : solcCheckedAddSuccessWf code pc okPc)
     (htail : solcErrorStringRevertTailWf code (solcCheckedArithmeticRevertPc pc)
       len rawWord shift op width)
@@ -406,7 +395,7 @@ theorem RD.uniswapSafeMathAddOverflow_feeToStaticcall_size164
     {k C : ℕ} {a b ret : UInt256} {R : List UInt256} {mem : ByteArray}
     {rdata : ByteArray} {acc : AccountMap}
     (h : RD fork uniswapV2PairBytecode ee g s0 ⟨8515⟩ (b :: a :: ret :: R)
-      mem feeToStaticcallActiveWords rdata acc k C)
+      mem feeToStaticcallActiveWords rdata acc k C logs)
     (hover : UInt256.size ≤ a.toNat + b.toNat)
     (hmem : mem.size = 164)
     (hread64 : mem.readWithPadding 64 32 = UInt256.toByteArray ⟨128⟩)
@@ -434,7 +423,7 @@ theorem uniswapInternalMintRuntimeTotalSupplyOverflowReverts
     {mem rdata : ByteArray} {k C : ℕ}
     {value recipient ret : UInt256} {R : List UInt256}
     (rd8128 : RD fork uniswapV2PairBytecode ee g s0 ⟨8128⟩
-      (value :: recipient :: ret :: R) mem feeToStaticcallActiveWords rdata σ k C)
+      (value :: recipient :: ret :: R) mem feeToStaticcallActiveWords rdata σ k C logs)
     (hover : UInt256.size ≤ (solcSlotWordAt ⟨0⟩ σ ee).toNat + value.toNat)
     (hmem : mem.size = 164)
     (hread64 : mem.readWithPadding 64 32 = UInt256.toByteArray ⟨128⟩)
@@ -454,7 +443,7 @@ theorem uniswapInternalMintRuntimeBalanceOverflowReverts
     {mem rdata : ByteArray} {k C : ℕ}
     {value recipient ret : UInt256} {R : List UInt256}
     (rd8128 : RD fork uniswapV2PairBytecode ee g s0 ⟨8128⟩
-      (value :: recipient :: ret :: R) mem feeToStaticcallActiveWords rdata σ k C)
+      (value :: recipient :: ret :: R) mem feeToStaticcallActiveWords rdata σ k C logs)
     (hperm : ee.perm = true)
     (htotalFit : (solcSlotWordAt ⟨0⟩ σ ee).toNat + value.toNat < UInt256.size)
     (hover :

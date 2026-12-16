@@ -1,6 +1,7 @@
 import Examples.UniswapV2Pair.MintFeeActualRuntimeCases
 import Examples.UniswapV2Pair.MintAfterFeeCases
 import Examples.UniswapV2Pair.MintFeeOnKLastNonzeroInitialFactoryCases
+import Reasoning.SteleAccounts
 
 variable {fork : Ethereum.Fork}
 
@@ -156,7 +157,7 @@ theorem uniswapMintFeeOnKLastNonzeroCompleteFromFactoryCases
       (feeToStaticcallMem
         (balanceOfThisRebuiltStaticcallMem (UInt256.ofNat I.codeOwner.val) o o1)
         outFee)
-      feeToStaticcallActiveWords outFee σFee k C)
+      feeToStaticcallActiveWords outFee σFee k C evmFeeS.substate.logSeries)
     (ho32 : 32 ≤ o.size) (hoSize : o.size < UInt256.size)
     (ho132 : 32 ≤ o1.size) (ho1Size : o1.size < UInt256.size)
     (houtFeeSize : outFee.size < UInt256.size)
@@ -290,6 +291,10 @@ theorem uniswapMintFeeOnKLastNonzeroCompleteFromFactoryCases
       rw [htoWord]
       have h := solcAddressValue_masked (mintToWord I)
       simpa only [mintToMaskedWord, u256_land_comm] using Value.address.inj h
+    have hpresent : ∃ acc, evmAfter.accountMap.get? I.codeOwner = some acc :=
+      ExecStmt.keepsAccounts hfee rfl (by stele_effects) _ (typedCallViaEVM_account_exists hcall1
+        (typedCallViaEVM_account_exists hcall0
+          (uniswapLockEnteredState_account_exists hunlockedStele)))
     exact uniswapMintAfterMintFeeCases nextFrame.locals
       (AccountAddress.ofNat (mintToWord I).toNat) true
       hcode hdispatch hsz36 hwv hunlockedStele hguard0 hguard1 hcall0 hdec0 hcall1 hdec1
@@ -297,7 +302,7 @@ theorem uniswapMintFeeOnKLastNonzeroCompleteFromFactoryCases
       hbase hamount0Get hamount1Get hreserve0Get hreserve1Get
       (mintFunctionTotalSupplyWord_eq_slot hAfterAccounts henvAfter) rfl
       hclean0 hclean1 hmemAfter hmemAfter64 hAfterAccounts henvAfter
-      hrecipient
+      hpresent hrecipient
       (mintAfterMintFeeCallStore_to evmL I balance0 balance1 true) rfl
       (mintAfterMintFeeCallStore_feeOn evmL I balance0 balance1 true)
       (mintAfterMintFeeCallStore_balance0 evmL I balance0 balance1 true)

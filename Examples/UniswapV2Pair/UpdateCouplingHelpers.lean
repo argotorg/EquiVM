@@ -1,6 +1,6 @@
 import Examples.UniswapV2Pair.MintRuntimeFinalize
 
-variable {fork : Ethereum.Fork}
+variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}
 
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 
@@ -39,7 +39,7 @@ theorem RD.uniswapUpdateConditionFalseSkipsCumulatives
     {R : List UInt256} {mem rdata : ByteArray} {aw : UInt256}
     {σ : AccountMap}
     (rd : RD fork uniswapV2PairBytecode ee g s0 ⟨7060⟩
-      (reserve1 :: reserve0 :: balance1 :: balance0 :: R) mem aw rdata σ k C)
+      (reserve1 :: reserve0 :: balance1 :: balance0 :: R) mem aw rdata σ k C logs)
     (hskip :
       UInt256.land (uniswapUpdateElapsedWord (solcSlotWordAt ⟨8⟩ σ ee) ee) reserve32Mask = ⟨0⟩ ∨
       UInt256.land reserve0 reserve112Mask = ⟨0⟩ ∨
@@ -48,7 +48,7 @@ theorem RD.uniswapUpdateConditionFalseSkipsCumulatives
     ∃ k' C', RD fork uniswapV2PairBytecode ee g s0 ⟨7241⟩
       (uniswapUpdateElapsedWord (solcSlotWordAt ⟨8⟩ σ ee) ee ::
         uniswapUpdateTimestampWord ee :: reserve1 :: reserve0 :: balance1 :: balance0 :: R)
-      mem aw rdata σ k' C' := by
+      mem aw rdata σ k' C' logs := by
   by_cases ht : UInt256.land
       (uniswapUpdateElapsedWord (solcSlotWordAt ⟨8⟩ σ ee) ee) reserve32Mask = ⟨0⟩
   · simpa only [uniswapUpdateElapsedWord, uniswapUpdateTimestampWord, solcSlotWordAt,
@@ -75,14 +75,15 @@ theorem RD.uniswapUpdateEmitSyncAndJump_aw6
     (rd : RD fork uniswapV2PairBytecode ee g s0 ⟨7339⟩
       (reserve112Shift :: reserve112Mask :: packed :: elapsed :: timestamp :: reserve1 ::
         reserve0 :: balance1 :: balance0 :: ret :: R)
-      mem feeToStaticcallActiveWords rdata acc k C)
+      mem feeToStaticcallActiveWords rdata acc k C logs)
     (hmem : mem.size = 164)
     (hmem64 : mem.readWithPadding 64 32 = UInt256.toByteArray ⟨128⟩)
     (hperm : ee.perm = true)
     (hret : (D_J uniswapV2PairBytecode 0).contains ret = true)
     (hov : R.length + 16 ≤ 1024) :
     ∃ k' C', RD fork uniswapV2PairBytecode ee g s0 ret R
-      (uniswapSyncLogMem packed mem) feeToStaticcallActiveWords rdata acc k' C' := by
+      (uniswapSyncLogMem packed mem) feeToStaticcallActiveWords rdata acc k' C'
+      (logs.push (uniswapSyncPackedLog ee.codeOwner packed)) := by
   exact RD.uniswapUpdateEmitSyncAndJump
     (awLoad := feeToStaticcallActiveWords) (awLog := feeToStaticcallActiveWords)
     (mcostLoad := 0) (mcostStore0 := 0) (mcostStore1 := 0) (mcostLoadLog := 0)

@@ -1,7 +1,7 @@
 import Examples.UniswapV2Pair.MintFeeCallRuntimeCases
 import Examples.UniswapV2Pair.BurnInternalCases
 
-variable {fork : Ethereum.Fork}
+variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}
 
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 namespace UniswapV2Pair
@@ -16,7 +16,7 @@ theorem uniswapBurnRuntimeMintFeeEntry
     {R : List UInt256} {k C : ℕ}
     (rd4444 : RD fork uniswapV2PairBytecode I g s0 ⟨4444⟩
       (balance1 :: ⟨0⟩ :: balance0 :: token1 :: token0 :: reserve1 :: reserve0 :: R)
-      mem feeToStaticcallActiveWords rdata σ k C)
+      mem feeToStaticcallActiveWords rdata σ k C logs)
     (hov : R.length + 24 ≤ 1024) :
     ∃ k' C', RD fork uniswapV2PairBytecode I g s0 ⟨7696⟩
       (reserve1 :: reserve0 :: ⟨4472⟩ :: ⟨0⟩ ::
@@ -24,7 +24,7 @@ theorem uniswapBurnRuntimeMintFeeEntry
           (uniswapInternalMintBalanceHashSlot (UInt256.ofNat I.codeOwner.val) mem) ::
         balance1 :: balance0 :: token1 :: token0 :: reserve1 :: reserve0 :: R)
       (uniswapInternalMintBalanceHashMem (UInt256.ofNat I.codeOwner.val) mem)
-      feeToStaticcallActiveWords rdata σ k' C' := by
+      feeToStaticcallActiveWords rdata σ k' C' logs := by
   have hclean := codeOwnerWord_clean I
   have rd4449 := evm_run rd4444 with [address, push1 ⟨0⟩, swap1, dup2]
   have rd4450 := rd4449.mstore 0

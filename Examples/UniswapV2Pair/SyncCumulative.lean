@@ -2,7 +2,7 @@ import Reasoning.ExternalCall
 import Reasoning.Storage
 import Examples.UniswapV2Pair.Sync
 
-variable {fork : Ethereum.Fork}
+variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}
 
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 
@@ -121,11 +121,11 @@ theorem RD.uniswapUQ112Encode {g : Sat256} {s0 : State}
     {R : List UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨8460⟩
-      (value :: ret :: R) mem aw rdata acc k C)
+      (value :: ret :: R) mem aw rdata acc k C logs)
     (hret : (D_J UniswapV2Pair.uniswapV2PairBytecode 0).contains ret = true)
     (hov : R.length + 6 ≤ 1024) :
     ∃ k' C', RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ret
-      (uniswapUpdateEncodedUQ112 value :: R) mem aw rdata acc k' C' := by
+      (uniswapUpdateEncodedUQ112 value :: R) mem aw rdata acc k' C' logs := by
   have rd8477 := evm_run h with [
     jumpdest, push1 ⟨1⟩, push1 ⟨1⟩, push1 ⟨112⟩, shl, sub, and,
     push1 ⟨1⟩, push1 ⟨112⟩, shl, mul, swap1]
@@ -139,14 +139,14 @@ theorem RD.uniswapUQ112Div {g : Sat256} {s0 : State}
     {R : List UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨8478⟩
-      (denominator :: numerator :: ret :: R) mem aw rdata acc k C)
+      (denominator :: numerator :: ret :: R) mem aw rdata acc k C logs)
     (hdenom : UInt256.land denominator reserve112Mask ≠ ⟨0⟩)
     (hret : (D_J UniswapV2Pair.uniswapV2PairBytecode 0).contains ret = true)
     (hov : R.length + 8 ≤ 1024) :
     ∃ k' C', RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ret
       (UInt256.div (UInt256.land numerator reserve224Mask)
         (UInt256.land denominator reserve112Mask) :: R)
-      mem aw rdata acc k' C' := by
+      mem aw rdata acc k' C' logs := by
   have hdenomLit :
       UInt256.land denominator
           (UInt256.sub (UInt256.shiftLeft (⟨1⟩ : UInt256) ⟨112⟩) ⟨1⟩) ≠
@@ -168,7 +168,7 @@ theorem RD.uniswapUpdateCumulativesAndJump {g : Sat256} {s0 : State}
     {R : List UInt256} {mem : ByteArray} {aw : UInt256} {rdata : ByteArray}
     {acc : AccountMap}
     (h : RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨7060⟩
-      (reserve1 :: reserve0 :: balance1 :: balance0 :: R) mem aw rdata acc k C)
+      (reserve1 :: reserve0 :: balance1 :: balance0 :: R) mem aw rdata acc k C logs)
     (helapsedNe :
       UInt256.land (uniswapUpdateElapsedFromStorage acc ee) reserve32Mask ≠ ⟨0⟩)
     (hreserve0Ne : UInt256.land reserve0 reserve112Mask ≠ ⟨0⟩)
@@ -183,7 +183,7 @@ theorem RD.uniswapUpdateCumulativesAndJump {g : Sat256} {s0 : State}
       let price1 := uniswapUpdatePrice1CumulativeWord σP0 ee elapsed reserve0 reserve1
       RD fork UniswapV2Pair.uniswapV2PairBytecode ee g s0 ⟨7241⟩
         (elapsed :: timestamp :: reserve1 :: reserve0 :: balance1 :: balance0 :: R)
-        mem aw rdata (sstoreAccountMap ee.codeOwner σP0 ⟨10⟩ price1) k' C' := by
+        mem aw rdata (sstoreAccountMap ee.codeOwner σP0 ⟨10⟩ price1) k' C' logs := by
   have helapsedLit :
       UInt256.land
         (UInt256.sub (UInt256.land reserve32Mask (UInt256.ofNat ee.header.timestamp))
@@ -676,8 +676,29 @@ theorem syncUpdatePackedReserveState_accountMap_eq
           evm.accountMap := by
       simp [syncUpdatePackedReserveState,
         storageStore_absent evm evm.executionEnv.codeOwner hmissingOwner]
-    simpa [hleft, hright] using hPost
+    rw [hleft, hright]
+    exact hPost
 
+theorem syncEmittedState_logSeries_packed
+    {σ : AccountMap} {evm : EVM.State} {I : ExecutionEnv} {packed : UInt256}
+    (henv : evm.executionEnv = I)
+    (hpresent : ∃ acc, σ.get? I.codeOwner = some acc)
+    (hAccounts : sstoreAccountMap I.codeOwner σ ⟨8⟩ packed = (syncEmittedState evm).accountMap) :
+    (syncEmittedState evm).substate.logSeries =
+      evm.substate.logSeries.push (uniswapSyncPackedLog I.codeOwner packed) := by
+  rw [syncEmittedState_logSeries, syncLog_eq_packed henv hpresent hAccounts]
+
+theorem syncUpdatePackedReserveState_logSeries
+    {σ : AccountMap} {evm : EVM.State} {I : ExecutionEnv} {balance0 balance1 packed : UInt256}
+    (henv : evm.executionEnv = I)
+    (hpresent : ∃ acc, σ.get? I.codeOwner = some acc)
+    (hAccounts : sstoreAccountMap I.codeOwner σ ⟨8⟩ packed =
+      (syncUpdatePackedReserveState evm balance0 balance1).accountMap) :
+    (syncUpdatePackedReserveState evm balance0 balance1).substate.logSeries =
+      evm.substate.logSeries.push (uniswapSyncPackedLog I.codeOwner packed) := by
+  refine (syncEmittedState_logSeries_packed ?_ hpresent hAccounts).trans ?_
+  · simp only [storageStore_executionEnv, henv]
+  · simp only [storageStore_substate]
 
 abbrev syncUpdateCumulativePackedReserveState
     (evm : EVM.State) (balance0 balance1 : UInt256) : EVM.State :=
@@ -695,10 +716,12 @@ abbrev syncUpdateCumulativePackedReserveState
     Stele.EVM.storageStore evmR0 evmR0.executionEnv.codeOwner ⟨8⟩
       (setUint112Offset14Word
         (Stele.EVM.storageLoad evmR0 evmR0.executionEnv.codeOwner ⟨8⟩) balance1)
-  Stele.EVM.storageStore evmR1 evmR1.executionEnv.codeOwner ⟨8⟩
-    (setUint32Offset28Word
-      (Stele.EVM.storageLoad evmR1 evmR1.executionEnv.codeOwner ⟨8⟩)
-      (uniswapUpdateTimestampWord evm.executionEnv))
+  let evmTs :=
+    Stele.EVM.storageStore evmR1 evmR1.executionEnv.codeOwner ⟨8⟩
+      (setUint32Offset28Word
+        (Stele.EVM.storageLoad evmR1 evmR1.executionEnv.codeOwner ⟨8⟩)
+        (uniswapUpdateTimestampWord evm.executionEnv))
+  syncEmittedState evmTs
 
 abbrev syncPrice0CumulativeIntAtWith
     (storageEvm updateEvm : EVM.State) (reserve0 reserve1 : UInt256) : Int :=
@@ -736,10 +759,12 @@ abbrev syncUpdateCumulativePackedReserveStateWith
     Stele.EVM.storageStore evmR0 evmR0.executionEnv.codeOwner ⟨8⟩
       (setUint112Offset14Word
         (Stele.EVM.storageLoad evmR0 evmR0.executionEnv.codeOwner ⟨8⟩) balance1)
-  Stele.EVM.storageStore evmR1 evmR1.executionEnv.codeOwner ⟨8⟩
-    (setUint32Offset28Word
-      (Stele.EVM.storageLoad evmR1 evmR1.executionEnv.codeOwner ⟨8⟩)
-      (uniswapUpdateTimestampWord evm.executionEnv))
+  let evmTs :=
+    Stele.EVM.storageStore evmR1 evmR1.executionEnv.codeOwner ⟨8⟩
+      (setUint32Offset28Word
+        (Stele.EVM.storageLoad evmR1 evmR1.executionEnv.codeOwner ⟨8⟩)
+        (uniswapUpdateTimestampWord evm.executionEnv))
+  syncEmittedState evmTs
 
 theorem evalExpr_sync_update_price0Cumulative_with
     (storageEvm updateEvm : EVM.State) (balance0 balance1 reserve0 reserve1 : UInt256)
@@ -823,6 +848,11 @@ theorem uniswapUpdateFunctionReturns_conditionTrue_packed
     Stele.EVM.storageStore evmR0 evmR0.executionEnv.codeOwner ⟨8⟩
       (setUint112Offset14Word
         (Stele.EVM.storageLoad evmR0 evmR0.executionEnv.codeOwner ⟨8⟩) balance1)
+  let evmTs :=
+    Stele.EVM.storageStore evmR1 evmR1.executionEnv.codeOwner ⟨8⟩
+      (setUint32Offset28Word
+        (Stele.EVM.storageLoad evmR1 evmR1.executionEnv.codeOwner ⟨8⟩)
+        (uniswapUpdateTimestampWord evm.executionEnv))
   have hstoreP0 :
       storageLocStore evm (wordLoc ⟨9⟩) (syncPrice0CumulativeValueAt evm evm) =
         some evmP0 := by
@@ -842,10 +872,9 @@ theorem uniswapUpdateFunctionReturns_conditionTrue_packed
         some evmR1 := by
     simpa [evmR1] using uniswapStorageLocStore_uint112_offset14 evmR0 ⟨8⟩ balance1
   have hstoreTs :
-      storageLocStore evmR1 (uint32Loc28 ⟨8⟩) (syncBlockTimestampValue evm) =
-        some (syncUpdateCumulativePackedReserveState evm balance0 balance1) := by
+      storageLocStore evmR1 (uint32Loc28 ⟨8⟩) (syncBlockTimestampValue evm) = some evmTs := by
     rw [syncBlockTimestampValue_eq_updateTimestampWord evm]
-    simpa [syncUpdateCumulativePackedReserveState, evmP0, evmP1, evmR0, evmR1] using
+    simpa [evmTs] using
       uniswapStorageLocStore_uint32_offset28 evmR1 ⟨8⟩
         (uniswapUpdateTimestampWord evm.executionEnv)
   refine ExecFuncBody.execBlockOK ?_
@@ -877,7 +906,8 @@ theorem uniswapUpdateFunctionReturns_conditionTrue_packed
         [],
       .assign .storage reserve0Ref (u112 (.var "balance0")),
       .assign .storage reserve1Ref (u112 (.var "balance1")),
-      .assign .storage blockTimestampLastRef (.var "blockTimestamp") ]
+      .assign .storage blockTimestampLastRef (.var "blockTimestamp"),
+      .emit "Sync" [.storage reserve0Ref, .storage reserve1Ref] ]
     (.ok { contract := contract, locals := syncUpdateTimeElapsedStore evm balance0 balance1 }
       (syncUpdateCumulativePackedReserveState evm balance0 balance1))
   refine ExecBlock.consNormal
@@ -941,16 +971,20 @@ theorem uniswapUpdateFunctionReturns_conditionTrue_packed
         (syncUpdateTimeElapsedStore evm balance0 balance1) balance1
         (syncUpdateTimeElapsedStore_reserve1_none evm balance0 balance1)
         hstoreR1)) ?_
-  exact ExecBlock.consNormal
+  refine ExecBlock.consNormal
     (ExecStmt.assign
       (hperm := Or.inr (by simpa [evmP0, evmP1, evmR0, evmR1] using hperm))
       (evalExpr_sync_update_blockTimestamp_var evmR1 evm balance0 balance1)
-      (uniswapAssignBlockTimestampLastOfStore evmR1
-        (syncUpdateCumulativePackedReserveState evm balance0 balance1)
+      (uniswapAssignBlockTimestampLastOfStore evmR1 evmTs
         (syncUpdateTimeElapsedStore evm balance0 balance1) (syncBlockTimestampValue evm)
         (syncUpdateTimeElapsedStore_blockTimestampLast_none evm balance0 balance1)
         (by simp)
-        hstoreTs))
+        hstoreTs)) ?_
+  exact ExecBlock.consNormal
+    (execStmt_emitSync
+      (syncUpdateTimeElapsedStore_reserve0_none evm balance0 balance1)
+      (syncUpdateTimeElapsedStore_reserve1_none evm balance0 balance1)
+      (by simpa [evmP0, evmP1, evmR0, evmR1, evmTs] using hperm))
     ExecBlock.nil
 
 set_option maxHeartbeats 1000000 in
@@ -983,6 +1017,11 @@ theorem uniswapUpdateFunctionReturns_conditionTrue_packed_with
     Stele.EVM.storageStore evmR0 evmR0.executionEnv.codeOwner ⟨8⟩
       (setUint112Offset14Word
         (Stele.EVM.storageLoad evmR0 evmR0.executionEnv.codeOwner ⟨8⟩) balance1)
+  let evmTs :=
+    Stele.EVM.storageStore evmR1 evmR1.executionEnv.codeOwner ⟨8⟩
+      (setUint32Offset28Word
+        (Stele.EVM.storageLoad evmR1 evmR1.executionEnv.codeOwner ⟨8⟩)
+        (uniswapUpdateTimestampWord evm.executionEnv))
   have hstoreP0 :
       storageLocStore evm (wordLoc ⟨9⟩)
           (syncPrice0CumulativeValueAtWith evm evm reserve0 reserve1) =
@@ -1006,11 +1045,9 @@ theorem uniswapUpdateFunctionReturns_conditionTrue_packed_with
         some evmR1 := by
     simpa [evmR1] using uniswapStorageLocStore_uint112_offset14 evmR0 ⟨8⟩ balance1
   have hstoreTs :
-      storageLocStore evmR1 (uint32Loc28 ⟨8⟩) (syncBlockTimestampValue evm) =
-        some (syncUpdateCumulativePackedReserveStateWith evm balance0 balance1 reserve0
-          reserve1) := by
+      storageLocStore evmR1 (uint32Loc28 ⟨8⟩) (syncBlockTimestampValue evm) = some evmTs := by
     rw [syncBlockTimestampValue_eq_updateTimestampWord evm]
-    simpa [syncUpdateCumulativePackedReserveStateWith, evmP0, evmP1, evmR0, evmR1] using
+    simpa [evmTs] using
       uniswapStorageLocStore_uint32_offset28 evmR1 ⟨8⟩
         (uniswapUpdateTimestampWord evm.executionEnv)
   refine ExecFuncBody.execBlockOK ?_
@@ -1042,7 +1079,8 @@ theorem uniswapUpdateFunctionReturns_conditionTrue_packed_with
         [],
       .assign .storage reserve0Ref (u112 (.var "balance0")),
       .assign .storage reserve1Ref (u112 (.var "balance1")),
-      .assign .storage blockTimestampLastRef (.var "blockTimestamp") ]
+      .assign .storage blockTimestampLastRef (.var "blockTimestamp"),
+      .emit "Sync" [.storage reserve0Ref, .storage reserve1Ref] ]
     (.ok
       { contract := contract,
         locals := syncUpdateTimeElapsedStoreWith evm balance0 balance1 reserve0 reserve1 }
@@ -1122,19 +1160,23 @@ theorem uniswapUpdateFunctionReturns_conditionTrue_packed_with
         (syncUpdateTimeElapsedStoreWith evm balance0 balance1 reserve0 reserve1) balance1
         (syncUpdateTimeElapsedStoreWith_reserve1_none evm balance0 balance1 reserve0 reserve1)
         hstoreR1)) ?_
-  exact ExecBlock.consNormal
+  refine ExecBlock.consNormal
     (ExecStmt.assign
       (hperm := Or.inr (by simpa [evmP0, evmP1, evmR0, evmR1] using hperm))
       (evalExpr_sync_update_blockTimestamp_var_with evmR1 evm balance0 balance1 reserve0
         reserve1)
-      (uniswapAssignBlockTimestampLastOfStore evmR1
-        (syncUpdateCumulativePackedReserveStateWith evm balance0 balance1 reserve0 reserve1)
+      (uniswapAssignBlockTimestampLastOfStore evmR1 evmTs
         (syncUpdateTimeElapsedStoreWith evm balance0 balance1 reserve0 reserve1)
         (syncBlockTimestampValue evm)
         (syncUpdateTimeElapsedStoreWith_blockTimestampLast_none evm balance0 balance1 reserve0
           reserve1)
         (by simp)
-        hstoreTs))
+        hstoreTs)) ?_
+  exact ExecBlock.consNormal
+    (execStmt_emitSync
+      (syncUpdateTimeElapsedStoreWith_reserve0_none evm balance0 balance1 reserve0 reserve1)
+      (syncUpdateTimeElapsedStoreWith_reserve1_none evm balance0 balance1 reserve0 reserve1)
+      (by simpa [evmP0, evmP1, evmR0, evmR1, evmTs] using hperm))
     ExecBlock.nil
 
 theorem uniswapSyncUpdateCallReturns_conditionTrue_packed
@@ -1236,7 +1278,7 @@ theorem RD.uniswapUpdateCumulativesToReturn {g : Sat256} {s0 : State}
       [uniswapUpdateReserve1Word σ ee, uniswapUpdateReserve0Word σ ee, balance1,
         balance0, ⟨6363⟩, ⟨570⟩, uniswapSelWord ee]
       (balanceOfThisRebuiltStaticcallMem (UInt256.ofNat ee.codeOwner.val) o o1)
-      balanceOfThisStaticcallActiveWords o1 σ k C)
+      balanceOfThisStaticcallActiveWords o1 σ k C logs)
     (hmemSize128 :
       128 ≤ (balanceOfThisRebuiltStaticcallMem (UInt256.ofNat ee.codeOwner.val) o o1).size)
     (hmemRead64 :
@@ -1255,7 +1297,9 @@ theorem RD.uniswapUpdateCumulativesToReturn {g : Sat256} {s0 : State}
     (hreserve1Nonzero : uniswapUpdateReserve1Word σ ee ≠ ⟨0⟩)
     (hperm : ee.perm = true) :
     RDret fork UniswapV2Pair.uniswapV2PairBytecode g s0
-      (uniswapUpdateCumulativeReturnMap σ ee balance0 balance1) ByteArray.empty := by
+      (uniswapUpdateCumulativeReturnMap σ ee balance0 balance1) ByteArray.empty
+      (logs.push (uniswapSyncPackedLog ee.codeOwner
+        (uniswapUpdateCumulativePackedWord σ ee balance0 balance1))) := by
   have hreserve0Masked :
       UInt256.land (uniswapUpdateReserve0Word σ ee) reserve112Mask =
         uniswapUpdateReserve0Word σ ee := by
@@ -1467,16 +1511,15 @@ theorem uniswapUpdatePrice1CumulativeMap_accounts_eq
 
 set_option maxHeartbeats 1000000 in
 set_option maxRecDepth 100000000 in
-theorem syncUpdateCumulativeReturnMap_accounts_eq
+theorem syncUpdateCumulativePackedMap_accounts_eq
     {σ : AccountMap} {evm : EVM.State} {I : ExecutionEnv} {balance0 balance1 : UInt256}
     (hAccounts : Eq σ evm.accountMap)
     (henv : evm.executionEnv = I)
     (hslot8 :
       Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩ =
         solcSlotWordAt ⟨8⟩ σ I) :
-    Eq (uniswapUpdateCumulativeReturnMap σ I balance0 balance1)
-      (uniswapLockExitedState
-        (syncUpdateCumulativePackedReserveState evm balance0 balance1)).accountMap := by
+    Eq (uniswapUpdateCumulativePackedMap σ I balance0 balance1)
+      (syncUpdateCumulativePackedReserveState evm balance0 balance1).accountMap := by
   let evmP0 :=
     Stele.EVM.storageStore evm I.codeOwner ⟨9⟩
       (EVM.wordOfInt (syncPrice0CumulativeIntAt evm evm))
@@ -1505,17 +1548,44 @@ theorem syncUpdateCumulativeReturnMap_accounts_eq
         (syncUpdatePackedReserveState evmP1 balance0 balance1).accountMap :=
     syncUpdatePackedReserveState_accountMap_eq hP1Accounts henvP1 hslot8P1
       (by simp [packedCumulative, uniswapUpdateCumulativePackedWord, σP1])
-  have hPackedAccountsCumulative :
-      Eq (uniswapUpdateCumulativePackedMap σ I balance0 balance1)
-        (syncUpdateCumulativePackedReserveState evm balance0 balance1).accountMap := by
-    simpa [uniswapUpdateCumulativePackedMap, uniswapUpdateCumulativePackedWord,
-      syncUpdateCumulativePackedReserveState, syncUpdatePackedReserveState, evmP0, evmP1,
-      σP1, packedCumulative, storageStore_executionEnv, henv, henvP0] using hPackedAccounts
+  simpa [uniswapUpdateCumulativePackedMap, uniswapUpdateCumulativePackedWord,
+    syncUpdateCumulativePackedReserveState, syncUpdatePackedReserveState, evmP0, evmP1,
+    σP1, packedCumulative, storageStore_executionEnv, henv, henvP0] using hPackedAccounts
+
+set_option maxHeartbeats 1000000 in
+theorem syncUpdateCumulativeReturnMap_accounts_eq
+    {σ : AccountMap} {evm : EVM.State} {I : ExecutionEnv} {balance0 balance1 : UInt256}
+    (hAccounts : Eq σ evm.accountMap)
+    (henv : evm.executionEnv = I)
+    (hslot8 :
+      Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨8⟩ =
+        solcSlotWordAt ⟨8⟩ σ I) :
+    Eq (uniswapUpdateCumulativeReturnMap σ I balance0 balance1)
+      (uniswapLockExitedState
+        (syncUpdateCumulativePackedReserveState evm balance0 balance1)).accountMap := by
   have hReturnAccounts :=
-    congrArg (fun m => sstoreAccountMap I.codeOwner m ⟨12⟩ ⟨1⟩) hPackedAccountsCumulative
+    congrArg (fun m => sstoreAccountMap I.codeOwner m ⟨12⟩ ⟨1⟩)
+      (syncUpdateCumulativePackedMap_accounts_eq
+        (balance0 := balance0) (balance1 := balance1) hAccounts henv hslot8)
   simpa [uniswapUpdateCumulativeReturnMap, uniswapLockExitedState, uniswapUnlockedState,
     storageStore_accountMap, storageStore_executionEnv, syncUpdateCumulativePackedReserveState,
     henv] using hReturnAccounts
+
+theorem syncUpdateCumulativePackedReserveState_logSeries
+    {σ : AccountMap} {evm : EVM.State} {I : ExecutionEnv} {balance0 balance1 : UInt256}
+    (henv : evm.executionEnv = I)
+    (hpresent : ∃ acc, σ.get? I.codeOwner = some acc)
+    (hAccounts : uniswapUpdateCumulativePackedMap σ I balance0 balance1 =
+      (syncUpdateCumulativePackedReserveState evm balance0 balance1).accountMap) :
+    (syncUpdateCumulativePackedReserveState evm balance0 balance1).substate.logSeries =
+      evm.substate.logSeries.push (uniswapSyncPackedLog I.codeOwner
+        (uniswapUpdateCumulativePackedWord σ I balance0 balance1)) := by
+  obtain ⟨_, h0⟩ := hpresent
+  obtain ⟨_, h1⟩ := sstoreAccountMap_get?_owner_some_of_some σ I.codeOwner ⟨9⟩ _ h0
+  refine (syncEmittedState_logSeries_packed ?_
+    (sstoreAccountMap_get?_owner_some_of_some _ I.codeOwner ⟨10⟩ _ h1) hAccounts).trans ?_
+  · simp only [storageStore_executionEnv, henv]
+  · simp only [storageStore_substate]
 
 set_option maxHeartbeats 1000000 in
 set_option maxRecDepth 100000000 in
@@ -1731,6 +1801,25 @@ theorem syncUpdateCumulativePackedMapWith_accounts_eq
       hPackedAccounts
   exact hPackedAccountsCumulative
 
+theorem syncUpdateCumulativePackedReserveStateWith_logSeries
+    {σ : AccountMap} {evm : EVM.State} {I : ExecutionEnv}
+    {balance0 balance1 reserve0 reserve1 : UInt256}
+    (henv : evm.executionEnv = I)
+    (hpresent : ∃ acc, σ.get? I.codeOwner = some acc)
+    (hAccounts : uniswapUpdateCumulativePackedMapWith σ I balance0 balance1 reserve0 reserve1 =
+      (syncUpdateCumulativePackedReserveStateWith
+        evm balance0 balance1 reserve0 reserve1).accountMap) :
+    (syncUpdateCumulativePackedReserveStateWith
+        evm balance0 balance1 reserve0 reserve1).substate.logSeries =
+      evm.substate.logSeries.push (uniswapSyncPackedLog I.codeOwner
+        (uniswapUpdateCumulativePackedWordWith σ I balance0 balance1 reserve0 reserve1)) := by
+  obtain ⟨_, h0⟩ := hpresent
+  obtain ⟨_, h1⟩ := sstoreAccountMap_get?_owner_some_of_some σ I.codeOwner ⟨9⟩ _ h0
+  refine (syncEmittedState_logSeries_packed ?_
+    (sstoreAccountMap_get?_owner_some_of_some _ I.codeOwner ⟨10⟩ _ h1) hAccounts).trans ?_
+  · simp only [storageStore_executionEnv, henv]
+  · simp only [storageStore_substate]
+
 set_option maxHeartbeats 1000000 in
 theorem syncUpdateCumulativeReturnMapWith_accounts_eq
     {σ : AccountMap} {evm : EVM.State} {I : ExecutionEnv}
@@ -1776,6 +1865,7 @@ theorem uniswapSyncBodyCumulativeSuccess
           none))
     (hPostAccounts1 : σ'' = evm1S.accountMap)
     (henv1I : evm1S.executionEnv = I)
+    (hpresent : ∃ acc, evm1S.accountMap.get? I.codeOwner = some acc)
     (hslotWordSource :
       Stele.EVM.storageLoad evm1S evm1S.executionEnv.codeOwner ⟨8⟩ =
         solcSlotWordAt ⟨8⟩ σ'' I)
@@ -1789,7 +1879,7 @@ theorem uniswapSyncBodyCumulativeSuccess
         (balanceOfThisRebuiltStaticcallMem (UInt256.ofNat I.codeOwner.val) o o1)
         (UInt256.ofNat (MachineState.M (MachineState.M (UInt256.ofNat 6).toNat 128 36)
           128 32))
-        o1 σ'' k7060 C7060)
+        o1 σ'' k7060 C7060 evm1S.substate.logSeries)
     (hmemSize :
       (balanceOfThisRebuiltStaticcallMem (UInt256.ofNat I.codeOwner.val) o o1).size =
         164)
@@ -1822,7 +1912,7 @@ theorem uniswapSyncBodyCumulativeSuccess
         [uniswapUpdateReserve1Word σ'' I, uniswapUpdateReserve0Word σ'' I,
           balance1, balance0, ⟨6363⟩, ⟨570⟩, uniswapSelWord I]
         (balanceOfThisRebuiltStaticcallMem (UInt256.ofNat I.codeOwner.val) o o1)
-        balanceOfThisStaticcallActiveWords o1 σ'' k7060 C7060 := by
+        balanceOfThisStaticcallActiveWords o1 σ'' k7060 C7060 evm1S.substate.logSeries := by
     simpa [uniswapUpdateReserve0Word, uniswapUpdateReserve1Word,
       balanceOfThisStaticcallActiveWords] using rd7060
   have rdRet :=
@@ -1846,6 +1936,10 @@ theorem uniswapSyncBodyCumulativeSuccess
   exact rdRet.reEquivExecutionGen hcode hdispatch
     (uniswapDecode_sync hsz4) hbody hAccountsRet
     (returnEquiv.fallthrough rfl rfl (by native_decide))
+    (hLogs := by
+      rw [uniswapLockExitedState_substate,
+        syncUpdateCumulativePackedReserveState_logSeries henv1I (hPostAccounts1 ▸ hpresent)
+          (syncUpdateCumulativePackedMap_accounts_eq hPostAccounts1 henv1I hslotWordSource)])
 
 
 end UniswapV2Pair

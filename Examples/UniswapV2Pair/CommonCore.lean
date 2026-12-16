@@ -1,6 +1,7 @@
 import Reasoning.WordArithmetic
 import Reasoning.EVMWord
 import Examples.UniswapV2Pair.Bytecode
+import Examples.UniswapV2Pair.Events
 import Examples.UniswapV2Pair.Selectors
 import Reasoning.ABI
 import Reasoning.Dispatch
@@ -65,6 +66,22 @@ def uniswapLockEnteredState (evm : EVM.State) : EVM.State :=
 
 def uniswapLockExitedState (evm : EVM.State) : EVM.State :=
   uniswapUnlockedState evm ⟨1⟩
+
+theorem uniswapLockEnteredState_substate (evm : EVM.State) :
+    (uniswapLockEnteredState evm).substate = evm.substate := by
+  rw [uniswapLockEnteredState, uniswapUnlockedState, storageStore_substate]
+
+/-- An unlocked pair contract exists, also after it takes the lock. -/
+theorem uniswapLockEnteredState_account_exists {evm : EVM.State}
+    (hunlocked : Stele.EVM.storageLoad evm evm.executionEnv.codeOwner ⟨12⟩ = ⟨1⟩) :
+    ∃ acc, (uniswapLockEnteredState evm).accountMap.get? evm.executionEnv.codeOwner =
+      some acc :=
+  storageStore_account_exists _ _ _
+    (account_exists_of_storageLoad_ne_zero (by rw [hunlocked]; decide))
+
+theorem uniswapLockExitedState_substate (evm : EVM.State) :
+    (uniswapLockExitedState evm).substate = evm.substate := by
+  rw [uniswapLockExitedState, uniswapUnlockedState, storageStore_substate]
 
 theorem evalStorageRef_uniswap_unlocked (evm : EVM.State) (locals : Store) :
     evalStorageRef config { contract := contract, locals := locals } evm unlockedRef =

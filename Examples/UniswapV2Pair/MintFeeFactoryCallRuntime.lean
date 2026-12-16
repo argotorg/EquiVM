@@ -1,6 +1,6 @@
 import Examples.UniswapV2Pair.MintCommon
 
-variable {fork : Ethereum.Fork}
+variable {fork : Ethereum.Fork} {logs : Ethereum.LogSeries}
 
 open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach
 set_option maxRecDepth 2000000
@@ -15,7 +15,7 @@ theorem uniswapMintFeeRuntimeFactoryExtcodesizeOfTail
       s0 ⟨7696⟩
       (reserve1 :: reserve0 :: ret :: R)
       mem
-      feeToStaticcallActiveWords rdata σ'' k C)
+      feeToStaticcallActiveWords rdata σ'' k C logs)
     (hmem : 160 ≤ mem.size)
     (hread64 : mem.readWithPadding 64 32 = UInt256.toByteArray ⟨128⟩)
     (hov : R.length + 32 ≤ 1024) :
@@ -25,7 +25,7 @@ theorem uniswapMintFeeRuntimeFactoryExtcodesizeOfTail
         ⟨132⟩ :: feeToSelectorWord :: mintFeeFactoryWord σ'' I :: ⟨0⟩ :: ⟨0⟩ :: reserve1 :: reserve0 ::
         ret :: R)
       (feeToSelectorMem mem)
-      feeToStaticcallActiveWords rdata σ'' k' C' := by
+      feeToStaticcallActiveWords rdata σ'' k' C' logs := by
   let baseMem := mem
   let factoryRaw := solcSlotWordAt ⟨5⟩ σ'' I
   let factory := mintFeeFactoryWord σ'' I
@@ -35,7 +35,7 @@ theorem uniswapMintFeeRuntimeFactoryExtcodesizeOfTail
   have rd7706 : RD fork uniswapV2PairBytecode I g
       s0 ⟨7706⟩
       (factoryRaw :: ⟨0⟩ :: ⟨0⟩ :: ⟨0⟩ :: reserve1 :: reserve0 :: ret :: R)
-      baseMem feeToStaticcallActiveWords rdata σ'' k7706 C7706 := by
+      baseMem feeToStaticcallActiveWords rdata σ'' k7706 C7706 logs := by
     simpa [baseMem, factoryRaw, solcSlotWordAt, solcSlotWord] using rd7706₀
   have rd7738pre := evm_run rd7706 with [
     swap1, push2 ⟨256⟩, exp, swap1, div,
@@ -88,7 +88,7 @@ theorem uniswapMintFeeRuntimeFactoryMissingCodeRevertsOfTail
         ⟨132⟩ :: feeToSelectorWord :: mintFeeFactoryWord σ'' I :: ⟨0⟩ :: ⟨0⟩ :: reserve1 :: reserve0 ::
         ret :: R)
       (feeToSelectorMem mem)
-      feeToStaticcallActiveWords rdata σ'' k C)
+      feeToStaticcallActiveWords rdata σ'' k C logs)
     (hfactoryNoCode : extCodeSizeWord σ'' (mintFeeFactoryWord σ'' I) = ⟨0⟩)
     (hov : R.length + 32 ≤ 1024) :
     RDrev fork uniswapV2PairBytecode g
@@ -110,15 +110,15 @@ theorem uniswapMintFeeRuntimeFactoryStaticcallMadeOfTail
         ⟨132⟩ :: feeToSelectorWord :: mintFeeFactoryWord σ'' I :: ⟨0⟩ :: ⟨0⟩ :: reserve1 :: reserve0 ::
         ret :: R)
       (feeToSelectorMem mem)
-      feeToStaticcallActiveWords rdata σ'' k C)
+      feeToStaticcallActiveWords rdata σ'' k C logs)
     (hdepth : I.depth.val < 1024)
     (hfactoryCode : extCodeSizeWord σ'' (mintFeeFactoryWord σ'' I) ≠ ⟨0⟩)
     (hov : R.length + 32 ≤ 1024) :
     ∃ (σFee : AccountMap)
-      (zFee : Bool) (outFee : ByteArray) (A_inFee : Substate) (callGasFee : UInt256)
+      (zFee : Bool) (outFee : ByteArray) (A_inFee AFee' : Substate) (callGasFee : UInt256)
       (k' C' : ℕ),
-      (∃ (g'' : UInt256) (A' : Substate),
-        (σFee, g'', A', zFee, outFee) = Ethereum.EVM.Θ
+      (∃ g'' : UInt256,
+        (σFee, g'', AFee', zFee, outFee) = Ethereum.EVM.Θ
           fork σ'' s0.σ₀ A_inFee
           (AccountAddress.ofUInt256 (UInt256.ofNat I.codeOwner.val)) I.sender
           (AccountAddress.ofUInt256 (mintFeeFactoryWord σ'' I))
@@ -128,6 +128,7 @@ theorem uniswapMintFeeRuntimeFactoryStaticcallMadeOfTail
             mem).readWithPadding
               128 4)
           (I.depth + 1) I.header I.blobVersionedHashes I.blocks false)
+      ∧ A_inFee.logSeries = logs
       ∧ RD fork uniswapV2PairBytecode I g
           s0 ⟨7781⟩
           ((if zFee then (⟨1⟩ : UInt256) else ⟨0⟩) :: ⟨132⟩ :: feeToSelectorWord ::
@@ -135,7 +136,7 @@ theorem uniswapMintFeeRuntimeFactoryStaticcallMadeOfTail
           (feeToStaticcallMem
             mem
             outFee)
-          feeToStaticcallActiveWords outFee σFee k' C'
+          feeToStaticcallActiveWords outFee σFee k' C' AFee'.logSeries
       ∧ outFee.size < UInt256.size := by
   let baseMem := mem
   let factory := mintFeeFactoryWord σ'' I
@@ -145,12 +146,12 @@ theorem uniswapMintFeeRuntimeFactoryStaticcallMadeOfTail
       (by native_decide) (by native_decide) (by jump_dest)
       (by native_decide) (by native_decide) (by native_decide)
       (by simp only [List.length_cons]; omega)
-  obtain ⟨σFee, zFee, outFee, A_inFee, callGasFee, k', C', hΘ, rd7781,
+  obtain ⟨σFee, zFee, outFee, A_inFee, AFee', callGasFee, k', C', hΘ, hlogsFee, rd7781,
       houtFeeSize⟩ :=
     RD.solcStaticcall rd7780 (by native_decide) hdepth
       (by simp only [List.length_cons]; omega)
-  exact ⟨σFee, zFee, outFee, A_inFee, callGasFee, k', C',
-    by simpa [baseMem, factory] using hΘ,
+  exact ⟨σFee, zFee, outFee, A_inFee, AFee', callGasFee, k', C',
+    by simpa [baseMem, factory] using hΘ, hlogsFee,
     by simpa [baseMem, factory, feeToStaticcallMem, feeToStaticcallActiveWords] using rd7781,
     houtFeeSize⟩
 
@@ -167,7 +168,7 @@ theorem uniswapMintFeeRuntimeFactoryResultBranchesFromCallOfTail
       (feeToStaticcallMem
         mem
         outFee)
-      feeToStaticcallActiveWords outFee σFee k C)
+      feeToStaticcallActiveWords outFee σFee k C logs)
     (hmem : 160 ≤ mem.size)
     (hread64 : mem.readWithPadding 64 32 = UInt256.toByteArray ⟨128⟩)
     (houtFeeSize : outFee.size < UInt256.size)
@@ -186,7 +187,7 @@ theorem uniswapMintFeeRuntimeFactoryResultBranchesFromCallOfTail
         (feeToStaticcallMem
           mem
           outFee)
-        feeToStaticcallActiveWords outFee σFee k' C') := by
+        feeToStaticcallActiveWords outFee σFee k' C' logs) := by
   let baseMem := mem
   refine ⟨?_, ?_, ?_⟩
   · intro hz

@@ -14,7 +14,8 @@ theorem uniswapSafeTransferCallRuntimeCases
     {caller : Frame} {tokenExpr toExpr valueExpr : Expr} {retVar : Ident}
     (evm : EVM.State) (token recipient : AccountAddress)
     (rd6370 : RD fork uniswapV2PairBytecode I g s0 ⟨6370⟩
-      (value :: toWord :: tokenWord :: ret :: R) mem balanceOfThisStaticcallActiveWords rdata σ k C)
+      (value :: toWord :: tokenWord :: ret :: R) mem balanceOfThisStaticcallActiveWords rdata σ k C
+        evm.substate.logSeries)
     (hAccounts : σ = evm.accountMap) (henv : evm.executionEnv = I)
     (hσ0 : evm.σ₀ = s0.σ₀)
     (hcaller : caller.contract = contract)
@@ -37,13 +38,14 @@ theorem uniswapSafeTransferCallRuntimeCases
       σ' = evm'.accountMap ∧ evm'.σ₀ = s0.σ₀ ∧ evm'.executionEnv = I ∧ out.size < 2 ^ 255 ∧
       RD fork uniswapV2PairBytecode I g s0 ret R
         (safeTransferRuntimeFinalMem mem toWord value out) (safeTransferRuntimeFinalActiveWords out)
-        out σ' k' C') := by
+        out σ' k' C' evm'.substate.logSeries) := by
   have hmload := mloadFreePtrValue
     (by rw [hmem]; decide) h64
-  obtain ⟨σ', z, out, A_in, callGas, _, _, _, hΘ, rd6595, houtSize⟩ :=
+  obtain ⟨σ', z, out, A_in, A', callGas, _, _, _, hΘ, hlogs, rd6595, houtSize⟩ :=
     RD.uniswapSafeTransferEntryToCallMade rd6370 hmem hmload hdepth hov
-  obtain ⟨evm', hcallRaw, hpost, hs, he⟩ := rawZeroCall_source_of_theta
-    hAccounts henv hσ0 hdepth hperm hΘ
+  obtain ⟨evm', hcallRaw, hpost, hs, he, hlogs'⟩ := rawZeroCall_source_of_theta
+    hAccounts henv hσ0 hdepth hperm hΘ hlogs
+  rw [← hlogs'] at rd6595
   have hcall : callViaEVM fork evm (EVM.address token) 0
       ((safeTransferRuntimeCallMem2 mem toWord value).readWithPadding 292 68) (z, evm', out) := by
     simpa only [htoken] using hcallRaw

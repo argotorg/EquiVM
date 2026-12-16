@@ -7,6 +7,7 @@ import Examples.UniswapV2Pair.BalanceCallMemory
 import Examples.UniswapV2Pair.SafeTransferFinalMemory
 import Examples.UniswapV2Pair.BurnTransfersSource
 import Examples.UniswapV2Pair.BurnSecondBalanceRuntime
+import Reasoning.SteleAccounts
 
 variable {fork : Ethereum.Fork}
 
@@ -86,15 +87,16 @@ theorem uniswapBurnBody
           simp only [locals, evalExpr?, EvalResult.ofOption, burnCacheStore_token0]
         have hargs := evalExprs_uniswap_this_single evmL locals
         by_cases hdepth : I.depth.val < 1024
-        · obtain ⟨σ0, z, out, A_in, callGas, hΘ, hrev, hshortRev, hcont, houtSize⟩ :=
+        · obtain ⟨σ0, z, out, A_in, A0', callGas, hΘ, hlogs0, hrev, hshortRev, hcont, houtSize⟩ :=
             uniswapBurnRuntimeFirstBalanceOfResultBranchesOfTail rd4267 hdepth hnoCode
               (by simp only [List.length_cons, List.length_nil]; omega)
-          obtain ⟨evm0, hcallRaw, ha0, he0, hs0⟩ :=
+          obtain ⟨evm0, hcallRaw, ha0, he0, hs0, hlogs0S⟩ :=
             uniswapBalanceTypedCallFromState_source (evm1S := evmL) (inOff := ⟨128⟩)
               hpost
               (by simp only [evmL, uniswapLockEnteredState, uniswapUnlockedState,
                 storageStore_σ0, evmS, initState])
               he hdepth (balanceOfThisCalldataMem_encode I.codeOwner) hΘ
+              (by rw [uniswapLockEnteredState_substate]; exact hlogs0)
           have hcall : typedCallViaEVM fork config evmL
               (EVM.address (uniswapAddressAtSlot evmL ⟨6⟩)) "balanceOf" 0
               [.address evmL.executionEnv.codeOwner] (z, evm0, out) false := by
@@ -125,6 +127,7 @@ theorem uniswapBurnBody
                   (by simpa only [evmS, initState] using hwv) hunlockedStele hfirst)
             · have hout32 : 32 ≤ out.size := by omega
               obtain ⟨_, _, rd4324⟩ := hcont hz hout32
+              rw [← hlogs0S] at rd4324
               let balance0 := UInt256.ofNat (fromByteArrayBigEndian (out.extract 0 32))
               let token1 := UInt256.land solcAddrMask
                 (solcSlotWordAt ⟨7⟩ (sstoreAccountMap I.codeOwner σ ⟨12⟩ ⟨0⟩) I)
@@ -165,7 +168,7 @@ theorem uniswapBurnBody
               · have hpos1 : 0 < (extCodeSizeWord σ0 token1).toNat :=
                   Nat.pos_of_ne_zero (fun hz => hnoCode1 (uint256_toNat_eq_zero hz))
                 simp only [hpos1, decide_true] at hguard1
-                obtain ⟨σ1, z1, out1, A_in1, callGas1, hΘ1, hrev1, hshortRev1,
+                obtain ⟨σ1, z1, out1, A_in1, A1', callGas1, hΘ1, hlogs1, hrev1, hshortRev1,
                     hcont1, hout1Size⟩ := uniswapBurnRuntimeSecondBalanceOfResultBranchesOfTail
                   rd4387 hdepth hnoCode1 hout32 houtSize
                   (by simp only [List.length_cons, List.length_nil]; omega)
@@ -174,11 +177,11 @@ theorem uniswapBurnBody
                   simpa [evmL, uniswapLockEnteredState, uniswapUnlockedState, evmS,
                     initState] using
                     storageStore_σ0 evmS evmS.executionEnv.codeOwner ⟨12⟩ ⟨0⟩
-                obtain ⟨evm1, hcallRaw1, ha1, he1, hs1⟩ :=
+                obtain ⟨evm1, hcallRaw1, ha1, he1, hs1, hlogs1S⟩ :=
                   uniswapBalanceTypedCallFromState_source (evm1S := evm0) (inOff := ⟨128⟩)
                     ha0.symm hs0 he0I hdepth
                     (balanceOfThisRebuiltCalldataMem_encode I.codeOwner out hout32 houtSize)
-                    (by simpa [hσ0L, initState] using hΘ1)
+                    (by simpa [hσ0L, initState] using hΘ1) hlogs1
                 have hcall1 : typedCallViaEVM fork config evm0
                     (EVM.address (uniswapAddressAtSlot evmL ⟨7⟩)) "balanceOf" 0
                     [.address evm0.executionEnv.codeOwner] (z1, evm1, out1) false := by
@@ -209,6 +212,7 @@ theorem uniswapBurnBody
                         (by simpa only [evmS, initState] using hwv) hunlockedStele hfirst hsecond)
                   · have hout132 : 32 ≤ out1.size := by omega
                     obtain ⟨_, _, rd4444⟩ := hcont1 hz1 hout132
+                    rw [← hlogs1S] at rd4444
                     let balance1 := UInt256.ofNat (fromByteArrayBigEndian (out1.extract 0 32))
                     have hdec1 : config.externalABI.decode? "balanceOf" out1 =
                         some [uniswapUint256Value balance1] := uniswapBalanceOfDecode_ok hout132
@@ -301,12 +305,12 @@ theorem uniswapBurnBody
                           have hbeforeTransfers :=
                             execBlock_append (execBlock_append hbeforeAmounts hamounts) hburn
                           let evmBurn := burnFunctionPostState evmFee I.codeOwner (burnLiquidityWord evm1)
-                          have heBurn : evmBurn.executionEnv = I := by
-                            simpa only [evmBurn, burnFunctionPostState, burnFunctionAfterBalanceState,
-                              storageStore_executionEnv] using heFee
+                          have heBurn : evmBurn.executionEnv = I :=
+                            (burnFunctionPostState_executionEnv _ _ _).trans heFee
                           have hsBurn : evmBurn.σ₀ = σ₀ := by
-                            simpa only [evmBurn, burnFunctionPostState, burnFunctionAfterBalanceState,
-                              storageStore_σ0, initState] using hsFee
+                            simpa only [evmBurn, burnFunctionPostState,
+                              burnFunctionAfterTotalSupplyState, burnFunctionAfterBalanceState,
+                              appendLog_σ₀, storageStore_σ0, initState] using hsFee
                           obtain ⟨_, _, rd6370⟩ := uniswapBurnRuntimeFirstSafeTransferEntry rd4617
                             (by simp only [List.length_cons, List.length_nil]; omega)
                           have htransferArgs := evalExprs_burn_firstSafeTransferArgs
@@ -459,8 +463,13 @@ theorem uniswapBurnBody
                                   have hargsUpdate := evalExprs_burn_updateArgs evmL evm1 evmFee evmBalance3 I
                                     balance0 balance1 feeOn newBalance0 newBalance1
                                   rw [hr0, hr1] at hargsUpdate
+                                  have hpresent :
+                                      ∃ acc, evmBalance3.accountMap.get? I.codeOwner = some acc :=
+                                    ExecBlock.keepsAccounts hbeforeUpdate rfl (by stele_effects) _
+                                      (account_exists_of_storageLoad_ne_zero (evm := evmS)
+                                        (slot := ⟨12⟩) (hunlockedStele.trans_ne (by decide)))
                                   rcases uniswapUpdateCallRuntimeCases_dynamic (retVar := "_updateResult") evmBalance3 rd6959
-                                      haBalance3 heBalance3 hargsUpdate hcleanR0 hcleanR1 hperm hmBalance3
+                                      haBalance3 heBalance3 hpresent hargsUpdate hcleanR0 hcleanR1 hperm hmBalance3
                                       (by omega) hgapBalance3 hfitUpdate hawBalance3 (le_trans (by omega) hcoverBalance3)
                                       h64Balance3 (by jump_dest) (by simp only [List.length_cons, List.length_nil]; omega) with
                                     ⟨hupdate, rdRev⟩ | ⟨evmUpdate, σUpdate, packedUpdate, kUpdate, CUpdate,
@@ -486,10 +495,15 @@ theorem uniswapBurnBody
                                       uniswapBurnAfterUpdateRuntimeReturns
                                         (locals := (burnBeforeUpdateStore evmL evm1 evmFee I balance0 balance1 feeOn newBalance0 newBalance1).insert
                                           "_updateResult" .unit)
-                                        evmUpdate feeOn rd4885 haUpdate heUpdate rfl
+                                        evmUpdate feeOn (AccountAddress.ofNat (burnToWord I).toNat)
+                                        rd4885 haUpdate heUpdate rfl
                                         (by rw [store_get_ne _ _ (by decide)]; exact hfeeUpdate)
                                         (by rw [store_get_ne _ _ (by decide)]; exact ha0Update)
                                         (by rw [store_get_ne _ _ (by decide)]; exact ha1Update)
+                                        (by
+                                          rw [store_get_ne _ _ (by decide)]
+                                          exact burnBeforeUpdateStore_to ..)
+                                        (by rw [hrecipient, u256_land_comm])
                                         hr0Base hr1Base hkBase huBase hmUpdate (by omega) hgapUpdate (by omega)
                                         hawUpdate hcoverUpdate h64Update hperm (by simp only [List.length_cons, List.length_nil]; omega)
                                     have hbody := uniswapBurnBodyReturns_afterUpdate evmS evmBalance3 evmUpdate I _ _ _

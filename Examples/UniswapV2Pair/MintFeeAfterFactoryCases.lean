@@ -16,7 +16,7 @@ theorem uniswapMintFeeFunctionBodyRuntimeAfterFactoryCasesWithMemory
     (rd7825 : RD fork uniswapV2PairBytecode I g s0 ⟨7825⟩
       (mintFeeKLastWord evmFee :: feeToWord :: ⟨0⟩ :: ⟨0⟩ ::
         reserve1 :: reserve0 :: ret :: R)
-      mem feeToStaticcallActiveWords rdata σFee k C)
+      mem feeToStaticcallActiveWords rdata σFee k C evmFee.substate.logSeries)
     (hguard : evalExpr? config (mintFeeCallFrame reserve0 reserve1) evm
       (.binary .gt (.extCodeSize (.storage factoryRef)) (.intLit 0)) = .ok (.bool true))
     (hcall : typedCallViaEVM fork config evm (EVM.address (uniswapAddressAtSlot evm ⟨5⟩))
@@ -39,7 +39,7 @@ theorem uniswapMintFeeFunctionBodyRuntimeAfterFactoryCasesWithMemory
         (.returned frame' evm' (some [.bool feeOn])) ∧
       Eq σ' evm'.accountMap ∧ evm'.executionEnv = I ∧
       RD fork uniswapV2PairBytecode I g s0 ret ((if feeOn then ⟨1⟩ else ⟨0⟩) :: R)
-        mem' feeToStaticcallActiveWords rdata σ' k' C' ∧
+        mem' feeToStaticcallActiveWords rdata σ' k' C' evm'.substate.logSeries ∧
       mem'.size = 164 ∧ mem'.readWithPadding 64 32 = UInt256.toByteArray ⟨128⟩ ∧
       evm'.σ₀ = evmFee.σ₀ ∧
       mem'.readWithPadding 96 32 = mem.readWithPadding 96 32) := by
@@ -62,6 +62,7 @@ theorem uniswapMintFeeFunctionBodyRuntimeAfterFactoryCasesWithMemory
         exact hkLast (uint256_toNat_eq_zero hz)
       obtain ⟨_, _, rdRet⟩ := uniswapMintFeeRuntimeFeeOffKLastNonzeroReturnOfTail rd8026
         hperm hkLast hret hov
+      rw [← mintFeeKLastClearedState_logSeries evmFee] at rdRet
       refine Or.inr ⟨false, _, mintFeeKLastClearedState evmFee, _, mem, _, _,
         uniswapMintFeeFunctionBody_feeOff_kLastNonzero (hperm := by
           rw [← typedCallViaEVM_executionEnv_eq hcall, henv]
@@ -120,7 +121,7 @@ theorem uniswapMintFeeFunctionBodyRuntimeAfterFactoryCasesWithWorld
     (rd7825 : RD fork uniswapV2PairBytecode I g s0 ⟨7825⟩
       (mintFeeKLastWord evmFee :: feeToWord :: ⟨0⟩ :: ⟨0⟩ ::
         reserve1 :: reserve0 :: ret :: R)
-      mem feeToStaticcallActiveWords rdata σFee k C)
+      mem feeToStaticcallActiveWords rdata σFee k C evmFee.substate.logSeries)
     (hguard : evalExpr? config (mintFeeCallFrame reserve0 reserve1) evm
       (.binary .gt (.extCodeSize (.storage factoryRef)) (.intLit 0)) = .ok (.bool true))
     (hcall : typedCallViaEVM fork config evm (EVM.address (uniswapAddressAtSlot evm ⟨5⟩))
@@ -143,7 +144,7 @@ theorem uniswapMintFeeFunctionBodyRuntimeAfterFactoryCasesWithWorld
         (.returned frame' evm' (some [.bool feeOn])) ∧
       Eq σ' evm'.accountMap ∧ evm'.executionEnv = I ∧
       RD fork uniswapV2PairBytecode I g s0 ret ((if feeOn then ⟨1⟩ else ⟨0⟩) :: R)
-        mem' feeToStaticcallActiveWords rdata σ' k' C' ∧
+        mem' feeToStaticcallActiveWords rdata σ' k' C' evm'.substate.logSeries ∧
       mem'.size = 164 ∧ mem'.readWithPadding 64 32 = UInt256.toByteArray ⟨128⟩ ∧
       evm'.σ₀ = evmFee.σ₀) := by
   rcases uniswapMintFeeFunctionBodyRuntimeAfterFactoryCasesWithMemory evm evmFee feeTo
@@ -164,7 +165,7 @@ theorem uniswapMintFeeFunctionBodyRuntimeAfterFactoryCases
     (rd7825 : RD fork uniswapV2PairBytecode I g s0 ⟨7825⟩
       (mintFeeKLastWord evmFee :: feeToWord :: ⟨0⟩ :: ⟨0⟩ ::
         reserve1 :: reserve0 :: ret :: R)
-      mem feeToStaticcallActiveWords rdata σFee k C)
+      mem feeToStaticcallActiveWords rdata σFee k C evmFee.substate.logSeries)
     (hguard : evalExpr? config (mintFeeCallFrame reserve0 reserve1) evm
       (.binary .gt (.extCodeSize (.storage factoryRef)) (.intLit 0)) = .ok (.bool true))
     (hcall : typedCallViaEVM fork config evm (EVM.address (uniswapAddressAtSlot evm ⟨5⟩))
@@ -187,7 +188,7 @@ theorem uniswapMintFeeFunctionBodyRuntimeAfterFactoryCases
         (.returned frame' evm' (some [.bool feeOn])) ∧
       Eq σ' evm'.accountMap ∧ evm'.executionEnv = I ∧
       RD fork uniswapV2PairBytecode I g s0 ret ((if feeOn then ⟨1⟩ else ⟨0⟩) :: R)
-        mem' feeToStaticcallActiveWords rdata σ' k' C' ∧
+        mem' feeToStaticcallActiveWords rdata σ' k' C' evm'.substate.logSeries ∧
       mem'.size = 164 ∧ mem'.readWithPadding 64 32 = UInt256.toByteArray ⟨128⟩) := by
   rcases uniswapMintFeeFunctionBodyRuntimeAfterFactoryCasesWithWorld evm evmFee feeTo
       rd7825 hguard hcall hdec hrecipient hAccounts henv hσ0 hclean0 hclean1 hperm hmem
