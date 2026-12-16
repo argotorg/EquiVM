@@ -82,7 +82,8 @@ theorem wrapTail {σ σ₀ A I} {g : UInt256} (imms : Store) (hwf : storageWF σ
     (minted : UInt256) (M : ByteArray) (hM : M.size = 256) (hMr : M.readWithPadding 96 32 = minted.toByteArray)
     {aw : UInt256} {rdata : ByteArray} {k C : ℕ}
     (rd : RD fork (wrapperBytecode ++ immutableLayout.suffixWords (wordsOf imms)) I (Sat256.ofUInt256 g)
-      (initState σ σ₀ (Sat256.ofUInt256 g) A I) (UInt256.ofNat 730) [solcSelectorWord I] M aw rdata σ2 k C)
+      (initState σ σ₀ (Sat256.ofUInt256 g) A I) (UInt256.ofNat 730) [solcSelectorWord I] M aw rdata σ2 k C
+      evm2.substate.logSeries)
     (L : Store) (hLm : L.get? "minted" = some (uint256Value minted)) (hLsh : L.get? "shares" = none)
     (hLts : L.get? "totalShares" = none) (hLhook : L.get? "hook" = none)
     (hprefix : ∀ result, ExecBlock fork config (frame imms L) evm2 wrapTailStmts result →
@@ -194,18 +195,21 @@ theorem wrapTail {σ σ₀ A I} {g : UInt256} (imms : Store) (hwf : storageWF σ
       (by rw [slotWord_eq, hhk, hk0]; decide)
       rd2
     have rd4 := wrapperBlocks.wrapper_block_846 (by simp [wrapperBlocks.wrapper_block_781_taken_stack]) hperm rd3
-    rw [ulit_toNat' 96 (by decide), ulit_toNat' 32 (by decide), ulit_toNat' 160 (by decide), hload96,
-      write32_read_below _ _ 160 96 (by rw [toByteArray_size]) (by rw [hW9] <;> omega) (by decide), hW9r] at rd4
+    rw [hload96, ← wrappedLog_eq_logEntry, ulit_toNat' 96 (by decide), ulit_toNat' 32 (by decide),
+      ulit_toNat' 160 (by decide), write32_read_below _ _ 160 96 (by rw [toByteArray_size]) (by rw [hW9] <;> omega) (by decide), hW9r] at rd4
     have hemit : evalExprs? config (frame imms L) evm4 [.env .caller, .var "minted"] = .ok [.address I.source, uint256Value minted] := by
       rw [evalExprs?, evalExpr_caller, hs4.env, evalExprs?, hmv, evalExprs?]; rfl
     have hbody : ExecTransitionBody fork config contract (initState σ σ₀ (Sat256.ofUInt256 g) A I) (wStore I) wrapTransition.body
-        (.returned (frame imms L) evm4 (some [uint256Value minted])) (restrictImmutables contract imms) :=
+        (.returned (frame imms L) (appendLog evm4 (wrappedLog I.codeOwner (callerWord I) minted)) (some [uint256Value minted]))
+        (restrictImmutables contract imms) :=
       ExecFuncBody.execBlockRet (hprefix _ (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [hs2.env] using hperm)) hadd1 hassign1)
         (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [hs3.env] using hperm)) hadd2 hassign2)
           (ExecBlock.consNormal (ExecStmt.iteFalse (by rw [hne, hk0]; decide) ExecBlock.nil)
-            (ExecBlock.consNormal (ExecStmt.emit (hperm := by simpa only [hs4.env] using hperm) hemit)
+            (ExecBlock.consNormal (ExecStmt.emit (hperm := by simpa only [hs4.env] using hperm) hemit
+              (by rw [hs4.env]; exact emitLog?_wrapped _ _ _))
               (ExecBlock.consReturn (ExecStmt.return (evalExprs?_singleton (hmv _)))))))))
     exact rd4.reEquivExecutionGen hcode' hd hdec hbody hs4.accounts (returnEquiv_of_encode (uint256ReturnEncoding _))
+      (hLogs := by simp only [appendLog_logSeries, hevm4, hevm3, storageStore_substate])
   -- the hook is set: `require(hook.code.length > 0)`
   obtain ⟨_, _, rd3⟩ := wrapperBlocks.wrapper_block_781_fallthrough (by simp) hperm
     (by rw [slotWord_eq, hhk]; exact isZero_eq_zero_of_ne hk0) rd2
@@ -243,6 +247,8 @@ theorem wrapTail {σ σ₀ A I} {g : UInt256} (imms : Store) (hwf : storageWF σ
       .ok (.bool true) := by
     rw [hgtcs, decide_eq_true (Nat.pos_of_ne_zero (fun h => hcode0 (u256_inj (by rw [h]; rfl))))]
   -- the `CALL` at 832
+  rw [show evm2.substate.logSeries = evm4.substate.logSeries by
+    simp only [hevm4, hevm3, storageStore_substate]] at rd5
   obtain ⟨hc1, hc2, hc3⟩ := callMem2_sizes selO I minted (hashMem M I) hW9
   obtain ⟨evm5, σ5, z, out, _, _, hcall, hs5, rd6, hsize, -⟩ :=
     typedCallBridge (cfg := config) (name := "onWrap") (args := [.address I.source, uint256Value minted]) rd5 hs4
@@ -279,8 +285,8 @@ theorem wrapTail {σ σ₀ A I} {g : UInt256} (imms : Store) (hwf : storageWF σ
     rw [callMem2_read96 _ _ _ _ hW9, hW9r]
   have hpost96 : memLoad (UInt256.ofNat 96) (callMem2 selO I minted (hashMem M I)) = minted :=
     memLoad_of_read _ 96 minted (by decide) (by rw [hc3]; decide) hpost96r
-  rw [ulit_toNat' 96 (by decide), ulit_toNat' 32 (by decide), ulit_toNat' 160 (by decide), hpost96,
-    write32_read_below _ _ 160 96 (by rw [toByteArray_size]) (by rw [hc3] <;> omega) (by decide), hpost96r] at rd10
+  rw [hpost96, ← wrappedLog_eq_logEntry, ulit_toNat' 96 (by decide), ulit_toNat' 32 (by decide),
+    ulit_toNat' 160 (by decide), write32_read_below _ _ 160 96 (by rw [toByteArray_size]) (by rw [hc3] <;> omega) (by decide), hpost96r] at rd10
   set L6 : Store := L.insert "__c4" .unit with hL6
   have hcallS : ExecStmt fork config (frame imms L) evm4
       (.externalCall (.storage hookRef) "onWrap" (.intLit 0) [.env .caller, .var "minted"] "__c4" true)
@@ -288,18 +294,20 @@ theorem wrapTail {σ σ₀ A I} {g : UInt256} (imms : Store) (hwf : storageWF σ
     @ExecStmt.externalCallSuccess (hperm := Or.inl rfl) fork config 0 (frame imms L) evm4 (.storage hookRef) (AccountAddress.ofNat hk.toNat) (.intLit 0)
       [.env .caller, .var "minted"] [.address I.source, uint256Value minted] "onWrap" evm5 out true [] "__c4"
       hhookRead heth5 hargs5 hcall (decode_onWrap out)
-  have hmv6 : evalExpr? config (frame imms L6) evm5 (.var "minted") = .ok (uint256Value minted) :=
+  have hmv6 : ∀ evm, evalExpr? config (frame imms L6) evm (.var "minted") = .ok (uint256Value minted) := fun evm =>
     evalVar imms _ _ "minted" _ (by rw [hL6, store_get_ne _ _ (by decide)]; exact hLm)
   have hemit6 : evalExprs? config (frame imms L6) evm5 [.env .caller, .var "minted"] = .ok [.address I.source, uint256Value minted] := by
     rw [evalExprs?, evalExpr_caller, hs5.env, evalExprs?, hmv6, evalExprs?]; rfl
   have hbody : ExecTransitionBody fork config contract (initState σ σ₀ (Sat256.ofUInt256 g) A I) (wStore I) wrapTransition.body
-      (.returned (frame imms L6) evm5 (some [uint256Value minted])) (restrictImmutables contract imms) :=
+      (.returned (frame imms L6) (appendLog evm5 (wrappedLog I.codeOwner (callerWord I) minted)) (some [uint256Value minted]))
+      (restrictImmutables contract imms) :=
     ExecFuncBody.execBlockRet (hprefix _ (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [hs2.env] using hperm)) hadd1 hassign1)
       (ExecBlock.consNormal (ExecStmt.assign (hperm := Or.inr (by simpa only [hs3.env] using hperm)) hadd2 hassign2)
         (ExecBlock.consNormal (ExecStmt.iteTrue hneT (ExecBlock.consNormal (ExecStmt.requireTrue hgtcsT)
           (ExecBlock.consNormal hcallS ExecBlock.nil)))
-          (ExecBlock.consNormal (ExecStmt.emit (hperm := by simpa only [hs5.env] using hperm) hemit6)
-            (ExecBlock.consReturn (ExecStmt.return (evalExprs?_singleton hmv6))))))))
+          (ExecBlock.consNormal (ExecStmt.emit (hperm := by simpa only [hs5.env] using hperm) hemit6
+            (by rw [hs5.env]; exact emitLog?_wrapped _ _ _))
+            (ExecBlock.consReturn (ExecStmt.return (evalExprs?_singleton (hmv6 _)))))))))
   exact rd10.reEquivExecutionGen hcode' hd hdec hbody hs5.accounts (returnEquiv_of_encode (uint256ReturnEncoding _))
 
 /-- `wrap(uint256)`: the theorem `Correct.lean` routes selector 6 to. -/
@@ -607,7 +615,8 @@ theorem wrapperWrapBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit : immu
   have htail : ∀ (minted : UInt256) (M : ByteArray), M.size = 256 → M.readWithPadding 96 32 = minted.toByteArray →
       ∀ {aw : UInt256} {rdata : ByteArray} {k C : ℕ},
       RD fork (wrapperBytecode ++ immutableLayout.suffixWords (wordsOf imms)) I (Sat256.ofUInt256 g)
-        (initState σ σ₀ (Sat256.ofUInt256 g) A I) (UInt256.ofNat 730) [solcSelectorWord I] M aw rdata σ2 k C →
+        (initState σ σ₀ (Sat256.ofUInt256 g) A I) (UInt256.ofNat 730) [solcSelectorWord I] M aw rdata σ2 k C
+        evm2.substate.logSeries →
       ∀ (L : Store), L.get? "minted" = some (uint256Value minted) → L.get? "shares" = none → L.get? "totalShares" = none →
         L.get? "hook" = none →
       ExecStmt fork config (frame imms L5) evm2

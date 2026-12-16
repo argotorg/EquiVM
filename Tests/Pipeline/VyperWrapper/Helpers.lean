@@ -1,4 +1,5 @@
 import Tests.Pipeline.VyperWrapper.Dispatch
+import Tests.Pipeline.VyperWrapper.Events
 import Reasoning.VyperBounded
 import Reasoning.ExternalCall
 import Reasoning.Immutables

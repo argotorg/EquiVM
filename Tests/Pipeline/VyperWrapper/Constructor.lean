@@ -156,14 +156,14 @@ theorem wrapperConstructorCorrect :
             show EvalResult.ofOption _ (((∅ : Store).insert "token" (.address t)).get? "token") = _
             rw [store_get_self]; rfl)
           (by rfl) (by simp [elemValueFits])) ExecBlock.nil))
-    rcases rd3 with hoog | ⟨s, hX, hacc⟩
+    rcases rd3 with hoog | ⟨s, hX, hacc, hlogs⟩
     · exact typedConstructorRefinementFor.outOfGas
         (by simpa using Xi_error_of_X (by rw [← hcode'] at hoog; exact hoog))
     · have hxi := Xi_success_of_X (by rw [← hcode'] at hX; exact hX)
       rw [hacc] at hxi
       exact typedConstructorRefinementFor.execution (by simpa using hxi)
         (steleCtorExec.intro rfl (by rfl) (by rfl) hbody)
-        (ctorResultEquiv.success rfl rfl rfl (by
+        (ctorResultEquiv.success rfl rfl rfl hlogs (by
           show wrapperBytecode ++ (addrWord t).toByteArray = immutableLayout.deployed wrapperBytecode (ctorImms t)
           rw [deployed_of_fit (ctorImms_fit t), suffixWords_TOKEN, wordsOf_TOKEN (store_get_self _ _ _)]
           rfl))

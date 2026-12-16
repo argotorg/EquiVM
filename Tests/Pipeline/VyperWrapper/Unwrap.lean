@@ -426,7 +426,8 @@ theorem wrapperUnwrapBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit : im
       ((addrWord a).toByteArray.write 0 (uM6 (addrWord a) I hw amt) 0 32) 160 32) 192 32) = amt :=
     memLoad_of_read _ 96 amt (by decide) (by rw [(trMem_sizes (addrWord a) I amt _ hu5).2.2.1]; decide)
       (by rw [trMem_pre_read96 _ _ _ hu5, uM6_read96])
-  rw [hamtLoad] at rd12
+  rw [hamtLoad, show evm'.substate.logSeries = evm2.substate.logSeries by
+    simp only [hevm2, hevm1, storageStore_substate]] at rd12
   obtain ⟨ht0, ht1, ht2, ht3⟩ := trMem_sizes (addrWord a) I amt (uM6 (addrWord a) I hw amt) hu5
   obtain ⟨evm3, σ3, z2, out2, _, _, hcall2, hs3, rd13, hsize2⟩ :=
     typedCallBridge (cfg := config) (name := "transfer") (args := [.address I.source, uint256Value amt]) rd12 hs2
@@ -550,8 +551,8 @@ theorem wrapperUnwrapBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit : im
       trMem_read96 _ _ _ _ hu5, uM6_read96]
   have hload96' : memLoad (UInt256.ofNat 96) M9 = amt :=
     memLoad_of_read _ 96 amt (by decide) (by rw [hM9size]; decide) hread96
-  rw [ulit_toNat' 96 (by decide), ulit_toNat' 32 (by decide), ulit_toNat' 160 (by decide), hload96',
-    write32_read_below _ _ 160 96 (by rw [toByteArray_size]) (by rw [hM9size] <;> omega) (by decide), hread96] at rd19
+  rw [hload96', ← unwrappedLog_eq_logEntry, ulit_toNat' 96 (by decide), ulit_toNat' 32 (by decide),
+    ulit_toNat' 160 (by decide), write32_read_below _ _ 160 96 (by rw [toByteArray_size]) (by rw [hM9size] <;> omega) (by decide), hread96] at rd19
   -- Stele: `ok = true`, the event and the return
   have hdec2 : config.externalABI.decode? "transfer" out2 = some [.bool true] := by
     rw [decode_transfer, decodeReturn_bool_one out2 h32' (by omega) (by rw [hbw]; exact hone)]; rfl
@@ -564,17 +565,19 @@ theorem wrapperUnwrapBody {σ σ₀ A I} {g : UInt256} (imms : Store) (hfit : im
       hrecv2 heth2 hargs2 hcall2 hdec2
   have hokT : evalExpr? config (frame imms L5) evm3 (.var "ok") = .ok (.bool true) :=
     evalVar imms _ _ "ok" _ (by rw [hL5]; exact store_get_self _ _ _)
-  have hamt5 : evalExpr? config (frame imms L5) evm3 (.var "amount") = .ok (uint256Value amt) :=
+  have hamt5 : ∀ evm, evalExpr? config (frame imms L5) evm (.var "amount") = .ok (uint256Value amt) := fun evm =>
     evalVar imms _ _ "amount" _ (by rw [hL5, store_get_ne _ _ (by decide), hL4, store_get_ne _ _ (by decide), hL3]; exact store_get_self _ _ _)
   have hemit : evalExprs? config (frame imms L5) evm3 [.env .caller, .var "amount"] = .ok [.address I.source, uint256Value amt] := by
     rw [evalExprs?, evalExpr_caller, hs3.env, evalExprs?, hamt5, evalExprs?]
     rfl
   have hbody : ExecTransitionBody fork config contract (initState σ σ₀ (Sat256.ofUInt256 g) A I) (uStore I) unwrapTransition.body
-      (.returned (frame imms L5) evm3 (some [uint256Value amt])) (restrictImmutables contract imms) :=
+      (.returned (frame imms L5) (appendLog evm3 (unwrappedLog I.codeOwner (callerWord I) amt)) (some [uint256Value amt]))
+      (restrictImmutables contract imms) :=
     ExecFuncBody.execBlockRet (hprefix _ (ExecBlock.consNormal hcall2S
       (ExecBlock.consNormal (ExecStmt.requireTrue hokT)
-        (ExecBlock.consNormal (ExecStmt.emit (hperm := by simpa only [hs3.env] using hperm) hemit)
-          (ExecBlock.consReturn (ExecStmt.return (evalExprs?_singleton hamt5)))))))
+        (ExecBlock.consNormal (ExecStmt.emit (hperm := by simpa only [hs3.env] using hperm) hemit
+            (by rw [hs3.env]; exact emitLog?_unwrapped _ _ _))
+          (ExecBlock.consReturn (ExecStmt.return (evalExprs?_singleton (hamt5 _))))))))
   exact rd19.reEquivExecutionGen hcode' hd hdec hbody hs3.accounts (returnEquiv_of_encode (uint256ReturnEncoding _))
 
 end Tests.Pipeline.VyperWrapper
