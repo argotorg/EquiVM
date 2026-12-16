@@ -1,5 +1,6 @@
 import Reasoning.SteleBody
 import Reasoning.Storage
+import EVM.Presence
 
 import Ethereum.Theory.StaticStorage
 
@@ -79,6 +80,29 @@ theorem typedCallViaEVM_executionEnv_eq {cfg : Config} {evm evm' : EVM.State}
     evm'.executionEnv = evm.executionEnv := by
   obtain ⟨_calldata, _hencode, hraw⟩ := hcall
   exact callViaEVM_executionEnv_eq hraw
+
+/-- A message call keeps every account. -/
+theorem callViaEVM_account_exists {evm evm' : EVM.State} {target : EVM.Address}
+    {value : ℤ} {calldata : ByteArray} {z : Bool} {out : ByteArray} {perm : Bool}
+    {a : AccountAddress}
+    (hcall : callViaEVM fork evm target value calldata (z, evm', out) perm)
+    (ha : ∃ acc, evm.accountMap.get? a = some acc) :
+    ∃ acc, evm'.accountMap.get? a = some acc := by
+  cases hcall with
+  | callMade _ hΘ hevm' _ _ =>
+      obtain ⟨_, _, hΘ, -⟩ := hΘ
+      subst hevm'
+      exact CallDepth.Theta_account_exists hΘ.symm ha
+  | callNotMade _ hevm' _ => subst hevm'; exact ha
+
+theorem typedCallViaEVM_account_exists {cfg : Config} {evm evm' : EVM.State}
+    {target : EVM.Address} {name : Ident} {value : ℤ} {args : List Value}
+    {z : Bool} {out : ByteArray} {perm : Bool} {a : AccountAddress}
+    (hcall : typedCallViaEVM fork cfg evm target name value args (z, evm', out) perm)
+    (ha : ∃ acc, evm.accountMap.get? a = some acc) :
+    ∃ acc, evm'.accountMap.get? a = some acc := by
+  obtain ⟨_calldata, _hencode, hraw⟩ := hcall
+  exact callViaEVM_account_exists hraw ha
 
 theorem callViaEVM_static_accountStorageStateEq {evm evm' : EVM.State}
     {target : EVM.Address} {value : ℤ} {calldata : ByteArray}

@@ -1903,6 +1903,34 @@ theorem storageStore_substate (evm : EVM.State) (addr : AccountAddress) (slot va
   simp only [Stele.EVM.storageStore, State.lookupAccount]
   cases evm.accountMap.get? addr <;> simp [Option.option, State.setAccount]
 
+/-- A storage write keeps every account. -/
+theorem storageStore_account_exists {evm : EVM.State} {a : AccountAddress}
+    (addr : AccountAddress) (slot val : UInt256)
+    (ha : ∃ acc, evm.accountMap.get? a = some acc) :
+    ∃ acc, (Stele.EVM.storageStore evm addr slot val).accountMap.get? a = some acc := by
+  rw [storageStore_accountMap]
+  unfold sstoreAccountMap
+  cases haddr : evm.accountMap.get? addr with
+  | none => exact ha
+  | some acc =>
+      by_cases h : a = addr
+      · subst h
+        exact ⟨_, by
+          rw [Std.ExtTreeMap.get?_eq_getElem?]
+          exact Std.ExtTreeMap.getElem?_insert_self⟩
+      · exact ha.imp fun _ hacc => (accountMap_get?_insert_ne _ _ _ _ h).trans hacc
+
+/-- An account with a nonzero storage slot exists. -/
+theorem account_exists_of_storageLoad_ne_zero {evm : EVM.State} {a : AccountAddress}
+    {slot : UInt256} (h : Stele.EVM.storageLoad evm a slot ≠ ⟨0⟩) :
+    ∃ acc, evm.accountMap.get? a = some acc := by
+  cases ha : evm.accountMap.get? a with
+  | some acc => exact ⟨acc, rfl⟩
+  | none =>
+      refine absurd ?_ h
+      simp only [Stele.EVM.storageLoad, State.lookupAccount, ha]
+      rfl
+
 /-! Appending a log changes only the log series. -/
 
 @[simp] theorem appendLog_accountMap (evm : EVM.State) (log : LogEntry) :
