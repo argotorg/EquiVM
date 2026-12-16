@@ -1903,6 +1903,25 @@ theorem storageStore_substate (evm : EVM.State) (addr : AccountAddress) (slot va
   simp only [Stele.EVM.storageStore, State.lookupAccount]
   cases evm.accountMap.get? addr <;> simp [Option.option, State.setAccount]
 
+/-! Appending a log changes only the log series. -/
+
+@[simp] theorem appendLog_accountMap (evm : EVM.State) (log : LogEntry) :
+    (appendLog evm log).accountMap = evm.accountMap := rfl
+
+@[simp] theorem appendLog_executionEnv (evm : EVM.State) (log : LogEntry) :
+    (appendLog evm log).executionEnv = evm.executionEnv := rfl
+
+@[simp] theorem appendLog_σ₀ (evm : EVM.State) (log : LogEntry) :
+    (appendLog evm log).σ₀ = evm.σ₀ := rfl
+
+@[simp] theorem appendLog_logSeries (evm : EVM.State) (log : LogEntry) :
+    (appendLog evm log).substate.logSeries = evm.substate.logSeries.push log := rfl
+
+@[simp] theorem storageLoad_appendLog (evm : EVM.State) (log : LogEntry)
+    (addr : AccountAddress) (slot : UInt256) :
+    Stele.EVM.storageLoad (appendLog evm log) addr slot =
+      Stele.EVM.storageLoad evm addr slot := rfl
+
 theorem writeSolidityBytesDataWordsFrom_substate
     (evm : EVM.State) (baseSlot : UInt256) (bytes : ByteArray) (idx fuel : Nat) :
     (writeSolidityBytesDataWordsFrom evm baseSlot bytes idx fuel).substate = evm.substate := by

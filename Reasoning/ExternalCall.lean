@@ -456,6 +456,10 @@ theorem SourceState.storageWrite {s0 I σ evm} (hs : SourceState s0 I σ evm)
   · rw [storageStore_accountMap]
     rw [hs.accounts]
 
+theorem SourceState.appendLog {s0 I σ evm} (hs : SourceState s0 I σ evm) (log : LogEntry) :
+    SourceState s0 I σ (Stele.appendLog evm log) :=
+  ⟨hs.world, hs.env, hs.accounts⟩
+
 theorem SourceState.readModifyWrite {s0 I σ evm} (hs : SourceState s0 I σ evm)
     (slot : UInt256) (f : UInt256 → UInt256) :
     SourceState s0 I (sstoreAccountMap I.codeOwner σ slot (f (solcSlotWord σ I slot)))
