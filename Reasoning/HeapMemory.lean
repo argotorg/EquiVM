@@ -743,6 +743,49 @@ theorem quadDynamicMem_mload64 {mem : ByteArray} (aw ptr word0 word1 word2 word3
   · exact (quadDynamicMem_read_below ptr word0 word1 word2 word3 64 hin hlo hgap (by omega)).trans
       hread
 
+/-- `pairDynamicMem` holds its two words from `ptr` on. -/
+theorem pairDynamicMem_words (mem : ByteArray) (ptr word0 word1 : UInt256)
+    (hfit : ptr.toNat + 32 < UInt256.size) :
+    memWords (pairDynamicMem mem ptr word0 word1) ptr.toNat [word0, word1] := by
+  have h32 : (ptr + ⟨32⟩).toNat = ptr.toNat + 32 := uadd_word_ofNat_toNat ptr 32 hfit
+  have hsize : ptr.toNat + 32 ≤ (pairDynamicMem0 mem ptr word0).size := by
+    have h := writeWord_sparse_size mem ptr.toNat word0
+    exact h ▸ le_max_right _ _
+  unfold pairDynamicMem
+  rw [h32]
+  exact ⟨(writeWord_sparse_read_preserved _ _ _ word1 (Or.inl ⟨le_refl _, hsize⟩)).trans
+      (writeWord_sparse_read_back mem _ word0),
+    writeWord_sparse_read_back _ _ word1, trivial⟩
+
+/-- `quadDynamicMem` holds its four words from `ptr` on. -/
+theorem quadDynamicMem_words (mem : ByteArray) (ptr word0 word1 word2 word3 : UInt256)
+    (hfit : ptr.toNat + 96 < UInt256.size) :
+    memWords (quadDynamicMem mem ptr word0 word1 word2 word3) ptr.toNat
+      [word0, word1, word2, word3] := by
+  have h32 : (ptr + ⟨32⟩).toNat = ptr.toNat + 32 := uadd_word_ofNat_toNat ptr 32 (by omega)
+  have h64 : (ptr + ⟨64⟩).toNat = ptr.toNat + 64 := uadd_word_ofNat_toNat ptr 64 (by omega)
+  have h96 : (ptr + ⟨64⟩ + ⟨32⟩).toNat = (ptr + ⟨64⟩).toNat + 32 :=
+    uadd_word_ofNat_toNat (ptr + ⟨64⟩) 32 (by omega)
+  have hsize : ptr.toNat + 64 ≤ (pairDynamicMem mem ptr word0 word1).size := by
+    unfold pairDynamicMem
+    rw [h32]
+    exact (le_max_right _ (ptr.toNat + 32 + 32)).trans (writeWord_sparse_size _ _ word1).ge
+  have hsize' : ptr.toNat + 64 ≤
+      (pairDynamicMem0 (pairDynamicMem mem ptr word0 word1) (ptr + ⟨64⟩) word2).size := by
+    unfold pairDynamicMem0
+    exact (hsize.trans (le_max_left _ _)).trans (writeWord_sparse_size _ _ word2).ge
+  have hkeep : ∀ read, ptr.toNat ≤ read → read + 32 ≤ ptr.toNat + 64 →
+      (quadDynamicMem mem ptr word0 word1 word2 word3).readWithPadding read 32 =
+        (pairDynamicMem mem ptr word0 word1).readWithPadding read 32 := fun read hlo hhi =>
+    (writeWord_sparse_read_preserved _ _ read word3 (Or.inl ⟨by omega, by omega⟩)).trans
+      (writeWord_sparse_read_preserved _ _ read word2 (Or.inl ⟨by omega, by omega⟩))
+  obtain ⟨h0, h1, -⟩ := pairDynamicMem_words mem ptr word0 word1 (by omega)
+  obtain ⟨h2, h3, -⟩ := pairDynamicMem_words (pairDynamicMem mem ptr word0 word1) (ptr + ⟨64⟩)
+    word2 word3 (by omega)
+  rw [h64] at h2 h3
+  exact ⟨(hkeep _ (by omega) (by omega)).trans h0, (hkeep _ (by omega) (by omega)).trans h1,
+    h2, h3, trivial⟩
+
 theorem pairDynamicMem_read_ptr {mem : ByteArray} (ptr word0 word1 : UInt256)
     (hgap : ptr.toNat - mem.size < USize.size) (hfit : ptr.toNat + 32 < UInt256.size) :
     (pairDynamicMem mem ptr word0 word1).readWithPadding ptr.toNat 64 = word0.toByteArray ++
