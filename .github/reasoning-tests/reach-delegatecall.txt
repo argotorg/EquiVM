@@ -1,3 +1,0 @@
-Tests.Reasoning.DelegateCall
-Tests.Reasoning.DelegateCallComposition
-Tests.Reasoning.OperationalPrefix

@@ -35,9 +35,6 @@ jobs:
       - name: Check Stele semantics
         run: lake build Stele.CastTests Stele.IntegerTests Stele.TransientTests Stele.PermissionTests Stele.ForkTests
 
-      - name: Check reasoning regressions
-        run: bash scripts/check_reasoning_tests.sh
-
       # Mirrors the imports of Examples.lean. Remove lines to prune.
       - name: Build examples
         run: |
@@ -63,6 +60,13 @@ jobs:
 
       - name: Test the block generator
         run: python3 -m unittest scripts/test_generate_rd_blocks.py
+
+      - name: Check DELEGATECALL and operational prefixes
+        run: |
+          lake build \
+            Tests.Reasoning.DelegateCall \
+            Tests.Reasoning.DelegateCallComposition \
+            Tests.Reasoning.OperationalPrefix
 
       # End to end: generate the runtime block summaries of two examples (into their directories,
       # untracked) and compile them against the current Reasoning library. UniswapV2Pair is a large

@@ -18,10 +18,6 @@ private def childCode : ByteArray := ⟨#[
   0x34, 0x60, 0x60, 0x52, 0x60, 0x80, 0x5f, 0xf3]⟩
 
 private def code : ByteArray := ⟨#[0xf4, 0x50, 0xf4, 0x00]⟩
-private def env : ExecutionEnv :=
-  { (default : ExecutionEnv) with
-    code := code, codeOwner := ownerAddr, source := sourceAddr, sender := originAddr,
-    weiValue := ⟨7⟩, perm := true }
 
 private def owner (slot : UInt256) : Account :=
   { (default : Account) with balance := ⟨17⟩, storage := (∅ : Storage).insert ⟨0⟩ slot }
@@ -37,6 +33,11 @@ private def world (slot : UInt256) : AccountMap :=
 private def original : AccountMap :=
   (world ⟨9⟩).insert originAddr { (default : Account) with balance := ⟨37⟩ }
 
+private def env : ExecutionEnv :=
+  { (default : ExecutionEnv) with
+    code := code, codeOwner := ownerAddr, source := sourceAddr,
+    tx.origin := originAddr, tx.σ₀ := original, weiValue := ⟨7⟩, perm := true }
+
 private def initialSubstate : Substate :=
   { (default : Substate) with
     logSeries := #[{ address := sourceAddr, topics := #[], data := ⟨#[0xa5]⟩ }] }
@@ -50,7 +51,7 @@ private def initialMemory : ByteArray := fillBytes ++ fillBytes
 
 def start : State :=
   { (default : State) with
-    accountMap := world ⟨9⟩, σ₀ := original, executionEnv := env, substate := initialSubstate,
+    accountMap := world ⟨9⟩, executionEnv := env, substate := initialSubstate,
     machineState := { (default : MachineState) with
       stack := firstArgs.stack secondStack, memory := initialMemory,
       gasAvailable := gas, activeWords := ⟨2⟩, returnData := ⟨#[0xcc]⟩ } }
@@ -67,14 +68,14 @@ private theorem popFlag {s : State} {cur : Cursor} {steps cost : Nat} {flag : UI
   have enough : ¬ s.machineState.gasAvailable.toNat < 2 := by
     rw [pre.gas_eq, Sat256.subNat_toNat]
     omega
-  refine ⟨by simpa only [if_neg enough] using step, ?_⟩
+  refine ⟨by simpa only [ite_eq_right enough] using step, ?_⟩
   change (s.machineState.gasAvailable.subNat 2) = gas.subNat (cost + 2)
   rw [pre.gas_eq, Sat256.subNat_sub_add_of_sub_sub]
 
 private theorem cancunExtra_le (s : State) :
     Cextra .cancun secondArgs.targetAddress s.executionEnv.codeOwner ⟨0⟩ s.accountMap s.substate ≤ 2600 := by
   simp only [Cextra, Cdelegation, show Fork.cancun.spec.eip7702 = false from rfl, Bool.false_eq_true,
-    if_false, Cxfer, Cnew, show ((⟨0⟩ : UInt256) != ⟨0⟩) = false from rfl, Bool.and_false, Nat.add_zero]
+    ite_false, Cxfer, Cnew, show ((⟨0⟩ : UInt256) != ⟨0⟩) = false from rfl, Bool.and_false, Nat.add_zero]
   unfold Caccess
   split <;> decide
 
@@ -121,10 +122,10 @@ theorem sameSuccessor :
   have hc : cost₁ ≤ 14600 := by
     rw [← first]
     exact Nat.add_le_add_left (Nat.sub_le _ _) _
-  obtain ⟨_, _, _, _, _, _, _, _, active, _, _, _⟩ := Tests.Reasoning.DelegateCall.observes call₁.localStep
+  obtain ⟨_, _, _, _, _, _, _, _, active, _, _, _⟩ := Tests.Reasoning.DelegateCall.observes call₁
   have bound₁ : CursorBound .cancun code env gas start next₁
       (firstArgs.outCursor (Cursor.ofState start) secondStack r₁) 1 cost₁ := by
-    simpa only [Nat.zero_add] using call₁.localStep.after
+    simpa only [Nat.zero_add] using! call₁.localStep.after
   have ⟨popped, charged⟩ := popFlag bound₁ rfl rfl (by change cost₁ + 2 ≤ 40000; omega)
   have readyPath : Reached .cancun (D_J code 0) 2 (gas.toNat + 1) start
       (gas.toNat + 1 - 2) (stPop next₁ secondStack) :=
@@ -141,12 +142,12 @@ theorem selectsFixtureCode : toExecute .cancun start.accountMap firstArgs.target
 
 private def childEntry : ExecutionEnv :=
   { (default : ExecutionEnv) with
-    code := childCode, codeOwner := ownerAddr, source := sourceAddr, sender := originAddr,
-    weiValue := ⟨7⟩, depth := 1, perm := true }
+    code := childCode, codeOwner := ownerAddr, source := sourceAddr,
+    tx.origin := originAddr, tx.σ₀ := original, weiValue := ⟨7⟩, depth := 1, perm := true }
 
 /-- Raw execution of the first child, also used by the zero-value bridge regression. -/
 def rawFirstChild : Except ExecutionException (ExecutionResult (AccountMap × UInt256 × Substate)) :=
-  Ξ .cancun start.accountMap start.σ₀ ⟨12000⟩
+  Ξ .cancun start.accountMap ⟨12000⟩
     (callSubstate .cancun start.accountMap targetAddr start.substate) childEntry
 
 -- Expectations are independent of UInt256 serialization, child environment,
@@ -170,7 +171,7 @@ private def checkCalls : Bool := Id.run do
   let .ok (ready, none) := Xstep .cancun jumps next₁ | return false
   let .ok (next₂, none) := Xstep .cancun jumps ready | return false
   let first := !start.substate.accessedAccounts.contains targetAddr &&
-    next₁.accountMap == world ⟨10⟩ && next₁.substate == accrued && next₁.σ₀ == original &&
+    next₁.accountMap == world ⟨10⟩ && next₁.substate == accrued && next₁.executionEnv.tx.σ₀ == original &&
     next₁.machineState.gasAvailable.toNat == 32342 && next₁.machineState.activeWords.toNat == 2 &&
     next₁.machineState.pc.toNat == 1 && next₁.machineState.execLength == 1 &&
     next₁.machineState.stack == ⟨1⟩ :: secondStack &&
@@ -178,9 +179,9 @@ private def checkCalls : Bool := Id.run do
   let warm := ready.substate == next₁.substate && ready.substate.accessedAccounts.contains targetAddr &&
     ready.machineState.gasAvailable.toNat == 32340 &&
     secondArgs.childGas .cancun ready == 12000 && secondArgs.upfrontCost .cancun ready == 12100
-  let second := next₂.accountMap == world ⟨11⟩ && next₂.substate == accrued && next₂.σ₀ == original &&
+  let second := next₂.accountMap == world ⟨11⟩ && next₂.substate == accrued && next₂.executionEnv.tx.σ₀ == original &&
     next₂.executionEnv.codeOwner == ownerAddr && next₂.executionEnv.source == sourceAddr &&
-    next₂.executionEnv.sender == originAddr && next₂.executionEnv.weiValue == ⟨7⟩ && next₂.executionEnv.perm &&
+    next₂.executionEnv.tx.origin == originAddr && next₂.executionEnv.weiValue == ⟨7⟩ && next₂.executionEnv.perm &&
     next₂.machineState.gasAvailable.toNat == 31982 && next₂.machineState.pc.toNat == 3 &&
     next₂.machineState.execLength == 3 && next₂.machineState.stack == [⟨1⟩] &&
     next₂.machineState.memory == wordByte 0x44 ++ wordByte 0x44 && next₂.machineState.returnData == expectedOutput

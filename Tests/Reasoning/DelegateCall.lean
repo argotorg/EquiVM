@@ -8,10 +8,10 @@ namespace Tests.Reasoning.DelegateCall
 consumer. Losing the state index on `after` breaks these projections even if the
 weaker existential `RDc` continuation is still provable. -/
 theorem observes {a : DelegateCall} {fork code env gas start s next cur steps cost tail result}
-    (checked : a.Step fork code env gas start s next cur steps cost tail result) :
+    (checked : a.Occurred fork code env gas start s next cur steps cost tail result) :
     Xstep fork (D_J code 0) s = .ok (next, none) ∧
     next.accountMap = result.1 ∧ next.substate = result.2.2.1 ∧
-    next.executionEnv = env ∧ next.σ₀ = start.σ₀ ∧
+    next.executionEnv = env ∧ next.executionEnv.tx.σ₀ = start.executionEnv.tx.σ₀ ∧
     next.machineState.pc = cur.pc + ⟨1⟩ ∧
     next.machineState.stack = (if result.2.2.2.1 then ⟨1⟩ else ⟨0⟩) :: tail ∧
     next.machineState.memory = result.2.2.2.2.write 0 cur.mem a.outOffset.toNat
@@ -20,10 +20,11 @@ theorem observes {a : DelegateCall} {fork code env gas start s next cur steps co
       (MachineState.M cur.aw.toNat a.inOffset.toNat a.inSize.toNat) a.outOffset.toNat a.outSize.toNat) ∧
     next.machineState.returnData = result.2.2.2.2 ∧
     next.machineState.gasAvailable = gas.subNat (cost + a.charge fork s result.2.1) ∧
-    next.machineState.execLength = s.machineState.execLength + 1 :=
-  ⟨checked.step, checked.after.accounts_eq, checked.substate_eq, checked.after.env_eq,
-    checked.after.original_eq, checked.after.pc_eq, checked.after.stack_eq, checked.after.memory_eq,
-    checked.after.activeWords_eq, checked.after.returndata_eq, checked.after.gas_eq, checked.execLength_eq⟩
+    next.machineState.execLength = s.machineState.execLength + 1 := by
+  have step := checked.localStep
+  exact ⟨step.step, step.after.accounts_eq, step.substate_eq, step.after.env_eq,
+    checked.nextReached.original, step.after.pc_eq, step.after.stack_eq, step.after.memory_eq,
+    step.after.activeWords_eq, step.after.returndata_eq, step.after.gas_eq, step.execLength_eq⟩
 
 -- A cold non-precompile STOP child needs no child gas. The threshold is
 -- 2,600 access + 3 memory expansion. Zero child gas here is not a child fault.
@@ -39,8 +40,8 @@ private def world : AccountMap :=
 private def entry (gas : Nat) : State :=
   { (default : State) with
     accountMap := world
-    σ₀ := world
-    executionEnv := { (default : ExecutionEnv) with code := outerCode, codeOwner := owner, perm := true }
+    executionEnv := { (default : ExecutionEnv) with
+      code := outerCode, codeOwner := owner, perm := true, tx.σ₀ := world }
     machineState := { (default : MachineState) with
       gasAvailable := .ofUInt256 (.ofNat gas), stack := args.stack [] } }
 
@@ -52,7 +53,7 @@ private theorem guard_eq (gas : Nat) :
   args.xstep rfl (by rfl) rfl (by change 0 < 1024; decide) (by decide)
 
 theorem oneShort : Xstep .cancun (D_J outerCode 0) (entry 2602) = .error .OutOfGass := by
-  rw [guard_eq, if_pos (by decide)]
+  rw [guard_eq, ite_eq_left (by decide)]
 
 private theorem thresholdOccurrence :
     let s := entry 2603
@@ -90,7 +91,7 @@ private def matchesCall (s : State) (callee : AccountAddress)
     next.machineState.stack == [status] && next.machineState.gasAvailable.toNat == gasLeft &&
       next.machineState.returnData == output && next.machineState.memory == memory &&
       next.machineState.activeWords.toNat == 1 && next.accountMap == s.accountMap &&
-      next.σ₀ == s.σ₀ && next.substate.accessedAccounts.contains callee
+      next.executionEnv.tx.σ₀ == s.executionEnv.tx.σ₀ && next.substate.accessedAccounts.contains callee
   | _ => false
 
 private def oneByte : ByteArray := ⟨#[0xab]⟩
@@ -99,7 +100,7 @@ private def depthFixture (depth : Fin 1025) (terminal : UInt8 := 0xf3) : State :
   let code : ByteArray := ⟨#[0x60, 0xab, 0x5f, 0x53, 0x60, 0x01, 0x5f, terminal]⟩
   let accounts := world.insert target { (world.getD target default) with code := code }
   { entry 5000 with
-    accountMap := accounts, σ₀ := accounts, executionEnv.depth := depth }
+    accountMap := accounts, executionEnv.tx.σ₀ := accounts, executionEnv.depth := depth }
 
 -- Only the depth changes. The below-limit child spends 16 gas and returns AB;
 -- at the limit the call returns failure without running the child. Both warm B.
@@ -125,7 +126,7 @@ private def precompileFixture : State :=
   let accounts := world.insert identityAddr { (default : Account) with code := ⟨#[0xfe]⟩ }
   { entry 5000 with
     accountMap := accounts
-    σ₀ := accounts
+    executionEnv.tx.σ₀ := accounts
     substate := A0 .cancun
     machineState.stack := [⟨100⟩, ⟨4⟩, ⟨0⟩, ⟨3⟩, ⟨1⟩, ⟨2⟩]
     machineState.memory := ⟨#[0xa1, 0xb2, 0xc3, 0xe4]⟩

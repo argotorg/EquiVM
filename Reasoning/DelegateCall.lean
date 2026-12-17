@@ -25,14 +25,13 @@ structure CursorBound (fork : Fork) (code : ByteArray) (env : ExecutionEnv) (gas
   returndata_eq : state.machineState.returnData = cursor.rdata
   accounts_eq : state.accountMap = cursor.world
   env_eq : state.executionEnv = env
-  original_eq : state.σ₀ = start.σ₀
 
 theorem CursorBound.toRD {fork code env gas start state cursor steps cost}
     (h : CursorBound fork code env gas start state cursor steps cost) :
     RDc fork code env gas start cursor steps cost :=
   RD.startWith (s := state) h.code_eq h.pc_eq h.stack_eq h.gas_eq h.steps_le_cost
     h.cost_le_gas h.trace h.memory_eq h.activeWords_eq h.returndata_eq h.accounts_eq
-    h.env_eq h.original_eq
+    h.env_eq
 
 /-- Take the cursor observations directly from a single native state. -/
 def Cursor.ofState (s : State) : Cursor :=
@@ -73,11 +72,11 @@ def childGas (a : DelegateCall) (fork : Fork) (s : State) : Nat :=
 The same predecessor supplies the call cost, accrued substate, and original map. -/
 def child (a : DelegateCall) (fork : Fork) (s : State) : Outcome :=
   let env := s.executionEnv
-  Θ fork s.accountMap s.σ₀ (callSubstate fork s.accountMap a.targetAddress s.substate)
-    env.source env.sender env.codeOwner (toExecute fork s.accountMap a.targetAddress)
-    (UInt256.ofNat (a.childGas fork s)) (UInt256.ofNat env.gasPrice) ⟨0⟩ env.weiValue
+  Θ fork s.accountMap (callSubstate fork s.accountMap a.targetAddress s.substate)
+    env.source env.codeOwner (toExecute fork s.accountMap a.targetAddress)
+    (UInt256.ofNat (a.childGas fork s)) ⟨0⟩ env.weiValue
     (s.machineState.memory.readWithPadding a.inOffset.toNat a.inSize.toNat)
-    (env.depth + 1) env.header env.blobVersionedHashes env.blocks env.perm
+    (env.depth + 1) env.block env.tx env.perm
 
 def upfrontCost (a : DelegateCall) (fork : Fork) (s : State) : Nat :=
   memoryExpansionCost s .DELEGATECALL + a.callCost fork s
@@ -136,7 +135,7 @@ theorem xstep (a : DelegateCall) {fork : Fork} {code : ByteArray} {s : State}
   rw [← hcode, step_delegatecall s decoded]
   have zeroLe : ∀ b : UInt256, (⟨0⟩ : UInt256) ≤ b := fun _ => Fin.zero_le _
   have notLtZero : ∀ b : UInt256, ¬ b < (⟨0⟩ : UInt256) := fun _ => Fin.not_lt_zero _
-  simp only [hstack, fits, zeroLe, notLtZero, depthLt, depthNe, and_true, if_true, if_false,
+  simp only [hstack, fits, zeroLe, notLtZero, depthLt, depthNe, and_true, ite_true, ite_false,
     decide_false, Bool.or_false, AccountAddress.ofUInt256_ofNat]
   rw [collapse_two_stage]
   simp only [← hstack]
@@ -185,7 +184,7 @@ theorem funded (a : DelegateCall) {fork code env gas start s cur steps cost tail
   have hcharged : a.charge fork s result.2.1 ≤ a.upfrontCost fork s :=
     Nat.add_le_add_left (Nat.sub_le _ _) _
   have hret : result.2.1.toNat ≤ (UInt256.ofNat (a.childGas fork s)).toNat :=
-    Theta_returnedGas_le _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+    Theta_returnedGas_le _ _ _ _ _ _ _ _ _ _ _ _ _
   have hword : (UInt256.ofNat (a.childGas fork s)).toNat ≤ a.childGas fork s := Nat.mod_le _ _
   let extra := Cextra fork a.targetAddress s.executionEnv.codeOwner ⟨0⟩ s.accountMap s.substate
   have hcost : a.callCost fork s = a.childGas fork s + extra := rfl
@@ -200,13 +199,13 @@ theorem funded (a : DelegateCall) {fork code env gas start s cur steps cost tail
   have hnextGas : next.machineState.gasAvailable = gas.subNat (cost + a.charge fork s result.2.1) := by
     change (s.machineState.gasAvailable.subNat (memoryExpansionCost s .DELEGATECALL)).subNat
       (a.callCost fork s - result.2.1.toNat) = _
-    rw [pre.gas_eq, Sat256.subNat_sub_add_of_sub_sub, Sat256.subNat_sub_add_of_sub_sub] <;> rfl
+    rw [pre.gas_eq, Sat256.subNat_sub_add_of_sub_sub, Sat256.subNat_sub_add_of_sub_sub]
+    rfl
   have htrace := pre.trace.trans (stepContinue pre.gas_eq hstep pre.steps_le_cost enough)
   have after : CursorBound fork code env gas start next (a.outCursor cur tail result)
       (steps + 1) (cost + a.charge fork s result.2.1) := by
     have hk := pre.steps_le_cost
-    refine ⟨htrace, pre.code_eq, ?_, rfl, hnextGas, by omega, by omega, ?_, ?_, rfl, rfl,
-      pre.env_eq, pre.original_eq⟩
+    refine ⟨htrace, pre.code_eq, ?_, rfl, hnextGas, by omega, by omega, ?_, ?_, rfl, rfl, pre.env_eq⟩
     · change s.machineState.pc + _ = cur.pc + _
       rw [pre.pc_eq]
     · change result.2.2.2.2.write 0 s.machineState.memory _ _ =
@@ -215,10 +214,11 @@ theorem funded (a : DelegateCall) {fork code env gas start s cur steps cost tail
     · change UInt256.ofNat (MachineState.M
         (MachineState.M s.machineState.activeWords.toNat a.inOffset.toNat a.inSize.toNat)
         a.outOffset.toNat a.outSize.toNat) = _
-      rw [pre.activeWords_eq] <;> rfl
-  refine ⟨pre, pre.stack_eq.trans hstack, rfl, rfl, by simpa only [if_neg valid] using hstep,
+      rw [pre.activeWords_eq]
+      rfl
+  refine ⟨pre, pre.stack_eq.trans hstack, rfl, rfl, by simpa only [ite_eq_right valid] using hstep,
     after, rfl, rfl, enough, hret, ?_⟩
-  exact Theta_returnData_size_lt _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+  exact Theta_returnData_size_lt _ _ _ _ _ _ _ _ _ _ _ _ _
     (readWithPadding_size_lt_uint256_of_word _ a.inOffset a.inSize)
 
 /-- An exact `DELEGATECALL` on an actual prefix of the entry execution. The
@@ -249,7 +249,7 @@ theorem fundedAt (a : DelegateCall) {fork code gas start s steps cost tail}
   have codeAt : s.executionEnv.code = code := (congrArg ExecutionEnv.code env).symm.trans installed
   have pre : CursorBound fork code start.executionEnv gas start s (Cursor.ofState s) steps cost :=
     ⟨path.continuation, codeAt, rfl, rfl, charged, steps_le_cost, by omega, rfl, rfl, rfl, rfl,
-      env.symm, path.original⟩
+      env.symm⟩
   refine ⟨entryGas, path, decoded, a.funded pre operands ?_ (env.symm ▸ depth) fits enough⟩
   simpa only [Cursor.ofState, codeAt] using decoded
 
@@ -275,10 +275,10 @@ theorem RD.delegatecallExact {fork code env gas start cur steps cost} {a : Deleg
     X fork (gas.toNat + 1) (D_J code 0) start = .error .OutOfGass ∨
     ∃ (s next : State) (result : DelegateCall.Outcome),
       a.Step fork code env gas start s next cur steps cost tail result := by
-  rcases h with oog | ⟨s, trace, hcode, hpc, hstk, hgas, hk, hcost, hmem, haw, hrdata, hworld, henv, hσ₀⟩
+  rcases h with oog | ⟨s, trace, hcode, hpc, hstk, hgas, hk, hcost, hmem, haw, hrdata, hworld, henv⟩
   · exact Or.inl oog
   · have pre : CursorBound fork code env gas start s cur steps cost :=
-      ⟨trace, hcode, hpc, hstk, hgas, hk, hcost, hmem, haw, hrdata, hworld, henv, hσ₀⟩
+      ⟨trace, hcode, hpc, hstk, hgas, hk, hcost, hmem, haw, hrdata, hworld, henv⟩
     by_cases enough : cost + a.upfrontCost fork s ≤ gas.toNat
     · exact Or.inr ⟨s, _, _, a.funded pre hstack hdec depth hov enough⟩
     · have decoded : decode s.executionEnv.code s.machineState.pc = some (.DELEGATECALL, .none) := by
@@ -306,10 +306,9 @@ theorem RD.delegatecall {fork : Fork} {code : ByteArray} {ee : ExecutionEnv} {g 
         {μ with execLength := μ.execLength + 1} s.substate
       X fork (g.toNat + 1) (D_J code 0) s0 = X fork (g.toNat + 1 - k) (D_J code 0) s ∧
       (σ', gasLeft, A', z, o) =
-        Θ fork σ s0.σ₀ (callSubstate fork σ tAddr s.substate) ee.source ee.sender ee.codeOwner
-          (toExecute fork σ tAddr) (UInt256.ofNat G) (UInt256.ofNat ee.gasPrice) ⟨0⟩ ee.weiValue
-          (mem.readWithPadding inOffset.toNat inSize.toNat) (ee.depth + 1) ee.header
-          ee.blobVersionedHashes ee.blocks ee.perm ∧
+        Θ fork σ (callSubstate fork σ tAddr s.substate) ee.source ee.codeOwner
+          (toExecute fork σ tAddr) (UInt256.ofNat G) ⟨0⟩ ee.weiValue
+          (mem.readWithPadding inOffset.toNat inSize.toNat) (ee.depth + 1) ee.block ee.tx ee.perm ∧
       (∃ next : State, Xstep fork (D_J code 0) s = .ok (next, .none) ∧
         next.substate = A' ∧
         X fork (g.toNat + 1) (D_J code 0) s0 = X fork (g.toNat + 1 - (k + 1)) (D_J code 0) next) ∧
@@ -327,11 +326,10 @@ theorem RD.delegatecall {fork : Fork} {code : ByteArray} {ee : ExecutionEnv} {g 
     have hacc : s.accountMap = σ := exactStep.before.accounts_eq
     have hee : s.executionEnv = ee := exactStep.before.env_eq
     have hmem : s.machineState.memory = mem := exactStep.before.memory_eq
-    have hσ₀ : s.σ₀ = s0.σ₀ := exactStep.before.original_eq
     refine Or.inr ⟨s, post, gasLeft, accrued, ok, output, exactStep.before.trace,
       ?_, ⟨next, exactStep.step, exactStep.substate_eq, exactStep.after.trace⟩, ?_, exactStep.output_fits⟩
     · simpa only [DelegateCall.child, DelegateCall.childGas, DelegateCall.expanded,
-        DelegateCall.targetAddress, a, hacc, hee, hmem, hσ₀] using exactStep.child_eq
+        DelegateCall.targetAddress, a, hacc, hee, hmem] using exactStep.child_eq
     · simpa only [RDc, DelegateCall.outCursor, DelegateCall.charge, DelegateCall.callCost,
         DelegateCall.expanded, DelegateCall.targetAddress, a, cur, hacc, hee]
         using exactStep.after.toRD

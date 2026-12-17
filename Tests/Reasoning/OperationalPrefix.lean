@@ -29,17 +29,17 @@ variable {fork : Fork}
 private theorem push : Xstep fork jumps entry = .ok (actual, none) := by
   rw [jumps, push0_xstep (code := code) (pcv := ⟨0⟩) (rest := []) rfl rfl
     (by decide) rfl (by decide)]
-  exact if_neg (by decide)
+  exact ite_eq_right (by decide)
 
 private theorem pop : Xstep fork jumps actual = .ok (preStop, none) := by
   rw [jumps, pop_xstep (code := code) (pcv := ⟨1⟩) (a := ⟨0⟩) (t := []) rfl rfl
     (by decide) rfl (by decide)]
-  exact if_neg (by decide)
+  exact ite_eq_right (by decide)
 
 private theorem popInvented : Xstep fork jumps invented = .ok (preStop, none) := by
   rw [jumps, pop_xstep (code := code) (pcv := ⟨1⟩) (a := ⟨7⟩) (t := []) rfl rfl
     (by decide) rfl (by decide)]
-  exact if_neg (by decide)
+  exact ite_eq_right (by decide)
 
 private theorem stop : Xstep fork jumps preStop = .ok (stStop preStop, some (.success, .empty)) := by
   exact stop_xstep (code := code) (pcv := ⟨2⟩) (stk := []) rfl rfl

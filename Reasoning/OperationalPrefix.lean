@@ -1,5 +1,4 @@
 import Ethereum.Theory.ProgressLemmas
-import Ethereum.Theory.StaticStorage
 
 /-!
 # Fuel-indexed native prefixes
@@ -109,10 +108,10 @@ theorem cursorAt_split {m n fuel : Nat} {entry out : State}
   have fits : m + n ≤ fuel := by
     by_contra insufficient
     simp [cursorAt, insufficient] at run
-  rw [cursorAt, if_pos fits, walk_add] at run
+  rw [cursorAt, ite_eq_left fits, walk_add] at run
   obtain ⟨middle, first, rest⟩ := Option.bind_eq_some_iff.mp run
-  exact ⟨middle, by simpa only [cursorAt, if_pos (show m ≤ fuel by omega)] using first,
-    by simpa only [cursorAt, if_pos (show n ≤ fuel - m by omega)] using rest⟩
+  exact ⟨middle, by simpa only [cursorAt, ite_eq_left (show m ≤ fuel by omega)] using first,
+    by simpa only [cursorAt, ite_eq_left (show n ≤ fuel - m by omega)] using rest⟩
 
 /-- Peel a verified instruction whose only alternative is exhaustion. -/
 theorem cursorAt_peel {n fuel : Nat} {s next out : State} {bad : Prop} [Decidable bad]
@@ -121,7 +120,7 @@ theorem cursorAt_peel {n fuel : Nat} {s next out : State} {bad : Prop} [Decidabl
     cursorAt fork validJumps n fuel next = some out := by
   by_cases rejected : bad
   · simp [cursorAt_succ, step, rejected] at run
-  · simpa only [cursorAt_succ, step, if_neg rejected] using run
+  · simpa only [cursorAt_succ, step, ite_eq_right rejected] using run
 
 /-- Concatenate prefixes at the same native cursor and remaining fuel. -/
 theorem Reached.trans {m n fuel midFuel remaining : Nat} {entry mid cursor : State}
@@ -166,88 +165,27 @@ theorem Reached.continuation {steps fuel remaining : Nat} {entry cursor : State}
   | zero => cases hp; rfl
   | succ n => exact XstepN_X_continue validJumps hp rfl
 
-private theorem steps_projection {α : Type} (project : State → α)
-    (step : ∀ {s next}, Xstep fork validJumps s = .ok (next, none) → project next = project s)
-    {n : Nat} {entry cursor : State}
-    (path : XstepN fork validJumps entry (.ok (cursor, none)) n) :
-    project cursor = project entry := by
-  generalize result : Except.ok (cursor, none) = last
-  rw [result] at path
-  induction path with
-  | step _ _ h => exact step (h.trans result.symm)
-  | trans _ _ _ _ h _ ih => exact (ih result).trans (step h)
-
-private theorem Reached.projection {α : Type} (project : State → α)
-    (step : ∀ {s next}, Xstep fork validJumps s = .ok (next, none) → project next = project s)
-    {steps fuel remaining : Nat} {entry cursor : State}
-    (path : Reached fork validJumps steps fuel entry remaining cursor) :
-    project cursor = project entry := by
-  cases steps with
-  | zero => exact congrArg project path.2.symm
-  | succ _ => exact steps_projection project step path.2
-
+/-- The block and transaction environments, including the original account map,
+are fixed throughout the frame. -/
 theorem Reached.environment {steps fuel remaining : Nat} {entry cursor : State}
     (path : Reached fork validJumps steps fuel entry remaining cursor) :
-    entry.executionEnv = cursor.executionEnv :=
-  (path.projection State.executionEnv (fun h => (Xstep_env_unchanged _ _ _ _ h).symm)).symm
+    entry.executionEnv = cursor.executionEnv := by
+  obtain ⟨_, path⟩ := path
+  cases steps with
+  | zero => exact congrArg State.executionEnv path
+  | succ n =>
+    change XstepN fork validJumps entry (.ok (cursor, none)) (n + 1) at path
+    generalize n + 1 = count at path
+    generalize result : Except.ok (cursor, none) = last
+    rw [result] at path
+    induction path with
+    | step _ _ h => exact Xstep_env_unchanged _ _ _ _ (h.trans result.symm)
+    | trans _ _ _ _ h _ ih => exact (Xstep_env_unchanged _ _ _ _ h).trans (ih result)
 
-private theorem call_original {cost gas source owner target value apparent i n o m writable s x next}
-    (h : call fork cost gas source owner target value apparent i n o m writable s = .ok (x, next)) :
-    next.σ₀ = s.σ₀ := by
-  unfold call at h
-  simp at h
-  split at h <;> rcases h with ⟨_, rfl⟩ <;> rfl
-
-private theorem create_original {value i n salt s x next}
-    (h : create fork value i n salt s = .ok (x, next)) : next.σ₀ = s.σ₀ := by
-  simp only [create] at h
-  repeat' first
-    | contradiction
-    | (cases h; rfl)
-    | split at h
-
--- Only the active map and substate are replaced on return from a child frame.
-set_option maxHeartbeats 1000000 in
-private theorem step_original {cost instr s next}
-    (h : step fork cost instr s = .ok next) : next.σ₀ = s.σ₀ := by
-  simp only [step, bind, Except.bind, execUnOp, execBinOp, execTriOp, executionEnvOp,
-    unaryExecutionEnvOp, stateOp, machineStateOp, unaryStateOp, binaryStateOp,
-    binaryMachineStateOp, binaryMachineStateOp', ternaryMachineStateOp, ternaryCopyOp,
-    quaternaryCopyOp, log0Op, log1Op, log2Op, log3Op, log4Op, evmLogOp, dup, swap,
-    State.extCodeHash, State.sstore, State.tstore, Option.option] at h
-  repeat' first
-    | contradiction
-    | (cases h; rfl)
-    | split at h
-  all_goals
-    cases h
-    rename_i out invoked
-    first
-    | have frame := call_original (x := out.1) (next := out.2) invoked
-      exact frame
-    | have frame := create_original (x := out.1) (next := out.2) invoked
-      exact frame
-
-private theorem xstep_original {s next : State}
-    (h : Xstep fork validJumps s = .ok (next, none)) : next.σ₀ = s.σ₀ := by
-  simp only [Xstep, bind, Except.bind] at h
-  split at h
-  · contradiction
-  · rename_i charged cost preflight
-    split at h
-    · contradiction
-    · rename_i stepped executed
-      split at h
-      · cases h
-        have frame := congrArg State.σ₀ (Z_ok_eq_charged_cost preflight).1
-        exact (step_original executed).trans frame
-      · split at h <;> cases h
-
-/-- The transaction's original account map is fixed throughout a native frame. -/
 theorem Reached.original {steps fuel remaining : Nat} {entry cursor : State}
     (path : Reached fork validJumps steps fuel entry remaining cursor) :
-    cursor.σ₀ = entry.σ₀ :=
-  path.projection State.σ₀ xstep_original
+    cursor.executionEnv.tx.σ₀ = entry.executionEnv.tx.σ₀ :=
+  congrArg (fun env => env.tx.σ₀) path.environment.symm
 
 /-- Find the first matching instruction cursor among at most `limit` probes.
 Halt, fault and zero remaining fuel stop the search before another probe. -/
