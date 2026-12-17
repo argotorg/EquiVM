@@ -55,19 +55,19 @@ class PathTests(unittest.TestCase):
 
     def test_binary_search_with_guard(self) -> None:
         # UniswapV2Pair: non-payable throughout, binary-search dispatch over 27 selectors
-        self.check_contract("Examples/UniswapV2Pair", "UniswapV2Pair", "uniswapV2Pair", True)
+        self.check_contract("EquiVM/Examples/UniswapV2Pair", "UniswapV2Pair", "uniswapV2Pair", True)
 
     def test_binary_search_without_guard(self) -> None:
         # SimpleAuction has a payable function, so there is no contract-wide callvalue guard
-        self.check_contract("Examples/SimpleAuction", "SimpleAuction", "simpleAuction", False)
+        self.check_contract("EquiVM/Examples/SimpleAuction", "SimpleAuction", "simpleAuction", False)
 
     def test_tiny_immutable_linear(self) -> None:
-        self.check_contract("Examples/TinyImmutable", "TinyImmutable", "tinyImmutable", True)
+        self.check_contract("EquiVM/Examples/TinyImmutable", "TinyImmutable", "tinyImmutable", True)
 
 
 class ImmutableTests(unittest.TestCase):
     def test_jump_table_lemma_in_summary_form(self) -> None:
-        c = fake_contract(ROOT / "Examples/TinyImmutable", "TinyImmutable", "tinyImmutable")
+        c = fake_contract(ROOT / "EquiVM/Examples/TinyImmutable", "TinyImmutable", "tinyImmutable")
         c.immutables = [ps.Immutable("owner", "address"), ps.Immutable("scale", "uint256")]
         common = ps.render_common(c)
         # jump validity comes from the disassembly
@@ -80,7 +80,7 @@ class ImmutableTests(unittest.TestCase):
         self.assertEqual(gen.valid_proof(), "(by exact tinyImmutableJumpdest v rfl rfl)")
 
     def test_plain_contract_jumpdest_and_creation_import(self) -> None:
-        c = fake_contract(ROOT / "Examples/TinyImmutable", "TinyImmutable", "tinyImmutable")
+        c = fake_contract(ROOT / "EquiVM/Examples/TinyImmutable", "TinyImmutable", "tinyImmutable")
         common = ps.render_common(c)
         self.assertIn("(D_J tinyImmutableBytecode 0).contains pc = true", common)
         self.assertIn("  have hj := Bytecode.jumpdest_code h hjd pc.val.isLt", common)
@@ -89,7 +89,7 @@ class ImmutableTests(unittest.TestCase):
 
     def test_blocks_without_hvalid_get_no_argument(self) -> None:
         # a literal jump target needs no `hvalid`, so the dispatcher passes none
-        directory = ROOT / "Examples/VyperImmutable"
+        directory = ROOT / "EquiVM/Examples/VyperImmutable"
         hyps = ps.block_hypotheses(directory)
         self.assertIsNotNone(hyps)
         self.assertEqual(hyps["immutable_block_24_taken"], ["hstack", "hcond", "h"])
@@ -102,7 +102,7 @@ class ImmutableTests(unittest.TestCase):
 
 class VyperSpecTests(unittest.TestCase):
     def test_generated_config_uses_vyper_storage_and_abi(self) -> None:
-        c = fake_contract(ROOT / "Examples/VyperImmutable", "Immutable", "immutable")
+        c = fake_contract(ROOT / "EquiVM/Examples/VyperImmutable", "Immutable", "immutable")
         c.compiler_kind = "vyper"
         text = ps.render_spec(c)
         self.assertIn("import Stele.MetaVyperLayout", text)
@@ -112,7 +112,7 @@ class VyperSpecTests(unittest.TestCase):
         self.assertNotIn("solidityStorage!", text)
 
     def test_vyper_skeleton_proves_the_jump_table_dispatcher(self) -> None:
-        source = ROOT / "Examples/VyperImmutable"
+        source = ROOT / "EquiVM/Examples/VyperImmutable"
         with tempfile.TemporaryDirectory() as tmp:
             directory = Path(tmp)
             for name in ("Immutable.build.json", "runtime.hex", "Selectors.lean"):
@@ -155,7 +155,7 @@ class VyperSpecTests(unittest.TestCase):
 
 class SpellingTests(unittest.TestCase):
     def test_selector_term_is_rewritten(self) -> None:
-        c = fake_contract(ROOT / "Examples/TinyImmutable", "TinyImmutable", "tinyImmutable")
+        c = fake_contract(ROOT / "EquiVM/Examples/TinyImmutable", "TinyImmutable", "tinyImmutable")
         gen = ps.ProofGen(c, ps.Dispatcher(c, None))
         term = ("(UInt256.eq (UInt256.ofNat 7) (UInt256.shiftRight (uInt256OfByteArray (ee.calldata.readBytes "
                 "(⟨0⟩ : UInt256).toNat 32)) (UInt256.ofNat 224))) ≠ (UInt256.ofNat 0)")

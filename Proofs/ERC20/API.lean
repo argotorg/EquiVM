@@ -17,7 +17,7 @@ variable {fork : Ethereum.Fork}
 Each public function's body is taken apart statement by statement with the `execBlock_*_cons`
 inversion lemmas of `Reasoning.SteleBody`, so the theorems cover *every* derivation of the
 relational semantics.  On the success path the intermediate values are pinned by the evaluation
-lemmas of `Examples/ERC20`, so the returned state is the post-state whose invariant is proved in
+lemmas of `EquiVM/Examples/ERC20`, so the returned state is the post-state whose invariant is proved in
 `Proofs.ERC20.Invariant`; every other path reverts and returns no state.
 -/
 

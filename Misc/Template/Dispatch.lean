@@ -8,7 +8,7 @@ binary-search/comparison tree.  This file is bytecode-driven: read the tree shap
 disassembly (root `GT` split, per-group `EQ` chains), define per-group "reach arm j" lemmas, and
 close each with symbolic stepping.
 
-See `Examples/UniswapV2Pair/Dispatch.lean` for the full pattern, including:
+See `EquiVM/Examples/UniswapV2Pair/Dispatch.lean` for the full pattern, including:
 
 - `xxxSelWord_eq_of_beq` — from `selIs I (xxxSelBytes k)` to the concrete selector word;
 - `armSelNat`/`nthArmPc` bookkeeping over the arm list;

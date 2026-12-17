@@ -8,7 +8,7 @@ import Stele.Refine
 Thin top-level: the dispatcher driver routes each selector to its per-function `…Body` lemma,
 adds the shared revert paths (non-payable guard, no-dispatch), and packages the constructor with
 the runtime target into the whole-contract equivalence.  Mirrors
-`Examples/ERC20/Correct.lean` — copy that file's `NonPayable`/`NoDispatch`/
+`EquiVM/Examples/ERC20/Correct.lean` — copy that file's `NonPayable`/`NoDispatch`/
 `NoSelectorMatches` scaffolding and rename.
 
 After it compiles, verify axiom hygiene on the capstone. The expected footprint consists of standard

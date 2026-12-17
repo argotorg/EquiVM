@@ -35,28 +35,28 @@ jobs:
       - name: Check Stele semantics
         run: lake build Stele.CastTests Stele.IntegerTests Stele.TransientTests Stele.PermissionTests Stele.ForkTests
 
-      # Mirrors the imports of Examples.lean. Remove lines to prune.
+      # Mirrors the imports of EquiVM/Examples.lean. Remove lines to prune.
       - name: Build examples
         run: |
           lake build \
-            Examples.Pow.Correct \
-            Examples.Truth.Correct \
-            Examples.Caller.Correct \
-            Examples.ERC20.Correct \
-            Examples.CtorTruth.Correct \
-            Examples.CtorStore.Correct \
-            Examples.TinyImmutable.Correct \
-            Examples.Ballot.Correct \
-            Examples.SimpleAuction.Correct \
-            Examples.StringStoreLite.Correct \
-            Examples.BlindAuction.Correct \
-            Examples.OpenZeppelinBench.Ownable2Step.Correct \
-            Examples.OpenZeppelinBench.AccessControl.Correct \
-            Examples.OpenZeppelinBench.Pausable.Correct \
-            Examples.OpenZeppelinBench.ERC6909.Correct \
-            Examples.UniswapV2Pair.Correct \
-            Examples.Reuse.Correct \
-            Examples.VyperERC20.Correct
+            EquiVM.Examples.Pow.Correct \
+            EquiVM.Examples.Truth.Correct \
+            EquiVM.Examples.Caller.Correct \
+            EquiVM.Examples.ERC20.Correct \
+            EquiVM.Examples.CtorTruth.Correct \
+            EquiVM.Examples.CtorStore.Correct \
+            EquiVM.Examples.TinyImmutable.Correct \
+            EquiVM.Examples.Ballot.Correct \
+            EquiVM.Examples.SimpleAuction.Correct \
+            EquiVM.Examples.StringStoreLite.Correct \
+            EquiVM.Examples.BlindAuction.Correct \
+            EquiVM.Examples.OpenZeppelinBench.Ownable2Step.Correct \
+            EquiVM.Examples.OpenZeppelinBench.AccessControl.Correct \
+            EquiVM.Examples.OpenZeppelinBench.Pausable.Correct \
+            EquiVM.Examples.OpenZeppelinBench.ERC6909.Correct \
+            EquiVM.Examples.UniswapV2Pair.Correct \
+            EquiVM.Examples.Reuse.Correct \
+            EquiVM.Examples.VyperERC20.Correct
 
       - name: Test the block generator
         run: python3 -m unittest scripts/test_generate_rd_blocks.py
@@ -67,6 +67,6 @@ jobs:
       - name: Generate and build example blocks
         run: |
           for c in UniswapV2Pair TinyImmutable; do
-            python3 scripts/scaffold.py blocks --dir Examples/$c --namespace $c --no-creation
+            python3 scripts/scaffold.py blocks --dir EquiVM/Examples/$c --namespace $c --no-creation
           done
-          lake build $(ls Examples/{UniswapV2Pair,TinyImmutable}/RuntimeBlocks_*.lean | sed 's#/#.#g; s#\.lean$##')
+          lake build $(ls EquiVM/Examples/{UniswapV2Pair,TinyImmutable}/RuntimeBlocks_*.lean | sed 's#/#.#g; s#\.lean$##')

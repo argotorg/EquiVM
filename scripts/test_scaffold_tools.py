@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 def tiny_runtime() -> bytes:
     from bytecode_io import read_bytecode
-    return read_bytecode(ROOT / "Examples/TinyImmutable/runtime.hex")
+    return read_bytecode(ROOT / "EquiVM/Examples/TinyImmutable/runtime.hex")
 
 
 class JumpDestTests(unittest.TestCase):
@@ -33,7 +33,7 @@ class JumpDestTests(unittest.TestCase):
     def test_matches_checked_in_bytecode_file(self) -> None:
         # the Python scan and the bytecode file cut the same sections
         from bytecode_io import bytecode_file_bytes, read_bytecode, read_bytecode_file
-        pair = ROOT / "Examples/UniswapV2Pair"
+        pair = ROOT / "EquiVM/Examples/UniswapV2Pair"
         file = read_bytecode_file(pair / "Bytecode.lean")
         code = read_bytecode(pair / "runtime.hex")
         self.assertEqual(bytecode_file_bytes(file), code)
@@ -47,8 +47,8 @@ class JumpDestTests(unittest.TestCase):
 class BytecodeFileTests(unittest.TestCase):
     """`scaffold.py lean` writes the bytecode files and `check` compares them with the hex."""
 
-    DIR = ROOT / "Tests/Pipeline/VyperRegistry"
-    MODULE = "Tests.Pipeline.VyperRegistry"
+    DIR = ROOT / "EquiVM/Tests/Pipeline/VyperRegistry"
+    MODULE = "EquiVM.Tests.Pipeline.VyperRegistry"
 
     def test_lean_writes_the_bytecode_files(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -69,7 +69,7 @@ class BytecodeFileTests(unittest.TestCase):
             self.assertEqual((d / "Bytecode.lean").read_text(), "-- edited\n")
             self.assertEqual(scaffold.main(["lean", "--dir", tmp, "--module", self.MODULE,
                                             "--force"]), 0)
-            self.assertIn("namespace Tests.Pipeline.VyperRegistry.Bytecode",
+            self.assertIn("namespace EquiVM.Tests.Pipeline.VyperRegistry.Bytecode",
                           (d / "Bytecode.lean").read_text())
 
     def test_valid_jumps_and_constant_namespace(self) -> None:
@@ -79,7 +79,7 @@ class BytecodeFileTests(unittest.TestCase):
             d = Path(tmp)
             code = bytes.fromhex("6005565b005b00")  # PUSH1 5 JUMP JUMPDEST STOP JUMPDEST STOP
             (d / "runtime.hex").write_text(code.hex())
-            text = gen_bytecode.render_bytecode_file(d, "Examples.Foo", "Foo", "foo", None,
+            text = gen_bytecode.render_bytecode_file(d, "EquiVM.Examples.Foo", "Foo", "foo", None,
                                                      constant_namespace="",
                                                      valid_jumps="fooValidJumps",
                                                      provenance="Compiled by hand.")
@@ -90,17 +90,17 @@ class BytecodeFileTests(unittest.TestCase):
             self.assertEqual((file.namespace, file.hex_name, file.code, file.bytecode,
                               file.valid_jumps, file.followed_by, file.layout,
                               file.imports),
-                             ("Examples.Foo.Bytecode", "runtime.hex", code,
+                             ("EquiVM.Examples.Foo.Bytecode", "runtime.hex", code,
                               "fooBytecode", "fooValidJumps", None, None,
                               ("Reasoning.Disassembly.Facts",)))
             # creation code is followed by its constructor arguments
             (d / "creation.hex").write_text(code.hex())
             ctor = parse_bytecode_file(gen_bytecode.render_bytecode_file(
-                d, "Examples.Foo", "Foo", "foo", None, creation=True), d / "x.lean")
+                d, "EquiVM.Examples.Foo", "Foo", "foo", None, creation=True), d / "x.lean")
             self.assertEqual((ctor.namespace, ctor.hex_name, ctor.code, ctor.bytecode,
                               ctor.creation, ctor.followed_by),
-                             ("Examples.Foo.CreationBytecode", "creation.hex", code,
-                              "Examples.Foo.fooCreationBytecode", True, "tail"))
+                             ("EquiVM.Examples.Foo.CreationBytecode", "creation.hex", code,
+                              "EquiVM.Examples.Foo.fooCreationBytecode", True, "tail"))
 
     def test_byte_lines(self) -> None:
         # the bytes are written `BYTES_PER_LINE` per line; the parser reads them back
@@ -154,17 +154,17 @@ class BytecodeFileTests(unittest.TestCase):
     def test_parse_bytecode_file(self) -> None:
         from bytecode_io import (bytecode_file_constants, bytecode_file_namespace,
                                  parse_bytecode_file)
-        text = (ROOT / "Examples/TinyImmutable/Bytecode.lean").read_text(encoding="utf-8")
-        self.assertEqual(bytecode_file_namespace(text), "Examples.TinyImmutable.Bytecode")
+        text = (ROOT / "EquiVM/Examples/TinyImmutable/Bytecode.lean").read_text(encoding="utf-8")
+        self.assertEqual(bytecode_file_namespace(text), "EquiVM.Examples.TinyImmutable.Bytecode")
         self.assertEqual(bytecode_file_constants(text),
                          ["TinyImmutable.tinyImmutableBytecode"])
         file = parse_bytecode_file(text)
         self.assertEqual((file.layout, file.blocks, file.imports[0]),
-                         ("TinyImmutable.immutableLayout", "Examples.TinyImmutable.Bytecode",
-                          "Examples.TinyImmutable.ImmutableCode"))
+                         ("TinyImmutable.immutableLayout", "EquiVM.Examples.TinyImmutable.Bytecode",
+                          "EquiVM.Examples.TinyImmutable.ImmutableCode"))
         from bytecode_io import read_bytecode
         self.assertEqual(file.code,
-                         read_bytecode(ROOT / "Examples/TinyImmutable/runtime.hex"))
+                         read_bytecode(ROOT / "EquiVM/Examples/TinyImmutable/runtime.hex"))
         self.assertIsNone(parse_bytecode_file("namespace A.Bytecode\nend A.Bytecode\n"))
         named = text.replace(
             "def names : List String := eval% keyOrder TinyImmutable.immutableLayout.sites",
@@ -193,20 +193,20 @@ class BytecodeFileTests(unittest.TestCase):
             self.assertEqual(read_bytecode(d / "Bytecode.lean", "registryBytecode"), code)
 
     def test_check_bytecode_file(self) -> None:
-        tiny = ROOT / "Examples/TinyImmutable"
+        tiny = ROOT / "EquiVM/Examples/TinyImmutable"
         build = json.loads((tiny / "TinyImmutable.build.json").read_text())
         ok: list[str] = []
         failures: list[str] = []
         scaffold.check_bytecode_file(tiny / "Bytecode.lean",
                                      "TinyImmutable.tinyImmutableBytecode",
-                                     "Examples.TinyImmutable.Bytecode", "runtime.hex", build,
+                                     "EquiVM.Examples.TinyImmutable.Bytecode", "runtime.hex", build,
                                      ok, failures)
         self.assertEqual(failures, [])
         self.assertTrue(any("layout sites match the build JSON" in line for line in ok))
         failures = []
         scaffold.check_bytecode_file(tiny / "CreationBytecode.lean",
                                      "TinyImmutable.tinyImmutableCreationBytecode",
-                                     "Examples.TinyImmutable.CreationBytecode", "creation.hex",
+                                     "EquiVM.Examples.TinyImmutable.CreationBytecode", "creation.hex",
                                      build, [], failures)
         self.assertEqual(failures, [])
         # a wrong constant, a missing tail, a hex file whose bytes are not the bytecode file's
@@ -217,8 +217,8 @@ class BytecodeFileTests(unittest.TestCase):
             shutil.copy(self.DIR / "runtime.hex", d / "creation.hex")
             failures = []
             scaffold.check_bytecode_file(d / "Bytecode.lean",
-                                         "Tests.Pipeline.VyperRegistry.otherBytecode",
-                                         "Tests.Pipeline.VyperRegistry.Bytecode", "creation.hex",
+                                         "EquiVM.Tests.Pipeline.VyperRegistry.otherBytecode",
+                                         "EquiVM.Tests.Pipeline.VyperRegistry.Bytecode", "creation.hex",
                                          None, [], failures)
             self.assertTrue(any("otherBytecode" in line for line in failures))
             self.assertTrue(any("expected tail" in line and "`creation` flag wrong" in line
@@ -226,8 +226,8 @@ class BytecodeFileTests(unittest.TestCase):
             (d / "runtime.hex").write_text("00" + (d / "runtime.hex").read_text())
             failures = []
             scaffold.check_bytecode_file(d / "Bytecode.lean",
-                                         "Tests.Pipeline.VyperRegistry.registryBytecode",
-                                         "Tests.Pipeline.VyperRegistry.Bytecode", "runtime.hex",
+                                         "EquiVM.Tests.Pipeline.VyperRegistry.registryBytecode",
+                                         "EquiVM.Tests.Pipeline.VyperRegistry.Bytecode", "runtime.hex",
                                          None, [], failures)
             self.assertTrue(any("differ from" in line for line in failures))
 
@@ -312,7 +312,7 @@ class DiffTargetTests(unittest.TestCase):
     def test_registry_scans_targets(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            (root / "Tests" / "DiffTest").mkdir(parents=True)
+            (root / "EquiVM" / "Tests" / "DiffTest").mkdir(parents=True)
             for module in ("A.One", "B.Two.Three"):
                 d = root / Path(*module.split("."))
                 d.mkdir(parents=True)
@@ -324,7 +324,7 @@ class DiffTargetTests(unittest.TestCase):
             self.assertIn("import B.Two.Three.DiffTarget", text)
             self.assertIn("B.Two.Three.Ns.diffTarget", text)
             self.assertNotIn("Skip", text)
-            self.assertEqual(scaffold.render_difftest_registry(root / "Tests").count("import"), 1)
+            self.assertEqual(scaffold.render_difftest_registry(root / "EquiVM" / "Tests").count("import"), 1)
 
 
 class ImmutableOrderTests(unittest.TestCase):
@@ -343,7 +343,7 @@ class VyperImmutableTests(unittest.TestCase):
         self.assertEqual(scaffold.vyper_optimize_mode("# pragma version 0.4.3", False), "gas")
 
     def test_vyper_report_uses_pc_positions(self) -> None:
-        directory = ROOT / "Examples/VyperImmutable"
+        directory = ROOT / "EquiVM/Examples/VyperImmutable"
         build = json.loads((directory / "Immutable.build.json").read_text())
         abi = json.loads((directory / "Immutable.abi.json").read_text())
         report = bytecode_report.render(directory, "Immutable", build, abi, True)
@@ -363,7 +363,7 @@ class VyperImmutableTests(unittest.TestCase):
             vyper_layout_term=code.rsplit(".", 1)[0] + ".immutableLayout")
 
     def test_short_vyper_selector_is_padded_to_four_bytes(self) -> None:
-        pairs = scaffold.selector_table(ROOT / "Examples/VyperImmutable", "Immutable",
+        pairs = scaffold.selector_table(ROOT / "EquiVM/Examples/VyperImmutable", "Immutable",
                                         {"methodIdentifiers": {"get_rate_mul()": "0x95a0fc6"}})
         self.assertEqual(pairs, [("get_rate_mul()", bytes.fromhex("095a0fc6"))])
 
@@ -373,32 +373,32 @@ class VyperImmutableTests(unittest.TestCase):
 
     def test_full_suffix_return_gets_byte_valued_summary(self) -> None:
         from bytecode_io import read_bytecode
-        runtime = read_bytecode(ROOT / "Examples/VyperImmutable/runtime.hex")
+        runtime = read_bytecode(ROOT / "EquiVM/Examples/VyperImmutable/runtime.hex")
         units = rd.generate_unit_records(runtime, "immutable",
-                                         "Examples.VyperImmutable.immutableBytecode",
+                                         "EquiVM.Examples.VyperImmutable.immutableBytecode",
                                          runtime_suffix=True,
-                                         vyper_layout_term="Examples.VyperImmutable.immutableLayout",
+                                         vyper_layout_term="EquiVM.Examples.VyperImmutable.immutableLayout",
                                          vyper_suffix_size=96)
         valued = next(unit for unit in units if unit.theorem_names == ("immutable_block_41",))
         self.assertNotIn("private theorem", valued.text)
         self.assertIn("codecopy_read_suffix", valued.text)
         self.assertIn("theorem immutable_block_41 {immWords : String → UInt256}", valued.text)
-        self.assertIn("σ (Examples.VyperImmutable.immutableLayout.suffixWords immWords)",
+        self.assertIn("σ (EquiVM.Examples.VyperImmutable.immutableLayout.suffixWords immWords)",
                       valued.text)
         unmatched = rd.generate_unit_records(runtime, "immutable",
-            "Examples.VyperImmutable.immutableBytecode", runtime_suffix=True,
-            vyper_layout_term="Examples.VyperImmutable.immutableLayout", vyper_suffix_size=32)
+            "EquiVM.Examples.VyperImmutable.immutableBytecode", runtime_suffix=True,
+            vyper_layout_term="EquiVM.Examples.VyperImmutable.immutableLayout", vyper_suffix_size=32)
         self.assertIn("{suffix : ByteArray}", next(unit for unit in unmatched
                       if unit.theorem_names == ("immutable_block_41",)).text)
 
     def test_scalar_return_uses_named_immutable_word(self) -> None:
         from bytecode_io import read_bytecode
-        runtime = read_bytecode(ROOT / "Examples/VyperImmutable/runtime.hex")
+        runtime = read_bytecode(ROOT / "EquiVM/Examples/VyperImmutable/runtime.hex")
         slots = [{"name": "OWNER", "offset": 0, "length": 32},
                  {"name": "LIMIT", "offset": 32, "length": 32},
                  {"name": "TAG", "offset": 64, "length": 32}]
         units = self.scalar_units(runtime, "immutable",
-                                  "Examples.VyperImmutable.immutableBytecode", slots)
+                                  "EquiVM.Examples.VyperImmutable.immutableBytecode", slots)
         valued = next(unit for unit in units if unit.theorem_names == ("immutable_block_71",))
         self.assertIn('σ (immWords "OWNER").toByteArray := by', valued.text)
         self.assertIn("immutableCopyWord_OWNER", valued.text)
@@ -406,33 +406,33 @@ class VyperImmutableTests(unittest.TestCase):
 
     def test_mload_after_suffix_copy_uses_word_in_expression(self) -> None:
         from bytecode_io import read_bytecode
-        runtime = read_bytecode(ROOT / "Examples/VyperImmutable/runtime.hex")
+        runtime = read_bytecode(ROOT / "EquiVM/Examples/VyperImmutable/runtime.hex")
         slots = [{"name": "OWNER", "offset": 0, "length": 32},
                  {"name": "LIMIT", "offset": 32, "length": 32},
                  {"name": "TAG", "offset": 64, "length": 32}]
         units = self.scalar_units(runtime, "immutable",
-                                  "Examples.VyperImmutable.immutableBytecode", slots)
+                                  "EquiVM.Examples.VyperImmutable.immutableBytecode", slots)
         valued = next(unit for unit in units if unit.theorem_names == ("immutable_block_106",))
         self.assertIn('(immWords "LIMIT")', valued.text)
         self.assertIn("immutableLoad_LIMIT", valued.text)
         self.assertIn("UInt256.eq", valued.text)
         self.assertNotIn("readWithPadding", valued.text.split(" := by", 1)[0])
         unmatched = self.scalar_units(runtime, "immutable",
-                                      "Examples.VyperImmutable.immutableBytecode", slots[:1])
+                                      "EquiVM.Examples.VyperImmutable.immutableBytecode", slots[:1])
         self.assertIn("{suffix : ByteArray}", next(unit for unit in unmatched
                       if unit.theorem_names == ("immutable_block_106",)).text)
 
     def test_mload_word_survives_a_block_boundary(self) -> None:
         from bytecode_io import read_bytecode
-        runtime = read_bytecode(ROOT / "Examples/VyperImmutable/runtime.hex")
+        runtime = read_bytecode(ROOT / "EquiVM/Examples/VyperImmutable/runtime.hex")
         slots = [{"name": "OWNER", "offset": 0, "length": 32},
                  {"name": "LIMIT", "offset": 32, "length": 32},
                  {"name": "TAG", "offset": 64, "length": 32}]
         units = self.scalar_units(runtime, "immutable",
-                                  "Examples.VyperImmutable.immutableBytecode", slots, 8)
+                                  "EquiVM.Examples.VyperImmutable.immutableBytecode", slots, 8)
         valued = next(unit for unit in units if unit.theorem_names ==
                       ("immutable_block_106", "immutable_block_106_packed"))
-        self.assertIn('RD fork (Examples.VyperImmutable.immutableBytecode ++', valued.text)
+        self.assertIn('RD fork (EquiVM.Examples.VyperImmutable.immutableBytecode ++', valued.text)
         self.assertIn('(immWords "LIMIT")', valued.text)
         self.assertIn("theorem immutable_block_106_packed", valued.text)
 
@@ -482,7 +482,7 @@ class VyperImmutableTests(unittest.TestCase):
             directory = Path(tmp)
             contracts = directory / "contracts"
             contracts.mkdir()
-            shutil.copyfile(ROOT / "Examples/VyperImmutable/contracts/Immutable.vy",
+            shutil.copyfile(ROOT / "EquiVM/Examples/VyperImmutable/contracts/Immutable.vy",
                             contracts / "Immutable.vy")
             args = argparse.Namespace(dir=directory, vyper=vyper, main="Immutable.vy",
                                       sources_root="contracts", contract="Immutable",

@@ -8,7 +8,7 @@ JUMPDEST set, every runtime basic block, and, when ``<Name>.build.json`` (writte
 pc ranges, and the internal routine entries and call sites.
 
 Example:
-  scripts/bytecode_report.py Examples/TinyImmutable --output Examples/TinyImmutable/REPORT.md
+  scripts/bytecode_report.py EquiVM/Examples/TinyImmutable --output EquiVM/Examples/TinyImmutable/REPORT.md
 """
 
 from __future__ import annotations

@@ -54,7 +54,7 @@ differential suite cannot tell apart from it, and the proof skeleton the proving
    ```
    Compiles and pins the artifacts, writes the bytecode files `Bytecode.lean` and
    `CreationBytecode.lean` (the runtime and creation bytecode with kernel-checked disassembly),
-   `Selectors.lean`, the immutable modules, `DiffTarget.lean` (registered in `Tests/DiffTest/Generated.lean`), the block
+   `Selectors.lean`, the immutable modules, `DiffTarget.lean` (registered in `EquiVM/Tests/DiffTest/Generated.lean`), the block
    summaries, and checks them. Every check line must read `ok`. A contract with transient
    storage needs `--evm-version cancun` (or later) and solc 0.8.28 or later.
    For Vyper 0.4.3, pin the entire local import tree (`.vy` and `.vyi`) under `<Dir>/contracts`
@@ -89,7 +89,7 @@ differential suite cannot tell apart from it, and the proof skeleton the proving
    `raw_call` as low-level calls. The spec JSON lists the selectors whose parameters carry a
    capacity (`bounded`), the external calls, and the lock slot. Check the storage declarations
    against `<Name>.storage.json` and treat external calls and imported modules according to the
-   compiled bytecode, not their names; `Examples/VyperERC20/SpecSyntax.lean` shows the syntax.
+   compiled bytecode, not their names; `EquiVM/Examples/VyperERC20/SpecSyntax.lean` shows the syntax.
 4. **Close the holes.** Replace each hole with the Stele statements the source and the report
    justify (Vyper drafts: `abi_encode`, `create_*`, bytes literals, decimals, `extract32`, …).
    `lake build <Module>.SpecSyntax` must succeed before you continue.
@@ -131,7 +131,7 @@ differential suite cannot tell apart from it, and the proof skeleton the proving
    facts when it has a `fallback`, `receive` or `__default__`.
    Do not report a finished ready-to-prove skeleton before `Correct` builds.
 7. **Differential test**, before the audit, so the gross errors are gone when you read.
-   `lake exe stele-difftest --only <Name> --count 50` (`Tests/DiffTest/README.md`). Every
+   `lake exe stele-difftest --only <Name> --count 50` (`EquiVM/Tests/DiffTest/README.md`). Every
    `DISAGREE` and every `spec stuck` case is understood: a specification error is fixed in
    `SpecSyntax.lean` (then steps 5 to 7 again), anything else is a blocker. Inconclusive cases
    (out of gas, out of fuel, allocation cap) impose nothing. Every transition's `successful/cases`

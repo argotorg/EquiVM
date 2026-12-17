@@ -18,8 +18,8 @@ name = "Stele"
 # The kernel check of a bytecode file recurses once per byte and overflows the default 8 MB
 # stack at about 6.5 KB of bytecode. 32 MB is enough for the 24 KB limit of EIP-170.
 [[lean_lib]]
-name = "Examples"
-globs = ["Examples.+"]
+name = "EquiVM.Examples"
+globs = ["EquiVM.Examples.+"]
 weakLeanArgs = ["--tstack=32768"]
 
 [[lean_lib]]
@@ -31,13 +31,13 @@ name = "Proofs"
 globs = ["Proofs.+"]
 
 [[lean_lib]]
-name = "Tests"
-globs = ["Tests.+"]
+name = "EquiVM.Tests"
+globs = ["EquiVM.Tests.+"]
 
-# Differential tests of Stele specifications against their compiled bytecode (`Tests/DiffTest/README.md`).
+# Differential tests of Stele specifications against their compiled bytecode (`EquiVM/Tests/DiffTest/README.md`).
 [[lean_exe]]
 name = "stele-difftest"
-root = "Tests.DiffTest.Main"
+root = "EquiVM.Tests.DiffTest.Main"
 
 # [[lean_exe]]
 # name = "equivm"

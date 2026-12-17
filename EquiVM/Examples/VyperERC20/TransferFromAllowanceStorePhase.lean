@@ -1,0 +1,1 @@
+import EquiVM.Examples.VyperERC20.TransferFromAllowanceStoreFinish

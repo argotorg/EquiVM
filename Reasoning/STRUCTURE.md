@@ -1,7 +1,7 @@
 # Reasoning/ — structure
 
 Shared, contract-agnostic infrastructure for proving that compiled EVM bytecode refines its Stele
-specification. Every per-contract proof in `Examples/` is assembled from these
+specification. Every per-contract proof in `EquiVM/Examples/` is assembled from these
 files plus contract-specific facts (bytecode literals, selectors, storage layout).
 
 Most declarations are in `Reasoning.Theory`. The EVM trace layer (`RD`, `evm_run`,
@@ -114,7 +114,7 @@ live in `Storage`, code-size/precompile facts in `ExternalCall`, and elementary 
 in `SteleBody`. This keeps those facts beside their definitions instead of collecting them in
 separate files by the contract from which they were extracted.
 
-These modules do not import `Examples`. Contract-specific bytecode, selectors,
+These modules do not import `EquiVM.Examples`. Contract-specific bytecode, selectors,
 and storage layouts stay with their proofs. Where a proof is extracted from a concrete source
 configuration, the original theorem remains as a specialization of the shared result.
 
@@ -175,4 +175,4 @@ source of the constraint and the rule's reuse, rather than the absence of numeri
 (the default target) — use explicit targets.
 
 After changing shared lemmas, check their callers with
-`lake build Reasoning Examples EquiVM`.
+`lake build Reasoning EquiVM.Examples EquiVM`.

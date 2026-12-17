@@ -245,8 +245,8 @@ class GeneratorTests(unittest.TestCase):
 
     def test_directory_disassembly_by_content(self) -> None:
         root = Path(__file__).resolve().parent.parent
-        tiny = root / "Examples/TinyImmutable"
-        module = "Examples.TinyImmutable"
+        tiny = root / "EquiVM/Examples/TinyImmutable"
+        module = "EquiVM.Examples.TinyImmutable"
         runtime = bytes.fromhex((tiny / "runtime.hex").read_text().strip())
         disassembly = rd.directory_disassembly(tiny, module, runtime)
         self.assertEqual((disassembly.module, disassembly.lean_import, disassembly.tail),
@@ -259,9 +259,9 @@ class GeneratorTests(unittest.TestCase):
         self.assertEqual(rd.bytecode_imports(tiny, module, creation=True),
                          [f"{module}.CreationBytecode"])
         # a directory without the file has no disassembly and nothing to import
-        empty = root / "Examples/CtorStore"
-        self.assertIsNone(rd.directory_disassembly(empty, "Examples.CtorStore", b"", creation=True))
-        self.assertEqual(rd.bytecode_imports(empty, "Examples.CtorStore", creation=True), [])
+        empty = root / "EquiVM/Examples/CtorStore"
+        self.assertIsNone(rd.directory_disassembly(empty, "EquiVM.Examples.CtorStore", b"", creation=True))
+        self.assertEqual(rd.bytecode_imports(empty, "EquiVM.Examples.CtorStore", creation=True), [])
         # the command line's `--disassembly <module>` reads the namespace from the file
         self.assertEqual(rd.disassembly_of_module(f"{module}.Bytecode", runtime).module,
                          f"{module}.Bytecode")
@@ -373,7 +373,7 @@ class GeneratorTests(unittest.TestCase):
     def test_creation_jump_destination_substitutes_codecopy_source(self) -> None:
         from bytecode_io import read_bytecode
         creation = read_bytecode(Path(__file__).resolve().parent.parent /
-                                 "Examples/VyperImmutable/creation.hex")
+                                 "EquiVM/Examples/VyperImmutable/creation.hex")
         rendered = "\n".join(rd.generate_units(
             creation, "sample", "sampleCode", creation_code=True))
         self.assertIn("(j tail (memLoad", rendered)

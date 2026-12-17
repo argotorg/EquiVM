@@ -1,4 +1,4 @@
-import Examples.ERC20.Spec
+import EquiVM.Examples.ERC20.Spec
 import Reasoning.Storage
 
 /-!
@@ -6,7 +6,7 @@ import Reasoning.Storage
 
 This is the foundation for the *spec-level* ERC20 contract invariant
 `totalSupply = Σ balances` (see `Proofs.ERC20.Invariant`).  Unlike the equivalence proofs in
-`Examples/ERC20`, nothing here talks about bytecode: we reason purely about the trusted Stele
+`EquiVM/Examples/ERC20`, nothing here talks about bytecode: we reason purely about the trusted Stele
 spec's effect on EVM storage.
 
 It provides:

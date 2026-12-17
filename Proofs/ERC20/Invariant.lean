@@ -1,5 +1,5 @@
 import Proofs.ERC20.Balances
-import Examples.ERC20.Correct
+import EquiVM.Examples.ERC20.Correct
 import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 
@@ -9,7 +9,7 @@ import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 The classic ERC20 supply invariant `totalSupply = Σ_a balanceOf[a]`, stated on the Stele spec's
 storage, and its preservation by the post-states the spec's mutating bodies produce:
 `transferPostState`, `transferFromPostState`, `approvePostState`, and the constructor's
-`erc20CtorPostState` (all from `Examples/ERC20`).  `Proofs.ERC20.API` lifts these to every
+`erc20CtorPostState` (all from `EquiVM/Examples/ERC20`).  `Proofs.ERC20.API` lifts these to every
 execution of every ABI entry point.
 
 The sum `Σ_a balanceOf[a]` ranges over *all* addresses.  Because `AccountAddress` is a finite type
@@ -564,7 +564,7 @@ end TransferFrom
 /-! ## The constructor establishes the invariant (base case)
 
 `constructor(initialSupply)` mints `initialSupply` to the deployer and sets `totalSupply`
-(`erc20CtorPostState`, from `Examples/ERC20/Correct`).  From a fresh deploy state (all balances
+(`erc20CtorPostState`, from `EquiVM/Examples/ERC20/Correct`).  From a fresh deploy state (all balances
 zero) the result satisfies `Inv`: the only non-zero balance is the deployer's, equal to
 `totalSupply`. -/
 

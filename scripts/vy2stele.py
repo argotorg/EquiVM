@@ -28,8 +28,8 @@ instead so the rest of the file can be checked.  The agent's audit against the b
 still decides storage read order, compiler guards, and everything the compiler optimised.
 
 Example:
-  scripts/vy2stele.py Examples/VyperImmutable --namespace Examples.VyperImmutable \
-      --output Examples/VyperImmutable/SpecSyntax.lean --spec-json Examples/VyperImmutable/Immutable.spec.json
+  scripts/vy2stele.py EquiVM/Examples/VyperImmutable --namespace EquiVM.Examples.VyperImmutable \
+      --output EquiVM/Examples/VyperImmutable/SpecSyntax.lean --spec-json EquiVM/Examples/VyperImmutable/Immutable.spec.json
 """
 
 from __future__ import annotations

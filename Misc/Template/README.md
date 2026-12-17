@@ -8,7 +8,7 @@ The division of labor is deliberate: **the user provides the compiled artifacts
 and the surface specification (`SpecSyntax.lean`) — the boilerplate and the
 proof are the job of the LLM agent**, driven by the prompt in `Misc/prompt.md`.
 
-Proven end-to-end examples: `Examples/ERC20`, `Examples/Ballot`, `Examples/SimpleAuction`.
+Proven end-to-end examples: `EquiVM/Examples/ERC20`, `EquiVM/Examples/Ballot`, `EquiVM/Examples/SimpleAuction`.
 
 ## Directory layout
 
@@ -71,7 +71,7 @@ assumption and its justification, and is imported only by modules that use it.
    function, `Constructor.lean` and `Correct.lean`; `scripts/scaffold.py difftest` writes
    `DiffTarget.lean` and registers the contract in the differential suite.
 4. **Differential test, then audit** (agent, before any proof). The agent runs
-   `lake exe stele-difftest --only <Name> --count 50` (`Tests/DiffTest/README.md`) and fixes
+   `lake exe stele-difftest --only <Name> --count 50` (`EquiVM/Tests/DiffTest/README.md`) and fixes
    every disagreement in the spec, then audits the spec against the bytecode report block by
    block (step 8 of `Misc/scaffold-prompt.md`). The `successful/cases` line shows which
    transitions the cases reach; raise the count or add words to `DiffTarget.lean` for the ones at
