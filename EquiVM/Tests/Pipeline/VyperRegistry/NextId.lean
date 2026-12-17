@@ -1,0 +1,59 @@
+import EquiVM.Tests.Pipeline.VyperRegistry.Helpers
+
+variable {fork : Ethereum.Fork}
+
+/-!
+# Registry `nextId()`
+
+Dispatcher bucket 2, arm entry pc 748: the `callvalue` guard and the `uint256` getter of slot 19.
+-/
+
+open Stele ABI Ethereum Ethereum.EVM Reasoning.Theory Reasoning.Reach Reasoning.VyperDispatch
+  Reasoning.VyperBounded
+
+namespace EquiVM.Tests.Pipeline.VyperRegistry
+
+set_option maxRecDepth 2000000
+
+theorem nextIdBody_eq : nextIdTransition.body =
+    [.require (.binary .eq (.env .callvalue) (.intLit 0)),
+     .return [.storage { base := "nextId", steps := [] }]] := by rfl
+
+/-- `nextId()`: the theorem `Correct.lean` routes selector 4 to. -/
+theorem registryNextIdBody {σ A I} {g : UInt256} (hwf : storageWF σ I)
+    (hcode : I.code = registryBytecode) (hsize : I.calldata.size < UInt256.size)
+    (hsel : selIs I (registrySelBytes 4)) :
+    runtimeRefinementFor fork config contract σ g A I := by
+  have hsz : 4 ≤ I.calldata.size := calldata_size_ge_of_selIs I (registrySelBytes 4) rfl hsel
+  obtain ⟨_, _, rd⟩ := registryReachNextIdBody (σ := σ) (A := A) (g := Sat256.ofUInt256 g) hcode hsz hsize hsel
+  have hd : dispatchMsg contract I.calldata = some nextIdTransition :=
+    registryDispatch_nextId (selIs_exclusive (by native_decide) hsel) (selIs_exclusive (by native_decide) hsel) (selIs_exclusive (by native_decide) hsel) (selIs_exclusive (by native_decide) hsel) hsel
+  have hdec : config.externalABI.decodeCalldata? (nextIdTransition.params.map Param.name)
+      (transitionSignature nextIdTransition).paramTypes I.calldata = some ∅ := by
+    simpa [config, contract, Syntax.contractSyntax, nextIdTransition] using!
+      (decodeCalldataWithMode_empty_ok (mode := DecodeMode.vyper) (cd := I.calldata) hsz)
+  by_cases hwv : I.weiValue = ⟨0⟩
+  · have rd1 := registryBlocks.registry_block_748_fallthrough (by simp) (by rw [hwv]; rfl) rd
+    have rd2 := registryBlocks.registry_block_753 (by simp) rd1
+    have hmemsize : (registryDispatchMem 2).size = 32 := dispatchMem_size 2 (by decide)
+    rw [ulit_toNat' 64 (by decide), ulit_toNat' 32 (by decide),
+      toByteArray_write_read_back_of_gap _ (registryDispatchMem 2) 64
+        (by rw [hmemsize]; exact lt_usize _ (by decide)), slotWord_eq] at rd2
+    have hbody : ExecTransitionBody fork config contract (initState σ (Sat256.ofUInt256 g) A I) ∅
+        nextIdTransition.body
+        (.returned (frame ∅) (initState σ (Sat256.ofUInt256 g) A I)
+          (some [uint256Value (solcSlotWordAt (UInt256.ofNat 19) σ I)])) := by
+      rw [nextIdBody_eq]
+      refine ExecFuncBody.execBlockRet
+        ((ABlock.start.requireStep (evalCallvalueEq_true (by simpa [initState] using hwv))).returns ?_)
+      rw [evalExpr_storage_vyper_uint256_backend (hbackend := rfl) (hcheck := by rfl)
+          (er := { base := "nextId", steps := [] }) (physicalSlot := UInt256.ofNat 19) (hbase := by simp)
+          (her := by simp [evalStorageRef, evalStorageRefSteps, EvalResult.bind, pure, bind])
+          (hty := by show storageTypeAt? contract.storage _ = _; decide) (hloc := rfl),
+        storageLoad_initState_ofUInt256_solcSlotWordAt]
+    exact rd2.reEquivExecution hcode hd hdec hbody (returnEquiv_of_encode (uint256ReturnEncoding _))
+  · have rd1 := registryBlocks.registry_block_748_taken (by simp) (fun h => hwv h) rd
+    have rd2 := registryBlocks.registry_block_1661 (by simp) rd1
+    exact RDrev.reEquivOfDispatch hcode hd (fun _ => by rw [nextIdBody_eq]; exact bodyReverts_nonPayable (by simpa [initState] using hwv)) rd2
+
+end EquiVM.Tests.Pipeline.VyperRegistry

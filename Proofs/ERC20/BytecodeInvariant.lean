@@ -6,7 +6,7 @@ variable {fork : Ethereum.Fork}
 # ERC20 — the supply invariant on the bytecode
 
 `Proofs.ERC20.API` proves `Inv` for every run of the Stele spec.  The refinement proofs of
-`Examples/ERC20` (`erc20Correct`, `erc20ConstructorCorrect`) match every EVM execution of the
+`EquiVM/Examples/ERC20` (`erc20Correct`, `erc20ConstructorCorrect`) match every EVM execution of the
 compiled code with such a run ending in the same account map, so the invariant transfers to the
 bytecode:
 

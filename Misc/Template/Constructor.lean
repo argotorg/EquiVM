@@ -9,7 +9,7 @@ Creation-code equivalence: the constructor's EVM trace (arg decode, stores, runt
 return) against the Stele constructor body.  For non-trivial constructors split the trace into
 `ConstructorTrace*` files (args / stores / return) and the Stele side into `ConstructorSource`,
 then assemble here through direct account-map equality — see
-`Examples/Ballot/Constructor.lean`.
+`EquiVM/Examples/Ballot/Constructor.lean`.
 
 Shape of the capstone piece:
 

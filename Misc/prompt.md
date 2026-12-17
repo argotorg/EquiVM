@@ -105,8 +105,8 @@ source defaults. Check constructor decoding and explicit `abi_decode` independen
 adapter does not cover them. Check Vyper storage with `vyperStorage!` or
 `vyperBoundedStorage!`, including the compiler's layout for mappings, strings, and arrays.
 The generated full proof skeleton is solc-specific; a Vyper proof must assemble dispatch,
-constructor, and immutable lemmas from its actual blocks. `Examples/VyperERC20` and
-`Examples/VyperImmutable` are starting points, not claims that every Vyper shape is supported.
+constructor, and immutable lemmas from its actual blocks. `EquiVM/Examples/VyperERC20` and
+`EquiVM/Examples/VyperImmutable` are starting points, not claims that every Vyper shape is supported.
 
 Things to watch for:
 
@@ -162,7 +162,7 @@ driver. Prove all selector variants, including default-argument overloads.
 function theorems (initially with `sorry`) in their own files before 
 proving any of the functions. 
 
-It is likely that some of the `Examples/` proof templates will be useful 
+It is likely that some of the `EquiVM/Examples/` proof templates will be useful 
 for this phase. You can use them as a reference for the ABI dispatch skeleton.
 
 ### Phase 2: Prove each function
@@ -405,7 +405,7 @@ How to use the library:
 
 ## 5. Examples
 
-The `Examples/` directory contains a set of template proofs. You can
+The `EquiVM/Examples/` directory contains a set of template proofs. You can
 use them as a reference for your own proof.
 
 Look at the examples to find known patterns and proof templates for 
@@ -424,11 +424,11 @@ before the multi-value-return change show the old return conventions
 lists (`returnType := [T]` / `.return [e]`, multi-value
 `.return [a, b]`).
 
-- For an example of binary search dispatch, see `Examples/Ballot`. 
-- For an example of linear dispatch, see `Examples/ERC20`.
+- For an example of binary search dispatch, see `EquiVM/Examples/Ballot`. 
+- For an example of linear dispatch, see `EquiVM/Examples/ERC20`.
 
 
-*Hard rule:* do not import code directly from `Examples/` into your proof. 
+*Hard rule:* do not import code directly from `EquiVM/Examples/` into your proof. 
 If you find yourself needed the same lemma, prove it in your own working 
 directory and flag it for promotion to the library if it is general enough.
 
@@ -473,7 +473,7 @@ Function calls should be proven modularly. In particular:
   and the caller uses the callee’s lemma to discharge its internal
   call.
 
-  Reference: `Examples/Reuse`; larger patterns occur in Ballot and
+  Reference: `EquiVM/Examples/Reuse`; larger patterns occur in Ballot and
   BlindAuction.
 
   If a function `f` is called internally by another function `g`,
@@ -482,7 +482,7 @@ Function calls should be proven modularly. In particular:
 
 - Loops: 
 
-  The `Examples/BlindAuction` example has a big complicated loop in the 
+  The `EquiVM/Examples/BlindAuction` example has a big complicated loop in the 
   `Reveal` function and shows how to prove loops by induction: state
   the invariant over the loop counter, prove a single reusable
   body-step lemma, and close the loop by induction on the remaining
@@ -491,7 +491,7 @@ Function calls should be proven modularly. In particular:
 
 ## 7. Immutables
 
-Follow `Examples/TinyImmutable`. Do not copy the Dog/Clipper style (a
+Follow `EquiVM/Examples/TinyImmutable`. Do not copy the Dog/Clipper style (a
 `patchRuntime … = some code` hypothesis, hand-transported decodes, valuations holding `Value`s):
 those proofs were migrated mechanically and predate this approach.
 
@@ -529,7 +529,7 @@ template with every immutable site patched with `wordsOf imms`, each immutable's
    and an immutable site pushes `wordsOf (immStore v) "<x>"`, which `wordsOf_immStore_<x>`
    rewrites to its value (it does not reduce definitionally, so `rw` it before a `change`).
    Compose the summaries into dispatch, body and revert paths (see
-   `Examples/TinyImmutable/BlocksProof.lean`: `tinyBlocksReachSelector`, `tinyOwnerX`). Never
+   `EquiVM/Examples/TinyImmutable/BlocksProof.lean`: `tinyBlocksReachSelector`, `tinyOwnerX`). Never
    reprove that the patched code decodes like the template.
 3. Jump destinations: a summary whose jump target is pushed inside the block proves the
    destination itself. One whose target comes from the stack (a return address, a computed target)
@@ -630,7 +630,7 @@ at most 20.
   decoding, the constructor body, and the final runtime copy and `RETURN`.
 
 Never edit or regenerate the summaries. If one is missing, fails to build, or looks wrong, stop
-and report it. (`Examples/TinyImmutable` has a single unsharded runtime file, `BlocksAuto.lean`,
+and report it. (`EquiVM/Examples/TinyImmutable` has a single unsharded runtime file, `BlocksAuto.lean`,
 only because its bytecode is tiny, and its constructor trace predates the creation summaries.)
 
 - **Summary shape.** `<name>_block_<pc>` runs one block from `pc` over an arbitrary stack tail
@@ -655,7 +655,7 @@ only because its bytecode is tiny, and its constructor trace predates the creati
   `RD code … pc_in (args ++ R) … → ∃ k' C', RD code … pc_out (results ++ R) …` (or `→ RDret` /
   `→ RDrev` for terminal segments). Existing examples: `RD.routine9c`, `RD.routinebb`,
   `RD.routinecf`, `RD.erc20DecodeAddrMask`, `RD.erc20MappingHashSuffix`,
-  `RD.erc20RoutineEncodeUint256`; summary composition: `Examples/TinyImmutable/BlocksProof.lean`.
+  `RD.erc20RoutineEncodeUint256`; summary composition: `EquiVM/Examples/TinyImmutable/BlocksProof.lean`.
 
 - These chain directly: `rd |>.routineA … |>.routineB …` (call as `RD.foo rd …`, not
   `rd.foo` — the `RD` type whnf's to an `Or`). Factor over a generic tail `R` so the lemma is
@@ -723,7 +723,7 @@ printf '%s\n' 'import <Module>.Correct' '#print axioms <Namespace>.<name>Correct
 
 where `<WorkDir>` is your working directory, `<Module>` its Lean module
 path, and `<Namespace>` the contract's namespace — e.g. for
-`Examples/ERC20/`: `Examples.ERC20`.
+`EquiVM/Examples/ERC20/`: `EquiVM.Examples.ERC20`.
 
 The build must succeed with no `sorry`.
 

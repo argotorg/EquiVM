@@ -97,7 +97,7 @@ Consequences:
 Put the proof under:
 
 ```text
-Examples/Precompiles/<Name>/
+EquiVM/Examples/Precompiles/<Name>/
 ```
 
 Recommended layout:
@@ -305,17 +305,17 @@ This is the final public property to preserve.
 
 ## 9. Build discipline
 
-Build targeted modules only. Do not build all of `Examples` unless explicitly
+Build targeted modules only. Do not build all of `EquiVM.Examples` unless explicitly
 asked.
 
 Useful checks:
 
 ```bash
-lake build Examples.Precompiles.<Name>.Correct.Final
-lake build Examples.Precompiles.<Name>.Correct
-rg -n '\b(sorry|admit)\b' Examples/Precompiles/<Name>
+lake build EquiVM.Examples.Precompiles.<Name>.Correct.Final
+lake build EquiVM.Examples.Precompiles.<Name>.Correct
+rg -n '\b(sorry|admit)\b' EquiVM/Examples/Precompiles/<Name>
 printf '%s\n' \
-  'import Examples.Precompiles.<Name>.Correct' \
+  'import EquiVM.Examples.Precompiles.<Name>.Correct' \
   '#print axioms <Namespace>.bytecodeSpec' \
   | lake env lean --stdin
 ```

@@ -111,7 +111,7 @@ Stele/
 ├── Interp.lean            executable semantics: a fuel-indexed interpreter of the
 │                          statement relations, one arm per rule, with an Oracle for
 │                          the call/creation/gas existentials
-└── DiffTest/              differential tests against evmlean (Tests/DiffTest/README.md)
+└── DiffTest/              differential tests against evmlean (EquiVM/Tests/DiffTest/README.md)
     ├── Trace.lean         EVM run recording call boundaries and GAS words; replay oracle
     ├── Compare.lean       the result equivalences and refinement cases, decided
     ├── Gen.lean           input generators and storage pre-states

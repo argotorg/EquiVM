@@ -449,7 +449,7 @@ def render_immutable_plumbing(c: Contract) -> list[str]:
             "/-- A well-typed immutables store runs as the store of some valuation. -/",
             "theorem restrictImmutables_of_fit {imms : Store} (h : immutablesFit contract imms) :",
             "    ∃ v, restrictImmutables contract imms = immStore v := by",
-            "  sorry  -- TODO: case on each immutable's value as in Examples/TinyImmutable/Common.lean", ""]
+            "  sorry  -- TODO: case on each immutable's value as in EquiVM/Examples/TinyImmutable/Common.lean", ""]
     return out + jumpdest_wrapper(c)
 
 

@@ -6,7 +6,7 @@ import <Module>.Dispatch
 Per-function pipeline: calldata-decode facts, the reach lemma into this selector's arm, the EVM
 trace through the body, the Stele-side body evaluation, and the `…Body` theorem consumed by
 `Correct.lean`.  Big functions split the middle parts across `<Fn>Trace*`/`<Fn>Source*`/
-`<Fn>EVM*` files (see `Examples/Ballot/Delegate*`).
+`<Fn>EVM*` files (see `EquiVM/Examples/Ballot/Delegate*`).
 
 Name every helper with the function prefix (`xxxSetValueKey`, not `key`): generic names collide
 at the `Correct.lean` import join when several functions are proved in parallel sessions.

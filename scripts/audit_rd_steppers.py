@@ -77,7 +77,7 @@ def canonical_by_opcode() -> dict[str, set[str]]:
 
 def local_workarounds():
     sites: dict[str, list[tuple[str, int, str]]] = defaultdict(list)
-    for path in tracked_lean_files("Examples"):
+    for path in tracked_lean_files("EquiVM/Examples"):
         rel = path.relative_to(ROOT).as_posix()
         for name, line, chunk in declaration_chunks(path):
             if "Xstep" not in chunk or not re.search(r"\bstep_[A-Za-z0-9_]+", chunk):
@@ -102,7 +102,7 @@ def source_count(pattern: str, sources: list[str]) -> tuple[int, int]:
 def generator_gaps() -> dict[str, tuple[int, int]]:
     counts: Counter[str] = Counter()
     artifacts: dict[str, set[str]] = defaultdict(set)
-    cases = corpus.discover([ROOT / "Examples"])
+    cases = corpus.discover([ROOT / "EquiVM" / "Examples"])
     for case in cases:
         code = generator.strip_solidity_metadata(case.code)
         for ins in generator.disassemble(code):
@@ -118,7 +118,7 @@ def render() -> str:
     local = local_workarounds()
     gaps = generator_gaps()
     sources = [seq.strip_comments(path.read_text(encoding="utf-8"))
-               for path in tracked_lean_files("Examples")]
+               for path in tracked_lean_files("EquiVM/Examples")]
 
     missing = [op for op in sorted(local) if op not in canonical]
     obsolete = [op for op in sorted(local) if op in canonical]
@@ -135,7 +135,7 @@ def render() -> str:
     out = [
         "# RD stepper and call-overhead audit",
         "",
-        "Generated from tracked `Examples/**/*.lean` sources by "
+        "Generated from tracked `EquiVM/Examples/**/*.lean` sources by "
         "`scripts/audit_rd_steppers.py`. Comments are stripped before counting.",
         "",
         "## Missing canonical RD steppers evidenced by local proofs",
