@@ -46,11 +46,11 @@ theorem twoWordHashMem_vyperMappingSlot (baseSlot : UInt256) (key : KeyValue)
 /-- Vyper traces commonly write the key at byte 32 before writing the base slot at byte 0. -/
 theorem wordAt0Mem_wordAt32Mem_vyperMappingSlot
     (baseSlot : UInt256) (key : KeyValue) {mem : ByteArray}
-    (hmem : 64 ≤ mem.size) :
+    (_hmem : 64 ≤ mem.size) :
     UInt256.ofNat (fromByteArrayBigEndian
       (KEC ((wordAt0Mem baseSlot (wordAt32Mem (keyValueToWord key) mem)).readWithPadding 0 64))) =
       vyperMappingSlot baseSlot key := by
-  rw [wordAt0Mem_wordAt32Mem_read0_64 baseSlot (keyValueToWord key) hmem]
+  rw [wordAt0Mem_wordAt32Mem_read0_64]
   exact vyperMappingSlot_hash baseSlot key
 
 /-- Read a scalar leaf through the Vyper backend after validating its reference path. -/
