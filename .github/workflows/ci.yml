@@ -28,6 +28,9 @@ jobs:
           build-args: EquiVM EVM ABI Stele Reasoning Proofs
           use-github-cache: true
 
+      - name: Check terminal results
+        run: lake build Tests.Reasoning.TerminalResults
+
       - name: Check ABI signature reduction
         run: lake build ABI.SignatureTests
 
