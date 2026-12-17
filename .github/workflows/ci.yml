@@ -61,6 +61,9 @@ jobs:
             Examples.Reuse.Correct \
             Examples.VyperERC20.Correct
 
+      - name: Check zero-value messages
+        run: lake build Tests.Reasoning.ZeroValueMessages
+
       - name: Test the block generator
         run: python3 -m unittest scripts/test_generate_rd_blocks.py
 
