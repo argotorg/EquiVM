@@ -70,7 +70,7 @@ theorem storageLocLoad_vyperWord (evm : EVM.State) (slot : UInt256) (ty : ElemTy
     apply List.take_of_length_le
     rw [(EVM.Word.toBytesLEWithSizeProof (Stele.EVM.storageLoad evm evm.executionEnv.codeOwner slot)).2]
     decide
-  unfold storageLocLoad vyperWordLoc
+  unfold storageLocLoad storageLocDecode vyperWordLoc
   simp only [Fin.val_zero, Nat.zero_add]
   congr 1
   apply u256_inj
