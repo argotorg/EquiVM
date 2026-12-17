@@ -5128,12 +5128,12 @@ the concrete halt). -/
 
 /-- The raw `Ξ` result of a success segment, retaining the segment's post-state
 account map even when it differs from the frame's input map. -/
-theorem RDret.xiResult {σ σ₀ final A I} {g : Sat256} {code o : ByteArray}
+theorem RDret.xiResult {σ final A I} {g : Sat256} {code o : ByteArray}
     (hcode : I.code = code)
-    (h : RDret fork code g (initState σ σ₀ g A I) final o) :
-    Ξ fork σ σ₀ g.toUInt256 A I = .error .OutOfGass
+    (h : RDret fork code g (initState σ g A I) final o) :
+    Ξ fork σ g.toUInt256 A I = .error .OutOfGass
     ∨ ∃ (g' : UInt256) (A' : Substate),
-        Ξ fork σ σ₀ g.toUInt256 A I = .ok (.success (final, g', A') o) := by
+        Ξ fork σ g.toUInt256 A I = .ok (.success (final, g', A') o) := by
   rcases h with hoog | ⟨s, hX, hacc⟩
   · exact Or.inl (Xi_error_of_X_sat (by rw [← hcode] at hoog; exact hoog))
   · have hxi := Xi_success_of_X_sat (by rw [← hcode] at hX; exact hX)
@@ -5141,30 +5141,30 @@ theorem RDret.xiResult {σ σ₀ final A I} {g : Sat256} {code o : ByteArray}
     exact Or.inr ⟨_, _, hxi⟩
 
 /-- Recover the final accounts and return bytes when this same `Ξ` call cannot be out of gas. -/
-theorem RDret.xiResultOfNotOOG {σ σ₀ final A I} {g : Sat256} {code o : ByteArray}
+theorem RDret.xiResultOfNotOOG {σ final A I} {g : Sat256} {code o : ByteArray}
     (hcode : I.code = code)
-    (h : RDret fork code g (initState σ σ₀ g A I) final o)
-    (hno : Ξ fork σ σ₀ g.toUInt256 A I ≠ .error .OutOfGass) :
+    (h : RDret fork code g (initState σ g A I) final o)
+    (hno : Ξ fork σ g.toUInt256 A I ≠ .error .OutOfGass) :
     ∃ (g' : UInt256) (A' : Substate),
-      Ξ fork σ σ₀ g.toUInt256 A I = .ok (.success (final, g', A') o) :=
+      Ξ fork σ g.toUInt256 A I = .ok (.success (final, g', A') o) :=
   (RDret.xiResult hcode h).resolve_left hno
 
 /-- Preserve the exact revert payload when projecting a traced frame to `Ξ`. -/
-theorem RDrevExact.xiResult {σ σ₀ A I} {g : Sat256} {code payload : ByteArray}
+theorem RDrevExact.xiResult {σ A I} {g : Sat256} {code payload : ByteArray}
     (hcode : I.code = code)
-    (h : RDrevExact fork code g (initState σ σ₀ g A I) payload) :
-    Ξ fork σ σ₀ g.toUInt256 A I = .error .OutOfGass
-    ∨ ∃ g', Ξ fork σ σ₀ g.toUInt256 A I = .ok (.revert g' payload) := by
+    (h : RDrevExact fork code g (initState σ g A I) payload) :
+    Ξ fork σ g.toUInt256 A I = .error .OutOfGass
+    ∨ ∃ g', Ξ fork σ g.toUInt256 A I = .ok (.revert g' payload) := by
   rcases h with hoog | ⟨g', hX⟩
   · exact Or.inl (Xi_error_of_X_sat (by rw [← hcode] at hoog; exact hoog))
   · exact Or.inr ⟨g', Xi_revert_of_X_sat (by rw [← hcode] at hX; exact hX)⟩
 
 /-- Recover the exact revert bytes when this same `Ξ` call cannot be out of gas. -/
-theorem RDrevExact.xiResultOfNotOOG {σ σ₀ A I} {g : Sat256} {code payload : ByteArray}
+theorem RDrevExact.xiResultOfNotOOG {σ A I} {g : Sat256} {code payload : ByteArray}
     (hcode : I.code = code)
-    (h : RDrevExact fork code g (initState σ σ₀ g A I) payload)
-    (hno : Ξ fork σ σ₀ g.toUInt256 A I ≠ .error .OutOfGass) :
-    ∃ g', Ξ fork σ σ₀ g.toUInt256 A I = .ok (.revert g' payload) :=
+    (h : RDrevExact fork code g (initState σ g A I) payload)
+    (hno : Ξ fork σ g.toUInt256 A I ≠ .error .OutOfGass) :
+    ∃ g', Ξ fork σ g.toUInt256 A I = .ok (.revert g' payload) :=
   (RDrevExact.xiResult hcode h).resolve_left hno
 
 /-- A revert segment's **raw `Ξ` result**: either the run OOGs, or `Ξ` halts with a revert. -/
