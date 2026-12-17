@@ -24,16 +24,20 @@ private def world : AccountMap :=
 private def accrued : Substate :=
   { (default : Substate) with logSeries := #[{ address := sourceAddr, topics := #[], data := ⟨#[0x12]⟩ }] }
 
+private def transaction (accounts : AccountMap) : TransactionEnv :=
+  { (default : TransactionEnv) with origin := originAddr, σ₀ := accounts }
+
 private def call (accounts : AccountMap) (code : ByteArray) :=
-  Θ .cancun accounts accounts accrued sourceAddr originAddr ownerAddr (.Code code)
-    gas ⟨0⟩ ⟨0⟩ (.ofNat 7) .empty 1 default [] #[] true
+  Θ .cancun accounts accrued sourceAddr ownerAddr (.Code code)
+    gas ⟨0⟩ (.ofNat 7) .empty 1 default (transaction accounts) true
 
 -- The raw fixture fixes the intended field bindings independently of the bridge helper.
 private def rawCall (accounts : AccountMap) (code : ByteArray) :=
-  Ξ .cancun accounts accounts gas accrued
+  Ξ .cancun accounts gas accrued
     { (default : ExecutionEnv) with
       codeOwner := ownerAddr
-      sender := originAddr
+      tx.origin := originAddr
+      tx.σ₀ := accounts
       source := sourceAddr
       weiValue := .ofNat 7
       depth := 1
@@ -61,9 +65,9 @@ private def matchesCall (result : AccountMap × UInt256 × Substate × Bool × B
 /-- The nonempty funded fixture consumes the reverse bridge. The exact raw execution
 is checked separately above, not introduced into the kernel as an axiom. -/
 theorem fundedCallValue_of_raw_success
-    (success : Ξ .cancun world world gas accrued
-        (codeMessageEnv sourceAddr originAddr ownerAddr callValueCode ⟨0⟩ (.ofNat 7)
-          .empty 1 default [] #[] true) =
+    (success : Ξ .cancun world gas accrued
+        (codeMessageEnv sourceAddr ownerAddr callValueCode (.ofNat 7)
+          .empty 1 default (transaction world) true) =
       .ok (.success (world, .ofNat 29985, accrued) sevenBytes)) :
     call world callValueCode = (world, .ofNat 29985, accrued, true, sevenBytes) :=
   theta_zero_value_code_of_success success (by

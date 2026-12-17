@@ -35,9 +35,6 @@ jobs:
       - name: Check Stele semantics
         run: lake build Stele.CastTests Stele.IntegerTests Stele.TransientTests Stele.PermissionTests Stele.ForkTests
 
-      - name: Check reasoning regressions
-        run: bash scripts/check_reasoning_tests.sh
-
       # Mirrors the imports of Examples.lean. Remove lines to prune.
       - name: Build examples
         run: |
@@ -60,6 +57,9 @@ jobs:
             Examples.UniswapV2Pair.Correct \
             Examples.Reuse.Correct \
             Examples.VyperERC20.Correct
+
+      - name: Check zero-value messages
+        run: lake build Tests.Reasoning.ZeroValueMessages
 
       - name: Test the block generator
         run: python3 -m unittest scripts/test_generate_rd_blocks.py

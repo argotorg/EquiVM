@@ -6,13 +6,11 @@ namespace Ethereum.EVM
 
 /-- The execution environment supplied by `Θ` for an explicit `.Code` call.
 `contextValue` is visible to the callee independently of the transferred value. -/
-abbrev codeMessageEnv (sender origin target : AccountAddress) (code : ByteArray)
-    (price contextValue : UInt256) (input : ByteArray) (depth : Fin 1025)
-    (header : BlockHeader) (blobs : List ByteArray) (blocks : ProcessedBlocks)
-    (writable : Bool) : ExecutionEnv :=
-  { codeOwner := target, sender := origin, source := sender, weiValue := contextValue,
-    calldata := input, code := code, gasPrice := price.toNat, header := header,
-    depth := depth, perm := writable, blobVersionedHashes := blobs, blocks := blocks }
+abbrev codeMessageEnv (sender target : AccountAddress) (code : ByteArray)
+    (contextValue : UInt256) (input : ByteArray) (depth : Fin 1025)
+    (blockEnv : BlockEnv) (tx : TransactionEnv) (writable : Bool) : ExecutionEnv :=
+  { codeOwner := target, source := sender, weiValue := contextValue, calldata := input,
+    code := code, depth := depth, perm := writable, block := blockEnv, tx := tx }
 
 private theorem insert_current_account {accounts : AccountMap} {address : AccountAddress}
     {account : Account} (found : accounts.get? address = some account) :
@@ -37,22 +35,20 @@ private theorem accountMap_beq_empty (accounts : AccountMap) :
     induction accounts using Std.ExtDTreeMap.inductionOn with
     | mk accounts =>
       change (if accounts.size ≠ 0 then false else _) = false
-      exact if_pos nonzero
+      exact ite_eq_left nonzero
 
-/-- `Θ` with no value transfer passes both input maps and the accrued substate
-unchanged to `Ξ`. Exceptions (including out of gas) return zero gas and empty
+/-- `Θ` with no value transfer passes the accounts, transaction context and
+accrued substate unchanged to `Ξ`. Exceptions (including out of gas) return zero gas and empty
 output; REVERT forwards its remaining gas and output. A successful `Ξ` result
 commits unless its account map is empty, the rollback sentinel in `Θ`. -/
-theorem theta_zero_value_code (fork : Fork) (accounts original : AccountMap)
-    (substate : Substate) (sender origin target : AccountAddress) (code : ByteArray)
-    (gas price contextValue : UInt256) (input : ByteArray) (depth : Fin 1025)
-    (header : BlockHeader) (blobs : List ByteArray) (blocks : ProcessedBlocks)
-    (writable : Bool) :
-    Θ fork accounts original substate sender origin target (.Code code) gas price
-        ⟨0⟩ contextValue input depth header blobs blocks writable =
-      match Ξ fork accounts original gas substate
-          (codeMessageEnv sender origin target code price contextValue input depth
-            header blobs blocks writable) with
+theorem theta_zero_value_code (fork : Fork) (accounts : AccountMap)
+    (substate : Substate) (sender target : AccountAddress) (code : ByteArray)
+    (gas contextValue : UInt256) (input : ByteArray) (depth : Fin 1025)
+    (blockEnv : BlockEnv) (tx : TransactionEnv) (writable : Bool) :
+    Θ fork accounts substate sender target (.Code code) gas
+        ⟨0⟩ contextValue input depth blockEnv tx writable =
+      match Ξ fork accounts gas substate
+          (codeMessageEnv sender target code contextValue input depth blockEnv tx writable) with
       | .error _ => (accounts, ⟨0⟩, substate, false, .empty)
       | .ok (.revert gasLeft output) => (accounts, gasLeft, substate, false, output)
       | .ok (.success (post, gasLeft, postSubstate) output) =>
@@ -63,7 +59,7 @@ theorem theta_zero_value_code (fork : Fork) (accounts original : AccountMap)
   simp only
   cases found : accounts.get? target
   case' none =>
-    simp only [zeroTransfer, Bool.false_eq_true, if_false]
+    simp only [zeroTransfer, Bool.false_eq_true, ite_false]
   case' some =>
     simp only [Reasoning.Theory.uadd_zero_r, insert_current_account found]
   all_goals
@@ -71,9 +67,8 @@ theorem theta_zero_value_code (fork : Fork) (accounts original : AccountMap)
     case' none => simp only
     case' some => simp only [UInt256_subzero, insert_current_account senderFound]
   all_goals
-    cases Ξ fork accounts original gas substate
-        (codeMessageEnv sender origin target code price contextValue input depth
-          header blobs blocks writable) with
+    cases Ξ fork accounts gas substate
+        (codeMessageEnv sender target code contextValue input depth blockEnv tx writable) with
     | error => simp
     | ok result =>
       cases result with
@@ -85,14 +80,14 @@ theorem theta_zero_value_code (fork : Fork) (accounts original : AccountMap)
 
 /-- A successful zero-transfer message has exactly the same raw return. -/
 theorem theta_zero_value_code_success
-    {fork : Fork} {accounts original post : AccountMap} {substate accrued : Substate}
-    {sender origin target : AccountAddress} {code input output : ByteArray}
-    {gas price contextValue gasLeft : UInt256} {depth : Fin 1025} {header : BlockHeader}
-    {blobs : List ByteArray} {blocks : ProcessedBlocks} {writable : Bool}
-    (success : Θ fork accounts original substate sender origin target (.Code code) gas price
-      ⟨0⟩ contextValue input depth header blobs blocks writable = (post, gasLeft, accrued, true, output)) :
-    Ξ fork accounts original gas substate
-        (codeMessageEnv sender origin target code price contextValue input depth header blobs blocks writable) =
+    {fork : Fork} {accounts post : AccountMap} {substate accrued : Substate}
+    {sender target : AccountAddress} {code input output : ByteArray}
+    {gas contextValue gasLeft : UInt256} {depth : Fin 1025}
+    {blockEnv : BlockEnv} {tx : TransactionEnv} {writable : Bool}
+    (success : Θ fork accounts substate sender target (.Code code) gas
+      ⟨0⟩ contextValue input depth blockEnv tx writable = (post, gasLeft, accrued, true, output)) :
+    Ξ fork accounts gas substate
+        (codeMessageEnv sender target code contextValue input depth blockEnv tx writable) =
       .ok (.success (post, gasLeft, accrued) output) := by
   let flag (result : AccountMap × UInt256 × Substate × Bool × ByteArray) : Bool := result.2.2.2.1
   rw [theta_zero_value_code] at success
@@ -107,16 +102,16 @@ theorem theta_zero_value_code_success
 /-- A raw success commits through the zero-transfer wrapper exactly as returned,
 provided its final account map is not the wrapper's empty-map rollback sentinel. -/
 theorem theta_zero_value_code_of_success
-    {fork : Fork} {accounts original post : AccountMap} {substate accrued : Substate}
-    {sender origin target : AccountAddress} {code input output : ByteArray}
-    {gas price contextValue gasLeft : UInt256} {depth : Fin 1025} {header : BlockHeader}
-    {blobs : List ByteArray} {blocks : ProcessedBlocks} {writable : Bool}
-    (success : Ξ fork accounts original gas substate
-        (codeMessageEnv sender origin target code price contextValue input depth header blobs blocks writable) =
+    {fork : Fork} {accounts post : AccountMap} {substate accrued : Substate}
+    {sender target : AccountAddress} {code input output : ByteArray}
+    {gas contextValue gasLeft : UInt256} {depth : Fin 1025}
+    {blockEnv : BlockEnv} {tx : TransactionEnv} {writable : Bool}
+    (success : Ξ fork accounts gas substate
+        (codeMessageEnv sender target code contextValue input depth blockEnv tx writable) =
       .ok (.success (post, gasLeft, accrued) output))
     (nonempty : post.isEmpty = false) :
-    Θ fork accounts original substate sender origin target (.Code code) gas price
-      ⟨0⟩ contextValue input depth header blobs blocks writable = (post, gasLeft, accrued, true, output) := by
-  simp only [theta_zero_value_code, success, nonempty, Bool.false_eq_true, if_false]
+    Θ fork accounts substate sender target (.Code code) gas
+      ⟨0⟩ contextValue input depth blockEnv tx writable = (post, gasLeft, accrued, true, output) := by
+  simp only [theta_zero_value_code, success, nonempty, Bool.false_eq_true, ite_false]
 
 end Ethereum.EVM
