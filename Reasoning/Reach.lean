@@ -4485,7 +4485,7 @@ theorem RD.tstoreStatic {code : ByteArray} {env : ExecutionEnv}
     (reached : RD fork code env gas start pc (slot :: value :: stack) mem aw rdata accounts steps cost)
     (static : env.perm = false) (op : decode code pc = some (.TSTORE, .none))
     (fits : stack.length ≤ 1024) : RDstatic fork code gas start := by
-  rcases reached with oog | ⟨s, trace, hcode, hpc, hstack, _, hsteps, hcost, _, _, _, _, henv, _⟩
+  rcases reached with oog | ⟨s, trace, hcode, hpc, hstack, _, hsteps, hcost, _, _, _, _, henv⟩
   · exact Or.inl oog
   · have decoded : decode s.executionEnv.code s.machineState.pc = some (.TSTORE, .none) := by
       rwa [hcode, hpc]

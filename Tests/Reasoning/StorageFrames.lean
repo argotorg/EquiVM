@@ -90,10 +90,10 @@ theorem transientDeletion :
 -- Supplied Cancun cursor: the two valid operands are already on the stack, so gas is measured at
 -- TSTORE rather than before the operand setup. The owner exists and has a positive balance.
 private def staticEnv : ExecutionEnv :=
-  { (default : ExecutionEnv) with codeOwner := owner, code := tstoreCode, perm := false }
+  { (default : ExecutionEnv) with codeOwner := owner, code := tstoreCode, perm := false, tx.σ₀ := world }
 
 private def staticState (gas : Sat256) : State :=
-  { initState world world gas (A0 .cancun) staticEnv with
+  { initState world gas (A0 .cancun) staticEnv with
     machineState.pc := ⟨0⟩
     machineState.stack := [slot, ⟨31⟩] }
 
@@ -105,7 +105,7 @@ private theorem staticTerminal (gas : Sat256) :
   have reached : RD .cancun tstoreCode staticEnv gas s ⟨0⟩ [slot, ⟨31⟩]
       s.machineState.memory s.machineState.activeWords s.machineState.returnData world 0 0 :=
     RD.start (s := s) rfl rfl rfl (Sat256.subNat_zero gas).symm (Nat.le_refl _) (Nat.zero_le _)
-      (by simp only [Nat.sub_zero]) rfl
+      (by simp only [Nat.sub_zero])
   exact reached.tstoreStatic rfl tstoreDecodes (Nat.zero_le _)
 
 private theorem staticStep (gas : Sat256) :
@@ -118,13 +118,13 @@ theorem staticTstoreBelowCost :
     RDstatic .cancun tstoreCode 99 (staticState 99) ∧
       X .cancun 100 (D_J tstoreCode 0) (staticState 99) = .error .OutOfGass := by
   refine ⟨staticTerminal 99, Xstep_X_X_except 99 _ _ _ ?_⟩
-  simpa only [if_pos (show (99 : Sat256).toNat < Ctstore by decide)] using staticStep 99
+  simpa only [ite_eq_left (show (99 : Sat256).toNat < Ctstore by decide)] using staticStep 99
 
 theorem staticTstoreAtCost :
     RDstatic .cancun tstoreCode 100 (staticState 100) ∧
       X .cancun 101 (D_J tstoreCode 0) (staticState 100) = .error .StaticModeViolation := by
   refine ⟨staticTerminal 100, Xstep_X_X_except 100 _ _ _ ?_⟩
-  simpa only [if_neg (show ¬ (100 : Sat256).toNat < Ctstore by decide)] using staticStep 100
+  simpa only [ite_eq_right (show ¬ (100 : Sat256).toNat < Ctstore by decide)] using staticStep 100
 
 #guard (match X .cancun 100 (D_J tstoreCode 0) (staticState 99) with
   | .error .OutOfGass => true
