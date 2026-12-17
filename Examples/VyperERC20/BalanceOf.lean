@@ -131,7 +131,6 @@ theorem balanceOfHashMem_read0_64 (owner : UInt256) :
     (balanceOfHashMem owner).readWithPadding 0 64 =
       UInt256.toByteArray (⟨0⟩ : UInt256) ++ UInt256.toByteArray owner := by
   exact wordAt0Mem_wordAt32Mem_read0_64 ⟨0⟩ owner
-    (by rw [balanceOfOwnerArgMem_size]; omega)
 
 theorem balanceOfKeccakSlot (I : ExecutionEnv)
     (hcanon : (balanceOfOwnerWord I).toNat < EVM.addressModulus) :

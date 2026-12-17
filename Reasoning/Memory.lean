@@ -1912,7 +1912,7 @@ theorem memoryWordLoad_copyWindow (src mem : ByteArray)
   have size := copyWindow_size src mem srcOff dest len nonempty covered destIn
   have srcIn : ¬ srcWord.toNat ≥ src.size := by omega
   have dstIn : ¬ destWord.toNat ≥ (src.write srcOff mem dest len).size := by omega
-  simp only [memoryWordLoad, if_neg srcIn, if_neg dstIn]
+  simp only [memoryWordLoad, ite_eq_right srcIn, ite_eq_right dstIn]
   rw [source, target, copyWindow_read_word src mem srcOff dest len off nonempty covered destIn within]
 
 /-- A word entirely outside the destination of an in-bounds source copy is
@@ -1925,7 +1925,7 @@ theorem memoryWordLoad_copyWindow_preserved (src mem : ByteArray)
   have size := copyWindow_size src mem srcOff dest len nonempty covered destIn
   have srcIn : ¬ word.toNat ≥ mem.size := by omega
   have dstIn : ¬ word.toNat ≥ (src.write srcOff mem dest len).size := by omega
-  simp only [memoryWordLoad, srcIn, dstIn, if_false,
+  simp only [memoryWordLoad, srcIn, dstIn, ite_false,
     copyWindow_read_preserved src mem srcOff dest len word.toNat nonempty covered destIn wordIn disjoint]
 
 /-- A full, zero-offset returndata copy reads back exactly its source,
@@ -1943,7 +1943,7 @@ theorem readWithPadding_write_full_zero (output mem : ByteArray) :
     rw [readWithPadding_eq_extract_unbounded _ _ _ (by omega) (by simpa using bound)]
     apply ByteArray.ext
     rw [ByteArray.data_extract, bytes, Array.extract_append_of_stop_le_size_left (by simp),
-      Array.extract_eq_self_of_le (by simpa only [Nat.zero_add] using Nat.le_refl output.size)]
+      Array.extract_eq_self_of_le (by rw [Nat.zero_add]; exact Nat.le_refl _)]
 
 /-- With the source offset exactly `src.size` and a nonzero length, the pinned `write`
 zeroes the requested destination window only where it intersects existing memory; it does not
@@ -1967,7 +1967,7 @@ theorem readWithPadding_writePastEnd (src mem : ByteArray)
     omega
   have copy : src.write src.size mem dest len = front ++ suffix := by
     apply ByteArray.ext
-    simp only [ByteArray.write, if_neg nonempty, if_pos (Nat.le_refl src.size),
+    simp only [ByteArray.write, ite_eq_right nonempty, ite_eq_left (Nat.le_refl src.size),
       front, suffix, ByteArray.data_copySlice, ByteArray.data_extract, ByteArray.data_append,
       Nat.zero_add, Nat.sub_zero, show (ByteArray.zeroes (min len (mem.size - dest))).data.size =
         min len (mem.size - dest) from ByteArray_zeroes_size _, Nat.min_self]

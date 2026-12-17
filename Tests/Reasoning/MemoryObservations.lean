@@ -110,8 +110,8 @@ theorem sparseAbovePadding : ((emptyMem.mstore ⟨64⟩ head).mload ⟨96⟩).1 
     decide
 
 theorem tailFirstByteOrder : tailFirst.memory.readWithPadding 0 64 = headBytes ++ tailBytes := by
-  change (writeWord (writeWord ByteArray.empty 32 tail) 0 head).readWithPadding 0 64 = _
-  rw [writeWord_pair_read64, encodeHead, encodeTail]
+  change (wordAt0Mem head (wordAt32Mem tail ByteArray.empty)).readWithPadding 0 64 = _
+  rw [wordAt0Mem_wordAt32Mem_read0_64, encodeHead, encodeTail]
 
 theorem distance32PreservesWord :
     (((emptyMem.mstore ⟨0⟩ head).mstore ⟨32⟩ tail).mload ⟨0⟩).1 = head := by

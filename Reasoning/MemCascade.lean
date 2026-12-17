@@ -363,11 +363,11 @@ theorem memoryWordLoad_eq_readWithPadding (mem : ByteArray) (off : UInt256) :
     memoryWordLoad mem off = UInt256.ofNat (fromByteArrayBigEndian (mem.readWithPadding off.toNat 32)) := by
   by_cases outside : mem.size ≤ off.toNat
   · simp only [memoryWordLoad, ByteArray.readWithPadding,
-      ByteArray.readWithoutPadding, if_pos outside]
+      ByteArray.readWithoutPadding, ite_eq_left outside]
     change (⟨0⟩ : UInt256) = UInt256.ofNat (fromByteArrayBigEndian (ByteArray.zeroes 32))
     rw [← zero_toByteArray_eq_zeroes32, fromByteArrayBigEndian_toByteArray]
     rfl
-  · exact if_neg outside
+  · exact ite_eq_right outside
 
 /-- A word write does not affect a disjoint load, including the zero padding
 that becomes explicit when memory grows. -/
@@ -424,23 +424,6 @@ theorem memoryWordLoad_writeCascade_above (mem : ByteArray) (writes : List (Nat 
     (offset : UInt256) (above : ∀ w ∈ writes, w.1 + 32 ≤ offset.toNat) :
     memoryWordLoad (writeCascade mem writes) offset = memoryWordLoad mem offset :=
   memoryWordLoad_writeCascade_disjoint mem writes offset (fun w hw => Or.inr (above w hw))
-
-/-- Read the two-word preimage after storing the higher word first, without a
-precondition on the original memory size. -/
-theorem writeWord_pair_read64 (mem : ByteArray) (head tail : UInt256) :
-    (writeWord (writeWord mem 32 tail) 0 head).readWithPadding 0 64 =
-      head.toByteArray ++ tail.toByteArray := by
-  have midSize : 64 ≤ (writeWord mem 32 tail).size := by
-    rw [writeWord_sparse_size]
-    exact Nat.le_max_right _ _
-  have size : 64 ≤ (writeWord (writeWord mem 32 tail) 0 head).size := by
-    rw [writeWord_sparse_size]
-    exact midSize.trans (Nat.le_max_left _ _)
-  rw [byteArray_readWithPadding_split _ 0 32 32 (by decide) (by decide) (by decide)
-      (by decide) (by decide) (by simpa using size),
-    writeWord_sparse_read_back,
-    writeWord_sparse_read_preserved _ 0 32 head (Or.inr ⟨by decide, midSize⟩),
-    writeWord_sparse_read_back]
 
 theorem sparseCascade_read_below (mem : ByteArray) (writes : List (Nat × UInt256)) (read : Nat)
     (hin : read + 32 ≤ mem.size) (hbelow : ∀ w ∈ writes, read + 32 ≤ w.1) :
@@ -858,25 +841,20 @@ theorem twoWordHashMem_read0_64_any (key slot : UInt256) (mem : ByteArray) :
     (by simpa using twoWordHashMem_size_ge_64 key slot mem)]
   rw [twoWordHashMem_read0_any, twoWordHashMem_read32_any]
 
-/-- Read the two-word preimage when the second word is stored before the first. -/
-theorem wordAt0Mem_wordAt32Mem_read0_64 (first second : UInt256)
-    {mem : ByteArray} (hmem : 64 ≤ mem.size) :
+/-- Read the two-word preimage when the second word is stored before the first.
+The write at 32 already expands even empty memory to at least 64 bytes. -/
+theorem wordAt0Mem_wordAt32Mem_read0_64 (first second : UInt256) {mem : ByteArray} :
     (wordAt0Mem first (wordAt32Mem second mem)).readWithPadding 0 64 =
       first.toByteArray ++ second.toByteArray := by
-  have hmidSize : (wordAt32Mem second mem).size = mem.size :=
-    wordAt32Mem_size_of_ge_64 second hmem
-  rw [byteArray_readWithPadding_split _ 0 32 32
-    (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (by rw [wordAt0Mem_size_of_ge_32 first (by rw [hmidSize]; omega), hmidSize]; omega)]
-  rw [wordAt0Mem_read0]
-  have hsecond :
-      (wordAt0Mem first (wordAt32Mem second mem)).readWithPadding 32 32 =
-        second.toByteArray := by
-    unfold wordAt0Mem
-    rw [write32_read_above _ _ 0 32 (by rw [toByteArray_size])
-      (by rw [hmidSize]; omega) (by omega) (by rw [hmidSize]; omega)]
-    exact toByteArray_write32_read_back mem second 32 (by omega)
-  exact congrArg (fun b : ByteArray => first.toByteArray ++ b) hsecond
+  change (writeWord (writeWord mem 32 second) 0 first).readWithPadding 0 64 = _
+  have midSize : 64 ≤ (writeWord mem 32 second).size := by
+    rw [writeWord_sparse_size]
+    exact Nat.le_max_right _ _
+  rw [byteArray_readWithPadding_split _ 0 32 32 (by decide) (by decide) (by decide)
+      (by decide) (by decide) (by rw [writeWord_sparse_size]; exact midSize.trans (Nat.le_max_left _ _)),
+    writeWord_sparse_read_back,
+    writeWord_sparse_read_preserved _ 0 32 first (Or.inr ⟨by decide, midSize⟩),
+    writeWord_sparse_read_back]
 
 theorem wordAt0Mem_read64_preserved_key (key : UInt256) {mem : ByteArray} (hmem : mem.size = 96) :
     (wordAt0Mem key mem).readWithPadding 64 32 = mem.readWithPadding 64 32 := by
