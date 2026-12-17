@@ -31,6 +31,9 @@ jobs:
       - name: Check ABI signature reduction
         run: lake build ABI.SignatureTests
 
+      - name: Check storage frames
+        run: lake build Tests.Reasoning.StorageFrames
+
       # Standalone regression modules are not imported by the Stele library root.
       - name: Check Stele semantics
         run: lake build Stele.CastTests Stele.IntegerTests Stele.TransientTests Stele.PermissionTests Stele.ForkTests

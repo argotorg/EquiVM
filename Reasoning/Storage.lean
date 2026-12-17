@@ -975,6 +975,32 @@ theorem accountMap_get?_insert_ne (σ : AccountMap) (read write : AccountAddress
     exact hne (Std.LawfulEqCmp.eq_of_compare hcmp).symm
   rw [if_neg hcmp]
 
+/-- `SSTORE` changes no account except its storage owner. -/
+theorem sstoreAccountMap_get?_ne (accounts : AccountMap) (read owner : AccountAddress)
+    (slot value : UInt256) (distinct : read ≠ owner) :
+    (sstoreAccountMap owner accounts slot value).get? read = accounts.get? read := by
+  unfold sstoreAccountMap
+  cases accounts.get? owner with
+  | none => rfl
+  | some _ => exact accountMap_get?_insert_ne _ _ _ _ distinct
+
+/-- Every persistent store preserves a transient read, also at its own
+storage owner and when the two slot keys coincide. -/
+theorem sstoreAccountMap_preserves_tstorage (accounts : AccountMap) (owner read : AccountAddress)
+    (slot value transientSlot : UInt256) :
+    ((sstoreAccountMap owner accounts slot value).get? read).option ⟨0⟩
+        (fun a => a.tstorage.getD transientSlot ⟨0⟩) =
+      (accounts.get? read).option ⟨0⟩ (fun a => a.tstorage.getD transientSlot ⟨0⟩) := by
+  by_cases same : read = owner
+  · subst read
+    unfold sstoreAccountMap
+    cases found : accounts.get? owner with
+    | none => simpa only [Option.option, found]
+    | some account =>
+      simp only [Option.option, Std.ExtTreeMap.get?_eq_getElem?, Std.ExtTreeMap.getElem?_insert_self]
+      split <;> rfl
+  · rw [sstoreAccountMap_get?_ne accounts read owner slot value same]
+
 /-- A zero-aware `SSTORE` to one storage slot preserves an observable read from a different slot
     of the same account. -/
 theorem sstoreAccountMap_storage_getD_ne (σ : AccountMap) (a : AccountAddress)
